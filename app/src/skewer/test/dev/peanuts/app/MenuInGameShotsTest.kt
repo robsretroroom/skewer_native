@@ -41,6 +41,7 @@ class MenuInGameShotsTest : Shots() {
         rail.tabs(arrayOf("Performance", "Display", "Mods and cheats", "Controls", "General", "Peanuts"), 0) {}
         val k = Cards(a, box, 1f, 78, 560) { }
         k.section("Speed")
+        if (!onGame) k.add(dev.peanuts.ingame.NowCard(a))
         val first = k.notches(1, "gauge", "Limit", "", arrayOf("20", "30", "40", "45", "60"), 4, { arrayOf("20", "30", "40", "45", "60")[it] + " fps" }, {})
         k.toggle(2, "game", "Let the game decide", "", false) {}
         k.toggle(3, "speed", "Full speed below 60 fps", "", true) {}

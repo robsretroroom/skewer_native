@@ -81,6 +81,7 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit) 
         val rows = if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { first.take() }
+        androidx.compose.runtime.DisposableEffect(Unit) { val mine = ::type; GameKeys.letters = mine; onDispose { GameKeys.letters = null } }
         FireKeyGrid(rows, LocalFire.current, on, key = FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = LocalAnim.current, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) })
     }
 }
@@ -124,7 +125,7 @@ internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: In
     val keys = rememberTyping({ t }) { x -> if (max <= 0 || x.length <= max) { t = x; typed(x) } else FireSounds.play(FireSound.Edge) }
     val save = { if (t.length >= min) { FireSounds.play(FireSound.Select); done(t) } else FireSounds.play(FireSound.Edge) }
     val leave = { FireSounds.play(FireSound.Back); done(null) }
-    SideEffect { GameKeys.letters = keys::type; setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, start = save, l1 = { keys.type("Shift") }, select = { keys.type("Clear") })) }
+    SideEffect { setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, start = save, l1 = { keys.type("Shift") }, select = { keys.type("Clear") })) }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
         val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
         Column(Modifier.fillMaxWidth().fireSolid(pal, shape)) {

@@ -150,6 +150,11 @@ object SkewerPages {
             if (down) { FireSounds.play(FireSound.Move); s(if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1) }
             return true
         }
+        GameKeys.letters?.let { type ->   // a real keyboard writes too
+            val c = e.unicodeChar
+            if (e.keyCode == KeyEvent.KEYCODE_DEL || c > 32 && !e.isCtrlPressed) { if (down) type(if (e.keyCode == KeyEvent.KEYCODE_DEL) "Delete" else c.toChar().toString()); return true }
+            if (e.keyCode == KeyEvent.KEYCODE_SPACE) { if (down) type("Space"); return true }
+        }
         val run = keys.of(e.keyCode)
         val own = run != null || e.keyCode in KeyEvent.KEYCODE_BUTTON_A..KeyEvent.KEYCODE_BUTTON_SELECT
         if (own && down && e.repeatCount == 0) run?.invoke()

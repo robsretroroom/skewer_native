@@ -539,6 +539,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
             }
         }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) { GameKeys.letters = { type(it) }; onDispose { GameKeys.letters = null } }
     SideEffect { setKeys(Keys(x = { type("Delete") }, y = { type("Space") }, b = leave, l1 = { type("Shift") }, r1 = toResults, select = { type("Clear") })) }
     Screen(
         head = {
