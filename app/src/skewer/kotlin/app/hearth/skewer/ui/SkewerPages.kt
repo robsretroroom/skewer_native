@@ -50,7 +50,7 @@ object SkewerPages {
         v.setContent { SkewerTheme { Page(a) } }
         content.addView(v, 1.coerceAtMost(content.childCount), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view = v
-        v.viewTreeObserver.addOnTouchModeChangeListener { on -> fromTouch = !on; if (!on) main.postDelayed({ fromTouch = false }, 300) }
+        v.viewTreeObserver.addOnTouchModeChangeListener { on -> if (on) Focused.who = null else fromTouch() }
         // the time and the battery of Android's own bar read on Skewer's ground, whatever Android's own look is
         val bars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         v.post { a.window.insetsController?.setSystemBarsAppearance(if (SkewerLook.light(a)) bars else 0, bars) }
@@ -112,8 +112,12 @@ object SkewerPages {
         return owner === a && v.visibility == View.VISIBLE && p.indexOfChild(v) == p.childCount - 1
     }
 
-    /** Android left the touch mode with the key that is on its way. */
-    private var fromTouch = false
+    /** A controller took over from the finger: the focus goes where the page wants it, not to the first thing at the top. */
+    private fun fromTouch() {
+        val to = Focused.wanted ?: return
+        // Compose learns a moment later than Android that a controller is in use, and takes no focus before
+        for (ms in longArrayOf(0, 40, 90, 160)) main.postDelayed({ if (Focused.wanted === to && Focused.who !== to) { Focused.moved = false; runCatching { to.requestFocus() } } }, ms)
+    }
     private var held = 0
     private var fired = false
     private val hold = Runnable { Focused.hold?.let { fired = true; it() } }
@@ -130,14 +134,8 @@ object SkewerPages {
             }
             return false
         }
-        if (down && e.repeatCount == 0 && (fromTouch || view?.isInTouchMode == true) && (e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_BUTTON_A)) {
-            fromTouch = false
-            view?.requestFocusFromTouch()
-            val to = Focused.wanted
-            // Compose learns a moment later than Android that a controller is in use, and takes no focus before
-            for (ms in longArrayOf(0, 40, 90, 160)) main.postDelayed({ if (Focused.wanted === to || Focused.who == null || ms < 100 && Focused.who !== to) { Focused.moved = false; runCatching { to?.requestFocus() } } }, ms)
-            return true
-        }
+        // the first A after a touch only shows where the focus is, as Android's own first D-pad press does
+        if (down && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_BUTTON_A && view?.isInTouchMode == true) { view?.requestFocusFromTouch(); return true }
         when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (down && e.repeatCount == 0) { held = e.keyCode; fired = false; main.postDelayed(hold, 500) }

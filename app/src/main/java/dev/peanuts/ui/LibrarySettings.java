@@ -56,7 +56,7 @@ public final class LibrarySettings {
         fontsRow = new PUi.Setting(a, "🔤", "Firmware", Haptics.on(Haptics.Word.TICK, v -> pickFirmwareSource(a))).chevron(a);
         card.addView(fontsRow.view);
         android.widget.TextView guide = PUi.small(a, KEYS_FIRMWARE_GUIDANCE);
-        guide.setPadding(PUi.dp(a, 64), 0, PUi.dp(a, 12), PUi.dp(a, 8));
+        guide.setPadding(PUi.dp(a, 58), 0, PUi.dp(a, 12), PUi.dp(a, 8));
         PUi.add(card, guide, 2);
         rescanRow = new PUi.Setting(a, "🔄", "Rescan", Haptics.on(Haptics.Word.CLICK, v -> { rescanAsked = true; Library.rescan(a); scanned(); })).value(rescanValue(a)).chevron(a);
         card.addView(rescanRow.view);

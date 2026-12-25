@@ -198,7 +198,7 @@ suspend fun FocusRequester.take() {
     repeat(60) {
         // a request can be refused without a word (the window has no focus yet): only the Press that got it says so
         runCatching { requestFocus() }
-        if (Focused.who === this) return
+        if (Focused.who === this || Focused.wanted !== this) return   // there, or something newer wants it
         androidx.compose.runtime.withFrameNanos { }
     }
 }
