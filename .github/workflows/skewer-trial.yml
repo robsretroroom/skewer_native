@@ -75,6 +75,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # The libraries of the last build, or the quick check's: fetched anew each time, Maven turns the machine away
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: skewer-gradle-apk-${{ hashFiles('app/build.gradle', 'app/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            skewer-gradle-apk-
+            skewer-gradle-
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
