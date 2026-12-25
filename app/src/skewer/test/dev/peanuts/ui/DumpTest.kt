@@ -20,17 +20,17 @@ import org.robolectric.annotation.GraphicsMode
 class DumpTest {
     private fun idle(ms: Long = 600) = shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
     private fun say(page: String, l: List<PageItem>) = synchronized(System.out) {
-        println("PAGE $page ${l.size}")
-        for (i in l) println("ROW $page | ${listOf("HEAD", "ROW", "TEXT", "BUTTON", "SLIDER", "FIELD")[i.kind]} | ${i.title} | ${i.line} | ${i.on ?: ""} | ${if (i.opens) "opens" else ""} | ${i.view.javaClass.simpleName}")
+        println("STATE PAGE $page ${l.size}")
+        for (i in l) println("STATE ROW $page | ${listOf("HEAD", "ROW", "TEXT", "BUTTON", "SLIDER", "FIELD")[i.kind]} | ${i.title} | ${i.line} | ${i.on ?: ""} | ${if (i.opens) "opens" else ""} | ${i.view.javaClass.simpleName}")
     }
     private fun <T : Activity> page(name: String, c: Class<T>, i: Intent? = null) {
         try {
             val a = Robolectric.buildActivity(c, i).setup().get()
             idle(1500)
             say(name, SkewerMirror.read(a.findViewById<ViewGroup>(android.R.id.content), 0))
-        } catch (t: Throwable) { println("PAGE $name failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.take(4) }) }
+        } catch (t: Throwable) { println("STATE PAGE $name failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.take(4) }) }
     }
-    private fun named(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("PAGE $n missing $t"); null }
+    private fun named(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("STATE PAGE $n missing $t"); null }
 
     @Test fun settings() {
         val c = named("dev.peanuts.app.MainActivity") ?: return
@@ -45,7 +45,7 @@ class DumpTest {
                 SettingsPage.openKey(k); idle(900)
                 app.hearth.skewer.ui.Model.rows?.let { say(k, it.read.get()) }
             }
-        } catch (t: Throwable) { println("PAGE settings failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.take(6) }) }
+        } catch (t: Throwable) { println("STATE PAGE settings failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.take(6) }) }
     }
     @Test fun controllers() { named("dev.peanuts.controllers.ControllersActivity")?.let { page("controllers", it) } }
     @Test fun drivers() { page("drivers", DriverActivity::class.java) }
