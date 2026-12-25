@@ -47,6 +47,7 @@ public final class LayoutChoice {
         if (!PeanutsPrefs.setupDone(a)) { setupRun = true; return; }
         if (asked || setupRun || a.isFinishing() || PeanutsPrefs.menuLayoutPicked(a) || PeanutsPrefs.menuLayoutAsked(a) >= TIMES) return;
         if (SmallerApp.asking()) return;   // Home's scan asked about the build kits first: one question a start, not two dialogs over each other
+        if (app.hearth.skewer.SkewerSplash.later(() -> offer(a))) return;   // after Skewer's splash, not over it
         asked = true;
         boolean second = dev.peanuts.companion.Companion.hasSecondDisplay(a);
         int count = second ? 3 : 2;

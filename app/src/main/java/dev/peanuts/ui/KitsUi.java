@@ -70,6 +70,7 @@ final class KitsUi {
         if (!PeanutsPrefs.setupDone(a)) return;
         if (promptShownThisProcess || promptActive || LayoutChoice.asking() || SmallerApp.asking()) return;
         if (!PnkFeedClient.feedPromptNeeded(a)) return;
+        if (app.hearth.skewer.SkewerSplash.later(() -> offerFeedOnFirstStart(a))) return;   // after Skewer's splash, not over it
         promptShownThisProcess = true;
         promptActive = true;
         new Sheet(a)

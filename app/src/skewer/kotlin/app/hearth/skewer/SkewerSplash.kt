@@ -62,6 +62,7 @@ object SkewerSplash {
     private var opened = false
     private var current: View? = null
     private var pressed = 0
+    private val waiting = ArrayDeque<Runnable>()
 
     /** MainActivity.onCreate, made anew: the first time in this process, and only from the app's icon (not back from a game or from a frontend). */
     @JvmStatic
@@ -92,6 +93,20 @@ object SkewerSplash {
         return true
     }
 
+    /** What Peanuts would open over Home by itself (a question, the update page): it waits until the splash is gone. False when none shows. */
+    @JvmStatic
+    fun later(what: Runnable): Boolean {
+        if (current == null) return false
+        waiting.add(what)
+        return true
+    }
+
+    private fun gone(v: View) {
+        if (current !== v) return
+        current = null
+        while (waiting.isNotEmpty()) v.post(waiting.removeFirst())
+    }
+
     private fun prefs(c: Context) = c.getSharedPreferences("skewer", Context.MODE_PRIVATE)
     private fun seen(c: Context) = prefs(c).getBoolean(FULL_SEEN, false)
 
@@ -106,8 +121,8 @@ object SkewerSplash {
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {}
             override fun onViewDetachedFromWindow(v: View) {
-                if (current === v) current = null
-                v.post { owner.end() }
+                gone(v)
+                owner.end()
             }
         })
         view.setContent { Splash(if (full) FireSplashSpec.TOTAL_MS else SHORT_MS, if (full) 2 else 1) { end(view) } }
@@ -119,7 +134,7 @@ object SkewerSplash {
 
     private fun end(v: View) {
         if (current !== v) return
-        current = null
+        gone(v)
         v.animate().alpha(0f).setDuration(120).withEndAction { (v.parent as? ViewGroup)?.removeView(v) }.start()
     }
 }

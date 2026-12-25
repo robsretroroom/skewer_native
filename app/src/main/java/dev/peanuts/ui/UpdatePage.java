@@ -43,9 +43,13 @@ public final class UpdatePage extends Activity {
     /** Home's start: the check, once a process; the page opens for a release it was not shown for yet */
     public static boolean onStart(Activity a, Updates.Source src, boolean available) {
         source = src;
-        Updates.onStart(a, src, available && dev.peanuts.PeanutsPrefs.setupDone(a), () -> { Updates.shown(a); open(a); });   // marked before it opens, so a page that fails comes once, not at every start; not over the first-run setup
-        if (Updates.justUpdated(a)) a.getWindow().getDecorView().post(() -> Popups.success(a, "Skewer " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) + " is installed. Its changelog is in Settings, App.", "updated"));
+        Updates.onStart(a, src, available && dev.peanuts.PeanutsPrefs.setupDone(a), () -> { Runnable page = () -> { Updates.shown(a); open(a); }; if (!app.hearth.skewer.SkewerSplash.later(page)) page.run(); });   // marked before it opens, so a page that fails comes once, not at every start; not over the first-run setup
+        if (Updates.justUpdated(a) && !app.hearth.skewer.SkewerSplash.later(() -> updated(a))) a.getWindow().getDecorView().post(() -> updated(a));
         return true;
+    }
+
+    private static void updated(Activity a) {
+        Popups.success(a, "Skewer " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) + " is installed. Its changelog is in Settings, App.", "updated");
     }
 
     /** Settings › App › Check for updates, About */
