@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
