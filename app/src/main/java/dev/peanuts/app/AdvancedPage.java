@@ -50,6 +50,8 @@ final class AdvancedPage {
         LinearLayout sw = new LinearLayout(a);
         sw.setOrientation(LinearLayout.HORIZONTAL);
         Switch exp = new Switch(a), dv = new Switch(a);
+        app.hearth.skewer.FireSwitch.style(exp);
+        app.hearth.skewer.FireSwitch.style(dv);
         exp.setText("Experimental  ");
         dv.setText("Developer  ");
         exp.setChecked(experimental);

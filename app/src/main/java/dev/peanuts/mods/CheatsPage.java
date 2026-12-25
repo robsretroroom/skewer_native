@@ -648,6 +648,7 @@ public final class CheatsPage {
         col.addView(chips);
         row.addView(col, PUi.weight());
         Switch sw = new Switch(a);
+        app.hearth.skewer.FireSwitch.style(sw);
         sw.setChecked(can && m.on.contains(key));
         sw.setEnabled(can);
         sw.setFocusable(false);   // the row is the stop: A on it switches

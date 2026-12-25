@@ -130,7 +130,7 @@ public final class SectionUi {
             v.setVisibility(value == null || value.length() == 0 ? View.GONE : View.VISIBLE);
             col.addView(v);
             row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            if (toggle) { Switch sw = new Switch(c); sw.setChecked(on); sw.setOnCheckedChangeListener(tl); row.addView(sw); }
+            if (toggle) { Switch sw = new Switch(c); app.hearth.skewer.FireSwitch.style(sw); sw.setChecked(on); sw.setOnCheckedChangeListener(tl); row.addView(sw); }
             else if (l != null) { TextView ch = new TextView(c); ch.setText("›"); ch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20); row.addView(ch); }
             return row;
         }

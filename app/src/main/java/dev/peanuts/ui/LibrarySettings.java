@@ -55,7 +55,7 @@ public final class LibrarySettings {
         card.addView(keysRow.view);
         fontsRow = new PUi.Setting(a, "🔤", "Firmware", Haptics.on(Haptics.Word.TICK, v -> pickFirmwareSource(a))).chevron(a);
         card.addView(fontsRow.view);
-        TextView guide = PUi.small(a, KEYS_FIRMWARE_GUIDANCE);
+        android.widget.TextView guide = PUi.small(a, KEYS_FIRMWARE_GUIDANCE);
         guide.setPadding(PUi.dp(a, 64), 0, PUi.dp(a, 12), PUi.dp(a, 8));
         PUi.add(card, guide, 2);
         rescanRow = new PUi.Setting(a, "🔄", "Rescan", Haptics.on(Haptics.Word.CLICK, v -> { rescanAsked = true; Library.rescan(a); scanned(); })).value(rescanValue(a)).chevron(a);
@@ -103,7 +103,7 @@ public final class LibrarySettings {
             Haptics.play(v, Haptics.Word.CLICK);
             refreshRows();
         });
-        card.addView(motionRow.view);
+        // Skewer: Animations (SkewerBridge) is the one switch; this row stays out of Settings
         // Sounds: the app's feedback sounds (Sounds), the same switch as the in-game menu's Menu sounds
         soundsRow = new PUi.Setting(a, "", "Sounds", v -> {   // no emoji: its tile is Peanuts' "sound" icon (SettingsSections)
             Sounds.on(a, !Sounds.on(a));
