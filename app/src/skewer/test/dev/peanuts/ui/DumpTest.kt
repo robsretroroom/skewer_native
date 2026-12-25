@@ -18,6 +18,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class DumpTest {
+    companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
+    @org.junit.Before fun storage() {
+        org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }
+        app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
+    }
     private fun idle(ms: Long = 600) = shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
     private fun say(page: String, l: List<PageItem>) = synchronized(System.out) {
         println("STATE PAGE $page ${l.size}")
@@ -28,7 +35,7 @@ class DumpTest {
             val a = Robolectric.buildActivity(c, i).setup().get()
             idle(1500)
             say(name, SkewerMirror.read(a.findViewById<ViewGroup>(android.R.id.content), 0))
-        } catch (t: Throwable) { println("STATE PAGE $name failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.take(4) }) }
+        } catch (t: Throwable) { println("STATE PAGE $name failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.filter { x -> "peanuts" in x.className }.take(5) }) }
     }
     private fun named(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("STATE PAGE $n missing $t"); null }
 
@@ -45,7 +52,7 @@ class DumpTest {
                 SettingsPage.openKey(k); idle(900)
                 app.hearth.skewer.ui.Model.rows?.let { say(k, it.read.get()) }
             }
-        } catch (t: Throwable) { println("STATE PAGE settings failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.take(6) }) }
+        } catch (t: Throwable) { println("STATE PAGE settings failed: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().take(200) + " at " + it.stackTrace.filter { x -> "peanuts" in x.className }.take(8) }) }
     }
     @Test fun controllers() { named("dev.peanuts.controllers.ControllersActivity")?.let { page("controllers", it) } }
     @Test fun drivers() { page("drivers", DriverActivity::class.java) }
