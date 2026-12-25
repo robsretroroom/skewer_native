@@ -65,8 +65,8 @@ internal object Focused {
     var hold: (() -> Unit)? = null
     /** Focus that a page moves by itself (opening, a dialog that closed) is silent; only the player's own is heard. */
     var moved = false
-    /** Counts up each time something takes the focus ([take]). */
-    var count = 0
+    /** Whose requester has the focus ([take]). */
+    var who: FocusRequester? = null
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -94,7 +94,7 @@ fun Press(
             .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
             .onFocusChanged {
                 if (it.isFocused && !on) {
-                    Focused.count++
+                    Focused.who = focus
                     if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
                     onFocus?.invoke()
                 }
@@ -187,11 +187,10 @@ class Keys(
 
 /** Asks for the focus once it can be taken: the item may be laid out only in the next frame. */
 suspend fun FocusRequester.take() {
-    val was = Focused.count
     repeat(20) {
-        // a request can be refused without a word (the window has no focus yet): only a Press that got it counts
+        // a request can be refused without a word (the window has no focus yet): only the Press that got it says so
         runCatching { requestFocus() }
-        if (Focused.count != was) return
+        if (Focused.who === this) return
         androidx.compose.runtime.withFrameNanos { }
     }
 }
@@ -204,7 +203,7 @@ internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: F
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
         .onFocusChanged {
             if (it.isFocused) {
-                Focused.count++
+                Focused.who = focus
                 at(row to col); Focused.click = press; Focused.hold = null
                 if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
             }

@@ -22,6 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class MenuInGameShotsTest : Shots() {
     private fun menu(name: String, onGame: Boolean) {
+        keysOnly()
         val a = activity
         dev.peanuts.ui.Themes.apply(a)
         SkewerMenuLook.load(a)
@@ -34,7 +35,7 @@ class MenuInGameShotsTest : Shots() {
         scroll.addView(box)
         val g = GameRows(a, 66)
         g.game("Lanternfall", "1.2.1", 0)
-        g.items(listOf("play" to "Back to the game", "pause" to "Pause the game", "history" to "Go back to a save", "save-up" to "Back up the save", "controller" to "Controllers", "camera" to "Take a picture", "log" to "Share log").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "history") x.value("Today, 14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
+        g.items(listOf("play" to "Back to the game", "pause" to "Pause the game", "history" to "Go back to a save", "save-up" to "Back up the save", "controller" to "Controllers", "camera" to "Take a picture", "log" to "Share log").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "history") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
         val rail = Rail(a, sheet, tabs, scroll, {}, { false }, g)
         root.addView(sheet, FrameLayout.LayoutParams(540, FrameLayout.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
         rail.tabs(arrayOf("Peanuts", "Performance", "Display", "Players", "Cheats", "Mods", "Controls", "General"), 1) {}
@@ -48,7 +49,6 @@ class MenuInGameShotsTest : Shots() {
         k.open(5, "sharpness", "Sharpening", "", "Medium") {}
         if (onGame) rail.game()
         rail.help("The highest frame rate the game may reach")
-        keysOnly()
         a.setContentView(root, FrameLayout.LayoutParams(1245, 700))
         settle(1200)
         val fire = app.hearth.skewer.FireFocus()

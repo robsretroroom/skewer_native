@@ -175,7 +175,13 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         FireSounds.play(if (on) FireSound.Favorite else FireSound.Back)
     }
     fun tap(g: HomeGame) { if (g.kind == 2) g.actions.builds() else if (pageFirst || g.kind != 0) g.actions.page(null) else start(g) }
-    fun back(id: String?) = scope.launch { (spots[id ?: ""] ?: spots["continue"] ?: list.firstOrNull()?.let { spots[it.id] })?.take() }
+    fun back(id: String?) = scope.launch { (when {
+        id != null && (list.any { it.id == id } || id == "continue" && goOn != null || id == "update" && update != null || id == "queue" && queue != null) -> spot(id)
+        Model.accessNeeded -> spot("access")
+        goOn != null -> spot("continue")
+        list.isNotEmpty() -> spot(list.first().id)
+        else -> spot("empty")
+    }).take() }
     fun closeMenus() { val g = HomeState.options?.id; HomeState.options = null; HomeState.start = false; back(g ?: HomeState.at) }
     fun step(by: Int) {
         val i = TABS.indexOfFirst { it.id == HomeState.tab }
@@ -249,10 +255,10 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             Press({ HomeState.start = true }) { f -> FireIconButton(FireIcons.list, "Menu", pal, f, animate = anim) }
         },
         hints = buildList {
-            add(FireHint("L2/R2", "Letter", onClick = { letter(1) }))
+            if (list.size > 9) add(FireHint("L2/R2", "Letter", onClick = { letter(1) }))
             add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
-            add(FireHint("X", "Options", onClick = { game?.let { HomeState.options = it } }))
-            add(FireHint("Y", "Favorite", onClick = { game?.let { favorite(it) } }))
+            if (game != null) add(FireHint("X", "Options", onClick = { game?.let { HomeState.options = it } }))
+            if (game != null) add(FireHint("Y", "Favorite", onClick = { game?.let { favorite(it) } }))
             add(FireHint("Start", "Menu", onClick = { HomeState.start = true }))
         },
         over = {
@@ -270,14 +276,14 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
             ) {
                 if (Model.accessNeeded) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Press({ actions.access() }) { f ->
+                    Press({ actions.access() }, focus = spot("access")) { f ->
                         Box(Modifier.fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS))) { FireRow("Allow file access", pal, f, sub = "Skewer needs it to read your game folder", icon = FireIcons.folder, animate = anim) }
                     }
                 }
                 if (goOn != null || update != null || queue != null) item(span = { GridItemSpan(maxLineSpan) }) {
                     TopCards(goOn, update, queue, { focused = it; HomeState.at = it }, ::spot, { start(it) }, { HomeState.options = it })
                 }
-                if (list.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Empty(actions) }
+                if (list.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Empty(actions, spot("empty")) }
                 items(list, key = { it.id }) { g ->
                     Press(
                         { tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot() },
@@ -370,7 +376,7 @@ internal fun Cover(g: HomeGame, focused: Boolean, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun Empty(actions: HomeActions) {
+private fun Empty(actions: HomeActions, focus: FocusRequester) {
     val pal = LocalFire.current
     val none = Model.games.isEmpty()
     val (title, text) = when {
@@ -385,7 +391,7 @@ private fun Empty(actions: HomeActions) {
         FireSkewerMark(pal.copy(mark = pal.markDim), 72.dp, label = null)
         BasicText(title, style = fireTitle(26.sp, pal.text))
         BasicText(text, style = fireText(15.sp, pal.sub))
-        if (none && !Model.scanning) Press({ actions.addGames() }, Modifier.padding(top = 8.dp)) { f -> FireButton("Choose a folder", pal, f, style = FireButtonStyle.Primary, animate = LocalAnim.current) }
+        if (none && !Model.scanning) Press({ actions.addGames() }, Modifier.padding(top = 8.dp), focus = focus) { f -> FireButton("Choose a folder", pal, f, style = FireButtonStyle.Primary, animate = LocalAnim.current) }
     }
 }
 

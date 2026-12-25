@@ -37,7 +37,7 @@ public final class SaveTimeline {
         boolean kept;
         public Save(String name, File picture, boolean kept) { this.name = name; this.picture = picture; this.kept = kept; }
 
-        public String when() { return spoken(); }
+        public String when() { return label(); }
         String label() { LocalDateTime t = SaveNames.at(name); return t == null ? name : SaveNames.label(t, LocalDate.now()); }
         String spoken() { LocalDateTime t = SaveNames.at(name); return t == null ? name : SaveNames.day(t.toLocalDate(), LocalDate.now()) + ", " + SaveNames.time(t); }
     }

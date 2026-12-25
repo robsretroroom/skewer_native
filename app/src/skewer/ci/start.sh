@@ -24,6 +24,19 @@ printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="setup_done" 
 "$adb" shell "run-as $p mkdir -p shared_prefs; cat /data/local/tmp/peanuts.xml | run-as $p sh -c 'cat > shared_prefs/peanuts.xml'"
 film emu-full 2 26
 shot emu-home
+# through the screens with a controller's buttons: the Start menu, Settings, each of its cards, the search, the builds
+key() { for k in "$@"; do "$adb" shell input gamepad keyevent "KEYCODE_$k"; sleep 1.2; done; }
+key DPAD_DOWN; shot emu-focus
+key BUTTON_START; shot emu-start
+key BUTTON_A; sleep 1; shot emu-settings
+key BUTTON_A; sleep 1; shot emu-card-1
+for i in 2 3 4 5 6 7 8 9 10; do key BUTTON_R1; shot "emu-card-$i"; done
+key DPAD_DOWN DPAD_DOWN; shot emu-card-focus
+key BUTTON_B; shot emu-back
+key BUTTON_Y; sleep 1; shot emu-search; key BACK; sleep 1; shot emu-after-search
+key BUTTON_B BUTTON_B; shot emu-home-again
+key BUTTON_START DPAD_DOWN BUTTON_A; sleep 1; shot emu-builds
+key BUTTON_B; shot emu-end
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
 if "$adb" logcat -d -b crash | grep -q "$p"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi

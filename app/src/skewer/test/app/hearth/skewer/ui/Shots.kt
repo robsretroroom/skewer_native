@@ -60,7 +60,7 @@ abstract class Shots {
         activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
         settle(); before(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); settle(800)
-        println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} start=${HomeState.start} menuClicks=${Focused.count}")
+        println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} start=${HomeState.start}")
         print(name, v, w, h)
         running.cancel(); recomposer.cancel()
         activity.setContentView(View(activity))
