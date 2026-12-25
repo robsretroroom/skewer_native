@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import app.hearth.skewer.SkewerLook;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -128,7 +129,7 @@ public final class Themes {
     public static boolean bends(String k) { return !CLASSIC.equals(k) && !BLACK.equals(k) && !FIRELIGHT.equals(k); }
 
     /** Whether the theme's ground is light whatever Android's dark mode says: Paper, Liquid frost, and Custom on its Light ground */
-    public static boolean light(Context c, String k) { return FIRELIGHT.equals(k) ? app.hearth.skewer.SkewerLook.light(c) : PAPER.equals(k) || FROST.equals(k) || CUSTOM.equals(k) && CustomTheme.light(c); }
+    public static boolean light(Context c, String k) { return FIRELIGHT.equals(k) ? SkewerLook.light(c) : PAPER.equals(k) || FROST.equals(k) || CUSTOM.equals(k) && CustomTheme.light(c); }
 
     /** The theme's PeanutsColors style name (its name on screen, but for the two whose name has a space and the one named for its look) */
     static String style(String k) {
@@ -202,7 +203,7 @@ public final class Themes {
             t.applyStyle(accent, true);
             return true;
         }
-        int colors = id(c, FIRELIGHT.equals(k) ? app.hearth.skewer.SkewerLook.styleName(c) : "PeanutsColors." + style(k), "style");
+        int colors = id(c, FIRELIGHT.equals(k) ? SkewerLook.styleName(c) : "PeanutsColors." + style(k), "style");
         if (colors == 0) return false;
         t.applyStyle(colors, true);
         return true;
@@ -226,8 +227,8 @@ public final class Themes {
     /** ThemeStart: the application's theme now, every activity's before its onCreate */
     static void start(Application app) {
         Themes.app = app;
-        app.hearth.skewer.SkewerLook.changed(app);
-        app.hearth.skewer.SkewerLook.askHearth(app);
+        SkewerLook.changed(app);
+        SkewerLook.askHearth(app);
         apply(app, app.getTheme(), false);
         int banana = id(app, "Theme.Peanuts", "style");
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
