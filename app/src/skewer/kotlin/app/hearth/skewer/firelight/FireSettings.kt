@@ -22,6 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,17 +38,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // Firelight kit, part 25 of 25: the pages behind the settings cards, and the licences. Same file in all four apps, see
-// FireSpec.kt. Header: the app's logo, "Settings", the app and the page; under it the pages as tabs with L1 and R1 (the
-// app's three, a line, then Look and sound, Controls, System). Left: the settings in a glass panel, grouped under small
+// FireSpec.kt. Header as Hearth's: a back button for a finger, the page's name in the serif and "Settings" beside it; the
+// clock and battery at the right when the app shows them (headerRight: FireStatus; Ember keeps Android's status bar and
+// shows none). Under it the pages as tabs with L1 and R1 (all of the app's own, a line, then Look and sound, Controls,
+// System). Left: the settings in a glass panel, grouped under small
 // capitals. Right: "About this setting", what the focused row does. A lit ember on a row is on or ready (update ready,
-// connected); a coal is off or missing (not allowed, no emulator). Bar: Search settings; A Change, B Back, L1/R1 Page.
+// connected); a coal is off or missing (not allowed, no emulator). Bar: Search settings; A Select, B Back, L1/R1 Page.
 
-/** The six pages as tabs: the app's own three, a line, then the shared three. */
-fun fireSettingsTabs(own: List<FireCardSpec>): List<FireTab> =
-    own.take(3).map { FireTab(it.title) } + FireTab("", separator = true) + FireSettingsBottomRow.map { FireTab(it.title) }
+/** The pages as tabs: all of the app's own, a line, then the shared three. */
+fun fireSettingsTabs(own: List<FireCardSpec>, shared: List<FireCardSpec> = FireSettingsBottomRow): List<FireTab> =
+    own.map { FireTab(it.title) } + FireTab("", separator = true) + shared.map { FireTab(it.title) }
 
-/** The index of a page in [fireSettingsTabs]: the line counts as an entry. */
-fun fireSettingsTabIndex(page: Int): Int = if (page < 3) page else page + 1
+/** The index of a page in [fireSettingsTabs]: the line counts as an entry. [own] is how many pages the app has itself. */
+fun fireSettingsTabIndex(page: Int, own: Int = 3): Int = if (page < own) page else page + 1
 
 @Composable
 fun FireSettingsPage(
@@ -58,18 +65,29 @@ fun FireSettingsPage(
     animate: Boolean = true,
     headerRight: @Composable () -> Unit = {},
     barLeft: @Composable RowScope.() -> Unit = {},
-    hints: List<FireHint> = listOf(FireHint("A", "Change"), FireHint("B", "Back"), FireHint("L1/R1", "Page")),
+    hints: List<FireHint> = listOf(FireHint("A", "Select"), FireHint("B", "Back"), FireHint("L1/R1", "Page")),
     tabModifier: (Int) -> Modifier = { Modifier },
+    /** The back button at the left of the header: a focus stop as in Hearth; the app puts its focus handling in
+     *  [backModifier] and passes [backFocused]. */
+    onBack: (() -> Unit)? = null,
+    backFocused: Boolean = false,
+    backModifier: Modifier = Modifier,
+    /** The list's scroll position, so the app can scroll it to its ends ([FireScrollEnds]). */
+    listState: ScrollState = rememberScrollState(),
+    /** Taps on the L1 and R1 badges beside the tabs. */
+    onL1: (() -> Unit)? = null,
+    onR1: (() -> Unit)? = null,
     /** The panel at the right, usually a FireAboutPanel; null on narrow screens. */
     about: (@Composable () -> Unit)?,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
-        FireHeader(side = side, right = { headerRight() }) { FireBrand(app, "Settings", pal, sub = "$appName \u00B7 $pageName") }
-        FireTabs(tabs, activeTab, pal, Modifier.padding(start = side, end = side, bottom = 6.dp), focused = false, animate = animate, tabModifier = tabModifier)
+        FireHeader(side = side, right = { headerRight() }) { FireScreenTitle(pageName, pal, sub = "Settings", onBack = onBack, backFocused = backFocused, backModifier = backModifier, animate = animate) }
+        FireTabs(tabs, activeTab, pal, Modifier.padding(start = side, end = side, bottom = 6.dp), focused = false, animate = animate, tabModifier = tabModifier, onL1 = onL1, onR1 = onR1, scrolls = true)
         Row(Modifier.weight(1f).padding(start = side, end = side, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
             Column(
-                Modifier.weight(1f).fillMaxHeight().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f).fillMaxHeight().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp)
+                    .fireListFade(listState).verticalScroll(listState),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 content = rows,
             )
@@ -78,6 +96,16 @@ fun FireSettingsPage(
         FireBottomBar(pal, hints, side = side, left = barLeft)
     }
 }
+
+/**
+ * The soft ends of a list that scrolls inside a panel: where more of it lies above or below, its edge fades out over
+ * [reach] instead of being cut hard. At the very top or bottom nothing fades.
+ */
+fun Modifier.fireListFade(state: ScrollState, reach: Dp = 24.dp): Modifier = this.fireEdgeFade(
+    above = { state.value },
+    below = { state.maxValue - state.value },
+    reach = reach,
+)
 
 /** A group's name above its rows, in small capitals. */
 @Composable
@@ -89,6 +117,7 @@ fun FireSettingGroup(label: String, pal: FirePal) {
  * One setting: its name, a line under it, and at the right [right] (FireSettingValue, FireSwitch, FireSwatches,
  * FireSettingBar). [ember]: a lit ember (on, ready, connected), a coal (off, not allowed, missing), or none. Dense focus.
  * The right part reads [focused] to turn dark on the cream.
+ * [locked]: a row that can't be changed here ("Set in Hearth"): greyed, still a focus stop, and A does nothing.
  */
 @Composable
 fun FireSettingRow(
@@ -99,10 +128,12 @@ fun FireSettingRow(
     sub: String? = null,
     ember: Boolean? = null,
     animate: Boolean = true,
+    locked: Boolean = false,
     onTap: (() -> Unit)? = null,
     right: @Composable RowScope.() -> Unit = {},
 ) {
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
+    val grey = if (locked) Modifier.alpha(FireSpec.LOCKED_ALPHA) else Modifier
     Row(
         modifier
             .fillMaxWidth()
@@ -110,17 +141,45 @@ fun FireSettingRow(
             .fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, animate)
             .clip(shape)
             .fireFocusFill(focused, pal, shape, animate)
-            .fireTap(title, onTap)
+            .fireTap(title, if (locked) ({}) else onTap)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (ember != null) FireEmberDot(ember, pal)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (ember != null) FireEmberDot(ember, pal, grey)
+        Column(Modifier.weight(1f).then(grey), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             BasicText(title, style = fireText(FireType.ROW, fireInk(focused, pal.onFocus, pal.text, animate), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (sub != null) BasicText(sub, style = fireText(FireType.SMALL, fireInk(focused, pal.onFocusSub, pal.sub, animate)), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = right)
+        Row(grey, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = right)
+    }
+}
+
+/**
+ * The ends of a list: when the first focus stop of a list gets the focus, the list scrolls to its very top, and the last
+ * one to its very bottom, so a heading, preview or note beyond them is seen too. Call it inside each row with that row's
+ * [focused]; [first] and [last] say whether it is the list's first or last focus stop. Without animations it jumps.
+ */
+@Composable
+fun FireScrollEnds(focused: Boolean, first: Boolean, last: Boolean, state: ScrollState, animate: Boolean = true) {
+    LaunchedEffect(focused, first, last) {
+        if (!focused) return@LaunchedEffect
+        if (first) { if (animate) state.animateScrollTo(0) else state.scrollTo(0) }
+        else if (last) { if (animate) state.animateScrollTo(state.maxValue) else state.scrollTo(state.maxValue) }
+    }
+}
+
+/** [FireScrollEnds] for a lazy list. */
+@Composable
+fun FireScrollEnds(focused: Boolean, first: Boolean, last: Boolean, state: LazyListState, animate: Boolean = true) {
+    LaunchedEffect(focused, first, last) {
+        if (!focused) return@LaunchedEffect
+        if (first) { if (animate) state.animateScrollToItem(0) else state.scrollToItem(0) }
+        else if (last) {
+            val end = (state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+            if (animate) state.animateScrollToItem(end) else state.scrollToItem(end)
+            if (animate) state.animateScrollBy(100_000f) else state.scrollBy(100_000f)
+        }
     }
 }
 
@@ -200,14 +259,14 @@ fun FireLicences(
     headerRight: @Composable () -> Unit = {},
     rowModifier: (Int) -> Modifier = { Modifier },
     hints: List<FireHint> = listOf(FireHint("A", "Open"), FireHint("L1/R1", "Scroll"), FireHint("B", "Back")),
-    sub: String = "Settings \u00B7 System",
+    sub: String = "Settings",
     textScroll: ScrollState = rememberScrollState(),
     onBack: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize()) {
         FireHeader(side = side, right = { headerRight() }) {
-            if (onBack != null) FireIconButton(FireIcons.back, "Back", pal, focused = false, Modifier.focusProperties { canFocus = false }, animate = animate, onTap = onBack)
-            FireBrand(app, "Licences", pal, sub = sub)
+            // the same header as the settings pages; the back button here stays for a finger only, as before
+            FireScreenTitle("Licences", pal, sub = sub, onBack = onBack, backModifier = Modifier.focusProperties { canFocus = false }, animate = animate)
         }
         Row(Modifier.weight(1f).padding(start = side, end = side, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
             Column(
