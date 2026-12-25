@@ -133,8 +133,9 @@ fun DrawScope.fireSkewerRail(index: Int, first: Boolean, last: Boolean, lit: Boo
     val bottom = if (last) size.height + 10.dp.toPx() else size.height + gap / 2 + 1f
     drawLine(pal.markDim, Offset(x, if (first) top + 5.4f * u else top), Offset(x, bottom), rod, if (last) StrokeCap.Round else StrokeCap.Butt)
     if (first) drawCircle(pal.markDim, 2.7f * u, Offset(x, top + 2.7f * u), style = Stroke(2.2f * u))
+    val under = 6.dp.toPx()
     if (last) withTransform({
-        translate(x - 24f * u * 1.15f, bottom + 6.dp.toPx() - 18f * u * 1.15f)
+        translate(x - 24f * u * 1.15f, bottom + under - 18f * u * 1.15f)
         scale(u * 1.15f, u * 1.15f, Offset.Zero)
     }) { drawPath(SKEWER_FLAME, pal.mark); drawPath(SKEWER_FLAME_CUT, pal.markCut) }
     val c: Color = if (lit) pal.ember else pal.mark

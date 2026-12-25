@@ -67,6 +67,7 @@ internal object Focused {
     var moved = false
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 /**
  * Everything on Skewer's screens that takes the controller's focus or a tap. It draws nothing: [content] is told whether it is focused and shows
  * it with the kit's parts.
