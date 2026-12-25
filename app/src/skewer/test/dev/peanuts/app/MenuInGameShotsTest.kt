@@ -33,13 +33,13 @@ class MenuInGameShotsTest : Shots() {
         val scroll = android.widget.ScrollView(a)
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 12, 24, 24) }
         scroll.addView(box)
-        val g = GameRows(a, 66)
+        val g = GameRows(a, 78)
         g.game("Lanternfall", "1.2.1", 0)
         g.items(listOf("play" to "Back to the game", "pause" to "Pause the game", "history" to "Go back to a save", "save-up" to "Back up the save", "controller" to "Controllers", "camera" to "Take a picture", "log" to "Share log").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "history") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
         val rail = Rail(a, sheet, tabs, scroll, {}, { false }, g)
-        root.addView(sheet, FrameLayout.LayoutParams(540, FrameLayout.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
+        root.addView(sheet, FrameLayout.LayoutParams(675, FrameLayout.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
         rail.tabs(arrayOf("Performance", "Display", "Mods and cheats", "Controls", "General", "Peanuts"), 0) {}
-        val k = Cards(a, box, 1f, 66, 400) { }
+        val k = Cards(a, box, 1f, 78, 560) { }
         k.section("Speed")
         val first = k.notches(1, "gauge", "Limit", "", arrayOf("20", "30", "40", "45", "60"), 4, { arrayOf("20", "30", "40", "45", "60")[it] + " fps" }, {})
         k.toggle(2, "game", "Let the game decide", "", false) {}

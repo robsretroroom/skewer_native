@@ -132,7 +132,7 @@ internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: In
                 Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BasicText(title.ifEmpty { "Enter text" }, style = fireTitle(24.sp, pal.text), maxLines = 2)
                     if (sub.isNotBlank()) BasicText(sub, style = fireText(14.sp, pal.sub), maxLines = 3)
-                    FireField(t, "", pal, true, Modifier.fillMaxWidth(), icon = null, height = 42.dp, animate = anim)
+                    FireField(t, "", pal, false, Modifier.fillMaxWidth(), icon = null, height = 42.dp, animate = anim)
                     BasicText(when { t.length < min -> "At least $min letters"; max > 0 -> "${t.length} of $max letters"; else -> "${t.length} letters" }, style = fireText(13.sp, pal.sub))
                 }
             }

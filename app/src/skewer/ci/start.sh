@@ -24,22 +24,31 @@ shot emu-setup
 printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="setup_done" value="true" /><string name="game_dir">/storage/emulated/0/Games</string></map>\n' > peanuts.xml
 "$adb" push peanuts.xml /data/local/tmp/peanuts.xml > /dev/null
 "$adb" shell "run-as $p mkdir -p shared_prefs; cat /data/local/tmp/peanuts.xml | run-as $p sh -c 'cat > shared_prefs/peanuts.xml'"
+printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="tour_due" value="true" /></map>\n' > skewer.xml   # the tour of the library, as after the first setup
+"$adb" push skewer.xml /data/local/tmp/skewer.xml > /dev/null
+"$adb" shell "cat /data/local/tmp/skewer.xml | run-as $p sh -c 'cat > shared_prefs/skewer.xml'"
 "$adb" shell mkdir -p /sdcard/Games; "$adb" shell appops set --uid $p MANAGE_EXTERNAL_STORAGE allow
 film emu-full 2 26
 shot emu-home
 # through the screens with a controller's buttons: the Start menu, Settings, each of its cards, the search, the builds
 key() { for k in "$@"; do "$adb" shell input gamepad keyevent "KEYCODE_$k"; sleep 1.2; done; }
+key BUTTON_A; shot emu-tour; key BUTTON_START; shot emu-tour-end
 key DPAD_DOWN; shot emu-focus
 key BUTTON_START; shot emu-start
 key BUTTON_A; sleep 1; shot emu-settings
 key BUTTON_A; sleep 1; shot emu-card-1
 for i in 2 3 4 5 6 7 8 9 10; do key BUTTON_R1; sleep 1; [ $i = 9 ] && sleep 5; shot "emu-card-$i"; done
 key DPAD_DOWN DPAD_DOWN; shot emu-card-focus
+key BUTTON_A; sleep 1; shot emu-row-opened; key BACK; sleep 1; shot emu-row-closed
 key BUTTON_B; shot emu-back
 key BUTTON_Y; sleep 1; shot emu-search; key BACK; sleep 1; shot emu-after-search
 key BUTTON_B BUTTON_B; shot emu-home-again
 key BUTTON_START DPAD_DOWN BUTTON_A; sleep 1; shot emu-builds
+key BUTTON_Y BUTTON_X; shot emu-builds-keys
 key BUTTON_B; shot emu-end
+"$adb" shell cmd window user-rotation lock 1; sleep 4; shot emu-up-home   # held upright
+key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1; shot emu-up-card
+"$adb" shell cmd window user-rotation lock 0; sleep 2
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
 if "$adb" logcat -d -b crash | grep -q "$p"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi

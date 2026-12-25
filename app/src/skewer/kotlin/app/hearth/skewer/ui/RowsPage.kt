@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +64,9 @@ import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireSwatches
 import app.hearth.skewer.firelight.FireSwitch
+import app.hearth.skewer.firelight.FireFocusKind
+import app.hearth.skewer.firelight.fireFocus
+import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireSideFade
 import app.hearth.skewer.firelight.fireText
@@ -169,10 +173,14 @@ private fun Item(x: PageItem, f: Boolean) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val (sub, value) = splitLine(x.line)
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val row = RoundedCornerShape(FireSpec.ROW_RADIUS)
+    Row(if (x.picture != null && f) Modifier.fireFocus(true, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(row).fireFocusFill(true, pal, row, anim) else Modifier, verticalAlignment = Alignment.CenterVertically) {
         val b = x.picture
         if (b != null) Image(b.asImageBitmap(), null, Modifier.padding(start = 10.dp).size(40.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-        FireSettingRow(x.title, pal, f, Modifier.weight(1f), sub = if (x.on != null) x.line.ifBlank { null } else sub, animate = anim) {
+        if (b != null && f) Row(Modifier.weight(1f).heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { BasicText(x.title, style = fireTitle(19.sp, pal.onFocus), maxLines = 1, overflow = TextOverflow.Ellipsis); if (sub != null) BasicText(sub, style = fireText(13.sp, pal.onFocusSub), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            if (x.on != null) FireSwitch(x.on == true, pal, onFocusFill = true) else FireSettingValue(value, pal, true, opens = x.opens, animate = anim)
+        } else FireSettingRow(x.title, pal, f, Modifier.weight(1f), sub = if (x.on != null) x.line.ifBlank { null } else sub, animate = anim) {
             when {
                 x.kind == PageItem.SLIDER -> FireSettingBar(x.at, "${(x.at * 100).toInt()}%", pal, f, anim)
                 x.title == "Accent" -> { FireSettingValue(value, pal, f, opens = false, animate = anim); if (!upright()) FireSwatches(SkewerLook.ACCENTS.map { it.second }, SkewerLook.ACCENTS.indexOfFirst { it.first == SkewerLook.accentName(androidx.compose.ui.platform.LocalContext.current) }, pal) }

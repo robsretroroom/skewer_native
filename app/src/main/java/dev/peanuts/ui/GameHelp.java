@@ -70,7 +70,7 @@ public final class GameHelp {
         m.put("Share log…", "Sends the newest log of a run or a build of this game, for a bug report.");
         m.put("Share log", "Sends the newest log of a run of this game, for a bug report.");
         m.put("Share build log", "Sends the logs of this game's build in one .zip, for a bug report.");
-        m.put("Report how it runs…", "Writes a test report with your phone, GPU, driver and versions, for others with the same GPU. You send it yourself.");
+        m.put("Report how it runs…", "Writes a test report with your device, GPU, driver and versions. It goes to the page of the Peanuts build kits on GitHub, where everyone can read it. You look at it first and send it there yourself.");
         // Advanced
         m.put("GPU timing", "What the game's GPU timestamps measure. Per segment lets its dynamic resolution see the real GPU time.");
         m.put("Instanced draws", "Draws repeated meshes as one: less work for the GPU. For testing.");

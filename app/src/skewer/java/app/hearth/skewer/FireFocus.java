@@ -69,6 +69,7 @@ public final class FireFocus {
             now.setBackground(mine = g);
             now.setPadding(l, t, e, b);
             ink(now, on);
+            title(now);
             if (now instanceof Lit) ((Lit) now).lit(true);
         }
         now.setForeground(new Ring(now, ring, r, 2 * dp));
@@ -88,6 +89,24 @@ public final class FireFocus {
         back.clear();
         background = null; foreground = null; mine = null;
         if (v instanceof Lit) ((Lit) v).lit(false);
+    }
+
+    /** A row that names a game (its cover stands before the name): the name in the serif while it has the focus, as in Hearth's lists */
+    private void title(View row) {
+        if (!(row instanceof ViewGroup) || ((ViewGroup) row).getChildCount() < 2 || quietInk != 0) return;
+        if (row.getContext().getClass().getName().contains(".users.") || row.getContext().getClass().getName().contains(".amiibo.")) return;
+        View first = ((ViewGroup) row).getChildAt(0);
+        if (!(first instanceof TextView) || !(first.getBackground() instanceof BitmapDrawable)) return;
+        TextView t = words(((ViewGroup) row).getChildAt(1));
+        if (t == null) return;
+        android.graphics.Typeface was = t.getTypeface();
+        t.setTypeface(SkewerLook.serif(t.getContext()));
+        back.add(() -> t.setTypeface(was));
+    }
+    private static TextView words(View v) {
+        if (v instanceof TextView) return (TextView) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { TextView t = words(((ViewGroup) v).getChildAt(i)); if (t != null) return t; }
+        return null;
     }
 
     private static boolean hasPicture(View v) {

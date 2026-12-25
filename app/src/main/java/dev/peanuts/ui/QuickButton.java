@@ -25,7 +25,7 @@ public final class QuickButton {
     /** The row's value: the button, or that none is set */
     public static String label(Context c) {
         int k = key(c);
-        return k == 0 ? "Not set: hold Home (on the AYN Thor: Back) for the quick menu" : "Opens the quick menu in a game: " + name(k);
+        return k == 0 ? "Not set. Back opens the quick menu" : "Opens the quick menu in a game: " + name(k);
     }
 
     /** A button's name as players know it */
