@@ -266,7 +266,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
         }))
     })
     val hints = hintsOf(s, back, turns)
-    val rows: @Composable ColumnScope.() -> Unit = { RowList(s, if (wide) s.laid.lines else s.laid.all, state, p.line) }
+    val rows: @Composable ColumnScope.() -> Unit = { RowList(s, if (wide) s.laid.lines else s.all, state, p.line) }
     if (p.kind == "settings") Ground {
         FireSettingsPage(
             FireApp.Hearth, "Skewer", p.title, tabs, active, pal, side = side(), animate = anim, headerRight = { Status() }, hints = hints, tabModifier = tab,

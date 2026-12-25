@@ -117,6 +117,7 @@ internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
 }
 
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
