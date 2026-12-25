@@ -19,6 +19,10 @@ import app.hearth.skewer.firelight.FireMode
 import app.hearth.skewer.firelight.firePal
 import java.io.ByteArrayOutputStream
 import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
@@ -39,7 +43,7 @@ abstract class Shots {
     /** As after a press on the controller: the focus shows */
     protected fun keysOnly() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
 
-    protected fun settle(ms: Long = 400) { repeat(4) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 4)) } }
+    protected fun settle(ms: Long = 400) { repeat(8) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 8)) } }
 
     protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, content: @Composable () -> Unit) {
         keysOnly()
@@ -47,12 +51,18 @@ abstract class Shots {
         val v = ComposeView(activity)
         v.setViewTreeLifecycleOwner(o)
         v.setViewTreeSavedStateRegistryOwner(o)
+        // Compose's own dispatcher stays with the first test's main thread, so each picture brings its own
+        val on = android.os.Handler(android.os.Looper.getMainLooper()).asCoroutineDispatcher() + androidx.compose.ui.platform.AndroidUiFrameClock(android.view.Choreographer.getInstance())
+        val recomposer = androidx.compose.runtime.Recomposer(on)
+        val running = CoroutineScope(on).launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
+        v.setParentCompositionContext(recomposer)
         v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(firePal(mode), animate = false, content = content) } }
         activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
         settle(); before(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); settle(800)
         println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} start=${HomeState.start} menuClicks=${Focused.count}")
         print(name, v, w, h)
+        running.cancel(); recomposer.cancel()
         activity.setContentView(View(activity))
         o.end()
     }
