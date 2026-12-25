@@ -50,6 +50,9 @@ object SkewerPages {
         v.setContent { SkewerTheme { Page(a) } }
         content.addView(v, 1.coerceAtMost(content.childCount), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view = v
+        // the time and the battery of Android's own bar read on Skewer's ground, whatever Android's own look is
+        val bars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        v.post { a.window.insetsController?.setSystemBarsAppearance(if (SkewerLook.light(a)) bars else 0, bars) }
         place(a)
     }
 

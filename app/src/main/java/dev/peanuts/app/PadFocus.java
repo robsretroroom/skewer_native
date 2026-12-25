@@ -49,7 +49,7 @@ public final class PadFocus {
         final View[] lit = new View[1];
         final Drawable[] old = new Drawable[1];
         dev.peanuts.ui.FocusFrame.watch(w.getDecorView(), (was, now) -> {   // one watcher per window: a relaunch that keeps the window (a chosen theme) left two, which put each other's frames back (dev.peanuts.ui.FocusFrame)
-            if (true) { app.hearth.skewer.FireFocus.move(now instanceof EditText || now instanceof ListView ? null : now); return; }   // Skewer: Firelight's focus
+            if (true) { app.hearth.skewer.FireFocus.move(now instanceof EditText || now instanceof ListView || now != null && now.getClass().getName().startsWith("androidx.compose") ? null : now); return; }   // Skewer: Firelight's focus
             if (lit[0] != null) { lit[0].setForeground(old[0]); lit[0] = null; old[0] = null; }
             if (dev.peanuts.ui.ThemeParts.glides(w.getContext())) { dev.peanuts.ui.FocusGlide.follow(w.getDecorView(), now); return; }   // one gliding ring for the window
             dev.peanuts.ui.FocusGlide.follow(w.getDecorView(), null);   // a window kept from a gliding look (Activity.recreate): its ring goes

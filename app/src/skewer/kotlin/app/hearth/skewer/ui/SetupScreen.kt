@@ -86,7 +86,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     class Card(val title: String, val sub: String, val run: () -> Unit)
     val (title, text, cards) = when (step) {
         0 -> Triple("Welcome to Skewer", "Skewer turns Switch games you dumped yourself into Android games. It brings no games, keys or firmware, and never downloads any.",
-            listOf(Card(if (s.access) "File access allowed" else "Allow file access", if (s.access) "Skewer can read your game folder" else "Needed to read your game folder. Android asks on its own page") { s.allow.run() }))
+            listOf(Card(if (s.access) "File access allowed" else "Allow file access", if (s.access) "Skewer can read your game folder" else "Needed to read your game folder") { s.allow.run() }))
         1 -> Triple("What comes from your console", "Everything here is from your own console. Keys and firmware are needed before the first build.", listOf(
             Card("Keys", if (s.keysWrong) "That file has no keys Skewer can use. Choose another" else if (s.keys) "Set. Press to change" else "Choose your prod.keys") { s.pickKeys.run() },
             Card("Firmware", if (s.firmware) "Added. Press to change" else s.firmwareState ?: "Choose your dump, a folder or a zip") { s.pickFirmware.run() },

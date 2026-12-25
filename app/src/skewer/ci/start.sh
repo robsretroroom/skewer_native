@@ -12,16 +12,18 @@ film() {   # film <name> <pictures a second> <seconds>: records while the app op
   "$adb" pull /sdcard/v.mp4 v.mp4 > /dev/null
   ffmpeg -v error -y -i v.mp4 -vf "fps=$2,scale=360:-1,tile=6x9" -frames:v 1 -q:v 5 v.jpg && out "$1" v.jpg
 }
-"$adb" shell settings put system accelerometer_rotation 0; "$adb" shell cmd window user-rotation lock 1
+"$adb" shell settings put system accelerometer_rotation 0; "$adb" shell cmd window user-rotation lock 0
+"$adb" shell wm size 1920x1080; "$adb" shell wm density 370   # a handheld's screen, about 830 x 467 dp
 "$adb" install -r "$1" || exit 1
 "$adb" logcat -c
 film emu-first 3 14        # a new install: the short splash over the setup
 shot emu-setup
 "$adb" shell am force-stop $p
 # an app that was set up before it had this splash: the full one, once
-printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="setup_done" value="true" /></map>\n' > peanuts.xml
+printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="setup_done" value="true" /><string name="game_dir">/storage/emulated/0/Games</string></map>\n' > peanuts.xml
 "$adb" push peanuts.xml /data/local/tmp/peanuts.xml > /dev/null
 "$adb" shell "run-as $p mkdir -p shared_prefs; cat /data/local/tmp/peanuts.xml | run-as $p sh -c 'cat > shared_prefs/peanuts.xml'"
+"$adb" shell mkdir -p /sdcard/Games; "$adb" shell appops set --uid $p MANAGE_EXTERNAL_STORAGE allow
 film emu-full 2 26
 shot emu-home
 # through the screens with a controller's buttons: the Start menu, Settings, each of its cards, the search, the builds
