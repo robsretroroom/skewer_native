@@ -73,7 +73,7 @@ jobs:
           cd app
           sh ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx6g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer \
-            -PnxVersion="$(cat ../VERSION)" -PnxUpdateRepo=robsretroroom/Skewer_Native \
+            -PnxVersion="$(cat ../VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native \
             -PnxSiteLink=false -PnxPackStage="$RUNNER_TEMP/packer/stage" apk
           mv out/nxnative-android-peanuts.apk "out/Skewer-$(cat ../VERSION)-trial.apk"
       - name: Check the APK's name and key
