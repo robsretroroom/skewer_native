@@ -33,7 +33,7 @@ key DPAD_DOWN; shot emu-focus
 key BUTTON_START; shot emu-start
 key BUTTON_A; sleep 1; shot emu-settings
 key BUTTON_A; sleep 1; shot emu-card-1
-for i in 2 3 4 5 6 7 8 9 10; do key BUTTON_R1; shot "emu-card-$i"; done
+for i in 2 3 4 5 6 7 8 9 10; do key BUTTON_R1; sleep 1; [ $i = 9 ] && sleep 5; shot "emu-card-$i"; done
 key DPAD_DOWN DPAD_DOWN; shot emu-card-focus
 key BUTTON_B; shot emu-back
 key BUTTON_Y; sleep 1; shot emu-search; key BACK; sleep 1; shot emu-after-search

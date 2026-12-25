@@ -62,7 +62,7 @@ abstract class Shots {
         settle(); before(); settle(16)
         v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)   // what a menu composes in its layout is there before it takes the focus
         settle(700)
-        println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} start=${HomeState.start}")
+        println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} got=${Focused.who === Focused.wanted} why=${Focused.why.take(90)}")
         print(name, v, w, h)
         running.cancel(); recomposer.cancel()
         activity.setContentView(View(activity))

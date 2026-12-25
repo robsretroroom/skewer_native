@@ -71,6 +71,7 @@ internal object Focused {
     var who: FocusRequester? = null
     /** Where the focus belongs on this page: the first button after a touch only shows it there. */
     var wanted: FocusRequester? = null
+    var why = ""
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -197,7 +198,7 @@ suspend fun FocusRequester.take() {
     Focused.wanted = this
     repeat(20) {
         // a request can be refused without a word (the window has no focus yet): only the Press that got it says so
-        runCatching { requestFocus() }
+        runCatching { requestFocus() }.onFailure { Focused.why = it.toString() }
         if (Focused.who === this) return
         androidx.compose.runtime.withFrameNanos { }
     }

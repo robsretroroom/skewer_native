@@ -50,7 +50,7 @@ final class SkewerSections {
             new Section("hearth", "Hearth", "external", "What Skewer shares with Hearth while Hearth is installed.",
                     new Group("Together with Hearth", r("Match Hearth", "contrast"), r("Frontend folder", "external"))),
             new Section("look", "Look and sound", "contrast", "Colours, animations, sounds and vibration.",
-                    new Group("Look", r("Look", "contrast"), r("Accent", "picture"), r("Animations", "motion"), r("Motion", "motion")),
+                    new Group("Look", r("Look", "contrast"), r("Accent", "picture"), r("Animations", "motion")),
                     new Group("Sound", r("Menu sounds", "sound"), r("Sound volume", "audio"), r("Haptics", "haptics")),
                     new Group("Pop-ups", r("Pop-ups", "info"), r("Place in games", "aim"), r("Pop-up time", "clock"), r("Pop-up size", "resize"), r("Pop-ups at once", "layers"), r("Pop-up sound", "sound"))),
             new Section("controls", "Controls", "controller", "Buttons, touch controls and controllers, for every game.",

@@ -82,6 +82,7 @@ object SkewerMenuLook {
         "panel" -> FireIcons.quickMenu
         "history" -> FireIcons.restart
         "camera" -> FireIcons.camera
+        "search" -> FireIcons.search
         "hearth" -> FireIcons.home
         else -> null
     }

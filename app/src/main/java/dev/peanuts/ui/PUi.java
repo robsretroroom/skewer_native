@@ -399,7 +399,10 @@ public final class PUi {
     }
 
     /** The back button of a page's header */
-    public static ImageView back(Context c, View.OnClickListener l) { return iconButton(c, R.drawable.ic_back, "Back", Kind.TONAL, l); }
+    public static ImageView back(Context c, View.OnClickListener l) { return fire(iconButton(c, R.drawable.ic_back, "Back", Kind.TONAL, l), "back"); }
+
+    /** Skewer: the kit's line icon on a round button */
+    static ImageView fire(ImageView b, String icon) { android.graphics.drawable.Drawable d = app.hearth.skewer.SkewerMenuLook.icon(b.getContext(), icon, col(b.getContext(), R.color.pn_text)); if (d != null) b.setImageDrawable(d); return b; }
 
     // ---- Buttons ----
 
@@ -593,6 +596,7 @@ public final class PUi {
 
         public Setting toggle(Context c, boolean on, android.widget.CompoundButton.OnCheckedChangeListener l) {
             toggle = new Switch(c);
+            app.hearth.skewer.FireSwitch.style(toggle);
             toggle.setChecked(on);
             toggle.setOnCheckedChangeListener(l);
             toggle.setFocusable(false);

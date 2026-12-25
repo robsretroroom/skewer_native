@@ -674,9 +674,11 @@ public final class SettingsPage {
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(PUi.dp(a, wide ? 4 : 14), 0, PUi.dp(a, 8), 0);
         TextView title = wide ? PUi.heading(a, s.label) : PUi.text(a, s.label, 22, R.color.pn_text, 800);
+        title.setTypeface(app.hearth.skewer.SkewerLook.serif(a));
+        title.setTextSize(26);
         title.setAccessibilityHeading(true);
         t.addView(title);
-        t.addView(wide ? line(a, s.line, 13) : line(a, "Settings", 12));
+        if (wide) t.addView(line(a, s.line, 13));
         h.addView(t, PUi.weight());
         h.addView(iconButton(a, "search", R.drawable.ic_search, "Search settings", v -> openSearch(a)));
         return h;
@@ -693,7 +695,7 @@ public final class SettingsPage {
         ImageView b = PUi.iconButton(a, fallback, description, PUi.Kind.TONAL, l);
         Drawable d = Icons.get(a, icon, Icons.Ink.NORMAL);
         if (d != null) b.setImageDrawable(d);
-        return b;
+        return PUi.fire(b, icon);
     }
 
     /** Another section shows: its page in the pane, scrolled to its top; animate when the player picked it */

@@ -133,7 +133,9 @@ object SkewerPages {
         if (down && e.repeatCount == 0 && (fromTouch || view?.isInTouchMode == true) && (e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_BUTTON_A)) {
             fromTouch = false
             view?.requestFocusFromTouch()
-            main.post { Focused.moved = false; runCatching { Focused.wanted?.requestFocus() } }
+            val to = Focused.wanted
+            // Compose learns a moment later than Android that a controller is in use, and takes no focus before
+            for (ms in longArrayOf(0, 40, 90, 160)) main.postDelayed({ if (Focused.wanted === to || Focused.who == null || ms < 100 && Focused.who !== to) { Focused.moved = false; runCatching { to?.requestFocus() } } }, ms)
             return true
         }
         when (e.keyCode) {

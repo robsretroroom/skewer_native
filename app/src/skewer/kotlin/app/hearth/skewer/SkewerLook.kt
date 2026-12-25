@@ -78,6 +78,7 @@ object SkewerLook {
     /** The first time in a process, and after every choice or answer from Hearth. */
     @JvmStatic fun changed(c: Context) {
         pal = palOf(c)
+        SkewerMenuLook.load(c)
         version++
         FireSounds.enabled = sounds(c)
         FireSounds.volume = volume(c) / 100f
