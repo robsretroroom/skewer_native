@@ -47,7 +47,7 @@ class MenuInGameShotsTest : Shots() {
         k.open(5, "sharpness", "Sharpening", "", "Medium") {}
         if (onGame) rail.game()
         rail.help("The highest frame rate the game may reach")
-        org.robolectric.shadows.ShadowWindowManagerGlobal.setInTouchMode(false)
+        keysOnly()
         a.setContentView(root, FrameLayout.LayoutParams(1245, 700))
         settle(1200)
         val fire = app.hearth.skewer.FireFocus()

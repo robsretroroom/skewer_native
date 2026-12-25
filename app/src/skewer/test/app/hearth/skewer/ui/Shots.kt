@@ -36,10 +36,13 @@ abstract class Shots {
         synchronized(System.out) { Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP).chunked(3000).forEachIndexed { i, s -> println("SHOT $name $i $s") } }
     }
 
+    /** As after a press on the controller: the focus shows */
+    protected fun keysOnly() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
+
     protected fun settle(ms: Long = 400) { repeat(4) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 4)) } }
 
     protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, content: @Composable () -> Unit) {
-        org.robolectric.shadows.ShadowWindowManagerGlobal.setInTouchMode(false)
+        keysOnly()
         val o = SplashOwner()
         val v = ComposeView(activity)
         v.setViewTreeLifecycleOwner(o)
@@ -47,7 +50,7 @@ abstract class Shots {
         v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(firePal(mode), animate = false, content = content) } }
         activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
-        settle(); before(); settle(800)
+        settle(); before(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); settle(800)
         print(name, v, w, h)
         activity.setContentView(View(activity))
         o.end()
