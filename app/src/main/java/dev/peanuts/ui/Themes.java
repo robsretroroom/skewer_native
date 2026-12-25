@@ -1,6 +1,7 @@
 package dev.peanuts.ui;
 
 import app.hearth.skewer.SkewerLook;
+import app.hearth.skewer.SkewerMenuLook;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -228,7 +229,7 @@ public final class Themes {
     static void start(Application app) {
         Themes.app = app;
         SkewerLook.changed(app);
-        app.hearth.skewer.SkewerMenuLook.load(app);
+        SkewerMenuLook.load(app);
         SkewerLook.askHearth(app);
         apply(app, app.getTheme(), false);
         int banana = id(app, "Theme.Peanuts", "style");
