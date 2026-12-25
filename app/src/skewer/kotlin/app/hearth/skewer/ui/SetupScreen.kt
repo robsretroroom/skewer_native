@@ -88,11 +88,11 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
         0 -> Triple("Welcome to Skewer", "Skewer turns Switch games you dumped yourself into Android games. It brings no games, keys or firmware, and never downloads any.",
             listOf(Card(if (s.access) "File access allowed" else "Allow file access", if (s.access) "Skewer can read your game folder" else "Needed to read your game folder. Android asks on its own page") { s.allow.run() }))
         1 -> Triple("What comes from your console", "Everything here is from your own console. Keys and firmware are needed before the first build.", listOf(
-            Card("Keys", if (s.keysWrong) "That file has no keys Skewer can use. Choose another" else if (s.keys) "Set, from your own console. Press to change" else "Choose your prod.keys") { s.pickKeys.run() },
+            Card("Keys", if (s.keysWrong) "That file has no keys Skewer can use. Choose another" else if (s.keys) "Set. Press to change" else "Choose your prod.keys") { s.pickKeys.run() },
             Card("Firmware", if (s.firmware) "Added. Press to change" else s.firmwareState ?: "Choose your dump, a folder or a zip") { s.pickFirmware.run() },
             Card("Games", if (s.games.isEmpty()) "Choose the folder with your games" else s.games.first().substringAfterLast('/') + (if (s.games.size > 1) " and ${s.games.size - 1} more" else "") + ", " + (if (s.found == 1) "1 game found" else "${s.found} games found")) { s.pickGames.run() },
             if (s.games.isEmpty() && s.hearthFolder != null) Card("Use the Hearth folder", s.hearthFolder) { s.useHearth.run() }
-            else Card("Build folder", s.builds?.substringAfterLast('/') ?: "Optional. Builds stay on this device until you choose one") { s.pickBuilds.run() },
+            else Card("Build folder", s.builds?.substringAfterLast('/') ?: "Optional, else on this device") { s.pickBuilds.run() },
         ))
         2 -> Triple("How it feels", "You can change all of this later in Settings.", listOf(
             Card("Open the game page first", if (remember(v) { SkewerLook.gamePageFirst(c) }) "On. A on a game opens its page" else "Off. A on a game starts it") { SkewerLook.put(c, "game_page_first", !SkewerLook.gamePageFirst(c)) },
@@ -124,15 +124,15 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                         }
                     }
                 }
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = if (upright()) 20.dp else 34.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = if (upright()) 20.dp else 34.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BasicText("STEP ${step + 1} OF ${STEPS.size}", style = fireCaps(pal.accent))
                     BasicText(title, style = fireTitle(30.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(text, style = fireText(15.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 22.sp))
                     val per = if (upright()) 1 else 2
-                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         cards.chunked(per).forEachIndexed { r, row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                row.forEachIndexed { k, o -> Press(o.run, Modifier.weight(1f), focus = if (r == 0 && k == 0) first else null) { f -> FireOptionCard(o.title, o.sub, pal, f, Modifier.fillMaxWidth().height(92.dp), anim) } }
+                                row.forEachIndexed { k, o -> Press(o.run, Modifier.weight(1f), focus = if (r == 0 && k == 0) first else null) { f -> FireOptionCard(o.title, o.sub, pal, f, Modifier.fillMaxWidth().height(76.dp), anim) } }
                                 if (row.size < per) Box(Modifier.weight(1f))
                             }
                         }

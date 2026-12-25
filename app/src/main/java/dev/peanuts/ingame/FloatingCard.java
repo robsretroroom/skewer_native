@@ -31,7 +31,7 @@ final class FloatingCard extends View {
         d = c.getResources().getDisplayMetrics().density;
         moves = Bars.moves(c);
         setCameraDistance(3000 * d);
-        edge.setColor(0xFF3B3833);
+        edge.setColor(app.hearth.skewer.SkewerMenuLook.c(0xFF3B3833));
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(d);
         rim.setColor(0x2EFFFFFF);

@@ -22,18 +22,18 @@
     </style>
     <!-- The line icons (drawable/pi_*.xml) in the in-game menus and their dialogs: the panel's text colour with banana yellow, whatever the app's theme is -->
     <style name="PeanutsIconMenu">
-        <item name="pnIconInk">#FFE8EAED</item>
-        <item name="pnIconKernel">#FFFFD54F</item>
+        <item name="pnIconInk">?attr/pnText</item>
+        <item name="pnIconKernel">?attr/pnText</item>
     </style>
     <!-- A dialog over the game (dev.peanuts.ingame.Pop): the menu's grey with round corners, in the middle of the screen -->
     <style name="Theme.Peanuts.Dialog.Game" parent="android:Theme.Material.Dialog.Alert">
-        <item name="android:colorAccent">#FFFFD54F</item>
-        <item name="android:colorControlActivated">#FFFFD54F</item>
-        <item name="android:colorBackground">#FF2D2E31</item>
-        <item name="android:textColor">#FFE8EAED</item>
-        <item name="android:textColorPrimary">#FFE8EAED</item>
-        <item name="android:textColorSecondary">#FFB0B3B8</item>
-        <item name="android:textColorAlertDialogListItem">#FFE8EAED</item>
+        <item name="android:colorAccent">?attr/pnAccent</item>
+        <item name="android:colorControlActivated">?attr/pnAccent</item>
+        <item name="android:colorBackground">?attr/pnCard</item>
+        <item name="android:textColor">?attr/pnText</item>
+        <item name="android:textColorPrimary">?attr/pnText</item>
+        <item name="android:textColorSecondary">?attr/pnText2</item>
+        <item name="android:textColorAlertDialogListItem">?attr/pnText</item>
         <item name="android:windowBackground">@drawable/pn_dialog_game</item>
         <item name="android:backgroundDimAmount">0.62</item>
         <item name="android:buttonBarButtonStyle">@style/PeanutsGameDialogButton</item>

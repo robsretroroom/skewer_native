@@ -49,13 +49,14 @@ final class SidePanel extends FrameLayout {
     static String[] TAB_NAMES = {"Performance", "Display", "Controls", "General"};   // not final, ModsPanel.opening puts Mods between Controls and General
     static int TAB_PERF = 0, TAB_DISPLAY = 1, TAB_CONTROLS = 2, TAB_GENERAL = 3;   // not final: ModsPanel puts Peanuts first, Cheats and Mods before Controls, General last
     private int tab = TAB_PERF;
-    private static final int FOCUS = 0xFFFFD54F;   // the tab bar's selected tab and the focus frame: a banana yellow, dark text on it
+    private static final int FOCUS = app.hearth.skewer.SkewerMenuLook.c(0xFFFFD54F);   // the tab bar's selected tab and the focus frame: a banana yellow, dark text on it
 
     // A controller: its confirm and back keys (padButtons), the held direction and its repeat
     private int confirm = KeyEvent.KEYCODE_BUTTON_B, back = KeyEvent.KEYCODE_BUTTON_A;
     private int heldDir = PadPanel.NONE, stickHeld = PadPanel.NONE, repeats;
     private final Runnable repeat = this::repeatTick;
     private View lit;   // the view with the focus frame
+    final app.hearth.skewer.FireFocus fire = new app.hearth.skewer.FireFocus();   // Skewer: the focus fills a row, as in Firelight
     /** GameActivity: the game's held buttons released when the panel opens (releaseGameInput) */
     Runnable onOpen;
 
@@ -85,10 +86,10 @@ final class SidePanel extends FrameLayout {
         scroll.addView(box);
         LinearLayout sh = new LinearLayout(a);   // the tab bar fixed at the top, the tab's rows scrolling under it
         sh.setOrientation(LinearLayout.VERTICAL);
-        sh.setBackgroundColor(0xF0202124);
+        sh.setBackgroundColor(app.hearth.skewer.SkewerMenuLook.c(0xF0202124));
         tabs = new LinearLayout(a);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setBackgroundColor(0xFF2D2E31);
+        tabs.setBackgroundColor(app.hearth.skewer.SkewerMenuLook.c(0xFF2D2E31));
         sh.addView(tabs, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         sh.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         addView(sh, new LayoutParams(PanelLook.widthPx(Prefs.panelSize(a), dp, a.getResources().getDisplayMetrics().widthPixels), LayoutParams.MATCH_PARENT, Gravity.END));
@@ -246,20 +247,14 @@ final class SidePanel extends FrameLayout {
 
     /** The focus frame: a yellow outline on the focused row of the panel (not in touch mode, where nothing has the focus) */
     private void focusMoved(View old, View now) {
-        if (lit != null) { lit.setForeground(null); lit = null; }
-        if (now == null || !inside(now) || isInTouchMode()) return;
+        lit = null;
+        if (now == null || !inside(now) || isInTouchMode()) { fire.off(); return; }
         boolean row = now instanceof dev.peanuts.ingame.Row;
         InGamePanel.help(this, row ? ((dev.peanuts.ingame.Row) now).help() : "");
         if (row && now == firstRow()) scroll.smoothScrollTo(0, 0);   // the first row brings what stands over it back into sight
         float dp = getResources().getDisplayMetrics().density;
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setColor(0x26FFD54F);
-        now.setDefaultFocusHighlightEnabled(false);   // the frame alone, no grey veil under it
         android.graphics.drawable.GradientDrawable own = now.getBackground() instanceof android.graphics.drawable.GradientDrawable ? (android.graphics.drawable.GradientDrawable) now.getBackground() : null;
-        boolean yellow = own != null && own.getColor() != null && own.getColor().getDefaultColor() == FOCUS;
-        d.setStroke(Math.round(2.5f * dp), yellow ? 0xFFFFFFFF : FOCUS);   // yellow on yellow is no frame
-        d.setCornerRadius(row ? 14 * dp : own != null && own.getCornerRadius() > 0 ? own.getCornerRadius() : 6 * dp);   // the button's own corners
-        now.setForeground(d);
+        fire.menu(now, row ? 16 * dp : own != null && own.getCornerRadius() > 0 ? own.getCornerRadius() : -1);
         lit = now;
     }
 
@@ -280,7 +275,7 @@ final class SidePanel extends FrameLayout {
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);   // one size for every tab, set once the bar is laid out (tabTextSize)
             t.setPadding(pad, 0, pad, 0);
             t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);
+            t.setTextColor(on ? 0xFF000000 : app.hearth.skewer.SkewerMenuLook.c(0xFFE8EAED));
             t.setBackgroundColor(on ? FOCUS : 0);
             t.setSelected(on);
             t.setFocusable(true);
@@ -292,7 +287,7 @@ final class SidePanel extends FrameLayout {
         x.setText("×");
         x.setGravity(Gravity.CENTER);
         x.setTextSize(18);
-        x.setTextColor(0xFFE8EAED);
+        x.setTextColor(app.hearth.skewer.SkewerMenuLook.c(0xFFE8EAED));
         x.setFocusable(true);
         x.setOnClickListener(v -> close());
         x.setContentDescription("Close the panel, back to the game");

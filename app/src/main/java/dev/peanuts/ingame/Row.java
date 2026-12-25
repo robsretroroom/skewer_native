@@ -24,7 +24,7 @@ import dev.peanuts.ui.MenuFeel;
  * A row is one stop for the controller: left and right change its value ({@link #step}), A presses it (a switch flips, a choice goes on to the next, a value opens its
  * dialog). help is the line the menu's foot shows while the row has the focus. For a screen reader a row is what it does: a switch, a slider or a button.
  */
-public final class Row extends LinearLayout {
+public final class Row extends LinearLayout implements app.hearth.skewer.FireFocus.Lit {
     private static final int SWITCH = 0, CHOICE = 1, SLIDER = 2, OPEN = 3;
     private final Context c;
     private final float text;
@@ -72,6 +72,7 @@ public final class Row extends LinearLayout {
         LinearLayout words = new LinearLayout(c);
         words.setOrientation(VERTICAL);
         label = say(14, Look.TEXT);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         label.setText(name);
         label.setLineSpacing(0, 1.05f);
         sub = say(12, Look.TAN);
@@ -193,15 +194,17 @@ public final class Row extends LinearLayout {
     public Row hot(boolean on) {
         if (notch == null) return this;
         notch.hot(on);
-        value.setTextColor(on ? Bars.HOT : Look.YELLOW);
+        if (!lit) value.setTextColor(on ? Bars.HOT : Look.YELLOW);
         if (on && Bars.moves(c) && isLaidOut()) { value.setScaleX(0.72f); value.setScaleY(0.72f); value.animate().scaleX(1).scaleY(1).setDuration(340).setInterpolator(Look.SPRING).start(); }
-        setBackground(on ? glow() : null);
         return this;
     }
 
+    boolean lit;   // the controller's focus fills the row (app.hearth.skewer.FireFocus): the slider's names read on that
+    @Override public void lit(boolean on) { lit = on; if (notch != null) notch.invalidate(); }
+
     private Drawable glow() {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] {0x00FF9E3D, 0x14FFD54F, 0x3CFF9E3D});
+                new int[] {0x00FF9E3D, app.hearth.skewer.SkewerMenuLook.c(0x14FFD54F), 0x3CFF9E3D});
         g.setCornerRadius(Look.dp(c, 14));
         return g;
     }
@@ -224,7 +227,7 @@ public final class Row extends LinearLayout {
         else if (kind == SLIDER && names != null) to = Notches.step(notch.can(), at, dir);
         else if (kind == SLIDER) to = Math.max(0, Math.min(notch.steps(), at + dir * (notch.steps() >= 40 ? 5 : 1)));   // a long slider: 5 a press
         else return false;
-        if (to == at) { if (dir < 0 && kind != SLIDER) return false; MenuFeel.edge(this); return true; }   // left of a switch that is off or a first choice: back to the tabs
+        if (to == at) { if (dir > 0 && kind != SLIDER) return false; MenuFeel.edge(this); return true; }   // right of the last choice: to the tabs, which stand at the right in Skewer
         take(to);
         return true;
     }

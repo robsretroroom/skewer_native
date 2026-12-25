@@ -25,49 +25,69 @@ import dev.peanuts.app.R;
  * colour that reads on it, and a ring in the accent stands inside its edge. Large things (cards, covers, pictures) keep their look and get only the ring.
  */
 public final class FireFocus {
-    private FireFocus() {}
+    /** A view that draws something of its own on the focus */
+    public interface Lit { void lit(boolean on); }
 
-    private static View lit;
-    private static Drawable background, foreground;
-    private static final List<Runnable> back = new ArrayList<>();
+    private View lit;
+    private Drawable background, foreground, mine;
+    private final List<Runnable> back = new ArrayList<>();
+    private static final FireFocus MAIN = new FireFocus();
+    private int quietInk, accentInk;   // the in-game menus' own colours on the focus, 0: the pages'
 
     /** The focus went from one view of a window to another (null: none, or a touch) */
     public static void move(View now) {
-        off();
-        if (now == null || now.isInTouchMode() || now.getWidth() == 0) return;
+        if (now == null || now.isInTouchMode() || now.getWidth() == 0) { MAIN.off(); return; }
         Context c = now.getContext();
-        float dp = c.getResources().getDisplayMetrics().density;
+        MAIN.quietInk = MAIN.accentInk = 0;
+        MAIN.set(now, -1, c.getColor(R.color.pn_primary), c.getColor(R.color.pn_on_primary), c.getColor(R.color.pn_primary_deep));
+    }
+
+    /** The same in a menu or a dialog over the game, each window with its own; radiusPx: the view's corners, under 0 for the usual ones */
+    public void menu(View now, float radiusPx) {
+        if (now == null) { off(); return; }
+        quietInk = SkewerMenuLook.onFillSub;
+        accentInk = SkewerMenuLook.onFillAccent;
+        now.setDefaultFocusHighlightEnabled(false);
+        set(now, radiusPx, SkewerMenuLook.fill, SkewerMenuLook.onFill, dev.peanuts.ingame.Look.YELLOW);
+    }
+
+    private void set(View now, float radius, int fill, int on, int ring) {
+        off();
+        float dp = now.getContext().getResources().getDisplayMetrics().density;
         lit = now;
         background = now.getBackground();
         foreground = now.getForeground();
         float r = Math.min(14 * dp, Math.min(now.getWidth(), now.getHeight()) / 2f);
         if (now instanceof android.widget.Button || now.getHeight() <= 50 * dp && now.getWidth() < 260 * dp) r = now.getHeight() / 2f;
-        boolean whole = now.getHeight() <= 110 * dp && !hasPicture(now);
+        if (radius >= 0) r = Math.min(radius, now.getHeight() / 2f);
+        boolean whole = now.getHeight() <= (quietInk != 0 ? 170 : 110) * dp && !hasPicture(now);
         if (whole) {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(c.getColor(R.color.pn_primary));
+            g.setColor(fill);
             g.setCornerRadius(r);
             int l = now.getPaddingLeft(), t = now.getPaddingTop(), e = now.getPaddingRight(), b = now.getPaddingBottom();
-            now.setBackground(g);
+            now.setBackground(mine = g);
             now.setPadding(l, t, e, b);
-            ink(now, c.getColor(R.color.pn_on_primary));
+            ink(now, on);
+            if (now instanceof Lit) ((Lit) now).lit(true);
         }
-        now.setForeground(new Ring(now, c.getColor(R.color.pn_primary_deep), r, 2 * dp));
+        now.setForeground(new Ring(now, ring, r, 2 * dp));
     }
 
-    private static void off() {
+    public void off() {
         View v = lit;
         if (v == null) return;
         lit = null;
         v.setForeground(foreground);
-        if (v.getBackground() instanceof GradientDrawable && background != v.getBackground()) {
+        if (mine != null && v.getBackground() == mine) {
             int l = v.getPaddingLeft(), t = v.getPaddingTop(), e = v.getPaddingRight(), b = v.getPaddingBottom();
             v.setBackground(background);
             v.setPadding(l, t, e, b);
         }
         for (Runnable x : back) x.run();
         back.clear();
-        background = null; foreground = null;
+        background = null; foreground = null; mine = null;
+        if (v instanceof Lit) ((Lit) v).lit(false);
     }
 
     private static boolean hasPicture(View v) {
@@ -81,13 +101,14 @@ public final class FireFocus {
     }
 
     /** Words and line icons take the colour that reads on the focus; each gets its own back unless the page changed it meanwhile */
-    private static void ink(View v, int on) {
+    private void ink(View v, int on) {
         if (v instanceof Switch) return;
         if (v instanceof TextView) {
             TextView t = (TextView) v;
             ColorStateList was = t.getTextColors();
             if (android.graphics.Color.alpha(was.getDefaultColor()) == 0) return;   // a letter hidden under a picture
-            int quiet = was.getDefaultColor() == v.getContext().getColor(R.color.pn_text_2) ? on & 0x00FFFFFF | 0xB8000000 : on;
+            int plain = was.getDefaultColor();
+            int quiet = quietInk != 0 ? plain == dev.peanuts.ingame.Look.QUIET ? quietInk : plain == dev.peanuts.ingame.Look.YELLOW ? accentInk : on : was.getDefaultColor() == v.getContext().getColor(R.color.pn_text_2) ? on & 0x00FFFFFF | 0xB8000000 : on;
             t.setTextColor(quiet);
             ColorStateList mine = t.getTextColors();
             back.add(() -> { if (t.getTextColors() == mine) t.setTextColor(was); });

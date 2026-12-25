@@ -82,7 +82,7 @@ public final class AmiiboTab {
         search.setText(query);
         search.setTextSize(15);
         search.setTextColor(Look.TEXT);
-        search.setHintTextColor(0xFF8E9196);
+        search.setHintTextColor(app.hearth.skewer.SkewerMenuLook.c(0xFF8E9196));
         search.setBackground(Look.round(Look.ROW, Look.dp(a, 12)));
         search.setPadding(Look.dp(a, 12), Look.dp(a, 9), Look.dp(a, 12), Look.dp(a, 9));
         Drawable mag = dev.peanuts.ui.Icons.get(a, "search", dev.peanuts.ui.Icons.Ink.QUIET);
@@ -166,7 +166,7 @@ public final class AmiiboTab {
         else if (o != null) { title = db.get(o.id).title() + " is ready"; line = "The game gets it the next time it looks"; }
         else if (!st.lib) { title = "The game has not asked for an amiibo yet"; line = "Pick one to have it ready"; }
         else { title = "Pick one to have it ready"; line = "The game gets it the next time it looks"; }
-        s.setBackground(Look.round(lit ? 0xFF2E2717 : Look.ROW, Look.dp(a, 14)));
+        s.setBackground(Look.round(lit ? app.hearth.skewer.SkewerMenuLook.c(0xFF2E2717) : Look.ROW, Look.dp(a, 14)));
         View pic;
         if (o != null && !lit) pic = tile(a, o.id, 40, false);
         else {
@@ -316,7 +316,7 @@ public final class AmiiboTab {
     }
 
     private static TextView note(Activity a, String s) {
-        TextView n = text(a, s, 12.5f, 0xFF8A8A8A, false);
+        TextView n = text(a, s, 12.5f, app.hearth.skewer.SkewerMenuLook.c(0xFF8A8A8A), false);
         n.setSingleLine(false);
         n.setPadding(0, Look.dp(a, 6), 0, 0);
         return n;

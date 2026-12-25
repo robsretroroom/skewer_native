@@ -54,7 +54,8 @@ public final class GameRows extends LinearLayout {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(VERTICAL);
         col.setPadding(Look.dp(c, 12), 0, 0, 0);
-        name = text(c, 15, Look.TEXT, true);
+        name = text(c, 19, Look.TEXT, true);
+        Look.title(name, 19);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(name);
@@ -99,7 +100,11 @@ public final class GameRows extends LinearLayout {
 
     /** The rows, top to bottom, and Stop */
     public void items(List<GameMenu.Item> rows, GameMenu.Item stopItem) {
-        for (GameMenu.Item it : rows) addView(row(it, () -> it.run()));
+        for (GameMenu.Item it : rows) {
+            LayoutParams rl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rl.bottomMargin = Look.dp(getContext(), 6);
+            addView(row(it, () -> it.run()), rl);
+        }
         View hair = new View(getContext());
         hair.setBackgroundColor(Look.HAIRLINE);
         LayoutParams hl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Look.dp(getContext(), 1)));
@@ -117,8 +122,8 @@ public final class GameRows extends LinearLayout {
         r.setOrientation(HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(rowPx);
-        r.setPadding(Look.dp(c, 8), 0, Look.dp(c, 8), 0);
-        r.setBackground(Look.round(0, Look.dp(c, 12)));
+        r.setPadding(Look.dp(c, 10), 0, Look.dp(c, 12), 0);
+        r.setBackground(Look.round(Look.ROW, Look.dp(c, 16)));
         ImageView ic = new ImageView(c);
         Drawable d = Look.icon(c, it.icon(), Look.Ink.MENU);
         if (d != null) ic.setImageDrawable(d);
@@ -159,6 +164,7 @@ public final class GameRows extends LinearLayout {
         ask.setOrientation(VERTICAL);
         ask.setPadding(Look.dp(c, 8), Look.dp(c, 2), Look.dp(c, 8), 0);
         TextView q = text(c, 15, Look.TEXT, true);
+        Look.title(q, 18);
         q.setText("Stop the game?");
         ask.addView(q);
         TextView w = text(c, 13, Look.QUIET, false);
@@ -169,7 +175,8 @@ public final class GameRows extends LinearLayout {
         b.setOrientation(HORIZONTAL);
         TextView keep = button(c, "Keep playing", v -> { bottom.removeAllViews(); bottom.addView(stopRow); stopRow.requestFocus(); });
         TextView now = button(c, "Stop", v -> stop.run());
-        now.setTextColor(Look.BAD);
+        now.setTextColor(0xFFFFFFFF);
+        now.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.danger, Look.dp(c, 999)));
         LayoutParams sl = new LayoutParams(0, rowPx, 1);
         sl.leftMargin = Look.dp(c, 8);
         b.addView(keep, new LayoutParams(0, rowPx, 1));
@@ -185,7 +192,7 @@ public final class GameRows extends LinearLayout {
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setText(s);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Look.round(Look.ROW, Look.dp(c, 10)));
+        t.setBackground(Look.round(Look.ROW, Look.dp(c, 999)));
         t.setFocusable(true);
         t.setClickable(true);
         t.setOnClickListener(l);

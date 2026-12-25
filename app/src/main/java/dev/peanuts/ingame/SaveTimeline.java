@@ -37,18 +37,25 @@ public final class SaveTimeline {
         boolean kept;
         public Save(String name, File picture, boolean kept) { this.name = name; this.picture = picture; this.kept = kept; }
 
+        public String when() { return spoken(); }
         String label() { LocalDateTime t = SaveNames.at(name); return t == null ? name : SaveNames.label(t, LocalDate.now()); }
         String spoken() { LocalDateTime t = SaveNames.at(name); return t == null ? name : SaveNames.day(t.toLocalDate(), LocalDate.now()) + ", " + SaveNames.time(t); }
     }
 
     /** What the dialog asks of the game's side */
-    interface Port {
+    public interface Port {
         void keepSave(String name, boolean on);
         /** Starts the game again on this save; why not, null when it is on its way */
         String goBack(String name);
     }
 
-    static void open(Activity a, List<Save> saves, Port port, Runnable closed) {
+    public static void open(Activity a, List<Save> saves, Port port, Runnable closed) {
+        if (true) {   // Skewer draws the saves on a standing skewer beside the menu (app.hearth.skewer.ui.SavesScreen)
+            List<app.hearth.skewer.ui.SaveFacts> l = new java.util.ArrayList<>();
+            for (Save s : saves) l.add(new app.hearth.skewer.ui.SaveFacts(s.name, s.spoken(), SaveNames.kind(s.name), s.picture, s.kept, s.name.contains("-guard")));
+            app.hearth.skewer.ui.SkewerSaves.open(a, l, (name, on) -> { for (Save s : saves) if (s.name.equals(name)) s.kept = on; port.keepSave(name, on); }, port::goBack, closed);
+            return;
+        }
         if (saves.isEmpty()) return;
         Sheet.Body body = new Sheet.Body(a);
         LinearLayout top = new LinearLayout(a);

@@ -39,6 +39,7 @@ abstract class Shots {
     protected fun settle(ms: Long = 400) { repeat(4) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 4)) } }
 
     protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, content: @Composable () -> Unit) {
+        org.robolectric.shadows.ShadowWindowManagerGlobal.setInTouchMode(false)
         val o = SplashOwner()
         val v = ComposeView(activity)
         v.setViewTreeLifecycleOwner(o)

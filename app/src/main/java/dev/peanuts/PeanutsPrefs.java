@@ -509,8 +509,8 @@ public final class PeanutsPrefs {
     public static int menuLayout(Context c) {
         SharedPreferences game = panel(c), launcher = of(c);
         boolean inGame = game.contains("menu_layout") && game.getLong("menu_layout_at", 0) >= launcher.getLong("menu_layout_pick_at", 0);
-        int v = inGame ? game.getInt("menu_layout", LAYOUT_TWO) : launcher.getInt("menu_layout_pick", LAYOUT_TWO);
-        return v == LAYOUT_RIGHT || v == LAYOUT_BOTTOM ? v : LAYOUT_TWO;
+        int v = inGame ? game.getInt("menu_layout", LAYOUT_RIGHT) : launcher.getInt("menu_layout_pick", LAYOUT_RIGHT);
+        return v == LAYOUT_BOTTOM ? v : LAYOUT_RIGHT;   // Skewer: one menu, at the right unless the second screen is chosen
     }
     /** The menu's own settings (the game's process) */
     public static void menuLayout(Context c, int layout) { panel(c).edit().putInt("menu_layout", layout).putLong("menu_layout_at", System.currentTimeMillis()).apply(); }
@@ -519,7 +519,7 @@ public final class PeanutsPrefs {
         of(c).edit().putInt("menu_layout_pick", layout).putLong("menu_layout_pick_at", System.currentTimeMillis()).apply();
     }
     /** A layout was picked, in the launcher's question or in the menu's own settings: the question is not asked again */
-    public static boolean menuLayoutPicked(Context c) { return of(c).contains("menu_layout_pick") || panel(c).contains("menu_layout"); }
+    public static boolean menuLayoutPicked(Context c) { return true; }   // Skewer never asks
     /** How often the launcher's question showed (LayoutChoice.TIMES at most: closed without a pick, once more at the next start) */
     public static int menuLayoutAsked(Context c) { return of(c).getInt("menu_layout_asked", 0); }
     public static void menuLayoutAsked(Context c, int times) { of(c).edit().putInt("menu_layout_asked", times).apply(); }

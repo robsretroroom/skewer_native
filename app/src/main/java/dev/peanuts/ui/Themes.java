@@ -228,6 +228,7 @@ public final class Themes {
     static void start(Application app) {
         Themes.app = app;
         SkewerLook.changed(app);
+        app.hearth.skewer.SkewerMenuLook.load(app);
         SkewerLook.askHearth(app);
         apply(app, app.getTheme(), false);
         int banana = id(app, "Theme.Peanuts", "style");

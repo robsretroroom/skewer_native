@@ -66,7 +66,21 @@ final class InGamePeanuts {
     static boolean build(Activity a, LinearLayout box, String name) {
         if (!TAB.equals(name)) return false;
         String id = titleId(a);
-        PeanutsTab.fill(a, box, new PeanutsTab.Host() {
+        PeanutsTab.fill(a, box, host(a, id, box));
+        return true;
+    }
+
+    /** Game's row Go back to a save: the timeline of the running game */
+    static void saves(Activity a) {
+        PeanutsTab.Host h = host(a, titleId(a), null);
+        h.saves(l -> dev.peanuts.ingame.SaveTimeline.open(a, l, h, () -> {}));
+    }
+
+    /** When the newest of its saves was written, null for none */
+    static void newest(Activity a, java.util.function.Consumer<String> to) { host(a, titleId(a), null).saves(l -> to.accept(l.isEmpty() ? "None yet" : l.get(0).when())); }
+
+    private static PeanutsTab.Host host(Activity a, String id, LinearLayout box) {
+        return new PeanutsTab.Host() {
             @Override public String titleId() { return id; }
             @Override public boolean guardOn() { return SaveGuard.on(a, id); }
             @Override public void guard(boolean on) { SaveGuard.on(a, id, on); }
@@ -92,10 +106,9 @@ final class InGamePeanuts {
             @Override public void capture(java.util.function.Consumer<Boolean> done) { if (a instanceof GameActivity) ((GameActivity) a).capture(done); else done.accept(false); }
             @Override public float text() { return PanelLook.textScale(Prefs.panelText(a)); }
             @Override public int rowPx() { return PanelLook.rowPx(Prefs.panelSize(a), a.getResources().getDisplayMetrics().density); }
-            @Override public int width() { return SidePanel.rowsWidth(a, box); }
+            @Override public int width() { return box == null ? 0 : SidePanel.rowsWidth(a, box); }
             @Override public void help(String line) { InGamePanel.help(a, line); }
-        });
-        return true;
+        };
     }
 
     /** What the session report names as its settings: the cap in effect, Battery target's profile and goal, the Peanuts tab's switches */

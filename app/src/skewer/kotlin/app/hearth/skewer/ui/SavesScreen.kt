@@ -1,0 +1,203 @@
+package app.hearth.skewer.ui
+
+import android.app.Activity
+import android.graphics.BitmapFactory
+import android.view.KeyEvent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import app.hearth.skewer.SplashOwner
+import app.hearth.skewer.firelight.FireButton
+import app.hearth.skewer.firelight.FireButtonStyle
+import app.hearth.skewer.firelight.FireEmberDot
+import app.hearth.skewer.firelight.FireFocusKind
+import app.hearth.skewer.firelight.FireHint
+import app.hearth.skewer.firelight.FireBottomBar
+import app.hearth.skewer.firelight.FireSound
+import app.hearth.skewer.firelight.FireSounds
+import app.hearth.skewer.firelight.fireFocus
+import app.hearth.skewer.firelight.fireFocusFill
+import app.hearth.skewer.firelight.fireGlass
+import app.hearth.skewer.firelight.fireInk
+import app.hearth.skewer.firelight.fireText
+import app.hearth.skewer.firelight.fireTitle
+import app.hearth.skewer.firelightextra.FireSkewerRailSpec
+import app.hearth.skewer.firelightextra.fireSkewerRail
+import dev.peanuts.ingame.Pop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** One of the running game's saves (dev.peanuts.ingame.SaveTimeline.Save). [guard]: the timeline's own, which goes one day unless the player keeps it. */
+class SaveFacts(@JvmField val name: String, @JvmField val whenIt: String, @JvmField val kind: String, @JvmField val picture: File, kept: Boolean, @JvmField val guard: Boolean) {
+    var kept by mutableStateOf(kept)
+}
+
+/** "Go back to a save": the saves on a skewer that stands beside them, the chosen one's picture large over the game. */
+object SkewerSaves {
+    fun interface Keep { fun keep(name: String, on: Boolean) }
+    /** Starts the game again on that save; why not, null when it is on its way. */
+    fun interface Go { fun go(name: String): String? }
+
+    @JvmStatic fun open(a: Activity, saves: List<SaveFacts>, keep: Keep, go: Go, closed: Runnable) {
+        val o = SplashOwner()
+        val v = ComposeView(a)
+        v.setViewTreeLifecycleOwner(o)
+        v.setViewTreeSavedStateRegistryOwner(o)
+        var keys = Keys()
+        var close = {}
+        v.setContent { SkewerTheme { SavesScreen(saves, { s -> s.kept = !s.kept; keep.keep(s.name, s.kept) }, { go.go(it.name) }, { close() }, { keys = it }) } }
+        val d = Pop.full(a, v) { _, code, e ->
+            val down = e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0
+            val cb = Pop.keys.apply(e.deviceId)
+            when {
+                e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT -> { if (e.action == KeyEvent.ACTION_DOWN) Focused.moved = true; false }
+                code == cb[1] || code == KeyEvent.KEYCODE_BACK -> { if (down) keys.b?.invoke(); true }
+                code == cb[0] || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER -> { if (down) Focused.click?.invoke(); true }
+                code in KeyEvent.KEYCODE_BUTTON_A..KeyEvent.KEYCODE_BUTTON_MODE -> { if (down) keys.of(code)?.invoke(); true }
+                else -> false
+            }
+        }
+        // the dialog's own window looks for the owners at its top
+        d.window?.decorView?.let { it.setViewTreeLifecycleOwner(o); it.setViewTreeSavedStateRegistryOwner(o) }
+        close = { FireSounds.play(FireSound.Back); d.dismiss() }
+        d.setOnDismissListener { o.end(); closed.run() }
+    }
+}
+
+@Composable
+private fun picture(f: File): ImageBitmap? = produceState<ImageBitmap?>(null, f) { value = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull() } }.value
+
+@Composable
+fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFacts) -> String?, close: () -> Unit, setKeys: (Keys) -> Unit) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    var at by remember { mutableStateOf(0) }
+    var sure by remember { mutableStateOf(-1) }
+    var why by remember { mutableStateOf<String?>(null) }
+    val spots = remember(saves.size) { mutableStateListOf<FocusRequester>().apply { repeat(saves.size) { add(FocusRequester()) } } }
+    val now = saves.getOrNull(at)
+    val keepNow: (() -> Unit)? = now?.takeIf { it.guard }?.let { s -> { FireSounds.play(FireSound.Select); keep(s) } }
+    val back = { if (sure >= 0) { FireSounds.play(FireSound.Back); sure = -1 } else close() }
+    val press = { i: Int -> if (sure == i) { why = go(saves[i]); if (why != null) sure = -1 } else sure = i }
+    SideEffect { setKeys(Keys(y = keepNow, b = back)) }
+    LaunchedEffect(Unit) { spots.firstOrNull()?.take() }
+    val list = rememberLazyListState()
+    val gap = 10.dp
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val panel = if (upright()) maxWidth else minOf(450.dp, maxWidth * 0.47f)
+        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = close))
+        Row(Modifier.fillMaxSize()) {
+            if (!upright()) Column(Modifier.weight(1f).fillMaxHeight().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+                if (now != null) {
+                    val b = picture(now.picture)
+                    Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(pal.solid)) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    BasicText(now.whenIt, style = fireTitle(24.sp, Color(0xFFFFF3E6)))
+                    BasicText("You start where the game saved, not at the exact moment of the picture.", style = fireText(13.sp, Color(0xFFE8C9AE), FontWeight.Normal))
+                }
+            }
+            Column(Modifier.width(panel).fillMaxHeight().background(pal.solid).drawBehind { drawLine(pal.line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }.clickable(remember { MutableInteractionSource() }, null) {}) {
+                Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        BasicText("Go back to a save", style = fireTitle(22.sp, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText(if (saves.isEmpty()) "None yet" else "The newest ones, and the ones you keep", style = fireText(13.sp, pal.sub, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    val c = clock()
+                    BasicText(c.time, style = fireText(13.sp, pal.text, FontWeight.SemiBold))
+                    if (c.battery != null) BasicText("${c.battery}%", Modifier.padding(start = 8.dp), style = fireText(13.sp, pal.sub, FontWeight.SemiBold))
+                }
+                if (saves.isEmpty()) BasicText("When the game saves, Skewer keeps a copy with its picture. It shows up here.", Modifier.padding(22.dp).weight(1f), style = fireText(15.sp, pal.sub, FontWeight.Normal))
+                else LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(start = 18.dp, end = 20.dp, top = 12.dp + FireSkewerRailSpec.TOP, bottom = FireSkewerRailSpec.BOTTOM), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    itemsIndexed(saves, key = { _, s -> s.name }) { i, s ->
+                        val open = i == at
+                        Row(Modifier.drawBehind {
+                            inset(0f, 0f, size.width - 26.dp.toPx(), 0f) { fireSkewerRail(i, i == 0, i == saves.lastIndex, open, gap.toPx(), pal) }
+                        }.padding(start = 38.dp)) {
+                            Press({ press(i) }, Modifier.fillMaxWidth(), onFocus = { if (at != i) { at = i; sure = -1; why = null } }, focus = spots[i]) { f ->
+                                val shape = RoundedCornerShape(16.dp)
+                                Column(
+                                    Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, 16.dp, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        val b = picture(s.picture)
+                                        if (!open || upright()) Box(Modifier.size(72.dp, 41.dp).clip(RoundedCornerShape(8.dp)).background(pal.coal)) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                                        Column(Modifier.weight(1f)) {
+                                            BasicText(s.whenIt, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            BasicText(s.kind, style = fireText(12.sp, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        if (s.kept && s.guard) { FireEmberDot(true, pal, size = 7.dp); BasicText("Kept", style = fireText(12.sp, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.SemiBold)) }
+                                    }
+                                    if (open) {
+                                        BasicText(why ?: "The game closes and starts again from this save. Your save of now stays here too.", style = fireText(12.sp, fireInk(f, if (why != null) pal.onFocusAccent else pal.onFocusSub, pal.sub, anim), FontWeight.Normal).copy(lineHeight = 17.sp))
+                                        Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50)).background(if (f) pal.onFocus else pal.focusFill), contentAlignment = Alignment.Center) {
+                                            BasicText(if (sure == i) "Yes, start again" else "Go back to this save", style = fireText(14.sp, if (f) pal.focusFill else pal.onFocus, FontWeight.Bold), maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (upright() && keepNow != null) Press(keepNow, Modifier.padding(horizontal = 20.dp), sound = null) { f -> FireButton(if (now?.kept == true) "Kept for good" else "Keep for good", pal, f, style = FireButtonStyle.Glass, animate = anim) }
+                FireBottomBar(
+                    pal,
+                    listOfNotNull(
+                        if (now != null) FireHint("A", if (sure == at) "Start again" else "Go back") else null,
+                        if (keepNow != null) FireHint("Y", if (now?.kept == true) "Do not keep" else "Keep for good", onClick = keepNow) else null,
+                        FireHint("B", "Back", onClick = back),
+                    ),
+                    side = 20.dp,
+                )
+            }
+        }
+    }
+}

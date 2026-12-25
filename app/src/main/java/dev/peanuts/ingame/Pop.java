@@ -102,6 +102,25 @@ public final class Pop {
         frame(w.getDecorView());
     }
 
+    /** Skewer's own page over the game (the saves): the whole screen, its keys all its own; it takes the focus only once it shows, so the system's bars stay away */
+    public static android.app.Dialog full(Activity a, View content, android.content.DialogInterface.OnKeyListener keys) {
+        android.app.Dialog d = new android.app.Dialog(a, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(content);
+        d.setOnKeyListener(keys);
+        up = new java.lang.ref.WeakReference<>(d);
+        Window w = d.getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        w.setDimAmount(0.62f);
+        w.setWindowAnimations(dev.peanuts.app.R.style.PeanutsSheetReduced);
+        w.setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        d.show();
+        noBars(w);
+        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        return d;
+    }
+
     private static void noBars(Window w) {
         WindowInsetsController bars = w.getInsetsController();
         if (bars != null) { bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); bars.hide(WindowInsets.Type.systemBars()); }
@@ -128,16 +147,11 @@ public final class Pop {
 
     /** The menus' focus frame on whatever has the focus in this window, with a tick at each step */
     private static void frame(View decor) {
-        View[] lit = new View[1];
+        app.hearth.skewer.FireFocus fire = new app.hearth.skewer.FireFocus();
         decor.getViewTreeObserver().addOnGlobalFocusChangeListener((old, now) -> {
-            if (lit[0] != null) { lit[0].setForeground(null); lit[0] = null; }
-            if (now == null || now.isInTouchMode()) return;
-            now.setDefaultFocusHighlightEnabled(false);
-            boolean on = now.getTag() == PILL_ON;
-            GradientDrawable f = Look.focus(now.getContext(), on || now.getTag() == PILL ? 21 : 12);
-            if (on) f.setStroke(Look.dp(now.getContext(), 2.5f), 0xFFFFFFFF);   // yellow on yellow is no frame
-            now.setForeground(f);
-            lit[0] = now;
+            if (now == null || now.isInTouchMode()) { fire.off(); return; }
+            boolean round = now.getTag() == PILL_ON || now.getTag() == PILL;
+            fire.menu(now, now instanceof Row ? Look.dp(now.getContext(), 16) : round ? 999 * now.getResources().getDisplayMetrics().density : -1);
             if (old != null) MenuFeel.move(now);
         });
     }
@@ -172,10 +186,10 @@ public final class Pop {
         o.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout words = new LinearLayout(c);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView n = text(c, name, 15, on ? 0xFFFFF1D2 : Look.TEXT);
+        TextView n = text(c, name, 15, on ? app.hearth.skewer.SkewerMenuLook.c(0xFFFFF1D2) : Look.TEXT);
         n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         words.addView(n);
-        if (note != null && note.length() > 0) { TextView t = text(c, note, 12, on ? 0xFFD9C8A6 : Look.QUIET); t.setPadding(0, Look.dp(c, 2), 0, 0); words.addView(t); }
+        if (note != null && note.length() > 0) { TextView t = text(c, note, 12, on ? app.hearth.skewer.SkewerMenuLook.c(0xFFD9C8A6) : Look.QUIET); t.setPadding(0, Look.dp(c, 2), 0, 0); words.addView(t); }
         o.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (on) {
             ImageView check = new ImageView(c);
@@ -241,19 +255,19 @@ public final class Pop {
 
     private static void hint(LinearLayout h, String button, String does) {
         Context c = h.getContext();
-        TextView k = text(c, button, 11, Look.ON_YELLOW);
+        TextView k = text(c, button, 12, app.hearth.skewer.SkewerMenuLook.onKey);
         k.setTypeface(Typeface.DEFAULT_BOLD);
         k.setGravity(Gravity.CENTER);
         k.setIncludeFontPadding(false);
-        k.setMinWidth(Look.dp(c, 20));
-        k.setPadding(button.length() > 1 ? Look.dp(c, 6) : 0, 0, button.length() > 1 ? Look.dp(c, 6) : 0, 0);
-        GradientDrawable dot = Look.round(Look.TEXT, Look.dp(c, 10));
+        k.setMinWidth(Look.dp(c, 28));
+        k.setPadding(button.length() > 1 ? Look.dp(c, 9) : 0, 0, button.length() > 1 ? Look.dp(c, 9) : 0, 0);
+        GradientDrawable dot = Look.round(app.hearth.skewer.SkewerMenuLook.key, Look.dp(c, 14));
         k.setBackground(dot);
-        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(c, 20));
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(c, 28));
         if (h.getChildCount() > 0) kl.leftMargin = Look.dp(c, 14);
         h.addView(k, kl);
-        TextView t = text(c, does, 12, Look.QUIET);
-        t.setPadding(Look.dp(c, 6), 0, 0, 0);
+        TextView t = text(c, does, 13, Look.TEXT);
+        t.setPadding(Look.dp(c, 7), 0, 0, 0);
         t.setSingleLine(true);
         h.addView(t);
     }

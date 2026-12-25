@@ -1,0 +1,62 @@
+package dev.peanuts.app
+
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import app.hearth.skewer.SkewerMenuLook
+import app.hearth.skewer.ui.Shots
+import dev.peanuts.ingame.Cards
+import dev.peanuts.ingame.GameMenu
+import dev.peanuts.ingame.GameRows
+import dev.peanuts.ingame.Look
+import dev.peanuts.ingame.Rail
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The quick menu over a game with its real frame, rows and focus, and made-up tabs (the real ones need a running game). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
+class MenuInGameShotsTest : Shots() {
+    private fun menu(name: String, onGame: Boolean) {
+        val a = activity
+        SkewerMenuLook.load(a)
+        val root = FrameLayout(a)
+        root.setBackgroundColor(0xFF24485A.toInt())
+        val sheet = LinearLayout(a)
+        val tabs = LinearLayout(a)
+        val scroll = android.widget.ScrollView(a)
+        val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 12, 24, 24) }
+        scroll.addView(box)
+        val g = GameRows(a, 66)
+        g.game("Lanternfall", "1.2.1", 0)
+        g.items(listOf("play" to "Back to the game", "pause" to "Pause the game", "history" to "Go back to a save", "save-up" to "Back up the save", "controller" to "Controllers", "camera" to "Take a picture", "log" to "Share log").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "history") x.value("Today, 14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
+        val rail = Rail(a, sheet, tabs, scroll, {}, { false }, g)
+        root.addView(sheet, FrameLayout.LayoutParams(540, FrameLayout.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
+        rail.tabs(arrayOf("Peanuts", "Performance", "Display", "Players", "Cheats", "Mods", "Controls", "General"), 1) {}
+        val k = Cards(a, box, 1f, 66, 400) { }
+        k.section("Speed")
+        val first = k.notches(1, "gauge", "Limit", "", arrayOf("20", "30", "40", "45", "60"), 4, { arrayOf("20", "30", "40", "45", "60")[it] + " fps" }, {})
+        k.toggle(2, "game", "Let the game decide", "", false) {}
+        k.toggle(3, "speed", "Full speed below 60 fps", "", true) {}
+        k.section("Picture")
+        k.choice(4, "resolution", "Console mode", "", arrayOf("Docked", "Handheld"), 0) {}
+        k.open(5, "sharpness", "Sharpening", "", "Medium") {}
+        if (onGame) rail.game()
+        rail.help("The highest frame rate the game may reach")
+        org.robolectric.shadows.ShadowWindowManagerGlobal.setInTouchMode(false)
+        a.setContentView(root, FrameLayout.LayoutParams(1245, 700))
+        settle(1200)
+        val fire = app.hearth.skewer.FireFocus()
+        root.measure(View.MeasureSpec.makeMeasureSpec(1245, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY)); root.layout(0, 0, 1245, 700)
+        fire.menu(if (onGame) rail.firstGameRow() else first, Look.dp(a, 16f).toFloat())
+        print(name, root, 1245, 700)
+    }
+
+    @Test fun game() = menu("menu-game", true)
+    @Test fun performance() = menu("menu-performance", false)
+    @Test fun light() { app.hearth.skewer.SkewerLook.choose(activity, "mode", "light"); menu("menu-light", false) }
+}

@@ -91,12 +91,12 @@ public final class OverlayLook {
     }
 
     private static void chosen(View o, boolean on) {
-        o.setBackground(Look.round(on ? Look.PEANUT : 0xFF202124, Look.dp(o.getContext(), 12)));
+        o.setBackground(Look.round(on ? Look.PEANUT : app.hearth.skewer.SkewerMenuLook.c(0xFF202124), Look.dp(o.getContext(), 12)));
         o.setSelected(on);
         Art art = (Art) ((ViewGroup) o).getChildAt(0);
-        art.ink = on ? Look.YELLOW : 0xFFAEB3BA;
+        art.ink = on ? Look.YELLOW : app.hearth.skewer.SkewerMenuLook.c(0xFFAEB3BA);
         art.invalidate();
-        ((TextView) ((ViewGroup) o).getChildAt(1)).setTextColor(on ? 0xFFFFF1D2 : Look.QUIET);
+        ((TextView) ((ViewGroup) o).getChildAt(1)).setTextColor(on ? app.hearth.skewer.SkewerMenuLook.c(0xFFFFF1D2) : Look.QUIET);
     }
 
     /** A style small: the pill's one line, the table's rows, Classic's bare text (56 x 28) */
@@ -190,7 +190,7 @@ public final class OverlayLook {
                 p.setColor(0xFFFFFFFF);
                 c.drawBitmap(game, new Rect(0, top, gw, top + gh), new RectF(0, 0, w, h), p);
                 c.drawColor(0x73000000);
-            } else c.drawColor(0xFF17181A);
+            } else c.drawColor(app.hearth.skewer.SkewerMenuLook.c(0xFF17181A));
             c.restore();
             p.setColor(0x40FFFFFF);
             for (int i = 0; i < 6; i++) c.drawCircle(in + mw / 2 + (w - 2 * in - mw) * (i % 3) / 2, in + mh / 2 + (h - 2 * in - mh) * (i / 3), 2.5f * d, p);

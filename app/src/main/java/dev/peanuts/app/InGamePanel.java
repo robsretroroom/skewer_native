@@ -57,6 +57,7 @@ public final class InGamePanel {
     private static GameMenu.Item backupRow, companionRow, arrangeRow, controllersRow;   // companionRow and arrangeRow, the game's companion on one screen
     private static boolean fromGame;     // the quick menu was opened from the game menu: B goes back there
     private static boolean padOpened;    // ... with a controller
+    private static GameMenu.Item savesRow, pictureRow;
     private static final java.util.Map<SidePanel, Rail> rails = new java.util.WeakHashMap<>();
     private static GameRows makingBottom;   // the one menu's Game, while its panel is made (frame)
     private static SidePanel bottomPanel;   // the menu on the bottom screen: a second quick menu, Game first on its rail
@@ -122,6 +123,13 @@ public final class InGamePanel {
             });
         });
         rows.add(controllersRow);
+        // Skewer: the way back to a save and a picture stand on Game too, and Hearth when it is on the device
+        savesRow = new GameMenu.Item("history", "Go back to a save", true, () -> InGamePeanuts.saves(a));
+        rows.add(rows.indexOf(backupRow), savesRow);
+        pictureRow = new GameMenu.Item("camera", "Take a picture", false, () -> { if (a instanceof GameActivity) { pictureRow.value("Saving", false); ((GameActivity) a).capture(ok -> pictureRow.value(ok ? "Saved" : "Not saved", !ok)); } });
+        rows.add(pictureRow);
+        Intent hearth = a.getPackageManager().getLaunchIntentForPackage("app.hearth.home");
+        if (hearth != null) rows.add(new GameMenu.Item("hearth", "Back to Hearth", false, () -> { SidePanel open = one(); if (open != null) open.close(); a.startActivity(hearth); }));
         rows.add(new GameMenu.Item("log", "Share log", false, () -> {
             SidePanel open = one();
             if (open != null) open.close();
@@ -782,6 +790,7 @@ public final class InGamePanel {
             else if ("Pause the game".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); if (a instanceof GameActivity) ((GameActivity) a).pause(); }));
             else some.add(it);
         }
+        InGamePeanuts.newest(a, when -> savesRow.value(when, false));
         g.items(some, menuStop);
         return g;
     }
@@ -866,7 +875,7 @@ public final class InGamePanel {
         if (!bottomKeys) return;
         bottomKeys = false;
         View f = bottomPanel == null ? null : bottomPanel.findFocus();
-        if (f != null) f.setForeground(null);   // SidePanel's focus frame (its only foreground)
+        bottomPanel.fire.off();   // SidePanel's focus
         Rail r = rails.get(bottomPanel);
         if (r != null) r.buttons();
     }
@@ -922,7 +931,7 @@ public final class InGamePanel {
         if (!(sheet.getBackground() instanceof android.graphics.drawable.GradientDrawable)) {
             float r = Look.dp(p.getContext(), 18);
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(0xFF202124);
+            bg.setColor(app.hearth.skewer.SkewerMenuLook.c(0xFF202124));
             bg.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
             sheet.setBackground(bg);
             sheet.setClipToOutline(true);
@@ -933,7 +942,8 @@ public final class InGamePanel {
     static void layoutRow(SidePanel p, dev.peanuts.ingame.Cards k, int id, Runnable done) {
         Activity a = (Activity) p.getContext();
         boolean second = dev.peanuts.companion.Companion.hasSecondDisplay(a);
-        String[] names = {"Two menus", "One menu at the right", "Bottom screen"};   // the launcher's question's names (LayoutChoice); the line under them says more
+        if (!second) return;   // Skewer: one menu, at the right or on the second screen
+        String[] names = {"Two menus", "At the right", "Second screen"};   // the launcher's question's names (LayoutChoice); the line under them says more
         String[] notes = {
                 "Home or Back opens the game menu at the left, held the quick menu at the right.",
                 "Home or Back opens one menu at the right with Game first; held, on the tab shown last.",
@@ -942,6 +952,6 @@ public final class InGamePanel {
         if (now == dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM && !second) now = dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT;
         int at = now;
         k.open(id, "window", "Opens as", "Where the menu opens.", names[at], () -> dev.peanuts.ingame.Pop.choose(a, "window", "Menu opens as",
-                java.util.Arrays.copyOf(names, n), java.util.Arrays.copyOf(notes, n), at, i -> { dev.peanuts.PeanutsPrefs.menuLayout(a, i); layoutChanged(); done.run(); }));
+                java.util.Arrays.copyOfRange(names, 1, n), java.util.Arrays.copyOfRange(notes, 1, n), at - 1, i -> { dev.peanuts.PeanutsPrefs.menuLayout(a, i + 1); layoutChanged(); done.run(); }));
     }
 }

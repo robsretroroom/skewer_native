@@ -18,9 +18,9 @@ public final class Look {
     private Look() {}
 
     // The panel (SidePanel, ModsTab): the sheet, a row, a chip, text, quiet text, the yellow and the text on it
-    public static final int SHEET = 0xF5202124, ROW = 0xFF2D2E31, CHIP = 0xFF3A3B3E, TEXT = 0xFFE8EAED, QUIET = 0xFFB0B3B8, YELLOW = 0xFFFFD54F, ON_YELLOW = 0xFF2A1D0C;
+    public static final int SHEET = app.hearth.skewer.SkewerMenuLook.c(0xF5202124), ROW = app.hearth.skewer.SkewerMenuLook.c(0xFF2D2E31), CHIP = app.hearth.skewer.SkewerMenuLook.c(0xFF3A3B3E), TEXT = app.hearth.skewer.SkewerMenuLook.c(0xFFE8EAED), QUIET = app.hearth.skewer.SkewerMenuLook.c(0xFFB0B3B8), YELLOW = app.hearth.skewer.SkewerMenuLook.c(0xFFFFD54F), ON_YELLOW = app.hearth.skewer.SkewerMenuLook.c(0xFF2A1D0C);
     // The rail: its ground, its edge, the selected block (peanut brown); a section head (peanut tan); a line that went wrong; the scrim over the game
-    public static final int RAIL = 0xFF151618, RAIL_EDGE = 0xFF2A2B2E, PEANUT = 0xFF4A3920, TAN = 0xFFCDB48C, BAD = 0xFFFF9670, SCRIM = 0x66000000, HAIRLINE = 0xFF3A3B3E;
+    public static final int RAIL = 0, RAIL_EDGE = app.hearth.skewer.SkewerMenuLook.c(0xFF2A2B2E), PEANUT = app.hearth.skewer.SkewerMenuLook.c(0xFF4A3920), TAN = app.hearth.skewer.SkewerMenuLook.c(0xFFCDB48C), BAD = app.hearth.skewer.SkewerMenuLook.c(0xFFFF9670), SCRIM = 0x66000000, HAIRLINE = app.hearth.skewer.SkewerMenuLook.c(0xFF3A3B3E);
 
     /** The solid icons' colours: REST (the rail, not selected), SELECTED (the selected tab), MENU (the game menu's rows, the back button) */
     public enum Ink {
@@ -41,6 +41,8 @@ public final class Look {
 
     /** The solid icon named (bolt, cheats, ...: pis_<name>) in these colours, at its own 24 dp; null when this build has none */
     public static Drawable icon(Context c, String name, Ink ink) {
+        Drawable fire = app.hearth.skewer.SkewerMenuLook.icon(c, name, ink == Ink.SELECTED ? YELLOW : TEXT);   // Skewer: the kit's line icons
+        if (fire != null) return fire;
         int d = id(c, "pis_" + name.replace('-', '_'), "drawable");
         if (d == 0) return null;
         Resources.Theme t = THEMES.get(ink);
@@ -77,6 +79,7 @@ public final class Look {
         GradientDrawable d = new GradientDrawable();
         d.setColor(fill);
         d.setCornerRadius(radiusPx);
+        if (fill == ROW) d.setStroke(1 + (int) (android.content.res.Resources.getSystem().getDisplayMetrics().density / 2.5f), app.hearth.skewer.SkewerMenuLook.line);   // Skewer: glass has a fine edge
         return d;
     }
 
@@ -90,11 +93,14 @@ public final class Look {
     /** The controller's focus: the panel's own frame (SidePanel.focusMoved), a yellow ring with a light yellow tint, here with the row's corners */
     public static GradientDrawable focus(Context c, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x26FFD54F);
+        d.setColor(app.hearth.skewer.SkewerMenuLook.c(0x26FFD54F));
         d.setStroke(Math.round(2.5f * c.getResources().getDisplayMetrics().density), YELLOW);
         d.setCornerRadius(radiusDp * c.getResources().getDisplayMetrics().density);
         return d;
     }
+
+    /** A title in Firelight's serif */
+    public static void title(android.widget.TextView t, float sp) { t.setTypeface(app.hearth.skewer.SkewerLook.serif(t.getContext())); t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp); }
 
     // ---- Motion: calm, no overshoot. In with a long deceleration, out a little quicker, accelerating ----
     public static final int OPEN_MS = 240, CLOSE_MS = 180, TAB_OUT_MS = 60, TAB_IN_MS = 100, BLOCK_MS = 160;

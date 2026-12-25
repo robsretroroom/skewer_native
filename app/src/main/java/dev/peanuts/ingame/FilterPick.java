@@ -73,7 +73,7 @@ public final class FilterPick {
         t.setClickable(true);
         FrameLayout pic = new FrameLayout(c);
         pic.setClipToOutline(true);
-        pic.setBackground(Look.round(0xFF17181A, Look.dp(c, 10)));
+        pic.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.c(0xFF17181A), Look.dp(c, 10)));
         t.addView(pic, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
         TextView n = Pop.text(c, name, 13, Look.TEXT);
         n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));

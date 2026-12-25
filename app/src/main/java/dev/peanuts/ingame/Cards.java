@@ -43,14 +43,13 @@ public final class Cards {
             h.setTypeface(Typeface.DEFAULT_BOLD);
             h.setAllCaps(true);
             h.setLetterSpacing(0.08f);
-            h.setTextColor(Look.TAN);
+            h.setTextColor(Look.QUIET);
             h.setAccessibilityHeading(true);
             h.setPadding(Look.dp(c, 4), Look.dp(c, box.getChildCount() == 0 ? 4 : 14), 0, Look.dp(c, 7));
             group.addView(h);
         }
         card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Look.round(Look.ROW, Look.dp(c, 14)));
         group.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(group, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return card;
@@ -61,7 +60,8 @@ public final class Cards {
         r.setId(id != 0 ? id : 0x500000 | name.toString().hashCode() & 0xFFFFF);   // a rebuilt tab gives the focus back by it
         r.help = line == null ? "" : line;
         r.told = x -> help.accept(x.help);
-        card.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        r.setBackground(Look.round(Look.ROW, Look.dp(c, 16)));   // Skewer: each row is a glass of its own
+        card.addView(r, apart());
         return r;
     }
 
@@ -119,14 +119,24 @@ public final class Cards {
     static android.widget.ImageView picture(Context c, int radiusDp) {
         android.widget.ImageView v = new android.widget.ImageView(c);
         v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-        v.setBackgroundColor(0xFF151618);
+        v.setBackgroundColor(app.hearth.skewer.SkewerMenuLook.c(0xFF151618));
         v.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View x, android.graphics.Outline o) { o.setRoundRect(0, 0, x.getWidth(), x.getHeight(), Look.dp(c, radiusDp)); } });
         v.setClipToOutline(true);
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return v;
     }
 
-    public <V extends View> V add(V v) { card.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)); return v; }
+    private LinearLayout.LayoutParams apart() {
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.bottomMargin = Look.dp(c, 6);
+        return l;
+    }
+
+    public <V extends View> V add(V v) {
+        if (v.getBackground() == null) { v.setBackground(Look.round(Look.ROW, Look.dp(c, 16))); v.setClipToOutline(true); }
+        card.addView(v, apart());
+        return v;
+    }
 
     /** The groups of a tab come up one after the other: any tab's top rows, also those built the old way. Only fades under Reduced motion */
     public static void enter(ViewGroup box) {

@@ -242,7 +242,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                     Row(
                         Modifier.fireFocus(f, FireFocusKind.Dense, 21.dp, pal, anim).height(42.dp).clip(RoundedCornerShape(50)).fireFocusFill(f, pal, RoundedCornerShape(50), anim, Modifier.fireGlass(pal, RoundedCornerShape(50))).padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-                    ) { FireEmberDot(!b.failed, pal); BasicText(if (b.failed) "Build stopped" else "Building ${b.percent}%", style = fireText(14.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1) }
+                    ) { FireEmberDot(!b.failed, pal); BasicText(if (b.failed) "Build stopped" else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 960) "${b.percent}%" else "Building ${b.percent}%", style = fireText(14.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1) }
                 }
             }
             Press({ HomeState.search = true }) { f -> FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) }

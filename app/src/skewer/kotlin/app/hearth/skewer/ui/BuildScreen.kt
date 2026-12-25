@@ -118,7 +118,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                     Step("Your copy", if (b.copy >= 1f) "Read" else if (runs) b.detail else "From your game file", b.copy, false, runs)
                     Step("Code", if (b.code >= 1f) "Rewritten for this chip" else if (b.copy >= 1f) b.detail else "Rewritten for this chip", b.code, true, runs)
                     Step("Shaders", if (b.shaders >= 1f) "Made for this device" else if (b.code >= 1f) b.detail else "Made for this device", b.shaders, false, runs)
-                    if (runs) BasicText(b.after, Modifier.padding(horizontal = 2.dp), style = fireText(13.sp, pal.sub), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (runs && (upright() || androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 540)) BasicText(b.after, Modifier.padding(horizontal = 2.dp), style = fireText(13.sp, pal.sub), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (main != null) Press({ main.second.run() }, focus = first) { f -> FireButton(main.first, pal, f, style = FireButtonStyle.Primary, animate = anim) }
                         if (b.goOn != null) Press({ b.goOn.run() }) { f -> FireButton("Go on anyway", pal, f, animate = anim) }
