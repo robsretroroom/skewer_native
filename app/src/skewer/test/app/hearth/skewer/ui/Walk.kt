@@ -1,0 +1,69 @@
+package app.hearth.skewer.ui
+
+import android.app.Activity
+import android.view.KeyEvent
+import java.time.Duration
+import org.robolectric.Shadows.shadowOf
+
+/**
+ * Goes through a page of Skewer's as a player with a controller does: down to its end, A on every row. Each popup that opens must have the focus on the
+ * right button within a moment, keep it inside, and give it back to its row. What went wrong comes back as a list; every popup is printed (STATE POPUP).
+ */
+class Walk(private val page: String, private val pictures: MutableSet<String>) {
+    val wrong = ArrayList<String>()
+    companion object {
+        fun idle(ms: Long) { repeat((ms / 20).toInt().coerceAtLeast(1)) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)) } }
+        fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(28)
+        fun keys() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
+    }
+
+    private fun Layer.send(code: Int) { key(KeyEvent(KeyEvent.ACTION_DOWN, code)); idle(20); key(KeyEvent(KeyEvent.ACTION_UP, code)); idle(80) }
+    private fun picture(name: String, l: Layer) { if (pictures.add(name)) runCatching { Shots.put(name, l.view) }.onFailure { println("STATE NOPIC $name $it") } }
+
+    /** [again]: opens the page anew when a press led away from it. */
+    fun go(a: Activity, skip: Regex? = null, again: () -> Unit = {}) {
+        val l = Layers.of(a) ?: run { wrong += "$page: no screen of Skewer's"; return }
+        idle(400)
+        val here = l.place()
+        picture("page-" + slug(page), l)
+        var stops = 0
+        var last: Any? = null
+        // to the top first
+        repeat(60) { val was = Focused.last; l.send(KeyEvent.KEYCODE_DPAD_UP); if (Focused.last === was) return@repeat }
+        l.send(KeyEvent.KEYCODE_DPAD_DOWN)
+        while (stops < 70 && Focused.last !== last) {
+            last = Focused.last
+            stops++
+            val opener = Focused.last
+            val title = RowsState.focused
+            if (skip == null || !skip.containsMatchIn(title)) {
+                l.send(KeyEvent.KEYCODE_BUTTON_A)
+                idle(500)
+                var deep = 0
+                while (Popups.top(a) != null && deep < 4) {
+                    val p = Popups.top(a)!!
+                    val ok = p.at != null && p.at == p.first
+                    println("STATE POPUP $page | $title | ${p.title} | wants ${p.first} | has ${p.at} | ${if (ok) "ok" else "WRONG"}")
+                    if (!ok) wrong += "$page, $title: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
+                    picture("pop-" + slug(p.title.ifEmpty { title }), l)
+                    repeat(3) { l.send(KeyEvent.KEYCODE_DPAD_UP) }; repeat(12) { l.send(KeyEvent.KEYCODE_DPAD_DOWN) }
+                    if (Popups.top(a) === p && Focused.last === opener) wrong += "$page, $title: the focus left the popup ${p.title}"
+                    l.send(KeyEvent.KEYCODE_BACK)
+                    idle(400)
+                    if (Popups.top(a) === p) { l.send(KeyEvent.KEYCODE_BUTTON_B); idle(400) }
+                    if (Popups.top(a) === p) { println("STATE STAYS $page | $title | ${p.title}"); Popups.closed(p); idle(300) }
+                    else if (Popups.top(a) == null && l.place() == here && Focused.last !== opener && RowsState.focused != title) wrong += "$page, $title: after ${p.title} the focus is on ${RowsState.focused}"
+                    deep++
+                }
+                if (l.place() != here || !l.shows) { println("STATE WENT $page | $title | ${l.place()}"); if (l.shows) picture("page-" + slug(page + " " + title), l); again(); idle(500); if (l.place() != here) return }
+                if (GameKeys.letters != null) { picture("type-" + slug(title), l); l.send(KeyEvent.KEYCODE_BUTTON_B); idle(300) }
+            }
+            last = Focused.last
+            l.send(KeyEvent.KEYCODE_DPAD_DOWN)
+        }
+        idle(400)
+        picture("end-" + slug(page), l)
+        println("STATE WALKED $page | $stops stops | last ${RowsState.focused}")
+        if (stops <= 1) println("STATE SHORT $page")
+    }
+}

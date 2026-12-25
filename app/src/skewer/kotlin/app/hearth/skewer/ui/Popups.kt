@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -69,6 +70,10 @@ class PopupFacts(@JvmField val title: String, @JvmField val items: List<PageItem
 class Popup(@JvmField val owner: Activity, @JvmField val read: java.util.function.Supplier<PopupFacts>, @JvmField val cancel: Runnable) {
     internal var opener: FocusRequester? = null
     internal var screen: String = ""
+    /** Where its focus belongs at first, and where it is: the walk test reads both. */
+    internal var first: String? = null
+    internal var at: String? = null
+    internal var title: String = ""
 }
 
 /** The one host of Skewer's popups, with Hearth's focus rules: a popup takes the focus until it has it, keeps it inside, and gives it back to what opened it. */
@@ -151,6 +156,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val first = say.chosen ?: body.firstOrNull { it.item.picked == true } ?: body.firstOrNull { it.stops }
     val main = f.buttons.lastOrNull { it.main }
     val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main
+    SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
     Box(Modifier.fillMaxSize()) {
         FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null, onClick = cancel))
         FireDialogCard(
@@ -166,17 +172,17 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                         val ends: @Composable (Boolean) -> Unit = { on -> FireScrollEnds(on, x === stops.first(), x === stops.last(), state, anim) }
                         when (x.kind) {
                             PageItem.HEAD -> FireSettingGroup(x.title, pal)
-                            PageItem.TEXT -> Press({}, sound = null, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
+                            PageItem.TEXT -> Press({}, sound = null, onFocus = { p.at = x.title }, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
                             PageItem.PROGRESS -> FireLoadingLine(pal, Modifier.padding(horizontal = 18.dp, vertical = 14.dp), progress = x.item.at.takeIf { it >= 0 }, animate = anim)
                             PageItem.PICTURE -> Drawing(x.item, Modifier.fillMaxWidth().heightIn(max = 220.dp))
-                            else -> ItemRow(x, if (x === first && button == null) start else null, { if (x.kind == PageItem.FIELD) typing = x.item else { x.item.press(); f = p.read.get() } }, { f = p.read.get() }, ends)
+                            else -> ItemRow(x, if (x === first && button == null) start else null, { if (x.kind == PageItem.FIELD) typing = x.item else { x.item.press(); f = p.read.get() } }, { f = p.read.get() }, ends) { p.at = x.title }
                         }
                     }
                 }
             }),
         ) {
             f.buttons.forEach { b ->
-                Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
+                Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
                     FireButton(b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
                 }
             }

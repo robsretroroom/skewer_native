@@ -70,6 +70,14 @@ abstract class Shots {
     }
 
     companion object {
+        fun put(name: String, v: View) {
+            if (v.width <= 0 || v.height <= 0) { println("STATE NOPIC $name"); return }
+            val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            v.draw(Canvas(b))
+            val o = ByteArrayOutputStream()
+            b.compress(Bitmap.CompressFormat.JPEG, 72, o)
+            synchronized(System.out) { Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP).chunked(3000).forEachIndexed { i, s -> println("SHOT $name $i $s") } }
+        }
         private val none = object : GameActions { override fun page(area: String?) {}; override fun start() {}; override fun builds() {}; override fun focused() {} }
         private class G(val name: String, val a: Int, val b: Int, val c: Int, val x: Float, val y: Float, val kind: Int = 0, val used: Long = 0, val found: String? = null)
         private val now get() = System.currentTimeMillis()

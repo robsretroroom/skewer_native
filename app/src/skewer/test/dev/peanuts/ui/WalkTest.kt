@@ -1,0 +1,69 @@
+package dev.peanuts.ui
+
+import android.app.Activity
+import android.content.Intent
+import app.hearth.skewer.ui.Model
+import app.hearth.skewer.ui.SkewerPages
+import app.hearth.skewer.ui.Walk
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The controller's way through Peanuts' pages in Skewer's drawing, one test a class: Compose keeps to the first test's main thread. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
+abstract class WalkBase {
+    companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
+    protected val pictures = HashSet<String>()
+    protected val wrong = ArrayList<String>()
+    protected fun ready() {
+        org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }
+        shadowOf(app).setComponentNameAndServiceForBindService(android.content.ComponentName("a", "b"), android.os.Binder())
+        app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
+        SkewerPages.app(app)
+        Walk.keys()
+    }
+    protected fun name(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("STATE PAGE $n missing"); null }
+    protected fun failed(what: String, t: Throwable) = println("STATE FAILED $what: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().replace("\n", " ").replace("<", "(").take(200) + " at " + it.stackTrace.filter { x -> "peanuts" in x.className || "skewer" in x.className }.take(6) })
+    protected fun settings(vararg keys: String) {
+        ready()
+        val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get()
+        Walk.idle(600)
+        for (k in keys) try {
+            val open = { if (Model.page != "rows" || Model.rows?.key != k) { dev.peanuts.app.SkewerPort.settings(a); Walk.idle(300); SettingsPage.openKey(k); Walk.idle(900) } }
+            open()
+            val w = Walk("settings " + k, pictures); w.go(a) { open() }; wrong += w.wrong
+        } catch (t: Throwable) { failed(k, t) }
+        tell()
+    }
+    protected fun page(n: String, i: Intent? = null) {
+        try {
+            val a = Robolectric.buildActivity(name(n) ?: return, i).setup().get()
+            Walk.idle(1200)
+            val w = Walk(n.substringAfterLast('.') + if (i != null) " companions" else "", pictures); w.go(a); wrong += w.wrong
+            a.finish(); Walk.idle(200)
+        } catch (t: Throwable) { failed(n, t) }
+    }
+    protected fun tell() { for (x in wrong) println("STATE BAD " + x.replace("<", "(")); assertTrue(wrong.joinToString("\n"), wrong.isEmpty()) }
+}
+
+class WalkLookTest : WalkBase() { @Test fun walk() = settings("hearth", "look", "library", "building") }
+class WalkPlayTest : WalkBase() { @Test fun walk() = settings("graphics", "screens", "controls", "mods") }
+class WalkAppTest : WalkBase() { @Test fun walk() = settings("users", "app", "about") }
+class WalkDeepTest : WalkBase() {
+    @Test fun walk() {
+        ready()
+        page("dev.peanuts.controllers.ControllersActivity"); page("dev.peanuts.ui.DriverActivity"); page("dev.peanuts.ui.KitsPage"); page("dev.peanuts.ui.KitsPage", Intent().putExtra("companions", true))
+        page("dev.peanuts.ui.ClearDataPage"); page("dev.peanuts.ui.UpdatePage"); page("dev.peanuts.ui.GameCatalogPage"); page("dev.peanuts.mii.MiiActivity"); page("dev.peanuts.users.PictureActivity")
+        page("dev.peanuts.app.TouchPage"); page("dev.peanuts.app.TouchColors"); page("dev.peanuts.app.TouchSkins"); page("dev.peanuts.app.ReadinessActivity"); page("dev.peanuts.users.WhoPlaysActivity"); page("dev.peanuts.mods.ModShareActivity")
+        tell()
+    }
+}

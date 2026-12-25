@@ -103,7 +103,8 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     val all get() = laid.lines + laid.bar
     val now: Line? get() = all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull()
 
-    fun on(l: Line) { at = id(l); lastRow[key(p)] = id(l) }
+    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = "" }
+    fun on(l: Line) { focused = l.title; at = id(l); lastRow[key(p)] = id(l) }
     fun press(l: Line) {
         when {
             l.locked || !l.item.does -> {}
