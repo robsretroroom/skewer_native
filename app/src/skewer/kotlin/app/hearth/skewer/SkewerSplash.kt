@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +59,9 @@ object SkewerSplash {
     private const val FULL_SEEN = "splash_full_seen"
 
     private var opened = false
-    private var current: View? = null
+    private var current: View? by androidx.compose.runtime.mutableStateOf(null)
+    /** Whether the splash is on the screen: the tour waits for its end. */
+    val shows: Boolean get() = current != null
     private var pressed = 0
     private val waiting = ArrayDeque<Runnable>()
 

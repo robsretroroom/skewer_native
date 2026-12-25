@@ -175,7 +175,7 @@ private fun Item(x: PageItem, f: Boolean) {
         FireSettingRow(x.title, pal, f, Modifier.weight(1f), sub = if (x.on != null) x.line.ifBlank { null } else sub, animate = anim) {
             when {
                 x.kind == PageItem.SLIDER -> FireSettingBar(x.at, "${(x.at * 100).toInt()}%", pal, f, anim)
-                x.title == "Accent" -> { FireSettingValue(value, pal, f, opens = false, animate = anim); if (!upright()) FireSwatches(SkewerLook.ACCENTS.map { Color(android.graphics.Color.parseColor(it.second)) }, SkewerLook.ACCENTS.indexOfFirst { it.first == SkewerLook.accentName(androidx.compose.ui.platform.LocalContext.current) }, pal) }
+                x.title == "Accent" -> { FireSettingValue(value, pal, f, opens = false, animate = anim); if (!upright()) FireSwatches(SkewerLook.ACCENTS.map { it.second }, SkewerLook.ACCENTS.indexOfFirst { it.first == SkewerLook.accentName(androidx.compose.ui.platform.LocalContext.current) }, pal) }
                 x.on != null -> FireSwitch(x.on == true, pal, onFocusFill = f)
                 else -> { if (x.lit) FireEmberDot(true, pal); FireSettingValue(value, pal, f, opens = x.opens, animate = anim) }
             }

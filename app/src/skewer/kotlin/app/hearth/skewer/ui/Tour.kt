@@ -58,7 +58,7 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
     val first = remember(at) { FocusRequester() }
     val back: (() -> Unit)? = if (at > 0) ({ FireSounds.play(FireSound.Back); go(at - 1) }) else null
     val skip = { FireSounds.play(FireSound.Back); end() }
-    val next = { if (at == steps.lastIndex) { end(); s.done?.invoke() } else go(at + 1) }
+    val next: () -> Unit = { if (at == steps.lastIndex) { end(); s.done?.invoke() } else go(at + 1) }
     SideEffect { setKeys(Keys(b = back ?: {}, start = skip)) }
     LaunchedEffect(at) { first.take() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
