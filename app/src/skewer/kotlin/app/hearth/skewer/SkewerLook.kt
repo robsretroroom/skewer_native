@@ -16,6 +16,7 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
@@ -129,6 +130,7 @@ object SkewerLook {
     /** Fraunces for titles and headings. */
     @JvmStatic fun serif(c: Context): Typeface = serif ?: runCatching { c.resources.getFont(R.font.skewer_fraunces_semibold) }.getOrDefault(Typeface.SERIF).also { serif = it }
 
+    @JvmStatic fun path(d: String): android.graphics.Path = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath().asAndroidPath()
     /** Whether Skewer's logo stands where Peanuts drew its peanut (PeanutArt). */
     @JvmField var MARK = true
     @JvmStatic fun mark(c: Canvas, alpha: Int) = SkewerMark.draw(c, pal.mark.toArgb(), pal.markDim.toArgb(), pal.markCut.toArgb(), alpha)

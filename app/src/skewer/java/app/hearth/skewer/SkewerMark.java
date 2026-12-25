@@ -4,13 +4,11 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import androidx.core.graphics.PathParser;
-
 /** Skewer's logo for Peanuts' plain views (dev.peanuts.ui.PeanutArt draws it in place of the peanut), on their 108 units. */
 public final class SkewerMark {
     private SkewerMark() {}
-    private static final Path FLAME = PathParser.createPathFromPathData("M24,37c-4.4,0 -7,-2.8 -7,-6.4c0,-3 2,-5 3.7,-7c0.6,1.6 1.5,2.4 2.5,3c0,-3.2 1.6,-6.4 4,-8.6c0.4,4 4.8,6.2 4.8,12.2c0,3.8 -3,6.8 -8,6.8z");
-    private static final Path CUT = PathParser.createPathFromPathData("M24,37c-2.2,0 -3.6,-1.4 -3.6,-3.2c0,-1.9 1.4,-3 2.2,-4.2c0.5,0.9 1.2,1.3 1.7,1.7c0.4,-1.4 1.3,-2.4 2,-3.3c0.9,2 1.3,3.2 1.3,4.8c0,2.4 -1.8,4.2 -3.6,4.2z");
+    private static final Path FLAME = SkewerLook.path("M24,37c-4.4,0 -7,-2.8 -7,-6.4c0,-3 2,-5 3.7,-7c0.6,1.6 1.5,2.4 2.5,3c0,-3.2 1.6,-6.4 4,-8.6c0.4,4 4.8,6.2 4.8,12.2c0,3.8 -3,6.8 -8,6.8z");
+    private static final Path CUT = SkewerLook.path("M24,37c-2.2,0 -3.6,-1.4 -3.6,-3.2c0,-1.9 1.4,-3 2.2,-4.2c0.5,0.9 1.2,1.3 1.7,1.7c0.4,-1.4 1.3,-2.4 2,-3.3c0.9,2 1.3,3.2 1.3,4.8c0,2.4 -1.8,4.2 -3.6,4.2z");
     private static final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     /** ink, dim and cut: the palette's mark, markDim and markCut */
