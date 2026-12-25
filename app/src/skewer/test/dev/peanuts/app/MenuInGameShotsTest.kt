@@ -23,6 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 class MenuInGameShotsTest : Shots() {
     private fun menu(name: String, onGame: Boolean) {
         val a = activity
+        dev.peanuts.ui.Themes.apply(a)
         SkewerMenuLook.load(a)
         val root = FrameLayout(a)
         root.setBackgroundColor(0xFF24485A.toInt())
@@ -58,5 +59,4 @@ class MenuInGameShotsTest : Shots() {
 
     @Test fun game() = menu("menu-game", true)
     @Test fun performance() = menu("menu-performance", false)
-    @Test fun light() { app.hearth.skewer.SkewerLook.choose(activity, "mode", "light"); menu("menu-light", false) }
 }

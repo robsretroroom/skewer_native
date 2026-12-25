@@ -139,7 +139,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
             if (!upright()) Column(Modifier.weight(1f).fillMaxHeight().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                 if (now != null) {
                     val b = picture(now.picture)
-                    Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(pal.solid)) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF1F120C))) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     BasicText(now.whenIt, style = fireTitle(24.sp, Color(0xFFFFF3E6)))
                     BasicText("You start where the game saved, not at the exact moment of the picture.", style = fireText(13.sp, Color(0xFFE8C9AE), FontWeight.Normal))
                 }
@@ -195,7 +195,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                         if (keepNow != null) FireHint("Y", if (now?.kept == true) "Do not keep" else "Keep for good", onClick = keepNow) else null,
                         FireHint("B", "Back", onClick = back),
                     ),
-                    side = 20.dp,
+                    side = 16.dp,
                 )
             }
         }
