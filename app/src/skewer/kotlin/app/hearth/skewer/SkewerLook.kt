@@ -63,6 +63,12 @@ object SkewerLook {
     fun animations(c: Context): Boolean = prefs(c).getBoolean("animations", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
     @JvmStatic fun gamePageFirst(c: Context): Boolean = prefs(c).getBoolean("game_page_first", true)
 
+    /** The library's view: 0 grid, 1 list, 2 Showcase; and its order: 0 last played, 1 A to Z, 2 recently added, 3 play time. */
+    @JvmStatic fun view(c: Context): Int = prefs(c).getInt("view", 0).coerceIn(0, 2)
+    @JvmStatic fun view(c: Context, v: Int) = set(c) { putInt("view", v) }
+    @JvmStatic fun sort(c: Context): Int = prefs(c).getInt("sort", 1).coerceIn(0, 3)
+    @JvmStatic fun sort(c: Context, v: Int) = set(c) { putInt("sort", v) }
+
     /** What Skewer's own screens draw with: read again by [changed]. */
     var pal: FirePal by mutableStateOf(firePal(FireMode.Dark, Color(0xFFFFB454)))
         private set

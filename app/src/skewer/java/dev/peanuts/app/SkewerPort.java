@@ -16,6 +16,12 @@ public final class SkewerPort {
     public static void menu(String tab) { GameActivity a = playing.get(); if (a != null) InGamePanel.openAt(a, tab); }
     public static void picture(java.util.function.Consumer<Boolean> done) { GameActivity a = playing.get(); if (a != null) a.capture(done); else done.accept(false); }
 
+    /** Peanuts' own answers, online */
+    public static final String ANSWERS = MainActivity.WIKI_URL;
+    /** The button map of every game */
+    public static void mapping(Activity a, Runnable done) { ControllersBridge.editPadMap(a, done); }
+    public static String mappingLabel(Activity a) { return ControllersBridge.ownPadMap(a) ? "Your own" : "Default"; }
+
     public static void home(Activity a) { if (a instanceof MainActivity) ((MainActivity) a).page(false); }
     /** A game that stopped, from its beginning */
     public static void restart(Activity a) { ModsPanel.restart(a); }

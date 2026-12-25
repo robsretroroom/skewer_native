@@ -1,0 +1,91 @@
+package dev.peanuts.ui;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.ListAdapter;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import app.hearth.skewer.ui.PageItem;
+import app.hearth.skewer.ui.Popup;
+import app.hearth.skewer.ui.PopupButton;
+import app.hearth.skewer.ui.PopupFacts;
+import app.hearth.skewer.ui.Popups;
+
+/**
+ * Peanuts' dialogs in Skewer's popup host. Every one is built by Sheet; its create() asks here. Where a screen of Skewer's shows, the dialog's own window stays, out of sight and without
+ * touch or focus, so all it does goes on as before (its timers, dismiss, cancel); the host draws what it says, and a press there is a press here.
+ */
+final class SkewerSheets {
+    private SkewerSheets() {}
+
+    /** Words that make a yes something to think about: the focus starts on Cancel */
+    static boolean careful(String yes) { return yes.matches("(?i)(delete|remove|reset|clear|stop|forget|erase|replace|restore|overwrite|build anyway|try anyway|get it anyway|play anyway|turn on|yes|leave|sign out|disconnect).*"); }
+
+    static void made(Context c, AlertDialog d, TextView title, TextView message, View content) {
+        android.app.Activity a = activity(c);
+        Window w = d.getWindow();
+        if (a == null || w == null || !Popups.hosts(a)) return;
+        w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND | WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+        w.setWindowAnimations(0);
+        WindowManager.LayoutParams lp = w.getAttributes();
+        lp.alpha = 0f;
+        w.setAttributes(lp);
+        List<PageItem>[] rows = new List[1];
+        int[] count = {-1};
+        Popup p = new Popup(a, () -> read(d, title, content, rows, count), () -> cancel(d));
+        w.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { v.post(() -> { if (d.isShowing()) Popups.open(p); }); }   // after what the caller still sets on it
+            @Override public void onViewDetachedFromWindow(View v) { Popups.closed(p); }
+        });
+    }
+
+    private static void cancel(AlertDialog d) {
+        Button no = d.getButton(DialogInterface.BUTTON_NEGATIVE);
+        if (d.isShowing()) d.onBackPressed();   // as Back: one that is not cancelable stays
+        if (d.isShowing() && no != null && no.isEnabled() && no.getVisibility() == View.VISIBLE && SkewerMirror.words(no.getText()).matches("(?i)cancel|close|not now|later")) no.performClick();
+    }
+
+    private static PopupFacts read(AlertDialog d, TextView title, View content, List<PageItem>[] rows, int[] count) {
+        List<PageItem> items = content instanceof ViewGroup ? SkewerMirror.read((ViewGroup) content, 0) : new ArrayList<>();
+        ListView l = d.getListView();
+        int chosen = -1;
+        boolean choice = false;
+        if (l != null && l.getAdapter() != null) {
+            ListAdapter ad = l.getAdapter();
+            if (rows[0] == null || count[0] != ad.getCount()) {
+                count[0] = ad.getCount();
+                rows[0] = new ArrayList<>();
+                for (int i = 0; i < ad.getCount(); i++) rows[0].add(SkewerMirror.entry(ad.getView(i, null, l), l, i));
+            }
+            choice = l.getChoiceMode() == ListView.CHOICE_MODE_SINGLE;
+            for (int i = 0; i < rows[0].size(); i++) {
+                PageItem p = rows[0].get(i).copy();
+                if (l.getChoiceMode() != ListView.CHOICE_MODE_NONE) { boolean on = l.isItemChecked(i); if (choice) { p.picked = on; if (on) chosen = items.size(); } else p.on = on; }
+                items.add(p);
+            }
+        }
+        List<PopupButton> buttons = new ArrayList<>();
+        for (int which : new int[] {DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL, DialogInterface.BUTTON_POSITIVE}) {
+            Button b = d.getButton(which);
+            String s = b == null || b.getVisibility() != View.VISIBLE ? "" : SkewerMirror.words(b.getText());
+            if (!s.isEmpty()) buttons.add(new PopupButton(choice && s.equals("Cancel") ? "Close" : s, which == DialogInterface.BUTTON_POSITIVE, b.isEnabled(), which == DialogInterface.BUTTON_POSITIVE && careful(s), b::performClick));
+        }
+        return new PopupFacts(title == null ? "" : SkewerMirror.words(title.getText()), items, buttons, chosen);
+    }
+
+    static android.app.Activity activity(Context c) {
+        while (c instanceof android.content.ContextWrapper) { if (c instanceof android.app.Activity) return (android.app.Activity) c; c = ((android.content.ContextWrapper) c).getBaseContext(); }
+        return null;
+    }
+}

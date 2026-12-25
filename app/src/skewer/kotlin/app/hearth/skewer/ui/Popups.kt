@@ -1,0 +1,191 @@
+package app.hearth.skewer.ui
+
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.hearth.skewer.firelight.FireButton
+import app.hearth.skewer.firelight.FireButtonStyle
+import app.hearth.skewer.firelight.FireDialogCard
+import app.hearth.skewer.firelight.FireDialogSpec
+import app.hearth.skewer.firelight.FireFocusKind
+import app.hearth.skewer.firelight.FireLoadingLine
+import app.hearth.skewer.firelight.FireScrim
+import app.hearth.skewer.firelight.FireScrollEnds
+import app.hearth.skewer.firelight.FireSettingGroup
+import app.hearth.skewer.firelight.FireSound
+import app.hearth.skewer.firelight.FireSounds
+import app.hearth.skewer.firelight.fireFocus
+import app.hearth.skewer.firelight.fireListFade
+import app.hearth.skewer.firelight.fireText
+import kotlinx.coroutines.delay
+
+/** A button of a popup. [main]: what the popup is about; [careful]: a yes that takes something away, so the focus starts on the other one. */
+class PopupButton(@JvmField val label: String, @JvmField val main: Boolean, @JvmField val enabled: Boolean, @JvmField val careful: Boolean, @JvmField val run: Runnable) {
+    fun same(o: PopupButton) = label == o.label && main == o.main && enabled == o.enabled
+}
+
+/** What a popup shows now. [chosen]: the place in [items] of the current choice, -1 without one. */
+class PopupFacts(@JvmField val title: String, @JvmField val items: List<PageItem>, @JvmField val buttons: List<PopupButton>, @JvmField val chosen: Int) {
+    fun same(o: PopupFacts) = title == o.title && chosen == o.chosen && items.size == o.items.size && buttons.size == o.buttons.size && items.indices.all { items[it].same(o.items[it]) } && buttons.indices.all { buttons[it].same(o.buttons[it]) }
+}
+
+/** One popup over a screen: what it says, asked again while it shows, and what B or a tap beside it does. */
+class Popup(@JvmField val owner: Activity, @JvmField val read: java.util.function.Supplier<PopupFacts>, @JvmField val cancel: Runnable) {
+    internal var opener: FocusRequester? = null
+    internal var screen: String = ""
+}
+
+/** The one host of Skewer's popups, with Hearth's focus rules: a popup takes the focus until it has it, keeps it inside, and gives it back to what opened it. */
+object Popups {
+    internal val open = mutableStateListOf<Popup>()
+    /** Lets the focus out of a popup that is closing; without it the way back would be refused. */
+    internal var letsGo = false
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Whether popups of this activity are drawn here: one of Skewer's screens covers it. */
+    @JvmStatic fun hosts(a: Activity): Boolean = Layers.of(a)?.shows == true
+
+    fun top(a: Activity?): Popup? = open.lastOrNull { it.owner === a }
+
+    @JvmStatic fun open(p: Popup) {
+        if (p in open) return
+        p.opener = Focused.last
+        p.screen = Layers.of(p.owner)?.place().orEmpty()
+        if (android.os.SystemClock.uptimeMillis() - Focused.pressed > 300) FireSounds.play(FireSound.Open)
+        open += p
+    }
+
+    /** It is gone: the focus goes back at once, before the popup leaves the screen, so it never lands on the first item on the way; and once more a moment later. */
+    @JvmStatic fun closed(p: Popup) {
+        if (p !in open) return
+        val top = open.last() === p
+        val back = p.opener
+        val same = { open.none { it.owner === p.owner } && Layers.of(p.owner)?.place().orEmpty() == p.screen }
+        if (top && android.os.SystemClock.uptimeMillis() - Focused.pressed > 300) FireSounds.play(FireSound.Close)
+        letsGo = true
+        if (back != null && top) runCatching { back.requestFocus() }
+        open -= p
+        letsGo = false
+        if (back != null && top) main.postDelayed({ if (same()) { Focused.moved = false; runCatching { back.requestFocus() } } }, 160)
+    }
+
+    internal fun back(p: Popup) { p.cancel.run() }
+}
+
+/** The popups of [a] over its screen; the screen's own keys rest while one shows ([Layer.key]). */
+@Composable
+internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
+    val p = Popups.top(a)
+    if (p == null) { LaunchedEffect(Unit) { setKeys(null) }; return }
+    key(p) { PopupCard(p, setKeys) }
+}
+
+@Composable
+private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    var f by remember { mutableStateOf(p.read.get()) }
+    LaunchedEffect(p) { while (true) { delay(200); val n = p.read.get(); if (!n.same(f)) f = n } }
+    val cancel = { Popups.back(p) }
+    var typing by remember { mutableStateOf<PageItem?>(null) }
+    typing?.let { x -> TextEntry(x.title, x.line, { setKeys(it) }, { t -> (x.view as? android.widget.EditText)?.setText(t); typing = null }) { typing = null }; return }
+    LaunchedEffect(Unit) { setKeys(Keys(b = cancel)) }
+    var has by remember { mutableStateOf(false) }
+    val start = remember { FocusRequester() }
+    val fm = LocalFocusManager.current
+    // whatever had the focus before is let go, and the popup asks again and again until it really has it (as Hearth's host)
+    LaunchedEffect(p) {
+        delay(60)
+        var tries = 0
+        while (tries < 30) {
+            if (!has) { runCatching { fm.clearFocus(true) }; runCatching { start.requestFocus() } }
+            tries++
+            delay(if (tries < 8) 80 else 200)
+        }
+    }
+    val say = remember(f) { sayPopup(f) }
+    val rows = say.rows
+    val texts = rows.filter { it.kind == PageItem.TEXT }
+    // the text stands over the rows as the kit's own; a long one scrolls, a paragraph at a time
+    val long = texts.sumOf { it.title.length } > 320 || rows.any { it.kind == PageItem.PICTURE } || rows.indexOfLast { it.kind == PageItem.TEXT } > rows.indexOfFirst { it.stops }.let { if (it < 0) 999 else it }
+    val head = if (long || texts.isEmpty()) null else texts.joinToString("\n\n") { it.title }
+    val body = if (head != null) rows.filter { it.kind != PageItem.TEXT } else rows
+    val stops = body.filter { it.stops || it.kind == PageItem.TEXT }
+    val first = say.chosen ?: body.firstOrNull { it.item.picked == true } ?: body.firstOrNull { it.stops }
+    val main = f.buttons.lastOrNull { it.main }
+    val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main
+    Box(Modifier.fillMaxSize()) {
+        FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null, onClick = cancel))
+        FireDialogCard(
+            say.title.ifEmpty { "Skewer" }, pal,
+            Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
+                .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
+            text = head, maxWidth = if (long || body.any { (it.sub?.length ?: 0) > 40 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
+            content = if (body.isEmpty()) null else ({
+                val state = rememberScrollState()
+                val high = (LocalConfiguration.current.screenHeightDp - 190 - if (head != null) 60 else 0).coerceAtLeast(120).dp
+                Column(Modifier.heightIn(max = high).fireListFade(state).verticalScroll(state), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    body.forEach { x ->
+                        val ends: @Composable (Boolean) -> Unit = { on -> FireScrollEnds(on, x === stops.first(), x === stops.last(), state, anim) }
+                        when (x.kind) {
+                            PageItem.HEAD -> FireSettingGroup(x.title, pal)
+                            PageItem.TEXT -> Press({}, sound = null, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
+                            PageItem.PROGRESS -> FireLoadingLine(pal, Modifier.padding(horizontal = 18.dp, vertical = 14.dp), progress = x.item.at.takeIf { it >= 0 }, animate = anim)
+                            PageItem.PICTURE -> Drawing(x.item, Modifier.fillMaxWidth().heightIn(max = 220.dp))
+                            else -> ItemRow(x, if (x === first && button == null) start else null, { if (x.kind == PageItem.FIELD) typing = x.item else { x.item.press(); f = p.read.get() } }, { f = p.read.get() }, ends)
+                        }
+                    }
+                }
+            }),
+        ) {
+            f.buttons.forEach { b ->
+                Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
+                    FireButton(b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
+                }
+            }
+        }
+    }
+}
+
+/** A paragraph of a longer text: a focus stop, so a controller can read down to it; the focus is only a thin ring. */
+@Composable
+internal fun Paragraph(text: String, on: Boolean, size: Float = 15f) {
+    val pal = LocalFire.current
+    BasicText(text, Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, 14.dp, pal, LocalAnim.current).padding(horizontal = 18.dp, vertical = 8.dp), style = fireText(size.sp, pal.sub, FontWeight.Normal).copy(lineHeight = (size * 1.5f).sp))
+}

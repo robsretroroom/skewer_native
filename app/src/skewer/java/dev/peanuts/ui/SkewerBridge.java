@@ -54,7 +54,7 @@ public final class SkewerBridge {
         dev.peanuts.setup.SetupSteps.State st = SetupPage.state(a);
         List<String> games = PeanutsPrefs.gameDirs(a), builds = PeanutsPrefs.buildDirs(a);
         java.io.File hearth = null;
-        if (st.access && games.isEmpty()) try {
+        if (st.access) try {
             for (java.io.File f : SkewerPages.hearthGames(a)) if (f.isDirectory()) { hearth = f; break; }
         } catch (RuntimeException ignored) { /* no Hearth folder */ }
         final java.io.File h = hearth;
@@ -70,7 +70,7 @@ public final class SkewerBridge {
                     dev.peanuts.build.KitsAhead.schedule(a);
                     dev.peanuts.build.PnkFeedClient.markFeedPromptSeen(a);
                     SetupPage.finish(a);
-                }));
+                }, null, () -> a.getWindow().getDecorView().postDelayed(() -> buildAll(a), 1500)));
         SkewerPages.show(a, "setup");
     }
 
@@ -251,7 +251,8 @@ public final class SkewerBridge {
         }
         Model.INSTANCE.setCards(l);
         String now = SettingsPage.current();
-        if (!hub && section != null && !now.equals("about")) {
+        if (!hub && now.equals("about")) { SkewerPages.show(a, "about"); return; }
+        if (!hub && section != null) {
             List<kotlin.Pair<String, String>> tabs = new ArrayList<>();
             for (SettingsCard c : l) {
                 if (c.key.equals("look")) tabs.add(new kotlin.Pair<>("", ""));   // the thin line: what every Firelight app has follows
@@ -264,6 +265,21 @@ public final class SkewerBridge {
         }
         SkewerPages.show(a, hub ? "settings" : "");
     }
+
+    /** One of Peanuts' deeper screens as rows (app.hearth.skewer.ui.DeepPages) */
+    public static List<app.hearth.skewer.ui.PageItem> page(android.view.ViewGroup under) { return SkewerMirror.read(under, 0); }
+
+    /** Name, what it is, its licence, its page (Peanuts' own list of credits) */
+    public static List<String[]> licences() {
+        List<String[]> l = new ArrayList<>(java.util.Arrays.asList(AboutData.BUILT_ON));
+        l.addAll(java.util.Arrays.asList(AboutData.THIRD_PARTY));
+        return l;
+    }
+    public static void catalog(Activity a) { GameCatalogPage.open(a, null); }
+    public static void answersOnline(Activity a) { app.hearth.skewer.ui.AboutScreenKt.web(a, dev.peanuts.app.SkewerPort.ANSWERS); }
+
+    /** Hearth's button map, for every game (Settings, Controls) */
+    private static void mapping(Activity a, PUi.Setting row) { dev.peanuts.app.SkewerPort.mapping(a, () -> row.value(dev.peanuts.app.SkewerPort.mappingLabel(a))); }
 
     public static void section(Activity a, String key) { SettingsPage.openKey(key); }
 
@@ -299,6 +315,28 @@ public final class SkewerBridge {
         vol.view.setOnClickListener(v -> volume(a, vol));
         c.addView(vol.view);
         c.addView(new PUi.Setting(a, "", "Open game page first", null).value("A on a game opens its page. Off: the game starts at once").toggle(a, SkewerLook.gamePageFirst(a), (b, on) -> SkewerLook.put(a, "game_page_first", on)).view);
+        String[] views = {"Grid", "List", "Showcase"}, viewLines = {"Grid\nAll covers with their names", "List\nNames, state and play time", "Showcase\nOne row of covers, the game's name above it"};
+        PUi.Setting view = new PUi.Setting(a, "", "View", null).chevron(a).value(views[SkewerLook.view(a)]);
+        view.view.setOnClickListener(v -> choose(a, "View", viewLines, SkewerLook.view(a), i -> { SkewerLook.view(a, i); view.value(views[i]); }));
+        c.addView(view.view);
+        String[] sorts = {"Last played", "A to Z", "Recently added", "Play time"}, sortLines = {"Last played\nMost recent first", "A to Z", "Recently added\nNewest in the library first", "Play time\nMost hours first"};
+        PUi.Setting sort = new PUi.Setting(a, "", "Sort by", null).chevron(a).value(sorts[SkewerLook.sort(a)]);
+        sort.view.setOnClickListener(v -> choose(a, "Sort by", sortLines, SkewerLook.sort(a), i -> { SkewerLook.sort(a, i); sort.value(sorts[i]); }));
+        c.addView(sort.view);
+        PUi.Setting map = new PUi.Setting(a, "", "Button mapping", null).chevron(a).value(dev.peanuts.app.SkewerPort.mappingLabel(a));
+        map.view.setOnClickListener(v -> mapping(a, map));
+        c.addView(map.view);
+        c.addView(new PUi.Setting(a, "", "Answers", v -> SkewerPages.show(a, "answers")).chevron(a).value("Short ones, by topic").view);
+        if (there) {
+            java.util.List<java.io.File> roms = SkewerPages.hearthGames(a);
+            if (!roms.isEmpty()) {
+                String dir = roms.get(0).getPath();
+                boolean used = PeanutsPrefs.gameDirs(a).contains(dir);
+                c.addView(new PUi.Setting(a, "", "Hearth's game folder", v -> { if (!PeanutsPrefs.gameDirs(a).contains(dir)) LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, dir, null); }).chevron(a).value("Use the same games \u00B7 " + (used ? "In use" : "Use it")).view);
+            }
+            android.content.Intent open = a.getPackageManager().getLaunchIntentForPackage("app.hearth.home");
+            if (open != null) c.addView(new PUi.Setting(a, "", "Open Hearth", v -> a.startActivity(open)).chevron(a).view);
+        }
         c.addView(new PUi.Setting(a, "", "Tour of Skewer", v -> { app.hearth.skewer.ui.SkewerTour.due(a); SettingsPage.homeBuilt(); a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); }); }).chevron(a).value("The cards from the first start").view);
         c.addView(new PUi.Setting(a, "", "About, licences and credits", v -> SettingsPage.openKey("about")).chevron(a).value("Skewer is based on Peanuts Native").view);
     }

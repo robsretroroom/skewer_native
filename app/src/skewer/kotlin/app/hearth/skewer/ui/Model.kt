@@ -20,7 +20,7 @@ interface GameActions {
 }
 
 /** One game as the library shows it. */
-class HomeGame(
+class HomeGame @JvmOverloads constructor(
     @JvmField val id: String, @JvmField val name: String,
     /** Peanuts' words for its state: "Ready", "Build needed", "Queued, 3 of 5". */
     @JvmField val state: String,
@@ -34,6 +34,8 @@ class HomeGame(
     @JvmField val found: String?,
     @JvmField val listed: Boolean,
     @JvmField val actions: GameActions,
+    /** When the library first saw it. */
+    @JvmField val added: Long = 0,
 )
 
 /** The queue behind the running build, for the card in the library. */
@@ -120,11 +122,18 @@ class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField v
     @JvmField var lit = false
     @JvmField var at = 0f
     @JvmField var help: String? = null
+    /** In a choice: whether this is the one chosen; null outside a choice. */
+    @JvmField var picked: Boolean? = null
+    /** An entry of a list Android draws: its press goes to the list. */
+    @JvmField var act: Runnable? = null
     @JvmField var picture: Bitmap? = null
     /** Whether the same thing says the same as before: then nothing is drawn anew. */
-    fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture
+    fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture && picked == o.picked && does == o.does && kind != PICTURE
+
+    fun copy() = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act }
 
     fun press() {
+        act?.let { it.run(); return }
         val f = flip
         if (f != null) f.toggle() else view.performClick()
     }
@@ -136,12 +145,18 @@ class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField v
         b.onKeyDown(code, android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code))
     }
 
-    companion object { const val HEAD = 0; const val ROW = 1; const val TEXT = 2; const val BUTTON = 3; const val SLIDER = 4; const val FIELD = 5 }
+    companion object {
+        const val HEAD = 0; const val ROW = 1; const val TEXT = 2; const val BUTTON = 3; const val SLIDER = 4; const val FIELD = 5
+        /** How far something is: [at] from 0 to 1, below 0 when nobody knows. */
+        const val PROGRESS = 6
+        /** A drawing of Peanuts' own (a controller, a Mii): shown as it is. */
+        const val PICTURE = 7
+    }
 }
 
 /** A page of rows: one of Settings' cards, or an area of a game. */
 class RowsFacts(
-    /** "settings" or "area". */
+    /** "settings", "area" (a game's tab) or "page" (one of Peanuts' deeper pages). */
     @JvmField val kind: String, @JvmField val key: String, @JvmField val title: String, @JvmField val line: String,
     /** Its neighbours: key and name; an empty name is the thin line between two groups. */
     @JvmField val tabs: List<Pair<String, String>>, @JvmField val go: java.util.function.Consumer<String>, @JvmField val back: Runnable, @JvmField val read: java.util.function.Supplier<List<PageItem>>,

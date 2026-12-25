@@ -42,6 +42,8 @@ final class SkewerMirror {
     private static void walk(View v, List<PageItem> out) {
         if (v == null || v.getVisibility() != View.VISIBLE) return;
         if (v instanceof SeekBar) { slider((SeekBar) v, null, out); return; }
+        if (v instanceof android.widget.ProgressBar) { android.widget.ProgressBar b = (android.widget.ProgressBar) v; PageItem p = new PageItem(PageItem.PROGRESS, "", "", v); p.at = b.isIndeterminate() || b.getMax() <= 0 ? -1 : b.getProgress() / (float) b.getMax(); p.does = false; out.add(p); return; }
+        if (drawing(v)) { if (v.getWidth() > 0 && v.getHeight() > 0) { PageItem p = new PageItem(PageItem.PICTURE, words(v.getContentDescription()), "", v); p.does = false; out.add(p); } return; }
         if (v instanceof EditText) { EditText e = (EditText) v; out.add(new PageItem(PageItem.FIELD, words(e.getHint()).isEmpty() ? "Text" : words(e.getHint()), words(e.getText()), v)); return; }
         if (v instanceof CompoundButton) { CompoundButton b = (CompoundButton) v; if (!words(b.getText()).isEmpty()) { PageItem p = new PageItem(PageItem.ROW, words(b.getText()), "", v); p.on = b.isChecked(); out.add(p); } return; }
         if (v instanceof TextView) {
@@ -57,6 +59,25 @@ final class SkewerMirror {
         ViewGroup g = (ViewGroup) v;
         if (g.hasOnClickListeners() || SettingsPage.title(g) != null) { row(g, out); return; }
         for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), out);
+    }
+
+    /** A view that draws something of its own (a controller, a Mii, a preview), not one that is only a line, a gap or the moving background */
+    private static boolean drawing(View v) {
+        if (v instanceof ViewGroup || v instanceof TextView || v instanceof ImageView) return false;
+        String n = v.getClass().getName();
+        return n.startsWith("dev.peanuts") && !n.contains("Background") && !n.contains("Star") && !n.contains("Divider");
+    }
+
+    /** One entry of a dialog's list, as Android's adapter draws it */
+    static PageItem entry(View v, android.widget.ListView l, int i) {
+        List<String> say = new ArrayList<>();
+        look(v, say, new Found(), v);
+        if (v instanceof TextView && ((TextView) v).getText().toString().indexOf('\n') > 0) { say.clear(); for (String s : ((TextView) v).getText().toString().split("\n", 2)) say.add(words(s)); }   // a choice and its line
+        if (v instanceof TextView && say.isEmpty()) say.add(words(((TextView) v).getText()));
+        PageItem p = new PageItem(PageItem.ROW, say.isEmpty() ? "" : say.remove(0), TextUtils.join(" \u00B7 ", say), v);
+        p.enabled = l.getAdapter().isEnabled(i);
+        p.act = () -> l.performItemClick(v, i, l.getAdapter().getItemId(i));
+        return p;
     }
 
     private static void row(ViewGroup g, List<PageItem> out) {
@@ -92,6 +113,7 @@ final class SkewerMirror {
     private static void look(View v, List<String> say, Found f, View top) {
         if (v.getVisibility() != View.VISIBLE) return;
         if (v instanceof SeekBar) { f.bar = (SeekBar) v; return; }
+        if (v instanceof android.widget.CheckedTextView) { String s = words(((TextView) v).getText()); if (!s.isEmpty()) say.add(s); return; }
         if (v instanceof CompoundButton && !(v instanceof CheckBox && !words(((CheckBox) v).getText()).isEmpty())) { f.toggle = (CompoundButton) v; return; }
         if (v != top && v.hasOnClickListeners() && v.isFocusable()) { f.buttons.add(v); return; }   // a button inside a row stands under it
         if (v instanceof TextView) {

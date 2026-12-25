@@ -167,6 +167,7 @@ public class Sheet extends AlertDialog.Builder {
         }
         ListView l = d.getListView();
         if (l != null) l.setSelector(dev.peanuts.app.PadFocus.frame(d.getContext()));
+        SkewerSheets.made(c, d, laid[0], laid[1], content);   // Skewer draws it over its own screens
         return d;
     }
 

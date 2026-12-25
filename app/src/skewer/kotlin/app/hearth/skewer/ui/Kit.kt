@@ -38,6 +38,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -61,7 +63,7 @@ import app.hearth.skewer.firelight.fireClearOfCamera
 val LocalFire = staticCompositionLocalOf { SkewerLook.pal }
 val LocalAnim = staticCompositionLocalOf { true }
 
-/** The item with the controller's focus: A presses it, a held A is its long press (as Hearth's FocusBox). */
+/** The item with the controller's focus: A presses it, a held A is its long press (as Hearth's FocusBox and LastFocus). */
 internal object Focused {
     var click: (() -> Unit)? = null
     var hold: (() -> Unit)? = null
@@ -73,9 +75,44 @@ internal object Focused {
     var who: FocusRequester? = null
     /** Where the focus belongs on this page: the first button after a touch only shows it there. */
     var wanted: FocusRequester? = null
+    /** The focus target that was focused last, so a popup that closes hands the focus back to what opened it; and where on the screen it is. */
+    var last: FocusRequester? = null
+    var bounds: androidx.compose.ui.geometry.Rect? = null
+    /** Counts what answered a button: a press of the D-pad after which it stands still led nowhere, and sounds like the end. */
+    var answers = 0
+    /** When something was pressed last: a popup that the press opens or closes needs no sound of its own. */
+    var pressed = 0L
 }
 
+/** The focus, the press, the held press and their sounds of one item, for the kit's parts that draw their own focus; [onFocus] hears whether it has it. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+internal fun Modifier.pressed(
+    onClick: () -> Unit, onHold: (() -> Unit)? = null, focus: FocusRequester? = null, sound: FireSound? = FireSound.Select, onStep: ((Int) -> Unit)? = null, onFocus: (Boolean) -> Unit = {},
+): Modifier = composed {
+    var on by remember { mutableStateOf(false) }
+    val own = remember { FocusRequester() }
+    val spot = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val press = { Focused.answers++; if (sound != null) { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(sound) }; onClick() }
+    val hold: (() -> Unit)? = onHold?.let { h -> { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(FireSound.Select); h() } }
+    SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep } }
+    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; onFocus(false) } } }
+    this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own)
+        .onGloballyPositioned { spot[0] = it; if (on) Focused.bounds = it.boundsInRoot() }
+        .onFocusChanged {
+            if (it.isFocused && !on) {
+                Focused.answers++
+                Focused.who = focus ?: own
+                Focused.last = own
+                Focused.bounds = spot[0]?.takeIf { c -> c.isAttached }?.boundsInRoot()
+                if (focus != null) Focused.wanted = focus
+                if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
+                on = true
+                onFocus(true)
+            } else if (!it.isFocused && on) { on = false; onFocus(false) }
+        }
+        .combinedClickable(remember { MutableInteractionSource() }, indication = null, onLongClick = hold, onClick = { Focused.last = own; press() })
+}
+
 /**
  * Everything on Skewer's screens that takes the controller's focus or a tap. It draws nothing: [content] is told whether it is focused and shows
  * it with the kit's parts.
@@ -92,24 +129,7 @@ fun Press(
     content: @Composable BoxScope.(Boolean) -> Unit,
 ) {
     var on by remember { mutableStateOf(false) }
-    val press = { if (sound != null) FireSounds.play(sound); onClick() }
-    val hold: (() -> Unit)? = onHold?.let { h -> { FireSounds.play(FireSound.Select); h() } }
-    SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep } }
-    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null } } }
-    Box(
-        modifier
-            .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
-            .onFocusChanged {
-                if (it.isFocused && !on) {
-                    Focused.who = focus
-                    if (focus != null) Focused.wanted = focus
-                    if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
-                    onFocus?.invoke()
-                }
-                on = it.isFocused
-            }
-            .combinedClickable(remember { MutableInteractionSource() }, indication = null, onLongClick = hold, onClick = press),
-    ) { content(on) }
+    Box(modifier.pressed(onClick, onHold, focus, sound, onStep) { on = it; if (it) onFocus?.invoke() }) { content(on) }
 }
 
 /** The palette, the fonts and the font size every Skewer screen starts with. */
@@ -184,6 +204,21 @@ fun Screen(
     }
 }
 
+/** The ground under one of the kit's whole screens (settings, setup, licences): the warm background, and room for the system's bars and the camera. */
+@Composable
+fun Ground(background: (@Composable BoxScope.() -> Unit)? = null, over: @Composable BoxScope.() -> Unit = {}, content: @Composable () -> Unit) {
+    val pal = LocalFire.current
+    Box(Modifier.fillMaxSize()) {
+        FireBackdrop(pal, Modifier.fillMaxSize())
+        background?.invoke(this)
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).fireClearOfCamera()) { content() }
+        over()
+    }
+}
+
+/** The clock and the battery for the kit's headers. */
+@Composable fun Status(pal: FirePal = LocalFire.current) { val t = clock(); FireStatus(t.time, t.battery, pal) }
+
 /** What a page of Skewer does with the controller's buttons besides A and the D-pad. */
 class Keys(
     val x: (() -> Unit)? = null, val y: (() -> Unit)? = null, val b: (() -> Unit)? = null, val start: (() -> Unit)? = null, val select: (() -> Unit)? = null,
@@ -222,6 +257,7 @@ internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: F
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
         .onFocusChanged {
             if (it.isFocused) {
+                Focused.answers++
                 Focused.who = focus
                 at(row to col); Focused.click = press; Focused.hold = null
                 if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }

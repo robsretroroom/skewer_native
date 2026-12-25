@@ -10,7 +10,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class SetupShotsTest : Shots() {
-    private fun facts(ready: Boolean) = SetupFacts(true, ready, false, false, null, if (ready) listOf("/storage/emulated/0/Games") else emptyList(), if (ready) 14 else 0, null, false, {}, {}, {}, {}, {}, null, {}, {})
+    private fun facts(ready: Boolean) = SetupFacts(true, ready, false, false, null, if (ready) listOf("/storage/emulated/0/Games") else emptyList(), if (ready) 14 else 0, null, false, {}, {}, {}, {}, {}, null, {}, {}, "about 4 hours", {})
     @Test fun welcome() = shot("setup-1") { SetupScreen(facts(false), {}, 0) }
     @Test fun console() = shot("setup-2") { SetupScreen(facts(true), {}, 1) }
     @Test fun feel() = shot("setup-3") { SetupScreen(facts(true), {}, 2) }

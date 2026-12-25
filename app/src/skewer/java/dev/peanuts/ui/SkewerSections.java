@@ -22,6 +22,7 @@ final class SkewerSections {
     static final List<Section> ALL = Collections.unmodifiableList(Arrays.asList(
             new Section("library", "Library", "library", "Where Skewer finds your games, and the time you played.",
                     new Group("Folders", r("Game folder", "folder-games"), r("Add folder", "add"), r("Update and DLC folder", "addons"), r("Folders", "folder"), r("Rescan", "search")),
+                    new Group("Home", r("View", "library"), r("Sort by", "library")),
                     new Group("Games", r("Open game page first", "game"), r("Load NSP / XCI directly", "storage")),
                     new Group("Pictures", r("Frontend pictures", "picture")),
                     new Group("Play time", r("Played", "clock"))),
@@ -48,26 +49,26 @@ final class SkewerSections {
                     new Group("Saves", r("Saves folder", "folder-saves")),
                     new Group("amiibo", r("amiibo", "amiibo"), r("amiibo pictures", "amiibo"))),
             new Section("hearth", "Hearth", "external", "What Skewer shares with Hearth while Hearth is installed.",
-                    new Group("Together with Hearth", r("Match Hearth", "contrast"), r("Frontend folder", "external"))),
+                    new Group("Together with Hearth", r("Match Hearth", "contrast"), r("Hearth's game folder", "folder-games"), r("Frontend folder", "external"), r("Open Hearth", "external"))),
             new Section("look", "Look and sound", "contrast", "Colors, animations, sounds and vibration.",
                     new Group("Look", r("Look", "contrast"), r("Accent", "picture"), r("Animations", "motion")),
                     new Group("Sound", r("Menu sounds", "sound"), r("Sound volume", "audio"), r("Haptics", "haptics")),
                     new Group("Pop-ups", r("Pop-ups", "info"), r("Place in games", "aim"), r("Pop-up time", "clock"), r("Pop-up size", "resize"), r("Pop-ups at once", "layers"), r("Pop-up sound", "sound"))),
             new Section("controls", "Controls", "controller", "Buttons, touch controls and controllers, for every game.",
-                    new Group("Controllers", r("Controllers", "controller")),
+                    new Group("Controllers", r("Controllers", "controller"), r("Button mapping", "buttons")),
                     new Group("Touch", r("On-screen controller", "touch-controls")),
                     new Group("In a game", r("Quick menu button", "menu"))),
             new Section("app", "System", "settings", "Your console's keys and firmware, updates, help and testing.",
                     new Group("From your console", r("Keys", "key"), r("Firmware", "firmware")),
                     new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Beta updates", "update"), r("Changelog", "log")),
-                    new Group("Help", r("Tour of Skewer", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info")),
+                    new Group("Help", r("Tour of Skewer", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Answers", "question"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info")),
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
             new Section("about", "About", "info", "Skewer, the games it supports and the people who made it.")));
 
     /** The cards' second lines (the board's words) */
     static final String[][] CARDS = {
-            {"library", "Folders, covers, play time"}, {"building", "Queue, charging, folder"}, {"graphics", "Resolution, speed, driver"},
-            {"screens", "Companions, stats, swap"}, {"mods", "In the game, mod kits"}, {"users", "Players, folder, amiibo"}, {"hearth", "Folder, Match Hearth"},
+            {"library", "Folders, covers, sorting"}, {"building", "Queue, charging, folder"}, {"graphics", "Resolution, speed, driver"},
+            {"screens", "Companions, stats, swap"}, {"mods", "Import, order, updates"}, {"users", "Backup, users, folder"}, {"hearth", "Folder, Match Hearth"},
             {"look", "Theme, accent, sounds"}, {"controls", "Buttons, touch layout"}, {"app", "Updates, keys, about"}};
 
     /** Rows of Peanuts' own looks and views, which Skewer does not have */

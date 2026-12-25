@@ -1,0 +1,100 @@
+# Questions and answers in Skewer
+
+25 answers in 11 topics, for the page in Settings › System. Draft for Paul to read.
+
+## Getting started
+
+**What does Skewer need from me?**
+Games, keys and firmware you dumped from your own console. Skewer brings none of them and never downloads any.
+
+**Is Skewer an emulator?**
+Not in the usual sense. It builds each game once for this device. After that, the game runs directly on it.
+
+**How much space does a game need?**
+The size of the game plus a few GB. The game's page shows how much a build needs and how much is free.
+
+## Keys and firmware
+
+**Where do I add them?**
+In Settings › System. Add the keys first, because Skewer needs them to read the firmware. Both should come from the same console version.
+
+**Do they leave this device?**
+No. Skewer keeps them on this device and never sends them anywhere.
+
+**A build says a key is missing. What now?**
+Your keys are older than the game. Update your console, dump the keys again, choose the new file in Settings › System and try the build again.
+
+## Your library
+
+**Why is a game not in the library?**
+Check that its file is in a folder listed in Settings › Library, at most two folders deep. Then choose "Look for new games".
+
+**How do I add an update or DLC?**
+Put it in your game folder, or add its folder in Settings › Library. Skewer finds the right game by itself. Then build the game again.
+
+**What does "Not supported yet" mean?**
+This version of Skewer doesn't know the game yet, so it can't build it. A newer version may bring it.
+
+**Where are my games when the SD card is out?**
+Built games on the card are hidden, not deleted. Put the card back and choose "Look for new games".
+
+## Building games
+
+**Why does building take so long?**
+Skewer rewrites the game's code for this device and makes its shaders for your GPU. The shaders take the most time. Big games, little memory and a hot device make it longer.
+
+**Can I use the device meanwhile?**
+Yes. The build goes on when you leave Skewer or turn the screen off. The next game in the queue waits while you play.
+
+**Is it stuck?**
+Probably not. Some steps show nothing new for minutes. Skewer stops a build by itself when nothing happens for too long, and you can then go on from there.
+
+**What if the build is interrupted?**
+What is done stays. Choose Resume on the Builds page, and it goes on from there.
+
+## Playing
+
+**A game does not start. What can I try?**
+Check that keys and firmware are there. Then open Settings › System › Check this device. If that finds nothing, try another GPU driver for this game.
+
+**A game runs slowly. What helps?**
+Let a hot device cool down. Then try a lower frame rate limit, Handheld instead of Docked, or a lower resolution. You find them on the game's page under Picture and speed.
+
+**How do I open the quick menu?**
+With Back. You can also set a button of your own in Settings › Controls › Button for the quick menu.
+
+## Saves and players
+
+**Where are my saves?**
+In Skewer's own storage. The game's page shows them under Saves. You can also keep all saves in a folder of your choice, in Settings › Saves.
+
+**What happens to my saves if I uninstall Skewer?**
+Android can delete them together with the app. Back them up first, or keep them in a folder of your own.
+
+**Can two people play with their own saves?**
+Yes. Add a player in Settings › Saves. Every player has their own save in every game, up to eight players.
+
+## GPU drivers
+
+**Do I need another driver?**
+Only if a game doesn't start or its picture is wrong. On Snapdragon chips, Turnip often helps. Nothing on the device changes, because only the games use the driver.
+
+## Companions
+
+**What is a companion?**
+Extra pages for one game, such as a map or your items, live while you play. They show on a second screen, on a TV or beside the game.
+
+## Mods and cheats
+
+**How do I add a mod or a cheat?**
+Build the game first. Then open its page, choose Mods and cheats, and add the file. A mod is on from the next start of the game.
+
+## Updates
+
+**Do I lose anything when I update Skewer?**
+No. Games, saves, mods and settings stay. Skewer never installs an update without your yes.
+
+## Playing together
+
+**What do we need to play on the same Wi-Fi?**
+The same game version, the same mods and the same Wi-Fi. Every device plays its own copy. Playing over the internet is not possible in Skewer.

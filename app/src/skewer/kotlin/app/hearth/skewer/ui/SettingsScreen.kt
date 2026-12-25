@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.skewer.firelight.FireApp
 import app.hearth.skewer.firelight.FireButton
+import app.hearth.skewer.firelight.FireCardSpec
+import app.hearth.skewer.firelight.FireScrollEnds
+import app.hearth.skewer.firelight.FireSettingsHome
 import app.hearth.skewer.firelight.FireFocusKind
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireIcon
@@ -61,56 +64,46 @@ private fun iconOf(key: String): List<String> = when (key) {
     "screens" -> SkewerIcons.screens
     "mods" -> FireIcons.layers
     "users" -> SkewerIcons.save
+    "hearth" -> FireIcons.home
     "look" -> FireIcons.theme
     "controls" -> FireIcons.pad
     else -> FireIcons.system
 }
 
+/** The logo on its own Building card (one of Paul's three exceptions from the kit) and Hearth's on Hearth's; the shared three keep the kit's names with Skewer's lines. */
+private fun specOf(s: SettingsCard): FireCardSpec = when (s.key) {
+    "building" -> FireCardSpec(SkewerIcons.kit, s.title, s.sub, logo = { FireSkewerMark(it, 28.dp, label = null) })
+    "hearth" -> FireCardSpec(FireIcons.home, s.title, s.sub, mark = FireApp.Hearth)
+    else -> FireCardSpec(iconOf(s.key), s.title, s.sub)
+}
+
+/** The first page of Settings: the kit's cards, Skewer's seven first. */
 @Composable
 fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys: (Keys) -> Unit) {
     if (SettingsState.search) { SettingsSearchScreen(actions, setKeys) { SettingsState.search = false }; return }
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val back = { FireSounds.play(FireSound.Back); actions.back() }
-    SideEffect { setKeys(Keys(y = { FireSounds.play(FireSound.Select); SettingsState.search = true }, b = back)) }
+    // from the cards L1 and R1 open the page that was open last, as in Hearth
+    val turn = { cards.getOrNull(SettingsState.at)?.let { FireSounds.play(FireSound.Tab); actions.open(it.key) }; Unit }
+    SideEffect { setKeys(Keys(y = { FireSounds.play(FireSound.Select); SettingsState.search = true }, b = back, l1 = turn, r1 = turn)) }
     val spots = remember(cards.size) { List(cards.size) { FocusRequester() } }
-    val grid = rememberLazyGridState()
-    LaunchedEffect(cards.size) { if (SettingsState.at > 2) grid.scrollToItem((SettingsState.at - 1).coerceAtLeast(0)); spots.getOrNull(SettingsState.at)?.take() }
-    Screen(
-        head = {
-            Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
-            if (!upright()) FireSkewerMark(pal, 34.dp, label = null)
-            BasicText("Settings", style = fireTitle(30.sp, pal.text), maxLines = 1)
-            if (!upright()) BasicText("Skewer", style = fireText(15.sp, pal.sub), maxLines = 1)
-        },
-        hints = listOf(FireHint("A", "Open"), FireHint("Y", "Search", onClick = { SettingsState.search = true }), FireHint("B", "Back", onClick = back)),
-        barLeft = { Press({ SettingsState.search = true }) { f -> FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
-    ) {
-        LazyVerticalGrid(
-            GridCells.Adaptive(if (upright()) 150.dp else 220.dp), Modifier.fillMaxSize(), grid, contentPadding = PaddingValues(horizontal = side(), vertical = FireSpec.EDGE),
-            horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP),
-        ) {
-            items(cards.size) { i ->
-                val s = cards[i]
-                Press({ SettingsState.at = i; actions.open(s.key) }, focus = spots[i], onFocus = { SettingsState.at = i }) { f ->
-                    val shape = RoundedCornerShape(FireSpec.TILE_RADIUS)
-                    Column(
-                        Modifier.fillMaxWidth().height(138.dp).fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 22.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
-                    ) {
-                        when (s.key) {
-                            "building" -> FireSkewerMark(if (f) pal.markOnFocus() else pal, 28.dp, label = null)   // the logo on its own Building card: one of Paul's three exceptions from the kit
-                            "hearth" -> FireMark(FireApp.Hearth, if (f) pal.markOnFocus() else pal, 28.dp, label = null)
-                            else -> FireIcon(iconOf(s.key), fireInk(f, pal.onFocusAccent, pal.text, anim), size = 25.dp)
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            BasicText(s.title, style = fireTitle(if (upright()) 19.sp else 23.sp, fireInk(f, pal.onFocus, pal.text, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            BasicText(s.sub, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        }
+    var on by remember { mutableStateOf(-1) }
+    var backOn by remember { mutableStateOf(false) }
+    val state = androidx.compose.foundation.rememberScrollState()
+    LaunchedEffect(cards.size) { spots.getOrNull(SettingsState.at)?.take() }
+    val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 800) 3 else 2
+    FireScrollEnds(on in 0 until columns, true, false, state, anim)
+    FireScrollEnds(on >= (cards.size - 1) / columns * columns && on >= 0, false, true, state, anim)
+    val specs = cards.map(::specOf)
+    Ground {
+        FireSettingsHome(
+            FireApp.Hearth, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
+            hints = listOf(FireHint("A", "Open"), FireHint("B", "Back", onClick = back), FireHint("L1/R1", "Page", onClick = turn)),
+            barLeft = { Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
+            cardModifier = { i -> Modifier.pressed({ SettingsState.at = i; actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) { on = i; SettingsState.at = i } else if (on == i) on = -1 } },
+            onBack = {}, backFocused = backOn, backModifier = Modifier.pressed({ back() }, sound = null) { backOn = it },
+        )
     }
 }
 
@@ -145,7 +138,7 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
                 val real = hits.filter { it.kind == PageItem.ROW }
                 items(real.size) { i ->
                     val x = real[i]
-                    Press({ jumpTo = x.title; x.press(); close() }, focus = if (i == 0) result else null) { f -> app.hearth.skewer.firelight.FireSettingRow(x.title, pal, f, sub = x.line.ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue("", pal, f, opens = true, animate = anim) } }
+                    Press({ jumpTo = x.title; x.press(); close() }, focus = if (i == 0) result else null) { f -> app.hearth.skewer.firelight.FireSettingRow(say(x.title), pal, f, sub = say(x.line).ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue("", pal, f, opens = true, animate = anim) } }
                 }
             }
         }

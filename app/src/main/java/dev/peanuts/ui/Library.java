@@ -1426,7 +1426,7 @@ public final class Library {
             int st = r.status();
             dev.peanuts.launch.PlayLedger.Entry p = play(r.id());
             out.add(new app.hearth.skewer.ui.HomeGame(r.id(), r.name(), String.valueOf(k.state), k.building ? 2 : st == READY ? 0 : st == BUILD || k.feedFresh ? 1 : 3,
-                    k.ownBuild && b != null && !k.stopped ? b.percent : -1, k.stopped || k.queueStopped, r.used(), p == null ? 0 : p.ms,
+                    k.ownBuild && b != null && !k.stopped ? b.percent : -1, k.stopped || k.queueStopped, Math.max(r.used(), p == null ? 0 : p.last), p == null ? 0 : p.ms,
                     k.found == null || !k.askFound ? null : UpdateFound.what(k.found, updateName(r, k.found)), r.game != null, new app.hearth.skewer.ui.GameActions() {
                 @Override public void page(String area) {
                     if (r.game != null) { GamePage.openAt(area); manage.accept(r.game); }
@@ -1435,7 +1435,7 @@ public final class Library {
                 @Override public void start() { k.tap.run(); }
                 @Override public void builds() { BuildsPage.open(a, r.id()); }
                 @Override public void focused() { bottom(r, k.tap, k.hold); }
-            }));
+            }, added(r)));
         }
         app.hearth.skewer.ui.Model.home(out, scanning, everScanned, PeanutsPrefs.gameDirs(a), accessNeeded, SkewerBridge.queue(a, waiting));
         app.hearth.skewer.ui.SkewerPages.show(a, "home");
