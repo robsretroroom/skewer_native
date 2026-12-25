@@ -35,8 +35,8 @@ class DumpTest {
     @Test fun settings() {
         val c = named("dev.peanuts.app.MainActivity") ?: return
         try {
-            val app = org.robolectric.RuntimeEnvironment.getApplication()
-            app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).commit()
+            val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+            ctx.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).commit()
             val a = Robolectric.buildActivity(c).setup().get()
             idle()
             dev.peanuts.app.SkewerPort.settings(a)
