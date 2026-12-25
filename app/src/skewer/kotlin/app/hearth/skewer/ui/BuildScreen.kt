@@ -1,5 +1,9 @@
 package app.hearth.skewer.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -234,6 +238,7 @@ class HistoryFacts(@JvmField val list: List<Finished>, @JvmField val back: Runna
 /** A build that stopped: [stage] the piece it was at, [buttons] what helps, from Peanuts. */
 class StoppedFacts(@JvmField val name: String, @JvmField val why: String, @JvmField val stage: Int, @JvmField val buttons: List<Pair<String, Runnable>>, @JvmField val dismiss: Runnable, @JvmField val history: Runnable, @JvmField val back: Runnable)
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
     val pal = LocalFire.current
