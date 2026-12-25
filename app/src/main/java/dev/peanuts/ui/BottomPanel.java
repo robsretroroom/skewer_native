@@ -269,7 +269,7 @@ public final class BottomPanel extends Presentation {
         if (!b.failed && n != null && !n.mods) buttons.add(new kotlin.Pair<>("Pause", () -> dev.peanuts.build.BuildPipeline.pause(getContext())));
         if (b.stop != null) buttons.add(new kotlin.Pair<>("Stop", b.stop));
         if (b.failed && b.open != null) buttons.add(new kotlin.Pair<>("What helps", b.open));
-        String left = n == null || n.mods || n.left < 0 ? "" : ", " + BuildTime.leftWords(n.left).toLowerCase(java.util.Locale.ROOT);
+        String left = n == null || n.mods || n.left < 0 ? "" : ", " + dev.peanuts.build.BuildTime.leftWords(n.left).toLowerCase(java.util.Locale.ROOT);
         second.build(new app.hearth.skewer.ui.SecondBuild(b.name, b.failed ? "The build stopped" : "Building" + left, b.failed || n == null || n.detail == null || n.detail.isEmpty() ? b.body : n.detail, b.failed || b.indeterminate ? -1 : b.percent, steps, buttons));
     }
 
