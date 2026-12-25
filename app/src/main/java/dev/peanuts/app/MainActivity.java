@@ -182,8 +182,8 @@ public final class MainActivity extends Activity {
 
     /** Controller shortcuts for Home and settings pages. Android handles focus and activation. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (app.hearth.skewer.SkewerSplash.key(e)) return true;   // a button only skips Skewer's splash while it shows
         awake();   // input moves Home's background again (dev.peanuts.ui.Ambient)
+        if (app.hearth.skewer.SkewerSplash.key(e)) return true;   // a button only skips Skewer's splash while it shows
         int k = e.getKeyCode();
         // handle Home's Settings shortcut before dispatching to the focused view
         if (k == KeyEvent.KEYCODE_BUTTON_X && !settingsPage && settingsGame == null && !advancedOpen) {

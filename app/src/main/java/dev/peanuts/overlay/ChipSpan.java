@@ -58,7 +58,7 @@ final class ChipSpan extends ReplacementSpan {
         t.setColor(hot ? FireHud.ON_ACCENT : color);
         c.drawText(s, 0, cut, l, y, t);
         float at = l + t.measureText(s, 0, cut);
-        if (!hot) t.setColor(FireHud.SUB);
+        if (!hot) { t.setColor(FireHud.SUB); t.setTypeface(Typeface.DEFAULT); }
         c.drawText(s, cut, s.length(), at, y, t);
     }
 }
