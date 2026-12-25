@@ -208,7 +208,8 @@ public final class Rail {
         Runnable read = () -> {
             android.os.BatteryManager m = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
             int p = m == null ? -1 : m.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
-            b.setText(p > 0 && p <= 100 ? p + "%" : "");
+            String now = p > 0 && p <= 100 ? p + "%" : "";
+            if (!now.contentEquals(b.getText())) b.setText(now);   // the same text again would lay out, and read, for ever
         };
         l.addOnLayoutChangeListener((v, a1, a2, a3, a4, a5, a6, a7, a8) -> v.post(read));
         read.run();

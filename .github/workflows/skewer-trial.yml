@@ -48,6 +48,7 @@ jobs:
       - name: The large game tables
         run: python3 scripts/tables.py get
       - name: Compile and draw
+        timeout-minutes: 8
         run: |
           cd app
           sh ./gradlew --no-daemon --build-cache --stacktrace -Dorg.gradle.jvmargs=-Xmx5g \
