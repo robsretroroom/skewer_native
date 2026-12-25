@@ -31,7 +31,7 @@ static int game_running(void) {
         FILE *f = fopen(path, "r"); if (!f) continue;
         size_t n = fread(cmd, 1, sizeof cmd - 1, f); fclose(f); cmd[n] = 0;
         size_t l = strlen(cmd);
-        if (l > 5 && !strcmp(cmd + l - 5, ":game") && strstr(cmd, "dev.nxnative.android")) found = 1;
+        if (l > 5 && !strcmp(cmd + l - 5, ":game") && (strstr(cmd, "dev.nxnative.android") || strstr(cmd, "app.hearth.skewer"))) found = 1;
     }
     closedir(d);
     return found;

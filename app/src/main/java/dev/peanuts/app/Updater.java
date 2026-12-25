@@ -109,6 +109,7 @@ final class Updater {
     static List<UpdateCheck.Source> sources(Context c) {
         java.util.Map<String, String> o = override(c);
         List<UpdateCheck.Source> l = new ArrayList<>();
+        if (o.isEmpty() && !BuildConfig.NX_UPDATE_REPO.isEmpty()) { l.add(UpdateCheck.github(BuildConfig.NX_UPDATE_REPO)); return l; }   // a fork's own releases (-PnxUpdateRepo), never Peanuts'
         if (o.isEmpty() && !BuildConfig.NX_PEANUTS_ID.isEmpty() && BuildConfig.APPLICATION_ID.equals("dev.nxnative.android.peanuts")) { l.add(UpdateCheck.github(PEANUTS_REPO)); return l; }   // official APKs update the standard package; side-by-side builds need update.txt
         if (o.containsKey("repo")) l.add(UpdateCheck.github(o.get("repo")));
         if (o.containsKey("forgejo")) l.add(UpdateCheck.forgejo(o.get("forgejo")));
