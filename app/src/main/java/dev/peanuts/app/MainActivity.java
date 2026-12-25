@@ -1903,7 +1903,7 @@ public final class MainActivity extends Activity {
     void error(String msg) { new dev.peanuts.ui.Sheet(this).setMessage(msg).setPositiveButton("OK", null).show(); }
 
     private static String padPanelLabel(int v) {
-        return PadPanel.OPEN_NAMES[v] + ". By touch: swipe in from the left edge, or the right edge for the quick menu, or Back";   // the in-game menus (InGamePanel)
+        return PadPanel.OPEN_NAMES[v] + ". By touch: swipe in from the right edge, or Back";   // the in-game menus (InGamePanel)
     }
     /** By Prefs.ROTATION_NAMES' order */
     private static String rotationLabel(int r) {

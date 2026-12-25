@@ -60,7 +60,7 @@ abstract class Shots {
         activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
         settle(); before(); settle(16)
-        v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)   // what a menu composes in its layout is there before it takes the focus
+        repeat(3) { v.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))); settle(16) }   // Compose lays out as it draws: a menu exists only after a frame
         settle(700)
         println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} got=${Focused.who === Focused.wanted}")
         print(name, v, w, h)
