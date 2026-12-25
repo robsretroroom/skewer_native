@@ -1,4 +1,5 @@
-# Builds the Skewer trial: Peanuts Native unchanged but for its name, package name, signing key and updater. Nothing is released: the APK is on the run's page.
+# Builds Skewer's test versions, draws its splash, overlay and icon, and starts the app on an emulator. A commit whose message has [pre-release] also puts
+# the APK on the Releases page as a pre-release, which the app's own updater offers with Beta updates on. Paul decides on each one.
 # With the four secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) the APK is signed with Skewer's key and uploaded. Without them the run only
 # checks that everything builds, and uploads nothing: an APK with a throwaway key could never be updated.
 name: skewer-trial
@@ -73,9 +74,12 @@ jobs:
           cd app
           sh ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx6g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer \
-            -PnxVersion="$(cat ../VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native \
-            -PnxSiteLink=false -PnxPackStage="$RUNNER_TEMP/packer/stage" apk
-          mv out/nxnative-android-peanuts.apk "out/Skewer-$(cat ../VERSION)-trial.apk"
+            -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native \
+            -PnxSiteLink=false -PnxPackStage="$RUNNER_TEMP/packer/stage" apk testReleaseUnitTest
+          mv out/nxnative-android-peanuts.apk "out/Skewer-$(cat src/skewer/VERSION).apk"
+      - name: Pictures of the splash, overlay and icon
+        if: always()
+        run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+" app/build/test-results/testReleaseUnitTest/ || true
       - name: Check the APK's name and key
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -92,6 +96,62 @@ jobs:
           name: skewer-trial-apk
           path: app/out/Skewer-*.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: emulator-apk
+          path: app/out/Skewer-*.apk
+          retention-days: 1
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/skewer.jks"
+
+  start:
+    name: Start on an emulator
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: emulator-apk
+          path: apk
+      - name: Start the app, take pictures and look for crashes
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q > /dev/null && sudo apt-get install -yq ffmpeg > /dev/null
+          bin="$ANDROID_HOME/cmdline-tools/latest/bin"; image="system-images;android-34;google_apis;x86_64"
+          yes | "$bin/sdkmanager" --licenses > /dev/null || true
+          "$bin/sdkmanager" emulator platform-tools "$image" > /dev/null
+          echo no | "$bin/avdmanager" create avd -n t -k "$image" -d pixel_5 > /dev/null
+          "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
+          sleep 10
+          app/src/skewer/ci/start.sh apk/Skewer-*.apk
+
+  publish:
+    name: Pre-release
+    needs: [apk, start]
+    if: contains(github.event.head_commit.message, '[pre-release]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: skewer-trial-apk
+          path: apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat app/src/skewer/VERSION)
+          test -f "apk/Skewer-$v.apk"
+          gh release create "v$v" "apk/Skewer-$v.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Skewer $v (test build)" --notes-file app/src/skewer/CHANGES.md

@@ -82,6 +82,7 @@ public final class MainActivity extends Activity {
         PadFocus.watch(getWindow());   // a controller: the focus frame (PadFocus)
         build();
         if (!onHome()) dev.peanuts.ui.PagePlace.restore(saved, pageScroll());   // made again (a fold, dark mode, Android ended the process): the page where it was (dev.peanuts.ui.PagePlace)
+        if (saved == null) app.hearth.skewer.SkewerSplash.onOpen(this);   // Skewer's splash over Home
         if (saved == null) { setIntent(gated(getIntent())); fromIntent(getIntent()); if (!dev.peanuts.GameReturn.back(this, getIntent())) dev.peanuts.users.WhoPlaysActivity.appOpened(this, getIntent()); /* Home made anew by the app's icon while a game runs (GameReturn); else, opened by the icon, "Who's playing?" first with two users or more (dev.peanuts.users) */ }   // start() reads no_pause from getIntent() too
         SiteUpload.kickIfWaiting(this);   // a report that waited through a restart goes now (peanuts-native.dev, off unless the build has it)
         SiteReports.appOpened(this);   // My reports and the account's badges asked again, once a process (off unless the build has it)
@@ -181,6 +182,7 @@ public final class MainActivity extends Activity {
 
     /** Controller shortcuts for Home and settings pages. Android handles focus and activation. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (app.hearth.skewer.SkewerSplash.key(e)) return true;   // a button only skips Skewer's splash while it shows
         awake();   // input moves Home's background again (dev.peanuts.ui.Ambient)
         int k = e.getKeyCode();
         // handle Home's Settings shortcut before dispatching to the focused view
@@ -316,7 +318,7 @@ public final class MainActivity extends Activity {
         LinearLayout trailing = dev.peanuts.ui.Library.headerTools(this);
         headerButtons(trailing);
 
-        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Peanuts Native", dev.peanuts.update.Shown.version(Prefs.buildId()), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // rebrand; homeHeader: the build line is no focus stop
+        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Skewer", dev.peanuts.update.Shown.version(Prefs.buildId()), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // rebrand; homeHeader: the build line is no focus stop
         dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // bottom screen (dev.peanuts.ui.BottomScreen)
         Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
         fixGap(content, Ui.GAP);
@@ -510,7 +512,7 @@ public final class MainActivity extends Activity {
         StringBuilder ids = new StringBuilder();   // the games this build includes, so a player can tell whether it has theirs (Profile.missing points here)
         for (Profile p : Profile.all()) ids.append("\n· ").append(p.name).append(" (").append(p.titleId).append(")");
         String basedOn = !BuildConfig.NX_PEANUTS_ID.isEmpty()   // the fork credits Banana Native and its maker first (a Peanuts build, whatever its -PnxAppId)
-                ? "Peanuts Native is a fork of Banana Native by moceure (GPL-3.0), which is based on nxnative by seedds. Companions run on the Eden Duo runtime. LSFG from Eden (GPL-3.0). ZeroFG by hy300leosquizz and the ZeroFG contributors (Apache-2.0)."
+                ? "Skewer is a fork of Peanuts Native by igawa6, davdxpx and its contributors (GPL-3.0). Peanuts Native is a fork of Banana Native by moceure (GPL-3.0), which is based on nxnative by seedds. Companions run on the Eden Duo runtime. LSFG from Eden (GPL-3.0). ZeroFG by hy300leosquizz and the ZeroFG contributors (Apache-2.0)."
                 : "Based on nxnative by seedds. LSFG from Eden (GPL-3.0). ZeroFG by hy300leosquizz and the ZeroFG contributors (Apache-2.0).";
         TextView t = Ui.small(this, "Games in this app:" + ids + "\n\n" + basedOn + (BuildConfig.NX_LSFG ? "" : " Built without LSFG.") + (BuildConfig.NX_ZEROFG ? "" : " Built without ZeroFG."));   // basedOn above
         t.setTextIsSelectable(true);
@@ -525,7 +527,7 @@ public final class MainActivity extends Activity {
     /** The settings rows' current values (after a dialog, on resume) */
     private void refreshSettings() {
         if (overlayRow == null) return;
-        updateRow.value("Peanuts Native " + Updater.version(this) + (Updater.available(this) ? "" : " · release app only"));   // PEANUTS: rebrand
+        updateRow.value("Skewer " + Updater.version(this) + (Updater.available(this) ? "" : " · release app only"));   // PEANUTS: rebrand
         boolean ov = Prefs.overlay(this);
         if (overlayRow.toggle.isChecked() != ov) overlayRow.toggle.setChecked(ov);
         int level = dev.peanuts.overlay.HudSettings.level(this);

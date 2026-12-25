@@ -7,9 +7,9 @@ import android.text.style.ReplacementSpan;
 
 /** draws the frame-time histogram over its placeholder text (FrameStats.placeholder): one bar a char, as wide as {@code chars} monospace chars. */
 final class HistogramSpan extends ReplacementSpan {
-    /** A bar on pace is green, a slow one yellow, a very slow one red; plain (the pill and the table): light grey and orange, as the pill's yellow means on pace. As peanuts_graph.c paints them */
+    /** The classic style: green, yellow and red. The pill and the table (plain): Firelight's quiet cream on pace, an ember's orange when slow. As peanuts_graph.c paints them */
     private static final int[] COLORS = {0xFF4CAF50, 0xFFFFC107, 0xFFF44336};
-    private static final int PLAIN = 0xFFBDBDBD;
+    private static final int PLAIN = app.hearth.skewer.FireHud.SUB;
     private final int chars, cols;
     private final boolean plain, solid;
     private final boolean first, last;   // the table's: its first or last line, which gets RowSpan's room above its bars or below them
@@ -60,7 +60,7 @@ final class HistogramSpan extends ReplacementSpan {
         for (int i = 0; i < n; i++) {
             char c = text.charAt(start + i);
             int lv = FrameStats.levelOf(c);
-            p.setColor(plain && lv < 2 ? (lv == 0 ? (solid ? dev.peanuts.ingame.Look.YELLOW : PLAIN) : dev.peanuts.ingame.Look.BAD) : COLORS[lv]);   // the pill: slow bars orange, as its yellow means on pace; the table: yellow on pace (peanuts_graph.c)
+            p.setColor(plain ? (lv == 0 ? PLAIN : app.hearth.skewer.FireHud.EMBER) : COLORS[lv]);
             if (solid) p.setAlpha(255);   // solid, as the host paints the table's bars
             float bar = h * (FrameStats.bucketOf(c) + 1) / FrameStats.BUCKETS;
             canvas.drawRect(x + i * step, base - bar, x + (i + 1) * step - gap, base, p);

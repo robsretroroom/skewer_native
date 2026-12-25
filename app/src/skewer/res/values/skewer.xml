@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="skewer_bg">#FF140B08</color>
+    <!-- Home's theme: Android's start window is Firelight's dark background without an icon, so Skewer's own splash follows without a jump -->
+    <style name="Theme.Skewer" parent="Theme.Peanuts">
+        <item name="android:windowSplashScreenBackground">@color/skewer_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/skewer_blank</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/skewer_bg</item>
+    </style>
+</resources>

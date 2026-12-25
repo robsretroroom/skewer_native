@@ -55,9 +55,9 @@ class Wiring(unittest.TestCase):
         self.assertIn('dev.peanuts.overlay.Hud.generator(gen);', o)   # the generator's name for the table and the pill (Native.frameGenBackend)
         self.assertIn('PILL_BARS = 6, PILL_FRAMES = 20;', (OV / 'Hud.java').read_text())
         self.assertIn('SECONDARY_SIZE = 1f, GRAPH_SIZE = 1f;', (OV / 'Hud.java').read_text())   # the pill in the in-game menu's look (#1201)
-        self.assertIn('new ChipSpan(col)', (OV / 'Hud.java').read_text())
+        self.assertIn('new ChipSpan(col, fresh)', (OV / 'Hud.java').read_text())
         self.assertIn('view.setBackground(new PillBg(radius));', (OV / 'Hud.java').read_text())
-        self.assertIn('EDGE = dev.peanuts.ingame.Look.HAIRLINE', (OV / 'PillBg.java').read_text())   # the pill in the in-game menu's look (#1201)
+        self.assertIn('EDGE = app.hearth.skewer.FireHud.LINE', (OV / 'PillBg.java').read_text())   # the pill in the in-game menu's look (#1201)
 
     def test_graph_hook(self):
         n = (REPO / 'app' / 'src' / 'main' / 'cpp' / 'nxlaunch.c').read_text()
@@ -100,7 +100,7 @@ class Wiring(unittest.TestCase):
 
     def test_pill(self):
         h = (OV / 'Hud.java').read_text()
-        self.assertIn('return p.getString(STYLE, "table");', h)
+        self.assertIn('return p.getString(STYLE, "pill");', h)
         self.assertIn('return p.getString(CORNER, "pill".equals(style(p)) ? "tc" : "tr");', h)
         self.assertIn('return p.getString(PRESET, "pill".equals(style(p)) ? "normal" : HudSettings.DEFAULT_PRESET);', h)
         self.assertIn('if ("pill".equals(style)) return fit(c, pill(', h)
@@ -117,16 +117,16 @@ class Wiring(unittest.TestCase):
         self.assertIn('int[] pm = slot == 1 ? dev.peanuts.overlay.Hud.margins(view, h, this.inL, this.inT, this.inR) : null;', o)
         self.assertLess(o.index('Hud.margins(view'), o.index('int bw = w + inL + inR, bh = h + inT;'))
         self.assertIn('public static int[] margins(android.view.View view, int h, int l, int t, int r)', h)
-        for k in ('icon(d, IconSpan.TEMP, lv)', 'icon(d, IconSpan.BATTERY, lv)', 'icon(d, IconSpan.RAM, lv)', 'GREY = dev.peanuts.ingame.Look.QUIET, ICON = dev.peanuts.ingame.Look.TEXT'):   # the pill in the in-game menu's look (#1201)
+        for k in ('icon(d, IconSpan.TEMP, lv)', 'icon(d, IconSpan.BATTERY, lv)', 'icon(d, IconSpan.RAM, lv)', 'GREY = app.hearth.skewer.FireHud.SUB, ICON = app.hearth.skewer.FireHud.SUB'):   # the pill in the in-game menu's look (#1201)
             self.assertIn(k, h)
         span = (OV / 'HistogramSpan.java').read_text()
         self.assertIn('{0xFF4CAF50, 0xFFFFC107, 0xFFF44336}', span)
-        self.assertIn('PLAIN = 0xFFBDBDBD', span)                       # light grey bars for the pill and the table
+        self.assertIn('PLAIN = app.hearth.skewer.FireHud.SUB', span)                       # light grey bars for the pill and the table
         self.assertIn('new HistogramSpan(PILL_BARS, true)', (OV / 'Hud.java').read_text())
-        self.assertIn('(solid ? 0xFFD54F : plain ? 0xBDBDBD : 0x4CAF50)', (REPO / 'engine' / 'peanuts' / 'peanuts_graph.c').read_text())   # the pill in the in-game menu's look (#1201)
+        self.assertIn('solid || plain ? (f <= target * 1.15f ? 0xE8C9AE : 0xFF8A3D)', (REPO / 'engine' / 'peanuts' / 'peanuts_graph.c').read_text())   # the pill in the in-game menu's look (#1201)
         s = (OV / 'HudSettings.java').read_text()
         self.assertIn('PILL_MINIMAL = {"fps"}', s)
-        self.assertIn('PILL_NORMAL = {"fps", "soc"}', s)   # the pill in the in-game menu's look (#1201)
+        self.assertIn('PILL_NORMAL = {"fps", "graph", "soc"}', s)   # the pill in the in-game menu's look (#1201)
         self.assertIn('PILL_FULL = {"fps", "graph", "low", "soc", "battery", "power", "memory"}', s)
         self.assertIn('STYLES = {"pill", "table", "classic"}, STYLE_NAMES = {"Pill", "Table", "Classic"}', s)
         self.assertIn('new String[] {"t", "b"}, () -> Hud.corner(p).substring(0, 1)', s)

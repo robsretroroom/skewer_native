@@ -14,8 +14,8 @@ import android.graphics.drawable.Drawable;
  * The table has the same background with firmer corners ({@code radius} px; negative: round ends).
  */
 final class PillBg extends Drawable {
-    /** Look.SHEET at about 90 %, Look.HAIRLINE */
-    private static final int FILL = (dev.peanuts.ingame.Look.SHEET & 0xFFFFFF) | 0xE6000000, EDGE = dev.peanuts.ingame.Look.HAIRLINE;
+    /** Firelight's solid panel and its thin edge */
+    private static final int FILL = app.hearth.skewer.FireHud.SOLID, EDGE = app.hearth.skewer.FireHud.LINE;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int alpha = 255;
@@ -32,7 +32,7 @@ final class PillBg extends Drawable {
         c.drawRoundRect(new RectF(b), r, r, fill);
         line.setStrokeWidth(w);
         line.setColor(EDGE);
-        line.setAlpha(alpha);
+        line.setAlpha((EDGE >>> 24) * alpha / 255);
         RectF e = new RectF(b.left + w / 2f, b.top + w / 2f, b.right - w / 2f, b.bottom - w / 2f);
         c.drawRoundRect(e, r - w / 2f, r - w / 2f, line);
     }

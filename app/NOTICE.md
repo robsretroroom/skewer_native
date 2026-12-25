@@ -1,3 +1,11 @@
+# Skewer: license notice
+
+Skewer by Paul Ghimboasa (Rob's Retro Room) is a modified version of [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6, davdxpx and its
+contributors, changed since 25 December 2026. The APK is distributed under the GNU General Public License, version 3 only, as Peanuts Native's is, and its
+complete source is [skewer_native](https://github.com/robsretroroom/skewer_native) at the commit in the build tag. Skewer's own files, the Firelight kit among
+them, are in [`app/src/skewer`](src/skewer/README.md) (GPL-3.0-or-later). They use Fraunces (SIL Open Font License 1.1, [text](src/skewer/FRAUNCES-OFL.txt)),
+Jetpack Compose and AndroidX by the Android Open Source Project, and Kotlin by JetBrains (all Apache License 2.0). Everything below is Peanuts Native's notice, unchanged.
+
 # Banana Native: license notice for the Android build
 
 Banana Native (the Android launcher in `app` and the host it builds, `libnxhost.so`) is based on [nxnative](https://github.com/seedds/nxnative) by seedds,

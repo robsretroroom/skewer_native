@@ -13,9 +13,13 @@ public final class Shown {
 
     private static final Pattern HOTFIX = Pattern.compile("(\\d{1,6}\\.\\d{1,6}\\.\\d{1,6})\\.\\d{1,6}(?!\\d)");
 
+    /** Skewer counts its own versions in the fourth number, from 10 on (0.2.3.10): those are always shown whole */
+    private static final Pattern SKEWER = Pattern.compile("\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}\\.[1-9]\\d");
+
     /** The text with each X.Y.Z.W in it as X.Y.Z ("0.2.2.1" and "peanuts-native-0.2.2.1" give "0.2.2" and "peanuts-native-0.2.2"); other text as it is */
     public static String version(String text) {
         if (text == null) return null;
+        if (SKEWER.matcher(text).find()) return text;
         Matcher m = HOTFIX.matcher(text);
         return m.find() ? m.replaceAll("$1") : text;
     }

@@ -61,6 +61,13 @@ final class RowSpan extends ReplacementSpan {
         float size = paint.getTextSize(), left = x + PAD * size, right = x + (em - PAD) * size;
         Paint p = new Paint(paint);
         p.clearShadowLayer();   // the table has its own background (PillBg), as the pill
+        if (lead > 0f) {   // a new group: a thin line in the room above it
+            Paint line = new Paint();
+            line.setColor(app.hearth.skewer.FireHud.LINE);
+            line.setStrokeWidth(Math.max(1f, size * 0.07f));
+            float ly = y + paint.ascent() - lead * size / 2f;
+            canvas.drawLine(left, ly, right, ly, line);
+        }
         if (label.isEmpty()) {   // the caption: centred, shortened with an ellipsis when it is wider than the row
             p.setColor(valueColor);
             String v = android.text.TextUtils.ellipsize(value, new android.text.TextPaint(face(p, false)), right - left, android.text.TextUtils.TruncateAt.END).toString();
@@ -69,14 +76,16 @@ final class RowSpan extends ReplacementSpan {
         }
         if (icon >= 0) {
             float side = IconSpan.SIDE * size;
-            IconSpan.draw(canvas, icon, valueColor, left, y + (p.descent() + p.ascent()) / 2f, side);
+            IconSpan.draw(canvas, icon, valueColor == app.hearth.skewer.FireHud.TEXT ? labelColor : app.hearth.skewer.FireHud.EMBER, left, y + (p.descent() + p.ascent()) / 2f, side);
             left += side + ICON_GAP * size;
         }
         p.setColor(labelColor);
         canvas.drawText(label, left, y, face(p, false));
-        p.setColor(valueColor);
         face(p, bold);
-        canvas.drawText(value, right - p.measureText(value), y, p);
+        float w = p.measureText(value);
+        if (valueColor == app.hearth.skewer.FireHud.HOT) HotSpan.back(canvas, right - w, right, y, p);
+        p.setColor(valueColor == app.hearth.skewer.FireHud.HOT ? app.hearth.skewer.FireHud.ON_ACCENT : valueColor);
+        canvas.drawText(value, right - w, y, p);
     }
 
     private static int cap(Paint paint) {

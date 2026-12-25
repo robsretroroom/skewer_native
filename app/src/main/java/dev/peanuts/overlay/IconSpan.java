@@ -12,7 +12,7 @@ import android.text.style.ReplacementSpan;
  * memory stick, POWER a bolt and GAME a pad in the same style (the table draws them too, RowSpan). It replaces one placeholder char; its colour is in the pill's value colours, so Overlay.key still sees a change of state.
  */
 final class IconSpan extends ReplacementSpan {
-    static final int TEMP = 0, BATTERY = 1, RAM = 2, POWER = 3, GAME = 4;
+    static final int TEMP = 0, BATTERY = 1, RAM = 2, POWER = 3, GAME = 4, EMBER = 5, COAL = 6;   // EMBER, COAL: Firelight's sign for all is well and not (the table's FPS row)
     private final int kind, color;
 
     IconSpan(int kind, int color) { this.kind = kind; this.color = color; }
@@ -30,6 +30,19 @@ final class IconSpan extends ReplacementSpan {
         draw(canvas, kind, color, x, y + (paint.descent() + paint.ascent()) / 2f, side(paint));   // the middle of the text's height
     }
 
+    /** A lit ember with its soft glow, or an unlit coal, of radius r (FireEmberDot) */
+    static void ember(Canvas c, boolean lit, float x, float y, float r) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int e = app.hearth.skewer.FireHud.EMBER & 0xFFFFFF;
+        if (lit) {
+            p.setShader(new android.graphics.RadialGradient(x, y, r * 2.2f, new int[] {e | 0xB0000000, e | 0x50000000, e}, new float[] {0f, 0.55f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, r * 2.2f, p);
+            p.setShader(null);
+        }
+        p.setColor(lit ? app.hearth.skewer.FireHud.EMBER : app.hearth.skewer.FireHud.COAL);
+        c.drawCircle(x, y, r, p);
+    }
+
     /** Draws icon {@code kind} in {@code color}, {@code s} px square, its left edge at x and its middle at cy */
     static void draw(Canvas canvas, int kind, int color, float x, float cy, float s) {
         float k = s / 24f;
@@ -43,9 +56,11 @@ final class IconSpan extends ReplacementSpan {
         line.setStrokeCap(Paint.Cap.ROUND);
         line.setStrokeJoin(Paint.Join.ROUND);
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fill.setColor(color == dev.peanuts.ingame.Look.TEXT ? dev.peanuts.ingame.Look.YELLOW : color);   // the kernel in the menu's yellow; a warning colours the whole icon
+        fill.setColor(color);
         fill.setStyle(Paint.Style.FILL);
         switch (kind) {
+            case EMBER: ember(canvas, true, 12f, 12f, 6f); break;
+            case COAL: ember(canvas, false, 12f, 12f, 6f); break;
             case TEMP: {
                 Path stem = new Path(), bulb = new Path();
                 stem.addRoundRect(new RectF(10f, 3.5f, 14f, 15f), 2f, 2f, Path.Direction.CW);

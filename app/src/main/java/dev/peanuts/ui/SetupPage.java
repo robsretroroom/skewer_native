@@ -434,7 +434,7 @@ final class SetupPage {
 
     private static String question(Activity a, Step s) {
         switch (s) {
-            case WELCOME: return "Peanuts Native";
+            case WELCOME: return "Skewer";
             case ACCESS: return "Allow file access";
             case KEYS: return "Add your keys";
             case FIRMWARE: return "Add your firmware";
@@ -644,7 +644,7 @@ final class SetupPage {
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
         mid.addView(new CrackingPeanut(a), new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
-        TextView t = PUi.text(a, "Setting up Peanuts Native", 20, R.color.pn_text, 700);
+        TextView t = PUi.text(a, "Setting up Skewer", 20, R.color.pn_text, 700);
         t.setPadding(0, PUi.dp(a, 12), 0, 0);
         mid.addView(t, PUi.wrap());
         cover.addView(mid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -669,6 +669,7 @@ final class SetupPage {
     private static void finish(Activity a) {
         if (!SetupSteps.canFinish(state(a))) return;
         PeanutsPrefs.setupDone(a, true);
+        app.hearth.skewer.SkewerSplash.afterSetup(owner != null ? owner : a);   // Skewer's full splash, once
         PeanutsPrefs.setupClear(a);
         keysRejected = false;
         waitTimed = false;

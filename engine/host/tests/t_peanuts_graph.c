@@ -32,18 +32,18 @@ int main(void) {
     fill_bg();
     memset(at(6, 4), 99, 4);    // the sample pixels (x - 2, each row) are other colours: a background that changes from row to row
     memset(at(6, 5), 55, 4);
-    pn_graph_plain(1);   // the pill's light grey; the table's green is checked below
+    pn_graph_plain(1);   // the pill's quiet cream; the table's green is checked below
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 48);
     check(is(at(10, 0), 10, 20, 30, 200) == 1, "outside the box stays");
     uint8_t s[4] = {99, 99, 99, 99};
     check(memcmp(at(9, 4), s, 4) == 0 || is(at(9, 4), 99, 99, 99, 99), "box filled from the sampled pixel (top of an empty column)");
     check(is(at(9, 5), 55, 55, 55, 55), "each row from its own sample: row 5 is 55, not row 4's 99");
-    // column 0: a frame at the target = bucket 4 -> h * 5 / 8 = 10 rows, bottom aligned, light grey premultiplied
-    check(at(8, 19)[3] == 217 && at(8, 19)[0] == (uint8_t)((0xBD * 217 + 127) / 255) && at(8, 19)[1] == at(8, 19)[0] && at(8, 19)[2] == at(8, 19)[0], "light grey bar on pace, premultiplied, alpha 217");
-    check(at(8, 10)[3] == 217 && at(8, 9)[3] == 200, "a grey bar at the target: bucket 4, 5/8 of h = 10 rows (row 9 above it: its own background)");
-    check(at(8 + 10, 19)[0] == (uint8_t)((0xFF * 217 + 127) / 255) && at(8 + 10, 19)[1] == (uint8_t)((0x96 * 217 + 127) / 255), "the pill's slow bar in column 10 is orange");   // the pill's slow bars are orange (#1201)
-    check(at(8 + 47, 19)[0] == (uint8_t)((0xF4 * 217 + 127) / 255) && at(8 + 47, 19)[1] == (uint8_t)((0x43 * 217 + 127) / 255), "red newest bar on the right");
-    check(at(8 + 47, 4)[3] == 217, "red bar 40 / (2 * 16.7) -> bucket 7: full height");
+    // column 0: a frame at the target = bucket 4 -> h * 5 / 8 = 10 rows, bottom aligned, quiet cream premultiplied
+    check(at(8, 19)[3] == 217 && at(8, 19)[0] == (uint8_t)((0xE8 * 217 + 127) / 255) && at(8, 19)[1] == (uint8_t)((0xC9 * 217 + 127) / 255) && at(8, 19)[2] == (uint8_t)((0xAE * 217 + 127) / 255), "quiet cream bar on pace, premultiplied, alpha 217");
+    check(at(8, 10)[3] == 217 && at(8, 9)[3] == 200, "a cream bar at the target: bucket 4, 5/8 of h = 10 rows (row 9 above it: its own background)");
+    check(at(8 + 10, 19)[0] == (uint8_t)((0xFF * 217 + 127) / 255) && at(8 + 10, 19)[1] == (uint8_t)((0x8A * 217 + 127) / 255), "the pill's slow bar in column 10 is orange");   // the pill's slow bars are orange (#1201)
+    check(at(8 + 47, 19)[0] == (uint8_t)((0xFF * 217 + 127) / 255) && at(8 + 47, 19)[1] == (uint8_t)((0x8A * 217 + 127) / 255), "orange newest bar on the right");
+    check(at(8 + 47, 4)[3] == 217, "the bar at 40 / (2 * 16.7) -> bucket 7: full height");
     check(at(8 + 47 + 1, 19)[3] == 200, "nothing right of the box");
     pn_graph_plain(0);   // the table (the default): on-pace bars green
     fill_bg();
@@ -51,12 +51,12 @@ int main(void) {
     check(at(8, 19)[0] == (uint8_t)((0x4C * 217 + 127) / 255) && at(8, 19)[1] == (uint8_t)((0xAF * 217 + 127) / 255) && at(8, 19)[2] == (uint8_t)((0x50 * 217 + 127) / 255), "the table's on-pace bar is green");
     pn_graph_plain(1);
 
-    // the table's bars (pn_graph_solid): the menu's yellow on pace, orange when slow, solid
+    // the table's bars (pn_graph_solid): Firelight's quiet cream on pace, orange when slow, solid
     pn_graph_solid(1);
     fill_bg();
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 48);
-    check(is(at(8, 19), 0xFF, 0xD5, 0x4F, 255), "solid: the on-pace bar is the menu's yellow, alpha 255");
-    check(is(at(8 + 10, 19), 0xFF, 0x96, 0x70, 255), "solid: the slow bar is orange");
+    check(is(at(8, 19), 0xE8, 0xC9, 0xAE, 255), "solid: the on-pace bar is Firelight's quiet cream, alpha 255");
+    check(is(at(8 + 10, 19), 0xFF, 0x8A, 0x3D, 255), "solid: the slow bar is orange");
     pn_graph_solid(0);
     fill_bg();
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 48);
@@ -74,11 +74,11 @@ int main(void) {
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 12);
     check(at(8 + 35, 19)[3] == 200 && at(8 + 36, 19)[3] == 217, "n = 12: the last 12 columns only");
 
-    // fewer columns (the pill): 20 frames in the 48 px box, 2.4 px a column; the newest red bar ends at the right edge, the oldest of the 20 starts at the left
+    // fewer columns (the pill): 20 frames in the 48 px box, 2.4 px a column; the newest orange bar ends at the right edge, the oldest of the 20 starts at the left
     pn_graph_bars(20);
     fill_bg();
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 48);
-    check(at(8, 19)[3] == 217 && at(8 + 47, 4)[3] == 217 && at(8 + 47, 19)[0] == (uint8_t)((0xF4 * 217 + 127) / 255), "20 bars: the whole box, the newest red on the right");
+    check(at(8, 19)[3] == 217 && at(8 + 47, 4)[3] == 217 && at(8 + 47, 19)[0] == (uint8_t)((0xFF * 217 + 127) / 255), "20 bars: the whole box, the newest orange on the right");
     pn_graph_bars(0);
     fill_bg();
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 12);

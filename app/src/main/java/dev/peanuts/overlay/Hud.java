@@ -47,8 +47,6 @@ public final class Hud {
     static final int[] CORNER_IDS = {0, 1, 2, 3, 4, 6};
     private static int sentCorner = -1;
 
-    /** The bad value's red (the pill's and the table's alert, beside Look.BAD's orange) */
-    private static final int RED = 0xFFF44336;
     /** BARS: the table graph's columns, a frame each; WINDOW: the frames the target (median) and 1% low use (the host's ring, PN_FT_CAP) */
     private static final int BARS = 48, WINDOW = 512;
     /** The graph row's height against a text row: its bars on pace are 5/8 high, so a full row left a gap under the fps */
@@ -80,8 +78,8 @@ public final class Hud {
         return p.contains("overlay_tag") ? p.getBoolean("overlay_tag", true) : !"pill".equals(style(p));
     }
 
-    /** The style: "table" until the player picked one */
-    static String style(SharedPreferences p) { return p.getString(STYLE, "table"); }   // Table stays the default; the pill is a choice (#538)
+    /** The style: "pill" until the player picked one */
+    static String style(SharedPreferences p) { return p.getString(STYLE, "pill"); }   // Skewer starts with the pill; the table is a choice
 
     /** Whether the overlay style is "classic" */
     public static boolean classic(Context c) { return "classic".equals(style(prefs(c))); }
@@ -146,7 +144,7 @@ public final class Hud {
         int pace = fresh && !Float.isNaN(target) && !Float.isNaN(rate[2]) ? FrameStats.level(rate[2], target) : 0;
         List<Row> rows = new ArrayList<>();
         if (fps) {
-            Row r = row(0, "FPS", !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? fmt("%.0f→%.0f", rate[0], rate[1]) : fmt("%.0f", rate[0]), -1, pace);
+            Row r = row(0, "FPS", !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? fmt("%.0f→%.0f", rate[0], rate[1]) : fmt("%.0f", rate[0]), fresh && pace == 0 ? IconSpan.EMBER : IconSpan.COAL, pace);
             r.big = true;   // medium, the same size as the other rows: the graph under it and its place at the top make it the first thing read
             rows.add(r);
         }
@@ -362,7 +360,7 @@ public final class Hud {
     /** The pill's and the table's gap to the display's edges (dp): they float */
     private static final int FLOAT_DP = 6;
     /** The table's corners (dp): firmer than the pill's round ends, as a taller block */
-    private static final int TABLE_CORNER_DP = 6;
+    private static final int TABLE_CORNER_DP = 12;
 
     /**
      * The stats block's transparent margins (left, top, right; px) in its bitmap, from the window's (Overlay.Block.inset: the top-right corner's) and the place
@@ -399,7 +397,7 @@ public final class Hud {
      * its pace, orange and red when it is slow), then TEXT values with TEXT icons and QUIET labels; orange and red (alert) only mark a problem.
      * Everything is one size (a larger fps number stood out too much on the phone); the items are set apart by room (en spaces), not by lines.
      */
-    private static final int GREY = dev.peanuts.ingame.Look.QUIET, ICON = dev.peanuts.ingame.Look.TEXT, SECONDARY = dev.peanuts.ingame.Look.TEXT;
+    private static final int GREY = app.hearth.skewer.FireHud.SUB, ICON = app.hearth.skewer.FireHud.SUB, SECONDARY = app.hearth.skewer.FireHud.TEXT;
     private static final float SECONDARY_SIZE = 1f, GRAPH_SIZE = 1f;
 
     /**
@@ -420,9 +418,9 @@ public final class Hud {
         if (fps) {
             String v = !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? FrameStats.fgRate(generator, rate[0], rate[1]) : String.format(Locale.ROOT, "%.0f", rate[0]);   // "ZeroFG 30→60"
             int lv = fresh && !Float.isNaN(target) && !Float.isNaN(rate[2]) ? FrameStats.level(rate[2], target) : 0;
-            int col = lv == 2 ? RED : lv == 1 ? dev.peanuts.ingame.Look.BAD : dev.peanuts.ingame.Look.YELLOW;
-            s.append(v).append(" FPS");
-            s.setSpan(new ChipSpan(col), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int col = app.hearth.skewer.FireHud.level(lv);
+            s.append(v).append(" fps");
+            s.setSpan(new ChipSpan(col, fresh), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             s.setSpan(new ForegroundColorSpan(col), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);   // Overlay.key sees a change of state
             chipEnd = s.length();
         }
@@ -441,7 +439,9 @@ public final class Hud {
             if (!Float.isNaN(low)) {
                 if (s.length() > 0) s.append('\u2002');
                 put(s, "1% low", GREY, SECONDARY_SIZE, false);
-                put(s, String.format(Locale.ROOT, "%.0f", low), secondary(FrameStats.lowLevel(low, target)), SECONDARY_SIZE, false);
+                int lv = FrameStats.lowLevel(low, target);
+                if (lv == 2) hot(s, -1, String.format(Locale.ROOT, "%.0f", low));
+                else put(s, String.format(Locale.ROOT, "%.0f", low), secondary(lv), SECONDARY_SIZE, false);
             }
         }
         // the phone's group: the temperature, the battery, RAM (the throttle is the bottom screen stats page's: its level reads red on a capped clock, not heat)
@@ -449,21 +449,23 @@ public final class Hud {
         int t = SocTemp.celsius();
         if (t != SocZones.NONE) {
             int lv = t >= SocTemp.HOT ? 2 : t >= 70 ? 1 : 0;
-            if (has.test("soc") || lv > 0) { icon(d, IconSpan.TEMP, lv); put(d, t + "°", secondary(lv), SECONDARY_SIZE, false); }
+            if (lv == 2) hot(d, IconSpan.TEMP, t + "°");
+            else if (has.test("soc") || lv > 0) { icon(d, IconSpan.TEMP, lv); put(d, t + "°", secondary(lv), SECONDARY_SIZE, false); }
         }
         String battery = FrameStats.batteryText(has.test("battery"), batTemp, batLevel);
         if (!battery.isEmpty()) {
             int lv = FrameStats.batteryLevel(batTemp);
-            icon(d, IconSpan.BATTERY, lv);
             float w = has.test("power") ? power(c, charging) : Float.NaN;
-            put(d, battery + FrameStats.powerText(w, charging), secondary(lv), SECONDARY_SIZE, false);
+            if (lv == 2) hot(d, IconSpan.BATTERY, battery + FrameStats.powerText(w, charging));
+            else { icon(d, IconSpan.BATTERY, lv); put(d, battery + FrameStats.powerText(w, charging), secondary(lv), SECONDARY_SIZE, false); }
         } else if (on == null && has.test("power")) {   // Custom: the power without the battery
             float w = power(c, charging);
             if (!Float.isNaN(w)) { icon(d, IconSpan.POWER, 0); put(d, (charging ? "+" : "") + fmt("%.1f W", w), SECONDARY, SECONDARY_SIZE, false); }
         }
         if (memTotal > 0) {
             int lv = FrameStats.ramLevel(memTotal - memAvail, memTotal, memLow);
-            if (has.test("ram") || lv > 0) {
+            if (lv == 2) hot(d, IconSpan.RAM, String.format(Locale.ROOT, "%.1f GB", (memTotal - memAvail) / GIB) + (memLow ? " low" : ""));
+            else if (has.test("ram") || lv > 0) {
                 icon(d, IconSpan.RAM, lv);
                 put(d, String.format(Locale.ROOT, "%.1f GB", (memTotal - memAvail) / GIB) + (memLow ? " low" : ""), secondary(lv), SECONDARY_SIZE, false);
             }
@@ -481,8 +483,8 @@ public final class Hud {
     /** A value of the second rank: the dimmer white, or the status's yellow or red at full strength */
     private static int secondary(int level) { return level > 0 ? alert(level) : SECONDARY; }
 
-    /** The pill's warning colours: Look.BAD (orange), then red; yellow is the frame rate segment's colour when all is well */
-    private static int alert(int level) { return level == 2 ? RED : dev.peanuts.ingame.Look.BAD; }
+    /** The warning colours: an ember's orange, then dark on a filled ember (HotSpan, RowSpan) */
+    private static int alert(int level) { return app.hearth.skewer.FireHud.level(level); }
 
     /** An icon of the pill (IconSpan) over one placeholder char at the second rank's size, a space before it: light grey, or the status's yellow or red (the colour span keys Overlay.key) */
     private static void icon(SpannableStringBuilder s, int kind, int level) {
@@ -493,6 +495,15 @@ public final class Hud {
         s.setSpan(new IconSpan(kind, color), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         s.setSpan(new ForegroundColorSpan(color), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         s.setSpan(new RelativeSizeSpan(SECONDARY_SIZE), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** A value that is clearly off, with its icon (-1: none), dark on a filled ember (HotSpan) */
+    private static void hot(SpannableStringBuilder s, int kind, String t) {
+        if (s.length() > 0) s.append(kind < 0 ? ' ' : '\u2002');
+        int a = s.length();
+        s.append(t);
+        s.setSpan(new HotSpan(kind), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        s.setSpan(new ForegroundColorSpan(app.hearth.skewer.FireHud.HOT), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);   // Overlay.key sees a change of colour
     }
 
     /** One piece of the pill, a space before it (none before the first), in its colour and at {@code size} times the text's, bold for the fps number */

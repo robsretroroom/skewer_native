@@ -15,6 +15,7 @@ final class AboutData {
 
     /** The makers: name, project, page */
     static final String[][] MADE_BY = {
+            {"Rob's Retro Room", "Skewer", "https://github.com/robsretroroom"},
             {"igawa6", "Peanuts Native", "https://github.com/igawa6"},
             {"moceure", "Banana Native", "https://git.eden-emu.dev/moceure"},
             {"seedds", "nxnative", "https://github.com/seedds"},
@@ -25,10 +26,11 @@ final class AboutData {
 
     /** Built on: name, what it is, its license, its page */
     static final String[][] BUILT_ON = {
+            {"Peanuts Native", "igawa6, davdxpx and contributors", "GPL-3.0-or-later", REPO},
             {"Banana Native", "moceure", "GPL-3.0-or-later", "https://git.eden-emu.dev/moceure/BananaNative"},
             {"nxnative", "seedds", "MIT", "https://github.com/seedds/nxnative"},
             {"Eden Duo", "The companions' runtime", "Its notice", "https://github.com/igawa6/eden-duo"},
-            {"All notices", "This app's license notice", "Read", REPO + "/blob/main/app/NOTICE.md"},
+            {"All notices", "This app's license notice", "Read", "https://github.com/robsretroroom/skewer_native/blob/skewer-trial/app/NOTICE.md"},
     };
 
     /** In the app: name, what it does here, its license, its notice */
@@ -40,6 +42,8 @@ final class AboutData {
             {"FidelityFX FSR 1", "The FSR upscaler", "MIT", REPO + "/blob/main/third_party/README.md"},
             {"libadrenotools", "Loads a custom GPU driver", "BSD-2", REPO + "/blob/main/third_party/README.md"},
             {"Zstandard", "Unpacks the shader library", "BSD", REPO + "/blob/main/third_party/README.md"},
+            {"Fraunces", "The font of Skewer's titles", "OFL-1.1", "https://github.com/undercasetype/Fraunces"},
+            {"Jetpack Compose and Kotlin", "Draw Skewer's own screens", "Apache-2.0", "https://github.com/androidx/androidx"},
             {"Noto Sans", "The font games fall back to", "OFL-1.1", REPO + "/blob/main/third_party/README.md"},
             {"Ryujinx", "Shader translation, the default Miis", "MIT", REPO + "/blob/main/third_party/README.md"},
             {"nx2android", "Some fixes, adapted", "MIT", "https://github.com/shirai91/nx2android"},
