@@ -53,10 +53,10 @@ private object SettingsState { var at = 0 }
 
 private fun iconOf(key: String): List<String> = when (key) {
     "library" -> FireIcons.folder
-    "graphics" -> FireIcons.play
-    "screens" -> FireIcons.appsWindow
+    "graphics" -> FireIcons.display
+    "screens" -> SkewerIcons.screens
     "mods" -> FireIcons.layers
-    "users" -> FireIcons.bookmark
+    "users" -> SkewerIcons.save
     "look" -> FireIcons.theme
     "controls" -> FireIcons.pad
     else -> FireIcons.system
@@ -74,7 +74,9 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     Screen(
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
-            BasicText("Settings", style = fireTitle(28.sp, pal.text), maxLines = 1)
+            if (!upright()) FireSkewerMark(pal, 34.dp, label = null)
+            BasicText("Settings", style = fireTitle(30.sp, pal.text), maxLines = 1)
+            if (!upright()) BasicText("Skewer", style = fireText(15.sp, pal.sub), maxLines = 1)
         },
         hints = listOf(FireHint("A", "Open"), FireHint("Y", "Search", onClick = { actions.search() }), FireHint("B", "Back", onClick = back)),
         barLeft = { Press({ actions.search() }) { f -> FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
@@ -88,17 +90,17 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
                 Press({ SettingsState.at = i; actions.open(s.key) }, focus = spots[i], onFocus = { SettingsState.at = i }) { f ->
                     val shape = RoundedCornerShape(FireSpec.TILE_RADIUS)
                     Column(
-                        Modifier.fillMaxWidth().height(142.dp).fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(18.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
+                        Modifier.fillMaxWidth().height(138.dp).fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
                     ) {
                         when (s.key) {
                             "building" -> FireSkewerMark(if (f) pal.markOnFocus() else pal, 28.dp, label = null)   // the logo on its own Building card: one of Paul's three exceptions from the kit
                             "hearth" -> FireMark(FireApp.Hearth, if (f) pal.markOnFocus() else pal, 28.dp, label = null)
-                            else -> FireIcon(iconOf(s.key), fireInk(f, pal.onFocusAccent, pal.text, anim), size = 26.dp)
+                            else -> FireIcon(iconOf(s.key), fireInk(f, pal.onFocusAccent, pal.text, anim), size = 25.dp)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            BasicText(s.title, style = fireTitle(21.sp, fireInk(f, pal.onFocus, pal.text, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            BasicText(s.sub, style = fireText(13.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            BasicText(s.title, style = fireTitle(23.sp, fireInk(f, pal.onFocus, pal.text, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(s.sub, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

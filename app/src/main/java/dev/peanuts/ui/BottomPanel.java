@@ -228,19 +228,54 @@ public final class BottomPanel extends Presentation {
         stage.removeAllViews();
         start = new StartView(c);
         pages = new View[] {page(logoPage()), page(cardPage()), page(buildPage()), start, page(explainPage()), page(crackedPage()), page(viewPage())};
+        oldCard = (ScrollView) pages[CARD];
+        pages[CARD] = second.cardView(c);   // Skewer's own pages in place of Peanuts' two, which are built but not shown
+        pages[BUILD] = second.buildView(c);
         for (View v : pages) { v.setVisibility(View.GONE); stage.addView(v); }
         if (hint != null) root.removeView(hint);
         hint = settingsBar(c);
         hint.setVisibility(View.GONE);
         hintOn = false;
-        ((ScrollView) pages[CARD]).getChildAt(0).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.post(() -> { if (page == CARD) setHint(cardFits()); }));
+        // Skewer: its card has no Settings hint to make room for
         root.addView(hint, root.indexOfChild(stage) + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         applyKeys();
     }
 
+    private final app.hearth.skewer.ui.SecondPages second = new app.hearth.skewer.ui.SecondPages();
+    private ScrollView oldCard;
+
+    private void skewerCard(BottomScreen.Card k) {
+        java.util.List<kotlin.Pair<String, String>> rows = new java.util.ArrayList<>();
+        java.util.List<kotlin.Pair<String, Runnable>> buttons = new java.util.ArrayList<>();
+        long last = Math.max(k.played, k.play == null ? 0 : k.play.last);
+        if (k.play != null) rows.add(new kotlin.Pair<>("Played", dev.peanuts.launch.PlayLedger.compact(k.play.ms)));
+        if (k.play != null && k.play.lastRun > 0) rows.add(new kotlin.Pair<>("Last time", dev.peanuts.launch.PlayLedger.compact(k.play.lastRun)));
+        if (last > 0) rows.add(new kotlin.Pair<>("Played last", playedShort(last)));
+        if (k.companion != null) rows.add(new kotlin.Pair<>("Companion", k.companion));
+        if (k.primary != null) buttons.add(new kotlin.Pair<>(k.primaryLabel, k.primary));
+        if (k.second != null) buttons.add(new kotlin.Pair<>(k.secondLabel, k.second));
+        if (k.together != null && buttons.size() < 3) buttons.add(new kotlin.Pair<>("Play together", k.together));
+        String note = k.kind == BottomScreen.Card.K_BUILD ? (k.found + (k.space.isEmpty() ? "" : " " + k.space)).trim() : k.update != null ? k.update : k.kind == BottomScreen.Card.K_NO_PROFILE ? "Skewer cannot build this game yet." : rows.isEmpty() ? "Not played yet" : null;
+        second.card(new app.hearth.skewer.ui.SecondCard(k.name, k.state, rows, note, buttons), k.icon);
+    }
+
+    private void skewerBuild(BottomScreen.BuildInfo b) {
+        dev.peanuts.ui.BuildSteps.Now n = BuildSteps.now(getContext());
+        java.util.List<Float> steps = new java.util.ArrayList<>();
+        float at = n == null || n.stagePercent < 0 ? 0.05f : Math.min(0.99f, Math.max(0.02f, n.stagePercent / 100f));
+        int s = n == null || b.failed ? -1 : n.stage;
+        steps.add(s > 0 ? 1f : s == 0 ? at : 0f); steps.add(s > 1 ? 1f : s == 1 ? at : 0f); steps.add(s > 3 ? 1f : s == 3 ? 0.1f + 0.9f * at : s == 2 ? 0.1f * at : 0f);
+        java.util.List<kotlin.Pair<String, Runnable>> buttons = new java.util.ArrayList<>();
+        if (!b.failed && n != null && !n.mods) buttons.add(new kotlin.Pair<>("Pause", () -> dev.peanuts.build.BuildPipeline.pause(getContext())));
+        if (b.stop != null) buttons.add(new kotlin.Pair<>("Stop", b.stop));
+        if (b.failed && b.open != null) buttons.add(new kotlin.Pair<>("What helps", b.open));
+        String left = n == null || n.mods || n.left < 0 ? "" : ", " + BuildTime.leftWords(n.left).toLowerCase(java.util.Locale.ROOT);
+        second.build(new app.hearth.skewer.ui.SecondBuild(b.name, b.failed ? "The build stopped" : "Building" + left, b.failed || n == null || n.detail == null || n.detail.isEmpty() ? b.body : n.detail, b.failed || b.indeterminate ? -1 : b.percent, steps, buttons));
+    }
+
     /** Whether the card ends above the Settings hint (a long name, a companion and Play together can reach it on a small screen: then the hint goes) */
     private boolean cardFits() {
-        ScrollView s = (ScrollView) pages[CARD];
+        ScrollView s = oldCard;
         View f = s.getChildAt(0);
         return !s.isLaidOut() || f.getHeight() - f.getPaddingBottom() <= s.getHeight() - PUi.dp(getContext(), 56);
     }
@@ -616,7 +651,7 @@ public final class BottomPanel extends Presentation {
 
     /** Another game slides in from where the D-pad went; the same one updates in place */
     void showCard(BottomScreen.Card k) {
-        setHint(cardFits());
+        setHint(false);
         boolean other = shownCard != null && !shownCard.titleId.equals(k.titleId);
         if (page == CARD && (other || slidingTo != null) && Motion.on() && stage.isShown()) { slide(k); return; }
         bindCard(k);
@@ -626,6 +661,7 @@ public final class BottomPanel extends Presentation {
     private void slide(BottomScreen.Card k) {
         boolean underWay = slidingTo != null;
         slidingTo = k;
+        skewerCard(k);
         if (underWay) return;   // the slide out binds the newest
         BottomScreen.Card from = shownCard;
         int dx = 0, dy = 1;   // unknown: a small rise
@@ -657,6 +693,7 @@ public final class BottomPanel extends Presentation {
         Context c = getContext();
         boolean same = shownCard != null && shownCard.titleId.equals(k.titleId);
         shownCard = k;
+        skewerCard(k);
         cardName.setText(k.name);
         if (!same) setTile(cardTile, k.name, k.icon); else if (k.icon != null && cardTile.getCurrentTextColor() != Color.TRANSPARENT) Motion.cover(cardTile, k.icon);
         stateMark(c, k);
@@ -692,13 +729,13 @@ public final class BottomPanel extends Presentation {
 
     /** A cover's art landed after its card showed */
     void icon(String titleId, Bitmap b) {
-        if (shownCard != null && shownCard.titleId.equals(titleId)) { shownCard.icon = b; Motion.cover(cardTile, b); }
+        if (shownCard != null && shownCard.titleId.equals(titleId)) { shownCard.icon = b; second.icon(b); Motion.cover(cardTile, b); }
         if (shownBuild != null && shownBuild.titleId.equals(titleId)) { shownBuild.icon = b; Motion.cover(buildTile, b); }
         if (titleId.equals(launchId)) start.icon(b);
     }
 
     void showBuild(BottomScreen.BuildInfo b) {
-        setHint(true);
+        setHint(false);
         boolean same = shownBuild != null && shownBuild.titleId.equals(b.titleId);
         shownBuild = b;
         buildName.setText(b.name);
@@ -711,6 +748,7 @@ public final class BottomPanel extends Presentation {
     void updateBuild(BottomScreen.BuildInfo b) {
         Context c = getContext();
         boolean fresh = shownBuild == null || page != BUILD;
+        skewerBuild(b);
         shownBuild = b;
         swap(buildStatus, b.step);
         buildStatus.setTextColor(PUi.col(c, b.failed ? R.color.pn_danger : R.color.pn_accent));

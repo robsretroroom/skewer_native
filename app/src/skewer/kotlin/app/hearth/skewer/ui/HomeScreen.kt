@@ -264,7 +264,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                 Press({ HomeState.start = true }) { f -> FireIconButton(FireIcons.list, "Menu", pal, f, animate = anim) }
             }
         },
-        hints = buildList {
+        hints = if (SkewerTour.on) emptyList() else buildList {
             if (list.size > 9) add(FireHint("L2/R2", "Letter", onClick = { letter(1) }))
             add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
             if (game != null) add(FireHint("X", "Options", onClick = { game?.let { HomeState.options = it } }))

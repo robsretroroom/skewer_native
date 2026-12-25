@@ -60,8 +60,8 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
     val skip = { FireSounds.play(FireSound.Back); end() }
     val next: () -> Unit = { if (at == steps.lastIndex) { end(); s.done?.invoke() } else go(at + 1) }
     SideEffect { setKeys(Keys(b = back ?: {}, start = skip)) }
-    LaunchedEffect(at) { first.take() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        LaunchedEffect(at) { first.take() }
         FireTourVeil(pal, target, s.corner)
         val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp)
         var high by remember { mutableStateOf(230.dp) }
@@ -71,9 +71,9 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
         // beside the item where there is room: right of it, left of it, under it, over it
         val (x, y) = when {
             spot == null -> (maxWidth - w) / 2 to ((room - high) / 2)
-            spot.right + gap + w <= maxWidth - 8.dp && spot.bottom - spot.top > 60.dp -> spot.right + gap to (spot.top + (spot.bottom - spot.top - high) / 2)
-            spot.left - gap - w >= 4.dp && spot.left > maxWidth / 2 && spot.top > 70.dp || spot.left - gap - w >= 4.dp && spot.bottom - spot.top > 200.dp -> spot.left - gap - w to (spot.top + (spot.bottom - spot.top - high) / 2)
-            spot.bottom + gap + high <= room -> (spot.left + (spot.right - spot.left - w) / 2) to spot.bottom + gap
+            spot.right + gap + w <= maxWidth - 8.dp && spot.bottom - spot.top > 60.dp -> spot.right + gap to (if (spot.bottom - spot.top > 60.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
+            spot.left - gap - w >= 4.dp && spot.left > maxWidth / 2 && spot.top > 60.dp || spot.left - gap - w >= 4.dp && spot.bottom - spot.top > 200.dp -> spot.left - gap - w to (if (spot.bottom - spot.top > 200.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
+            spot.bottom + gap + high <= room -> (if (spot.right > maxWidth * 0.7f) spot.right - w else spot.left) to spot.bottom + gap
             else -> (spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
         }
         Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(8.dp, (room - high).coerceAtLeast(8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {

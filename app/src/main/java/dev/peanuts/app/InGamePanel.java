@@ -353,6 +353,12 @@ public final class InGamePanel {
      */
     /** Skewer's tour of the menu: it opens on Game, or closes */
     static void openTour(Activity a, boolean on) { SidePanel o = one(); if (on) { if (o == null) openOne(a, true, false); } else if (o != null) o.close(); }
+    /** The menu at one tab */
+    static void openAt(Activity a, String tab) {
+        if (one() == null) openOne(a, false, padAttached());
+        Rail r = one() == null ? null : rails.get(one());
+        if (r != null) r.at(tab);
+    }
     /** ... and the views it shows: the tabs, or Go back to a save */
     static View tourView(boolean tabs) {
         SidePanel o = one();

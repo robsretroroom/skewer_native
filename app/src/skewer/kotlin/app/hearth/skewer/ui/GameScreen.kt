@@ -87,12 +87,12 @@ private fun banner(c: Context, id: String): Bitmap? = runCatching {
 private fun iconOf(area: String): List<String> = when (area) {
     "graphics" -> FireIcons.display
     "mods" -> FireIcons.layers
-    "saves" -> FireIcons.bookmark
+    "saves" -> SkewerIcons.save
     "options" -> FireIcons.sliders
     "controls" -> FireIcons.pad
-    "companion" -> FireIcons.appsWindow
-    "build" -> FireIcons.fastForward
-    "files" -> FireIcons.folder
+    "companion" -> SkewerIcons.screens
+    "build" -> SkewerIcons.kit
+    "files" -> SkewerIcons.disk
     "help" -> FireIcons.activity
     "online" -> FireIcons.globe
     "amiibo" -> FireIcons.star
@@ -113,8 +113,8 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         FireSounds.play(if (fav) FireSound.Back else FireSound.Favorite)
     }
     val back = { FireSounds.play(FireSound.Back); g.back.run() }
-    val more = { g.open.accept("options") }
-    val options: (() -> Unit)? = if (g.tiles.any { it.key == "options" }) more else null
+    val more = { g.open.accept(g.more ?: "options") }
+    val options: (() -> Unit)? = if (g.more != null) more else null
     SideEffect { setKeys(Keys(x = options?.let { o -> { FireSounds.play(FireSound.Select); o() } }, y = favorite, b = back)) }
     val picture by produceState<Bitmap?>(null, g.id, Model.pictures) { value = withContext(Dispatchers.IO) { banner(c, g.id) } }
     val cover = Model.icons[g.id]
@@ -152,14 +152,14 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         }
     }
     val tiles = @Composable { m: Modifier ->
-        Column(m.verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(m.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             g.tiles.forEach { t -> Press({ g.open.accept(t.key) }) { f -> AreaTile(t, f) } }
         }
     }
     Screen(
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", art, f, animate = anim) }
-            if (picture != null) FireArtLabel(art) { FireSkewerMark(pal, 20.dp, label = null); Spacer(Modifier.width(8.dp)); BasicText("Library", style = fireText(14.sp, art.sub, FontWeight.SemiBold)) }
+            if (picture != null) FireArtLabel(art) { BasicText("Library", style = fireText(14.sp, art.sub, FontWeight.SemiBold)) }
             else { FireSkewerMark(pal, 30.dp, label = null); BasicText("Library", style = fireText(14.sp, pal.sub, FontWeight.SemiBold)) }
         },
         hints = listOfNotNull(g.action?.let { FireHint("A", it, onClick = { run() }) }, options?.let { FireHint("X", "Options", onClick = it) }, FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
@@ -173,16 +173,15 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         val square = @Composable { m: Modifier -> if (cover != null) Image(cover.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
         if (upright()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = side(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             square(Modifier.size(170.dp).align(Alignment.CenterHorizontally))
-            name(); factsRow(); g.note?.let { BasicText(it, style = fireText(15.sp, pal.sub)) }; buttons()
+            name(); buttons(); factsRow(); g.note?.let { BasicText(it, style = fireText(15.sp, pal.sub)) }
             g.tiles.forEach { t -> Press({ g.open.accept(t.key) }) { f -> AreaTile(t, f) } }
         } else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
                 if (picture == null) square(Modifier.size(120.dp))
-                name(); factsRow()
-                g.note?.let { BasicText(it, Modifier.widthIn(max = 460.dp), style = fireText(15.sp, pal.sub), maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                buttons()
+                name(); buttons(); factsRow()
+                (g.note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
-            tiles(Modifier.width(300.dp).fillMaxHeight())
+            tiles(Modifier.width(288.dp).fillMaxHeight())
         }
     }
 }
@@ -205,13 +204,13 @@ private fun AreaTile(t: GameTile, focused: Boolean) {
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
     Row(
-        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).heightIn(min = 58.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 16.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(48.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 16.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        FireIcon(iconOf(t.key), fireInk(focused, pal.onFocusAccent, pal.text, anim), size = 22.dp)
+        FireIcon(iconOf(t.key), fireInk(focused, pal.onFocusAccent, pal.accent, anim), size = 18.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText(t.label, style = fireText(16.sp, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!t.line.isNullOrBlank()) BasicText(t.line, style = fireText(13.sp, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!t.line.isNullOrBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (t.lit) FireEmberDot(true, pal, size = 7.dp); BasicText(t.line, style = fireText(13.sp, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

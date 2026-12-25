@@ -60,6 +60,8 @@ object Model {
     var setup by mutableStateOf<SetupFacts?>(null)
     var cards by mutableStateOf<List<SettingsCard>>(emptyList())
     var rows by mutableStateOf<RowsFacts?>(null)
+    var history by mutableStateOf<HistoryFacts?>(null)
+    var stopped by mutableStateOf<StoppedFacts?>(null)
 
     @JvmStatic fun home(list: List<HomeGame>, scan: Boolean, once: Boolean, dirs: List<String>, access: Boolean, q: HomeQueue?) {
         games = list; scanning = scan; scanned = once; folders = dirs; accessNeeded = access; queue = q
@@ -68,7 +70,7 @@ object Model {
 }
 
 /** A tile of the game page: an area of Peanuts' page ([key]), its name and what is set in it. */
-class GameTile(@JvmField val key: String, @JvmField val label: String, @JvmField val line: String?)
+class GameTile @JvmOverloads constructor(@JvmField val key: String, @JvmField val label: String, @JvmField val line: String?, @JvmField val lit: Boolean = false)
 
 /** What the page of one game shows. */
 class GameFacts(
@@ -82,6 +84,8 @@ class GameFacts(
     @JvmField val tiles: List<GameTile>,
     @JvmField val open: java.util.function.Consumer<String>, @JvmField val back: Runnable,
 ) {
+    /** The first of its tabs that is no tile (Game options, else Controls or Help): what Options and X open. */
+    @JvmField var more: String? = null
     var version by mutableStateOf<String?>(null)
     var publisher by mutableStateOf<String?>(null)
 }

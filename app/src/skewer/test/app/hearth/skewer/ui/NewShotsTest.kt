@@ -36,6 +36,21 @@ class TourShotsTest : Shots() {
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w640dp-h560dp-land-hdpi")
+class SecondShotsTest : Shots() {
+    private val none = Runnable {}
+    @Test fun library() = shot("second-library", w = 960, h = 840) { SecondCardScreen(SecondCard("Lanternfall", "Ready", listOf("Played" to "31 h", "Last time" to "48 min", "Played last" to "Today", "Companion" to "1.3"), null, listOf("Play" to none, "Game page" to none)), picture("Lanternfall")) }
+    @Test fun build() = shot("second-build", w = 960, h = 840) { SecondBuildScreen(SecondBuild("Saltmarsh", "Building, about 7 min left", "Shaders, 5,880 of 14,700", 62, listOf(1f, 1f, 0.4f), listOf("Pause" to none, "Stop" to none))) }
+    @Test fun game() = shot("second-game", w = 960, h = 840) {
+        val n = SecondNumbers().apply { name = "Night Ferry"; line = "Playing for 48 min"; chip = 58; set(60f, 56f, 16.7f); frames = FloatArray(240) { 16.7f + 3f * kotlin.math.sin(it / 5f) + if (it == 90) 14f else 0f } }
+        SecondGameScreen(n, object : SecondHost { override fun choose(what: Int) {}; override fun mode() = "Handheld"; override fun limit() = "60 fps"; override fun mods(): String? = null; override fun menu(tab: String) {}; override fun picture(done: java.util.function.Consumer<Boolean>) {}; override fun paused() = 0; override fun pause(on: Boolean) {}; override fun swap() = true; override fun settings() {} })
+    }
+    @Test fun history() { fill(); shot("history") { HistoryScreen(HistoryFacts(listOf(Finished("1", "Today", "Lanternfall", "Ready, in about 17 min", "14:02", true, none, none), Finished("2", "Today", "Moth Parade", "Stopped, an update is missing", "11:40", false, none, none), Finished("3", "Tuesday", "Night Ferry", "Ready, in about 12 min", "19:48", true, none, none)), none)) {} } }
+    @Test fun stopped() { fill(); shot("build-stopped") { StoppedScreen(StoppedFacts("Moth Parade", "The update 1.1.0 is missing. This game needs it.", 1, listOf("Try again" to none, "Game page" to none, "Share the log" to none), none, none, none)) {} } }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class RowsShotsTest : Shots() {
     private fun rows(): List<PageItem> {

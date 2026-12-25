@@ -206,7 +206,7 @@ class Keys(
 /** Asks for the focus once it can be taken: the item may be laid out only in the next frame. */
 suspend fun FocusRequester.take() {
     Focused.wanted = this
-    repeat(60) {
+    repeat(240) {
         // a request can be refused without a word (the window has no focus yet): only the Press that got it says so
         runCatching { requestFocus() }
         if (Focused.who === this || Focused.wanted !== this) return   // there, or something newer wants it

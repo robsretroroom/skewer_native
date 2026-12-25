@@ -64,6 +64,8 @@ object SkewerPages {
             "home" -> HomeScreen(HomeDo(a), set)
             "game" -> Model.game?.let { g -> androidx.compose.runtime.key(g.id) { GameScreen(g, set) } }
             "builds" -> Model.build?.let { BuildScreen(it, set) }
+            "history" -> Model.history?.let { HistoryScreen(it, set) }
+            "stopped" -> Model.stopped?.let { StoppedScreen(it, set) }
             "setup" -> Model.setup?.let { SetupScreen(it, set) }
             "rows" -> Model.rows?.let { androidx.compose.runtime.key(it.kind + it.key) { RowsPage(it, set) } }
             "settings" -> SettingsScreen(Model.cards, SettingsDo(a), set)

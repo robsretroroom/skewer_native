@@ -68,8 +68,10 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
     val runs = b.id != null
     val back = { FireSounds.play(FireSound.Back); b.back.run() }
     val first = remember { FocusRequester() }
+    val add = { FireSounds.play(FireSound.Select); HomeState.tab = "build"; HomeState.at = null; b.back.run() }   // the games that can be built
+    val can = Model.games.count { it.kind == 1 }
     val main: Pair<String, Runnable>? = b.pause?.let { "Pause" to it } ?: b.resume?.let { "Resume" to it }
-    SideEffect { setKeys(Keys(x = b.stop?.let { s -> { FireSounds.play(FireSound.Select); s.run() } }, b = back)) }
+    SideEffect { setKeys(Keys(x = b.stop?.let { s -> { FireSounds.play(FireSound.Select); s.run() } }, y = if (runs) add else null, b = back)) }
     LaunchedEffect(runs) { first.take() }
     val flicker = if (anim && b.pause != null) {
         rememberInfiniteTransition(label = "fire").animateFloat(0f, 0f, infiniteRepeatable(keyframes { durationMillis = 1900; 0f at 0; 0.045f at 665; -0.025f at 1330; 0f at 1900 }, RepeatMode.Restart), label = "flame").value
@@ -80,20 +82,21 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
             FireSkewerMark(pal, 30.dp, label = null)
             BasicText("Builds", style = fireText(14.sp, pal.sub, FontWeight.SemiBold))
         },
-        right = { Press({ b.history.run() }) { f -> FireButton("History", pal, f, animate = anim) } },
-        hints = listOfNotNull(main?.let { m -> FireHint("A", "Select") }, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, FireHint("B", "Back", onClick = back)),
+        right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
+        hints = listOfNotNull(main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
         barLeft = {
             if (!upright()) {
-                Press({ b.setCharging.run() }) { f -> Switchy("Only while charging", b.charging, f) }
+                Press({ b.setCharging.run() }) { f -> Switchy("While charging", b.charging, f) }
                 Press({ b.setOvernight.run() }) { f -> Switchy("Overnight", b.overnight, f) }
             }
         },
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = side() + (if (upright()) 0.dp else 12.dp)).padding(top = 8.dp)) {
+        if (!runs) { NothingOn(b, can, first, add); return@Screen }
+        Column(Modifier.fillMaxSize().padding(horizontal = side() + (if (upright()) 0.dp else 8.dp)).padding(top = 2.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     BasicText((if (!runs) "Builds" else if (b.pause != null) "Building" else "Waiting").uppercase(), style = fireCaps(pal.accent))
-                    BasicText(if (runs) b.name else "Nothing on the fire", style = fireTitle(if (b.name.length > 26) 26.sp else 36.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(if (runs) b.name else "Nothing on the fire", style = fireTitle(if (b.name.length > 26) 26.sp else 34.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (b.with != null) BasicText(b.with, style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (runs) Column(horizontalAlignment = Alignment.End) {
@@ -115,14 +118,14 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
             val steps = @Composable { m: Modifier ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     BasicText((if (runs) "On the fire" else "What a build does").uppercase(), style = fireCaps(pal.sub))
-                    Step("Your copy", if (b.copy >= 1f) "Read" else if (runs) b.detail else "From your game file", b.copy, false, runs)
-                    Step("Code", if (b.code >= 1f) "Rewritten for this chip" else if (b.copy >= 1f) b.detail else "Rewritten for this chip", b.code, true, runs)
+                    Step("Your copy", if (b.copy >= 1f) "Imported" else if (runs) b.detail else "From your game file", b.copy, false, runs)
+                    Step("Code", if (b.code >= 1f) "For this chip" else if (b.copy >= 1f) b.detail else "Rewritten for this chip", b.code, true, runs)
                     Step("Shaders", if (b.shaders >= 1f) "Made for this device" else if (b.code >= 1f) b.detail else "Made for this device", b.shaders, false, runs)
-                    if (runs && (upright() || androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 540)) BasicText(b.after, Modifier.padding(horizontal = 2.dp), style = fireText(13.sp, pal.sub), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (main != null) Press({ main.second.run() }, focus = first) { f -> FireButton(main.first, pal, f, style = FireButtonStyle.Primary, animate = anim) }
                         if (b.goOn != null) Press({ b.goOn.run() }) { f -> FireButton("Go on anyway", pal, f, animate = anim) }
-                        if (b.stop != null) Press({ b.stop.run() }) { f -> FireButton("Stop", pal, f, animate = anim) }
+                        if (b.stop != null && (upright() || main == null)) Press({ b.stop.run() }) { f -> FireButton("Stop", pal, f, animate = anim) }
+                        BasicText(b.after, Modifier.weight(1f), style = fireText(13.sp, pal.sub), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!runs) Press({ b.buildAll.run() }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, animate = anim) }
                     }
                 }
@@ -143,11 +146,11 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
             }
             if (upright()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 logo(Modifier.fillMaxWidth().height(240.dp)); steps(Modifier.fillMaxWidth()); queue(Modifier.fillMaxWidth())
-                Press({ b.setCharging.run() }) { f -> Switchy("Only while charging", b.charging, f) }
+                Press({ b.setCharging.run() }) { f -> Switchy("While charging", b.charging, f) }
                 Press({ b.setOvernight.run() }) { f -> Switchy("Overnight", b.overnight, f) }
             } else Row(Modifier.fillMaxSize().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 logo(Modifier.width(240.dp).fillMaxHeight())
-                steps(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
+                steps(Modifier.weight(1.1f).fillMaxHeight().verticalScroll(rememberScrollState()))
                 queue(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 12.dp))
             }
         }
@@ -183,4 +186,139 @@ private fun Switchy(name: String, on: Boolean, focused: Boolean) {
         Modifier.fireFocus(focused, FireFocusKind.Dense, 20.dp, pal, anim).height(40.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) { FireEmberDot(on, pal); BasicText(name, style = fireText(14.sp, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1) }
+}
+
+/** The skewer and the flame at the left, everything else beside it: no build runs, or one stopped. */
+@Composable
+private fun Beside(lit: Boolean, label: String, title: String, line: String, buttons: @Composable () -> Unit, rows: List<Triple<String, String, Boolean?>>) {
+    val pal = LocalFire.current
+    val logo = @Composable { m: Modifier ->
+        Box(m, contentAlignment = Alignment.Center) {
+            if (pal.warmth > 0f) Canvas(Modifier.fillMaxSize()) { drawRect(Brush.radialGradient(0f to pal.ember.copy(alpha = 0.28f), 0.6f to pal.ember.copy(alpha = 0.07f), 1f to Color.Transparent, center = Offset(size.width / 2, size.height * 0.56f), radius = size.minDimension * 0.52f)) }
+            FireSkewerProgress(listOf(0f, 0f, 0f), if (lit) pal else pal.copy(mark = pal.mark.copy(alpha = 0.4f)), Modifier.size(230.dp))
+        }
+    }
+    val words = @Composable { m: Modifier ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(label.uppercase(), style = fireCaps(pal.accent))
+            BasicText(title, style = fireTitle(if (title.length > 26) 26.sp else 34.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(line, style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 4, overflow = TextOverflow.Ellipsis)
+            buttons()
+            rows.forEach { (n, t, on) ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS)).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { BasicText(n, style = fireText(15.sp, pal.text, FontWeight.SemiBold)); BasicText(t, style = fireText(13.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    if (on != null) FireEmberDot(on, pal)
+                }
+            }
+        }
+    }
+    if (upright()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = side(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) { logo(Modifier.fillMaxWidth().height(240.dp)); words(Modifier.fillMaxWidth()) }
+    else Row(Modifier.fillMaxSize().padding(horizontal = side() + 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) { logo(Modifier.width(240.dp).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 10.dp)) }
+}
+
+@Composable
+private fun NothingOn(b: BuildFacts, can: Int, first: FocusRequester, choose: () -> Unit) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    Beside(true, "Builds", "Nothing on the fire", if (can == 0) "Every game that can be built is ready." else if (can == 1) "1 game can be built." else "$can games can be built.", {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (can > 0) Press({ b.buildAll.run() }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
+            Press(choose, focus = if (can > 0) null else first, sound = null) { f -> FireButton("Choose games\u2026", pal, f, animate = anim) }
+        }
+    }, listOf(Triple("Your copy", "Read from your game file", null), Triple("Code", "Rewritten for this chip", null), Triple("Shaders", "Made for this device", null)))
+}
+
+/** A build that ended (dev.peanuts.build.BuildHistory). */
+class Finished(@JvmField val id: String, @JvmField val day: String, @JvmField val name: String, @JvmField val line: String, @JvmField val right: String, @JvmField val ready: Boolean, @JvmField val open: Runnable, @JvmField val remove: Runnable)
+class HistoryFacts(@JvmField val list: List<Finished>, @JvmField val back: Runnable)
+/** A build that stopped: [stage] the piece it was at, [buttons] what helps, from Peanuts. */
+class StoppedFacts(@JvmField val name: String, @JvmField val why: String, @JvmField val stage: Int, @JvmField val buttons: List<Pair<String, Runnable>>, @JvmField val dismiss: Runnable, @JvmField val history: Runnable, @JvmField val back: Runnable)
+
+@Composable
+fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val back = { FireSounds.play(FireSound.Back); s.back.run() }
+    val drop = { FireSounds.play(FireSound.Back); s.dismiss.run() }
+    val first = remember { FocusRequester() }
+    SideEffect { setKeys(Keys(x = drop, b = back)) }
+    LaunchedEffect(Unit) { first.take() }
+    Screen(
+        head = {
+            Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
+            FireSkewerMark(pal, 30.dp, label = null)
+            BasicText("Builds", style = fireText(14.sp, pal.sub, FontWeight.SemiBold))
+        },
+        right = { Press({ s.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
+        hints = listOf(FireHint("A", "Select"), FireHint("X", "Dismiss", onClick = drop), FireHint("B", "Back", onClick = back)),
+    ) {
+        val names = listOf("Your copy", "Code", "Shaders")
+        Beside(false, "Build stopped", s.name, s.why, {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                s.buttons.forEachIndexed { i, (n, run) -> Press({ run.run() }, focus = if (i == 0) first else null) { f -> FireButton(n, pal, f, style = if (i == 0) FireButtonStyle.Primary else FireButtonStyle.Glass, animate = anim) } }
+            }
+        }, names.mapIndexed { i, n -> Triple(n, if (s.stage < 0) "Not finished" else if (i < s.stage) "Done" else if (i == s.stage) "It stopped here" else "Waits", if (i == s.stage) false else if (i < s.stage) true else null) })
+    }
+}
+
+@Composable
+fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    var at by remember { mutableStateOf(0) }
+    var clear by remember { mutableStateOf(false) }
+    val back = { FireSounds.play(FireSound.Back); if (clear) clear = false else h.back.run() }
+    val now = h.list.getOrNull(at.coerceAtMost(h.list.lastIndex))
+    val drop: (() -> Unit)? = now?.let { n -> { FireSounds.play(FireSound.Back); n.remove.run() } }
+    val first = remember { FocusRequester() }
+    SideEffect { setKeys(if (clear) Keys(b = back) else Keys(x = drop, b = back)) }
+    LaunchedEffect(h.list.size) { first.take() }
+    Screen(
+        head = {
+            Press({ back() }, sound = null, focus = if (h.list.isEmpty()) first else null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
+            if (!upright()) FireSkewerMark(pal, 34.dp, label = null)
+            BasicText("Finished builds", style = fireTitle(24.sp, pal.text), maxLines = 1)
+        },
+        hints = listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
+        barLeft = { if (h.list.size > 1 && !upright()) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
+        over = {
+            if (clear) Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", { clear = false; h.list.forEach { it.remove.run() } }) { back() }
+        },
+    ) {
+        if (h.list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText("The builds that end on this device show up here.", style = fireText(15.sp, pal.sub)) }
+        else androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE).fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            h.list.forEachIndexed { i, x ->
+                if (i == 0 || h.list[i - 1].day != x.day) item(key = "day" + x.day) { app.hearth.skewer.firelight.FireSettingGroup(x.day, pal) }
+                item(key = x.id) {
+                    Press({ x.open.run() }, onFocus = { at = i }, focus = if (i == at.coerceAtMost(h.list.lastIndex)) first else null) { f ->
+                        Row(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(RoundedCornerShape(FireSpec.ROW_RADIUS)).fireFocusFill(f, pal, RoundedCornerShape(FireSpec.ROW_RADIUS), anim).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(34.dp, 42.dp).clip(RoundedCornerShape(7.dp))) { Model.games.find { it.name == x.name }?.let { Art(it) } }
+                            Column(Modifier.weight(1f)) {
+                                BasicText(x.name, style = if (f) fireTitle(20.sp, pal.onFocus) else fireText(16.sp, pal.text, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                BasicText(x.line, style = fireText(13.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            BasicText(x.right, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A question of Skewer's in the kit's dialog: it takes something away, so it starts on Cancel. */
+@Composable
+internal fun Ask(title: String, text: String, yes: String, go: () -> Unit, no: () -> Unit) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.take() }
+    Box(Modifier.fillMaxSize().background(pal.scrim).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = no), contentAlignment = Alignment.Center) {
+        app.hearth.skewer.firelight.FireDialogCard(title, pal, text = text) {
+            Press(no, focus = first, sound = null) { f -> FireButton("Cancel", pal, f, animate = anim) }
+            Press(go) { f -> FireButton(yes, pal, f, animate = anim) }
+        }
+    }
 }

@@ -586,6 +586,8 @@ public final class Rail {
     /** Skewer: This session shows, a page of the Game tab */
     public boolean onSession() { return !onGame && selected >= 0 && selected < names.length && SESSION.equals(names[selected]); }
     /** Opens it from Game's first card */
+    /** The tab of this name */
+    public void at(String name) { for (int i = 0; i < names.length; i++) if (names[i].equals(name)) pick(i); }
     public void session() { for (int i = 0; i < names.length; i++) if (SESSION.equals(names[i])) { pick(i); View r = firstRow(); tabs.post(() -> { View f = firstRow(); if (f != null) f.requestFocus(); }); return; } }
 
     private View blockAt;   // the item the block goes to: a later choice wins over an earlier one still waiting for the rail's first layout

@@ -14,6 +14,7 @@ final class InGameTour {
     private InGameTour() {}
 
     static void start(GameActivity a, FrameLayout root) {
+        SkewerPort.playing(a);
         if (SkewerLook.prefs(a).getBoolean("menu_tour_seen", false)) return;
         root.postDelayed(new Runnable() {
             int ready;

@@ -25,7 +25,7 @@ class GameShotsTest : Shots() {
     companion object {
         fun facts(name: String, action: String = "Play", note: String? = null) = GameFacts(
             name, name, action == "Play", action, {}, note, if (action == "Play") "Ready" else "Not built", action == "Play", if (action == "Play") "31 h" else null, if (action == "Play") "2 h ago" else null, null, if (action == "Play") "12 Dec" else null,
-            listOf(GameTile("graphics", "Picture and speed", "Docked, 1x, 60 fps"), GameTile("mods", "Mods and cheats", "2 on, 1 off"), GameTile("saves", "Saves", "10 in the timeline"), GameTile("options", "Game options", "English"), GameTile("controls", "Controls", "Rumble on"), GameTile("companion", "Companion", "Map, on the bottom screen"), GameTile("build", "Build", "Kit 1.3"), GameTile("files", "Files and storage", null), GameTile("help", "Help", null)),
+            listOf(GameTile("graphics", "Picture and speed", "Docked, 1x, 60 fps"), GameTile("mods", "Mods and cheats", "2 on, 1 off", true), GameTile("companion", "Companion", "Map, on the bottom screen", true), GameTile("saves", "Saves", "10 in the timeline", true), GameTile("build", "Build kit", "1.3, tested on your chip", true), GameTile("files", "Storage", "Build again, move, remove")),
             {}, {},
         ).apply { version = "1.2.1" }
         fun build(run: Boolean = true) = BuildFacts(

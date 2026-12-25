@@ -518,6 +518,8 @@ public final class StatsView extends FrameLayout {
         content.addView(new Capped(c, PUi.dp(c, wide ? 640 : 560), box, true),   // every preset fills the page's height
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        content.setVisibility(INVISIBLE);   // Skewer's page in place of Peanuts' tiles; the dimming, the pop-ups and the sheet stay
+        addView(numbers.view(base, host), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (dev.peanuts.ingame.BottomMenu.on(getContext())) content.addView(dev.peanuts.ingame.BottomMenu.grip(getContext()));   // the menu's grip: a swipe up opens it; it moves with the pixel shifter
         sheet = sheet(c);
         sheet.setVisibility(sheetOpen ? View.VISIBLE : View.GONE);
@@ -561,6 +563,7 @@ public final class StatsView extends FrameLayout {
 
     private void bindHeader() {
         name.setText(gameName);
+        numbers.setName(gameName);
         String n = gameName.trim();
         tile.setText(n.isEmpty() ? "?" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT));
         PUi.tileIcon(tile, null);
@@ -594,6 +597,19 @@ public final class StatsView extends FrameLayout {
         swallow = true;
         return true;
     }
+    private final app.hearth.skewer.ui.SecondNumbers numbers = new app.hearth.skewer.ui.SecondNumbers();
+    private final app.hearth.skewer.ui.SecondHost host = new app.hearth.skewer.ui.SecondHost() {
+        @Override public void choose(int what) { openControl(StatsView.this, what == 0 ? MODE : CAP); }
+        @Override public String mode() { GameControls.Host h = GameControls.host(); int m = h == null ? -1 : h.consoleMode(); return m < 0 ? null : m == 0 ? "Docked" : "Handheld"; }
+        @Override public String limit() { GameControls.Host h = GameControls.host(); return h == null || h.capRunning() == -1 ? null : capText(h).replace("FPS", "fps"); }
+        @Override public String mods() { return null; }
+        @Override public void menu(String tab) { dev.peanuts.app.SkewerPort.menu(tab); }
+        @Override public void picture(java.util.function.Consumer<Boolean> done) { dev.peanuts.app.SkewerPort.picture(done); }
+        @Override public int paused() { GameControls.Host h = GameControls.host(); return h == null ? -1 : h.paused(); }
+        @Override public void pause(boolean on) { GameControls.Host h = GameControls.host(); if (h != null) h.paused(on); }
+        @Override public boolean swap() { boolean on = !PeanutsPrefs.swapScreens(getContext()); PeanutsPrefs.swapScreens(getContext(), on); return on; }
+        @Override public void settings() { openSheet(true); }
+    };
     private boolean swallow;   // the rest of the gesture that woke the page
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -704,6 +720,9 @@ public final class StatsView extends FrameLayout {
         frame.view.setTextColor(Float.isNaN(ft) || Float.isNaN(tgt) ? text : warn(FrameStats.level(ft, tgt)));
         float low = fresh ? FrameStats.onePercentLowFps(frames, n) : Float.NaN;
         vLow.setText(Float.isNaN(low) ? "—" : String.format(Locale.ROOT, "%.0f", low));
+        numbers.set(Float.isNaN(shown) ? rate : shown, low, tgt);
+        numbers.setFrames(java.util.Arrays.copyOfRange(frames, Math.max(0, n - 240), n));
+        numbers.setLine("Playing for " + dev.peanuts.launch.PlayLedger.compact(SystemClock.elapsedRealtime() - startedAt));
         vRun.setText(GameStats.clock(SystemClock.elapsedRealtime() - startedAt));
         graph.aim(tgt, Float.isNaN(low) ? Float.NaN : 1000f / low);
         if (graph.longView) graphNote.setText("Last 30 s");
@@ -789,6 +808,7 @@ public final class StatsView extends FrameLayout {
         int t = SocTemp.celsius();
         if (t != SocTemp.NONE && (socPeak == SocTemp.NONE || t > socPeak)) socPeak = t;
         soc.set(t == SocTemp.NONE ? Float.NaN : t);
+        numbers.setChip(t == SocTemp.NONE ? -1 : t);
         int socLv = t == SocTemp.NONE ? 0 : t >= 80 ? 2 : t >= 70 ? 1 : 0;
         soc.view.setTextColor(warn(socLv));
         mSoc.set(t == SocTemp.NONE ? 0f : t / 100f, socLv > 0 ? warn(socLv) : cSoc);

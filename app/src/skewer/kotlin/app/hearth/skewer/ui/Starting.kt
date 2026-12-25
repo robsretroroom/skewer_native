@@ -33,7 +33,6 @@ import app.hearth.skewer.firelight.FireBackdrop
 import app.hearth.skewer.firelight.FireBarTrack
 import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireButton
-import app.hearth.skewer.firelight.FireEmberDot
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
@@ -73,6 +72,18 @@ class Starting(val name: String) {
     fun play() { val s = skip ?: return; skip = null; note = "Finishing the shader in progress, then the game starts"; s.run() }
 }
 
+/** An ember that went out: a dark coal with a last warm core. */
+@Composable
+private fun ColdEmber() {
+    val pal = LocalFire.current
+    Canvas(Modifier.size(50.dp)) {
+        fun shape(vararg p: Float) = androidx.compose.ui.graphics.Path().apply { for (i in p.indices step 2) if (i == 0) moveTo(p[0] * size.width, p[1] * size.height) else lineTo(p[i] * size.width, p[i + 1] * size.height); close() }
+        drawCircle(pal.emberGlow.copy(alpha = 0.16f))
+        drawPath(shape(.36f, .24f, .60f, .17f, .87f, .42f, .80f, .80f, .46f, .90f, .16f, .57f), pal.coal)
+        drawPath(shape(.46f, .39f, .62f, .43f, .68f, .61f, .52f, .73f, .31f, .57f), pal.ember.copy(alpha = 0.8f))
+    }
+}
+
 @Composable
 fun StartingScreen(s: Starting) {
     val pal = LocalFire.current
@@ -82,7 +93,7 @@ fun StartingScreen(s: Starting) {
         Column {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val why = s.stopped
-                if (why != null) FireStateScreen("${s.name.ifEmpty { "The game" }} stopped", why, pal, mark = { FireEmberDot(false, pal, size = 52.dp) }) {
+                if (why != null) FireStateScreen("${s.name.ifEmpty { "The game" }} stopped", why, pal, mark = { ColdEmber() }) {
                     s.buttons.forEachIndexed { i, (name, run) -> Box(Modifier.clickable(remember { MutableInteractionSource() }, null) { run.run() }) { FireButton(name, pal, s.at == i, animate = anim) } }
                 } else Column(Modifier.padding(24.dp).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // the flame breathes on the clock, which is the same in Home's process and the game's: the two windows show one picture

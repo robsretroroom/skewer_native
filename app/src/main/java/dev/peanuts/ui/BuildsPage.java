@@ -79,7 +79,8 @@ public final class BuildsPage {
         if (titleId != null && BuildPipeline.queued(titleId) == null && !runs(titleId)) {
             BuildHistory.Record r = BuildPipeline.history(a).last(titleId);
             if (r != null) tab = HISTORY;
-        }
+            why = r != null && !r.ready() ? r : null;   // Skewer: a stopped build has a screen of its own
+        } else why = null;
         expanded = null;
         dev.peanuts.app.GamePagePort.showHome(a);
     }
@@ -93,6 +94,7 @@ public final class BuildsPage {
         tab = HISTORY.equals(t) ? HISTORY : NOW;
         focusOn = null;
         expanded = null;
+        why = null;
         a.getWindow().getDecorView().post(() -> dev.peanuts.app.GamePagePort.showHome(a));
     }
 
@@ -134,6 +136,7 @@ public final class BuildsPage {
         tab = HISTORY.equals(t) ? HISTORY : NOW;
         focusOn = null;
         expanded = null;
+        why = null;
         dev.peanuts.app.GamePagePort.showHome(a);
     }
 
@@ -435,9 +438,11 @@ public final class BuildsPage {
         skewer();
     }
 
-    /** Skewer's build screen draws the Now tab; History stays this page */
+    private static BuildHistory.Record why;
+    /** Skewer draws both tabs */
     private static void skewer() {
         Activity a = owner;
+        if (a != null && open && HISTORY.equals(tab)) { SkewerBridge.history(a, why, r -> { why = r; render(); }, () -> openTab(a, NOW)); return; }
         if (a != null && open) SkewerBridge.builds(a, NOW.equals(tab), (q, i) -> menu(a, q, i), n -> stopAsk(a, n), () -> stopAllAsk(a), () -> openTab(a, HISTORY));
     }
     static void again() { if (owner != null && open) render(); }
@@ -649,7 +654,7 @@ public final class BuildsPage {
     }
 
     /** "Today", "Yesterday", the weekday this week, else the date */
-    private static String dayWords(Activity a, long t) {
+    static String dayWords(Activity a, long t) {
         Calendar now = Calendar.getInstance(), then = Calendar.getInstance();
         then.setTimeInMillis(t);
         int days = (int) Math.round((startOfDay(now) - startOfDay(then)) / 86_400_000.0);

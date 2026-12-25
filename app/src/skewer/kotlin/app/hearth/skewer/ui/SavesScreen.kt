@@ -133,21 +133,21 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
     val gap = 10.dp
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val panel = if (upright()) maxWidth else minOf(450.dp, maxWidth * 0.47f)
-        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = close))
+        val panel = if (upright()) maxWidth else 450.dp.coerceAtMost(maxWidth * 0.55f)
+        Box(Modifier.fillMaxSize().background(pal.scrim).clickable(remember { MutableInteractionSource() }, null, onClick = close))
         Row(Modifier.fillMaxSize()) {
             if (!upright()) Column(Modifier.weight(1f).fillMaxHeight().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                 if (now != null) {
                     val b = picture(now.picture)
                     Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF1F120C))) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     BasicText(now.whenIt, style = fireTitle(24.sp, Color(0xFFFFF3E6)))
-                    BasicText("You start where the game saved, not at the exact moment of the picture.", style = fireText(13.sp, Color(0xFFE8C9AE), FontWeight.Normal))
+                    BasicText("You start where the game saved, not at this exact moment.", style = fireText(13.sp, Color(0xFFE8C9AE), FontWeight.Normal))
                 }
             }
-            Column(Modifier.width(panel).fillMaxHeight().background(pal.solid).drawBehind { drawLine(pal.line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }.clickable(remember { MutableInteractionSource() }, null) {}) {
+            Column(Modifier.width(panel).fillMaxHeight().sheet(pal).clickable(remember { MutableInteractionSource() }, null) {}) {
                 Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        BasicText("Go back to a save", style = fireTitle(22.sp, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText("Go back to a save", style = fireTitle(24.sp, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicText(if (saves.isEmpty()) "None yet" else "The newest ones, and the ones you keep", style = fireText(13.sp, pal.sub, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val c = clock()
@@ -200,4 +200,14 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
             }
         }
     }
+}
+
+/** Hearth's quick panel: solid, its two left corners round, and a thin line along the top, the left side and the bottom, none at the screen's edge. */
+internal fun Modifier.sheet(pal: app.hearth.skewer.firelight.FirePal): Modifier = this.clip(RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)).background(pal.solid).drawBehind {
+    val r = 22.dp.toPx(); val h = 0.5.dp.toPx()
+    val p = androidx.compose.ui.graphics.Path().apply {
+        moveTo(size.width, h); lineTo(r, h); arcTo(androidx.compose.ui.geometry.Rect(h, h, 2 * r, 2 * r), 270f, -90f, false)
+        lineTo(h, size.height - r); arcTo(androidx.compose.ui.geometry.Rect(h, size.height - 2 * r, 2 * r, size.height - h), 180f, -90f, false); lineTo(size.width, size.height - h)
+    }
+    drawPath(p, pal.line, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
 }

@@ -91,7 +91,7 @@ public final class SkewerBridge {
             if (!TILES.contains(k)) continue;   // the others are tabs behind the page
             GameAreas.Area ar = GameAreas.area(k);
             CharSequence l = line.apply(k);
-            tiles.add(new GameTile(k, name(ar), l == null ? null : l.toString()));
+            tiles.add(new GameTile(k, name(ar), l == null ? null : l.toString(), l != null && (k.equals(GameAreas.SAVES) || k.equals(GameAreas.COMPANION) || k.equals(GameAreas.BUILD) || k.equals(GameAreas.MODS)) && !l.toString().startsWith("No") && !l.toString().startsWith("Off")));
         }
         boolean builds = f.sheet != null && Library.now() != null && Library.now().building(f.titleId);
         boolean plays = f.play != null;
@@ -110,6 +110,7 @@ public final class SkewerBridge {
                     else if (k.equals("@news")) news.performClick();
                     else open.accept(k);
                 }, () -> SkewerPages.back(a));
+        for (String k : inOrder(shown)) if (!TILES.contains(k)) { g.more = k; break; }
         GameFacts was = Model.INSTANCE.getGame();
         if (was != null && was.id.equals(g.id)) { g.setVersion(was.getVersion()); g.setPublisher(was.getPublisher()); }
         if (f.meta != null) f.meta.accept((icon, version, publisher) -> a.runOnUiThread(() -> {
@@ -194,6 +195,35 @@ public final class SkewerBridge {
                 () -> { PeanutsPrefs.buildOnlyCharging(a, !PeanutsPrefs.buildOnlyCharging(a)); BuildPipeline.lookAgain(a); BuildsPage.again(); },
                 () -> { boolean on = !PeanutsPrefs.buildOvernight(a); PeanutsPrefs.buildOvernight(a, on); BuildPipeline.lookAgain(a); if (on) LibrarySettings.askAlarms(a); BuildsPage.again(); }));
         SkewerPages.show(a, "builds");
+    }
+
+    /** BuildsPage's History: the builds that ended, or the one that stopped (why) with what helps */
+    static void history(Activity a, BuildHistory.Record why, Consumer<BuildHistory.Record> show, Runnable now) {
+        BuildHistory h = BuildPipeline.history(a);
+        List<BuildHistory.Record> list = h == null ? new ArrayList<>() : h.list();
+        if (why != null) {
+            LinearLayout acts = new LinearLayout(a);
+            acts.setOrientation(LinearLayout.VERTICAL);
+            BuildsPage.stopActions(a, acts, why, GameSheet.titleOf(why.titleId), true);
+            List<kotlin.Pair<String, Runnable>> buttons = new ArrayList<>();
+            for (app.hearth.skewer.ui.PageItem i : SkewerMirror.read(acts, 0)) if (i.kind == app.hearth.skewer.ui.PageItem.BUTTON) buttons.add(new kotlin.Pair<>(i.title.equals("Retry") ? "Try again" : i.title.equals("Share build log") ? "Share the log" : i.title, i::press));
+            buttons.add(Math.min(buttons.size(), 2), new kotlin.Pair<>("Game page", () -> GameSheet.open(a, why.titleId)));
+            int s = why.stage;
+            final BuildHistory.Record r = why;
+            Model.INSTANCE.setStopped(new app.hearth.skewer.ui.StoppedFacts(why.name(), BuildSteps.cause(why.code, why.message), s < 0 ? -1 : s <= BuildHistory.IMPORT ? 0 : s == 1 ? 1 : 2, buttons,
+                    () -> { BuildPipeline.dismiss(a, r); show.accept(null); }, () -> show.accept(null), () -> SkewerPages.back(a)));
+            SkewerPages.show(a, "stopped");
+            return;
+        }
+        List<app.hearth.skewer.ui.Finished> out = new ArrayList<>();
+        for (BuildHistory.Record r : list) {
+            long took = r.ended - r.started;
+            String line = r.ready() ? "Ready" + (r.started > 0 && took > 0 ? ", in " + BuildTime.about(took).replace("About ", "about ") : "") : r.companionOnly() ? "Ready, without its companion" : BuildSteps.shortCause(r.code);
+            out.add(new app.hearth.skewer.ui.Finished(r.id + ":" + r.ended, BuildsPage.dayWords(a, r.ended), r.mods ? r.name() + " with mods" : r.name(), line, android.text.format.DateFormat.getTimeFormat(a).format(new java.util.Date(r.ended)), r.ready(),
+                    r.ready() ? () -> GameSheet.open(a, r.titleId) : () -> show.accept(r), () -> { BuildPipeline.dismiss(a, r); show.accept(null); }));
+        }
+        Model.INSTANCE.setHistory(new app.hearth.skewer.ui.HistoryFacts(out, now));
+        SkewerPages.show(a, "history");
     }
 
     private static String place(BuildQueue q, BuildQueue.Item i) { String p = q.placeText(i); return p.isEmpty() ? null : "Build " + p; }

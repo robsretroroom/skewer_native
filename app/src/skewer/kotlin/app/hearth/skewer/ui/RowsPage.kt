@@ -159,7 +159,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
                     }
                 }
             }
-            if (about) FireAboutPanel(now?.title ?: p.title, now?.help ?: now?.let { splitLine(it.line).first } ?: p.line, pal, Modifier.width(244.dp).verticalScroll(rememberScrollState()))
+            if (about) FireAboutPanel(now?.title ?: p.title, now?.help ?: now?.let { splitLine(it.line).first } ?: p.line, pal, Modifier.width(244.dp).fillMaxHeight().verticalScroll(rememberScrollState()))
         }
     }
 }
