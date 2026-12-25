@@ -102,7 +102,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
         3 -> if (remember(v) { SkewerLook.hearthThere(c) }) Triple("Together with Hearth", "Hearth is installed. Skewer can look like it.", listOf(
             Card("Match Hearth", if (remember(v) { SkewerLook.followsHearth(c) }) "On. Colours and sound volume follow Hearth" else "Off. Skewer has its own look") { SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) },
         )) else Triple("The look of Skewer", "Hearth is not installed, so Skewer uses its own look. If you add Hearth later, Skewer follows it.", listOf(
-            Card("Theme", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % 3] }) },
+            Card("Theme", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "As in Android" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
         ))
         else -> Triple("The fire is lit", if (s.found > 0) "${s.found} ${if (s.found == 1) "game is" else "games are"} waiting to be built. A game's page builds it, and Build all does them one after the other." else "Put your games into the folder you chose, and they show up in the library.", emptyList())
     }
