@@ -388,6 +388,8 @@ private fun Note(caps: String, title: String, sub: String, focused: Boolean) {
 @Composable
 internal fun BoxScope.Art(g: HomeGame, name: Boolean = false) {
     val b: Bitmap? = Model.icons[g.id]
+    Box(Modifier.fillMaxSize().then(with(StartLift) { Modifier.picture(g.id) }))
+    if (StartLift.away == g.id) return
     if (b == null) FireMissingCover(g.name, LocalFire.current, Modifier.fillMaxSize(), showTitle = name)
     else Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, colorFilter = if (g.kind == 3) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null)
 }

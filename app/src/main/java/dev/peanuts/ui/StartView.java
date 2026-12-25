@@ -76,26 +76,30 @@ public final class StartView extends FrameLayout implements Choreographer.FrameC
         PUi.add(info, sweep, 14, new LinearLayout.LayoutParams(PUi.dp(c, 128), PUi.dp(c, 4)));
         PUi.add(col, info, 20, PUi.wrap());
         addView(col, new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        addView(skewer.view(c), new FrameLayout.LayoutParams(-1, -1)); setPadding(0, 0, 0, 0);   // Skewer: its own page over it
     }
+    private final app.hearth.skewer.ui.SecondStart skewer = new app.hearth.skewer.ui.SecondStart();
 
     TextView tile() { return tile; }
     View info() { return info; }
 
     public void bind(String gameName, Bitmap icon) {
         name.setText(gameName);
+        skewer.bind(gameName, icon);
         String n = gameName == null ? "" : gameName.trim();
         tile.setText(n.isEmpty() ? "?" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT));
         PUi.tileIcon(tile, null);
         if (icon != null) PUi.tileIcon(tile, icon);
     }
 
-    public void icon(Bitmap b) { if (b != null) Motion.cover(tile, b); }
+    public void icon(Bitmap b) { if (b != null) { Motion.cover(tile, b); skewer.icon(b); } }
 
-    public void status(CharSequence s) { status.setText(s); }
+    public void status(CharSequence s) { status.setText(s); skewer.setLine(String.valueOf(s)); }
 
     /** Now playing: no light, no ring */
     public void quiet(boolean on) {
         quiet = on;
+        skewer.setQuiet(on);
         sweep.setVisibility(on ? View.GONE : View.VISIBLE);
         ring.setAlpha(0f);
         setAnimating(animating);

@@ -75,6 +75,9 @@ object SkewerPages {
         override fun back() = SkewerPages.back(a)
     }
 
+    /** The view of Skewer's page while one shows in [a]. */
+    internal fun shown(a: Activity): View? = layer?.takeIf { it.a === a && Model.page.isNotEmpty() }?.view
+
     @JvmStatic fun show(a: Activity, page: String) {
         if (layer != null && layer?.a !== a) return
         if (Model.page != page) { Model.page = page; Focused.moved = false; Focused.step = null }

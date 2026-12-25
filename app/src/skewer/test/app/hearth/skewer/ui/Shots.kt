@@ -41,7 +41,7 @@ abstract class Shots {
     }
 
     /** As after a press on the controller: the focus shows */
-    protected fun keysOnly() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
+    internal fun keysOnly() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
 
     protected fun settle(ms: Long = 400) { repeat(8) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 8)) } }
 
@@ -98,8 +98,8 @@ abstract class Shots {
             HomeGame(g.name, g.name, if (g.kind == 2) "Building" else if (g.kind == 1) "Build needed" else if (g.kind == 3) "Not supported yet" else "Ready", g.kind, if (g.kind == 2) 62 else -1, false, g.used, if (g.name == "Lanternfall") 31L * 3_600_000 else 0, g.found, g.kind == 0, none, 0, if (g.kind == 1) 18 else 0)
         }
 
-        /** Not in the test's own preferences only: the library reads its view from there. */
-        fun Shots.view(v: Int) = app.hearth.skewer.SkewerLook.view(activity, v)
+        /** The controller's mode first: a window made before that stays in touch mode. */
+        fun Shots.view(v: Int) { keysOnly(); app.hearth.skewer.SkewerLook.view(activity, v) }
 
         fun fill() {
             Model.details.clear(); for (g in list) Model.details[g.name] = GameDetails(if (g.name == "Lanternfall") "1.2.1" else "2.0", "Cinder Lane", "9.4 GB", if (g.name == "Lanternfall") 2 else 0)

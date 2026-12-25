@@ -53,7 +53,7 @@ public final class LaunchLift {
     /** Library.play, before Banana's launch (whose checks may ask a question first): the cover this start lifts once the game really starts */
     static void arm(Activity a, View tile, String titleId, String name) {
         armedHome = new WeakReference<>(a);
-        armedTile = new WeakReference<>(tile);
+        armedTile = new WeakReference<>(app.hearth.skewer.ui.StartLift.tile(a, tile, titleId));   // Skewer: its own library lies over Peanuts'
         armedId = titleId;
         armedName = name;
         armedAt = SystemClock.uptimeMillis();
@@ -90,6 +90,7 @@ public final class LaunchLift {
         if (size <= 0) return false;
         float x = at[0] + tile.getLeft() + (tile.getWidth() - size) / 2f, y = at[1] + tile.getTop() + (tile.getHeight() - size) / 2f;
         float[] from = {x, y, size, tile.getScaleX(), TILE_RADIUS_DP * launcher.getResources().getDisplayMetrics().density};
+        boolean own = app.hearth.skewer.ui.StartLift.leaves(from, launcher.getResources().getDisplayMetrics().density);   // Skewer: where its picture is
         int[] screen = {decor.getWidth(), decor.getHeight()};
         long now = SystemClock.uptimeMillis();
         intent.putExtra(EXTRA_AT, now).putExtra(EXTRA_FROM, from).putExtra(EXTRA_SCREEN, screen);
@@ -98,7 +99,7 @@ public final class LaunchLift {
         layer = StartCover.layer(launcher, armedId, armedName, new StartCover.Lift(now, new LaunchPose.From(from[0], from[1], from[2], from[3], from[4]), screen[0], screen[1]), smooth);
         FocusGlide.hideNow(decor);   // the decor's overlay draws above the lift layer: hide the focus ring immediately while the game starts
         ((ViewGroup) decor).addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (Motion.on()) {
+        if (Motion.on() && !own) {
             View hide = tile.getParent() instanceof FrameLayout ? (View) tile.getParent() : tile;   // hide tile, focus ring and badges together while the cover lifts
             hidden = hide;
             hiddenAlpha = hide.getAlpha();

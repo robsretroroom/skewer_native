@@ -12,8 +12,14 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class StartShotsTest : Shots() {
-    @Test fun starting() = shot("start-game") { StartingScreen(Starting("Lanternfall").apply { skip = Runnable {}; count(1240, 2000) }) }
-    @Test fun first() = shot("start-first") { StartingScreen(Starting("Lanternfall")) }
+    private fun game(name: String = "Lanternfall") = Starting(name).apply { from(activity, Shots.picture(name), 0, null, false) }
+    @Test fun starting() = shot("start-game") { StartingScreen(game().apply { skip = Runnable {}; count(1240, 2000) }) }
+    @Test fun startLight() = shot("start-light", FireMode.Light) { StartingScreen(game("Dustline Rally: Championship Edition")) }
+    /** On its way from the library: three moments. */
+    @Test fun startMoves() = listOf(0.2f, 0.75f, 1.3f).forEachIndexed { i, t -> shot("start-move-${i + 1}") { StartingScreen(game("Bramble & Bone").apply { from(activity, Shots.picture("Bramble & Bone"), 1, floatArrayOf(282f, 287f, 204f, 18f, 1245f, 700f), false); at0 = t }) } }
+    @Test fun startUp() = shot("up-start", w = 616, h = 1245) { StartingScreen(game()) }
+    @Test fun secondStart() { Starting("x"); val s = SecondStart().apply { bind("Lanternfall", Shots.picture("Lanternfall")); line = "Starting the game" }; shot("second-start", w = 1240, h = 1080) { s.Screen() } }
+    @Test fun first() = shot("start-first") { StartingScreen(Starting("Lanternfall").apply { from(activity, null, 0, null, false) }) }
     @Test fun stopped() = shot("start-stopped") { StartingScreen(Starting("Lanternfall").apply { buttons = listOf("Start again", "Share the log", "To the library").map { it to Runnable {} }; stopped = "It closed on its own. Skewer sends nothing by itself." }) }
     @Test fun paused() = shot("paused") { PausedScreen("Lanternfall", false, {}, {}) }
     @Test fun marks() {

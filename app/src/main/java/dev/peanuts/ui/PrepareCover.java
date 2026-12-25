@@ -59,6 +59,7 @@ public final class PrepareCover extends FrameLayout {
 
         // The cover, the peanut over its lower right corner (alone and larger when the game has no cover yet)
         Bitmap icon = cover(a, titleId);
+        start.from(a, icon, 0, null, false);
         int side = PUi.dp(a, 176), nut = PUi.dp(a, icon != null ? 104 : 140), out = PUi.dp(a, 44);
         FrameLayout art = new FrameLayout(a);
         if (icon != null) {

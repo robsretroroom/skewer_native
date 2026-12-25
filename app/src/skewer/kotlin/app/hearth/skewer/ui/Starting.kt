@@ -1,6 +1,41 @@
 package app.hearth.skewer.ui
 
 import android.app.Activity
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import app.hearth.skewer.firelight.FireLoadingLine
+import app.hearth.skewer.firelightextra.SKEWER_FLAME
+import app.hearth.skewer.firelightextra.SKEWER_FLAME_CUT
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 import android.view.KeyEvent
 import android.view.View
 import androidx.compose.foundation.Canvas
@@ -39,7 +74,6 @@ import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireStateScreen
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
-import app.hearth.skewer.firelightextra.fireSkewerMarkWithFlame
 
 /** What shows over a game until it runs, and when it stopped: Skewer's logo in the fire instead of Peanuts' cover with the peanut. */
 class Starting(val name: String) {
@@ -53,6 +87,33 @@ class Starting(val name: String) {
     var skip: Runnable? = null
     var close: Runnable? = null
     private var pressed = 0
+
+    internal var cover: Bitmap? = null
+    /** The start's clock (uptimeMillis, the same in Home's process and the game's) and where the cover comes from: left, top, side, corners, screen. */
+    private var began = 0L
+    internal var lift: FloatArray? = null
+    /** Home's layer: the library is still under it, so the ground comes in. */
+    internal var home = false
+
+    fun from(a: Activity, icon: Bitmap?, at: Long, lift: FloatArray?, home: Boolean) {
+        cover = icon; this.lift = lift; this.home = home
+        began = if (at > 0) at else StartLift.since(a)
+        now = this
+    }
+
+    /** Seconds since the start; without animations the end of the movement. */
+    @Composable internal fun time(anim: Boolean): State<Float> {
+        val t = remember { mutableStateOf(at0 ?: if (anim) (SystemClock.uptimeMillis() - began) / 1000f else END) }
+        if (anim) LaunchedEffect(Unit) { while (true) withFrameMillis { t.value = (SystemClock.uptimeMillis() - began) / 1000f } }
+        return t
+    }
+    /** A picture of one moment. */
+    internal var at0: Float? = null
+    companion object {
+        const val END = 60f
+        /** This process's newest: the second screen's bar shows its count. */
+        internal var now by mutableStateOf<Starting?>(null)
+    }
 
     fun view(a: Activity): View = skewerView(a) { StartingScreen(this) }
     fun count(done: Int, all: Int) { if (note == null) shaders = done to all }
@@ -86,29 +147,139 @@ private fun ColdEmber() {
     }
 }
 
+private fun seg(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
+private fun smooth(t: Float, a: Float, b: Float): Float { val x = seg(t, a, b); return x * x * (3 - 2 * x) }
+private fun out(t: Float, a: Float, b: Float): Float { val x = 1 - seg(t, a, b); return 1 - x * x * x }
+/** A little too far, then back. */
+private fun swing(t: Float, a: Float, b: Float): Float { val x = seg(t, a, b) - 1; return 1 + 2.4f * x * x * x + 1.4f * x * x }
+
+private const val BALL = 125f
+private const val FLAME_END = 225f
+
+/** How large the picture is on a low screen, and where its top is; the words follow 19 below it. */
+private fun stage(h: Float): Pair<Float, Float> { val k = ((h - 223) / 244).coerceIn(0.45f, 1f); return k to maxOf(8f, (h - 68 - 244 * k) / 2) }
+
+/**
+ * The game's own cover becomes the round piece of Skewer's logo: it leaves its place in the library, turns round on the way, the skewer comes through
+ * from both sides and tilts, and the flame catches under it. About a second and a half; then it rocks a little over the fire until the game shows.
+ */
+@Composable
+private fun SkewerCover(s: Starting, time: State<Float>) {
+    val pal = LocalFire.current
+    val image = remember(s.cover) { s.cover?.asImageBitmap() }
+    val warm = if (pal.warmth > 0f) 1f else 0f
+    Canvas(Modifier.fillMaxSize()) {
+        val t = time.value
+        val still = t >= Starting.END
+        val (k, top) = stage(size.height / 1.dp.toPx())
+        val u = 1.dp.toPx() * k
+        val rest = Offset(size.width / 2, top.dp.toPx() + BALL / 2 * u)
+        val side = BALL * u
+        val f = s.lift?.takeIf { kotlin.math.abs(it[4] - size.width) <= 2 && kotlin.math.abs(it[5] - size.height) <= 2 }
+        val go = if (f == null) 1f else smooth(t, 0f, 0.65f)
+        val from = if (f == null) rest else Offset(f[0] + f[2] / 2, f[1] + f[2] / 2)
+        val at = Offset(from.x + (rest.x - from.x) * go, from.y + (rest.y - from.y) * go - (if (f == null) 0f else 27 * u * sin(PI.toFloat() * go)))
+        val d = if (f == null) side else f[2] + (side - f[2]) * go
+        val hit = if (still || t < 1f) 0f else exp(-(t - 1f) * 9) * sin((t - 1f) * 26)
+        val tilt = -14 * swing(t, 1f, 1.45f) * (if (t < 1f) 0f else 1f) + (if (still) 0f else 2.2f * sin((t - 1.45f) * 2) * smooth(t, 1.45f, 2.1f))
+        val flame = if (t < 1.15f) 0f else swing(t, 1.15f, 1.6f)
+        val lit = flame.coerceIn(0f, 1f)
+        val breath = if (still) 1f else 1 + 0.05f * sin(t * 7.3f) + 0.03f * sin(t * 12.1f)
+        val fire = Offset(rest.x, top.dp.toPx() + FLAME_END * u)
+        if (lit > 0f) {
+            if (warm > 0f) { val c = fire - Offset(0f, 30 * u); drawRect(Brush.radialGradient(0f to pal.ember.copy(alpha = (0.40f * lit * breath).coerceAtMost(1f)), 0.45f to pal.ember.copy(alpha = 0.12f * lit), 1f to Color.Transparent, center = c, radius = 220 * u * breath)) }
+            withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(SKEWER_FLAME, pal.mark); drawPath(SKEWER_FLAME_CUT, pal.markCut) }
+        }
+        val glow = pal.ember.copy(alpha = 0.42f * lit * warm)
+        rotate(tilt, at) {
+            if (t > 0.62f) {
+                val far = (1 - out(t, 0.62f, 1.05f)) * (size.width / 2 + 160 * u)
+                translate(at.x - far, at.y) {
+                    drawLine(pal.markDim, Offset(-141 * u, 0f), Offset(155 * u, 0f), 12.6f * u, StrokeCap.Round)
+                    drawCircle(pal.markDim, 12.6f * u, Offset(-156 * u, 0f), style = Stroke(9.3f * u))
+                }
+                for (sg in intArrayOf(-1, 1)) translate(at.x + sg * (91.3f - 4.7f * hit) * u + sg * far, at.y) {
+                    val o = Offset(-23.3f * u, -32.7f * u); val z = Size(46.6f * u, 65.4f * u); val r = CornerRadius(13.3f * u)
+                    drawRoundRect(pal.mark, o, z, r)
+                    if (lit > 0f) drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, glow), startY = -6.7f * u, endY = 32.7f * u), o, z, r)
+                }
+            }
+            val q = 1 - 0.05f * hit
+            withTransform({ translate(at.x, at.y); scale(q, 2 - q, Offset.Zero) }) {
+                val corner = if (f == null) d / 2 else f[3] + (d / 2 - f[3]) * smooth(t, 0.1f, 0.6f)
+                val box = Rect(-d / 2, -d / 2, d / 2, d / 2)
+                val shape = Path().apply { addRoundRect(RoundRect(box, CornerRadius(corner))) }
+                val shown = if (f == null && !still) smooth(t, 0.35f, 0.65f) else 1f
+                clipPath(shape) {
+                    if (image != null) { val m = minOf(image.width, image.height); drawImage(image, IntOffset((image.width - m) / 2, (image.height - m) / 2), IntSize(m, m), IntOffset((-d / 2).toInt(), (-d / 2).toInt()), IntSize(d.toInt() + 1, d.toInt() + 1), alpha = shown, filterQuality = FilterQuality.High) }
+                    else drawRect(pal.mark, box.topLeft, box.size, alpha = shown)
+                    if (lit > 0f) drawRect(Brush.verticalGradient(listOf(Color.Transparent, glow), startY = -d * 0.05f, endY = d / 2), box.topLeft, box.size)
+                }
+                drawPath(shape, pal.mark.copy(alpha = 0.30f * shown), style = Stroke(1.3.dp.toPx()))
+            }
+        }
+    }
+    // the words under it
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val (k, top) = stage(maxHeight.value)
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = (top + 244 * k).dp).graphicsLayer { alpha = smooth(time.value, 1.25f, 1.65f) }, horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText("Starting", style = fireText(14.sp, pal.sub))
+            if (s.name.isNotEmpty()) BasicText(s.name, Modifier.padding(top = 4.dp), style = fireTitle(30.sp, pal.text).copy(textAlign = TextAlign.Center), maxLines = if (upright()) 2 else 1, overflow = TextOverflow.Ellipsis)
+            StartBar(s, 220.dp, 5.dp, 13, Modifier.padding(top = 12.dp))
+        }
+    }
+}
+
+/** The bar under the name: full to where the shaders are when they are counted, else only a moving light. */
+@Composable
+private fun StartBar(s: Starting?, width: Dp, height: Dp, words: Int, modifier: Modifier = Modifier) {
+    val pal = LocalFire.current
+    val count = s?.shaders
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (count == null) FireLoadingLine(pal, Modifier.width(width), animate = LocalAnim.current)
+        else {
+            FireBarTrack(count.first / count.second.coerceAtLeast(1).toFloat(), pal, pal.text.copy(alpha = 0.16f), Modifier.width(width), height = height)
+            BasicText(s.note ?: String.format(java.util.Locale.US, "Preparing shaders, %,d of %,d", count.first, count.second), Modifier.padding(top = (words / 3).dp), style = fireText(words.sp, pal.sub).copy(textAlign = TextAlign.Center))
+        }
+    }
+}
+
+/** The second screen while a game starts: its name and the bar, nothing else. Afterwards, when nothing else belongs there, the cover with its name. */
+class SecondStart {
+    private var name by mutableStateOf("")
+    private var picture by mutableStateOf<Bitmap?>(null)
+    var line by mutableStateOf("")
+    var quiet by mutableStateOf(false)
+    fun bind(n: String?, b: Bitmap?) { name = n.orEmpty(); picture = b }
+    fun icon(b: Bitmap) { picture = b }
+    fun view(c: android.content.Context): View = skewerView(c) { Screen() }
+
+    @Composable internal fun Screen() {
+        val pal = LocalFire.current
+        FireBackdrop(pal, Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+            val b = picture
+            if (quiet && b != null) Image(b.asImageBitmap(), null, Modifier.padding(bottom = 10.dp).size(200.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+            BasicText(if (quiet) line.ifEmpty { "Now playing" } else "Starting", style = fireText(21.sp, pal.sub))
+            BasicText(name, style = fireTitle(45.sp, pal.text).copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!quiet) StartBar(Starting.now, 330.dp, 8.dp, 19, Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
 @Composable
 fun StartingScreen(s: Starting) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}) {
-        FireBackdrop(pal, Modifier.fillMaxSize())
+        val t = s.time(anim)
+        FireBackdrop(pal, Modifier.fillMaxSize().graphicsLayer { alpha = if (s.home) smooth(t.value, 0.05f, 0.45f) else 1f })
+        if (s.stopped == null) SkewerCover(s, t)
         Column {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val why = s.stopped
                 if (why != null) FireStateScreen("${s.name.ifEmpty { "The game" }} stopped", why, pal, mark = { ColdEmber() }) {
                     s.buttons.forEachIndexed { i, (name, run) -> Box(Modifier.clickable(remember { MutableInteractionSource() }, null) { run.run() }) { FireButton(name, pal, s.at == i, animate = anim) } }
-                } else Column(Modifier.padding(24.dp).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    // the flame breathes on the clock, which is the same in Home's process and the game's: the two windows show one picture
-                    var t by remember { mutableStateOf(0L) }
-                    if (anim) androidx.compose.runtime.LaunchedEffect(Unit) { while (true) withFrameMillis { t = android.os.SystemClock.uptimeMillis() } }
-                    Canvas(Modifier.size(76.dp)) { fireSkewerMarkWithFlame(pal, if (anim) 0.94f + 0.06f * kotlin.math.sin(t % 2600L / 2600f * 6.2832f) else 1f) }
-                    BasicText("Starting", style = fireText(14.sp, pal.sub))
-                    if (s.name.isNotEmpty()) BasicText(s.name, style = fireTitle(30.sp, pal.text).copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    s.shaders?.let { (done, all) ->
-                        FireBarTrack(done / all.coerceAtLeast(1).toFloat(), pal, pal.text.copy(alpha = 0.16f), Modifier.padding(top = 10.dp).width(220.dp))
-                        BasicText(s.note ?: String.format(java.util.Locale.US, "Preparing shaders, %,d of %,d", done, all), style = fireText(13.sp, pal.sub).copy(textAlign = TextAlign.Center))
-                        BasicText("Only once for each graphics driver", style = fireText(13.sp, pal.sub, FontWeight.Normal))
-                    }
                 }
             }
             val play = s.skip

@@ -212,12 +212,12 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
         start = new app.hearth.skewer.ui.Starting(name == null || "null".equals(name) ? "" : name);   // Skewer: its own picture in place of the cover and the peanut
         start.setClose(close);
+        start.from(act, icon, lift == null ? 0 : lift.at, lift == null ? null : new float[] {lift.from.x, lift.from.y, lift.from.size, lift.from.radius, lift.screenW, lift.screenH}, home);
         if (marks || !home) {
             ground.setVisibility(GONE); col.setVisibility(GONE);
             back.setRunning(false);
             View v = start.view(act);
             addView(v, new LayoutParams(-1, -1));
-            if (home && Motion.on()) { v.setAlpha(0f); v.animate().alpha(1f).setDuration(220).start(); }
             this.lift = null; rested = true;
             return;
         }
