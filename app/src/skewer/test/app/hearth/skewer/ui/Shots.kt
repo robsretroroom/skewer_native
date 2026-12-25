@@ -59,7 +59,7 @@ abstract class Shots {
         v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(firePal(mode), animate = false, content = content) } }
         activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
-        settle(); before(); settle(100)
+        settle(); before(); settle(16)
         v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)   // what a menu composes in its layout is there before it takes the focus
         settle(700)
         println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} start=${HomeState.start}")
