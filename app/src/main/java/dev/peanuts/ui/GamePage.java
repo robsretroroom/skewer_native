@@ -225,6 +225,7 @@ public final class GamePage {
             if (t != null) t.requestFocus();
         });
         explainRows(got);
+        SkewerBridge.game(a, f, area, new ArrayList<>(shown), k -> got.line(k), play, playLabel, shaderView, newsView, GamePage::open);
         p.post(() -> { if (pane == p && p.isAttachedToWindow() && (a.getCurrentFocus() == null || !isIn(a.getCurrentFocus(), p) && !isIn(a.getCurrentFocus(), panelView))) explainNothing(); });   // the focus on the page explains itself (watchFocus)
         dev.peanuts.ctl.Ctl.screen();
     }

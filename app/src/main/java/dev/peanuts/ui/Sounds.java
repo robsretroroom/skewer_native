@@ -72,6 +72,7 @@ public final class Sounds {
     static void play(Context c, UiTones t) {
         if (t == null || c == null) return;
         if (!ready) refresh(c);
+        if (true) { app.hearth.skewer.SkewerLook.word(t.name()); return; }   // Skewer: Firelight's sounds, with its own setting and volume
         if (!on || systemOff || silent || (reader && t.light())) return;
         AudioTrack track = make(t);
         if (track == null) return;

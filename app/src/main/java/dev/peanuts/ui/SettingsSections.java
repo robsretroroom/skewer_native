@@ -51,7 +51,8 @@ public final class SettingsSections {
 
     private static Row r(String title, String icon) { return new Row(title, icon); }
 
-    public static final List<Section> ALL = Collections.unmodifiableList(java.util.Arrays.asList(
+    public static final List<Section> ALL = SkewerSections.ALL;   // Skewer's ten cards; below, Peanuts' own sections
+    static final List<Section> PEANUTS = Collections.unmodifiableList(java.util.Arrays.asList(
             new Section("library", "Library", "library", "Where the app finds your games, the space they take and the time you played.",
                     new Group("Folders", r("Game folder", "folder-games"), r("Update and DLC folder", "addons"), r("Build folder", "folder-build"), r("Saves folder", "folder-saves"), r("Frontend pictures", "picture"), r("Frontend folder", "external"), r("Add folder", "add"),
                             r("Folders", "folder"), r("Rescan", "search")),
@@ -217,7 +218,7 @@ public final class SettingsSections {
     /** Upstream's headings of the one long page, and the section their rows belong to now (for a row the table does not know, and for Ctl's old names) */
     private static final String[][] HEADINGS = {
             {"Library", "library"}, {"Updates", "app"}, {"Display", "screens"}, {"Controls", "controls"}, {"Performance and picture", "graphics"},
-            {"Game defaults", "graphics"}, {"System", "console"}, {"Help", "help"}, {"About", "about"}};
+            {"Game defaults", "graphics"}, {"System", "app"}, {"Help", "app"}, {"About", "about"}};
 
     public static Section section(String key) {
         for (Section s : ALL) if (s.key.equals(key)) return s;

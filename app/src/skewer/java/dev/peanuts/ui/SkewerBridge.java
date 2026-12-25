@@ -1,0 +1,238 @@
+package dev.peanuts.ui;
+
+import android.app.Activity;
+import android.view.View;
+import android.widget.LinearLayout;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+import app.hearth.skewer.SkewerLook;
+import app.hearth.skewer.ui.BuildFacts;
+import app.hearth.skewer.ui.GameFacts;
+import app.hearth.skewer.ui.GameTile;
+import app.hearth.skewer.ui.HomeQueue;
+import app.hearth.skewer.ui.Model;
+import app.hearth.skewer.ui.SettingsCard;
+import app.hearth.skewer.ui.SkewerPages;
+import app.hearth.skewer.ui.Waiting;
+import dev.peanuts.PeanutsPrefs;
+import dev.peanuts.build.BuildHistory;
+import dev.peanuts.build.BuildPipeline;
+import dev.peanuts.build.BuildQueue;
+import dev.peanuts.build.BuildTime;
+
+/**
+ * Between Peanuts' classes and Skewer's screens. Peanuts goes on collecting everything in its own (hidden) pages; the hooks in Library, GamePage, BuildsPage and
+ * SettingsPage hand it over here, and Skewer's screens (app.hearth.skewer.ui) draw it. Main thread only.
+ */
+public final class SkewerBridge {
+    private SkewerBridge() {}
+
+    // ---- The library ----
+
+    /** Library.render: the queue behind the running build, null when none waits */
+    static HomeQueue queue(Activity a, List<BuildQueue.Item> waiting) {
+        if (waiting.isEmpty()) return null;
+        long all = 0;
+        for (BuildQueue.Item i : waiting) all += estimate(a, i);
+        return new HomeQueue(waiting.size(), Math.round(all / 60_000.0), () -> BuildsPage.open(a, null));
+    }
+
+    private static long estimate(Activity a, BuildQueue.Item i) {
+        return BuildSteps.estimate(a, i.titleId(), i.request == null || !i.request.needsImport() ? 0 : BuildPipeline.importBytes(i.request), i.request != null && i.request.companionPackage != null).total;
+    }
+
+    public static void buildAll(Activity a) { Library.buildAll(a); }
+    public static void rescan(Activity a) { Library.rescan(a); }
+    public static void access(Activity a) { LibrarySettings.openAccessSettings(a); }
+    public static void search(Activity a) { SettingsPage.search(a); }
+
+    // ---- A game's page ----
+
+    /** GamePage.lay: a game's page was made; area null: its tiles, which Skewer draws. play: Peanuts' own button (Play, Build, Add keys), label: its words */
+    static void game(Activity a, GamePage.Facts f, String area, List<String> shown, Function<String, CharSequence> line, View play, String label, View shader, View news, Consumer<String> open) {
+        if (area != null) { SkewerPages.show(a, ""); return; }
+        List<GameTile> tiles = new ArrayList<>();
+        if (shader != null) tiles.add(new GameTile("@shader", "Shader update", "Optional"));
+        if (news != null) tiles.add(new GameTile("@news", "What's new", "In the build kit"));
+        for (String k : shown) {
+            GameAreas.Area ar = GameAreas.area(k);
+            CharSequence l = line.apply(k);
+            tiles.add(new GameTile(k, name(ar), l == null ? null : l.toString()));
+        }
+        boolean builds = f.sheet != null && Library.now() != null && Library.now().building(f.titleId);
+        boolean plays = f.play != null;
+        Runnable run = builds ? () -> BuildsPage.open(a, f.titleId) : play == null ? null : play::performClick;
+        String action = builds ? "Show the build" : play == null ? null : plays ? "Play" : label;
+        java.util.Map<String, dev.peanuts.launch.PlayLedger.Entry> times = dev.peanuts.launch.PlayTime.all(a);
+        dev.peanuts.launch.PlayLedger.Entry e = times.get(f.titleId.toUpperCase(java.util.Locale.ROOT));
+        String state = Library.homeState(f.titleId);
+        java.io.File pack = f.packDir == null || f.packDir.isEmpty() ? null : new java.io.File(f.packDir);
+        String built = f.built && pack != null ? android.text.format.DateUtils.formatDateTime(a, new java.io.File(pack, "pack.tsv").lastModified(), android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH) : null;
+        GameFacts g = new GameFacts(f.titleId.toUpperCase(java.util.Locale.ROOT), f.name, f.built, action, run, f.missing,
+                builds ? "Building" : state != null ? state : f.missing != null ? "Not supported yet" : f.built ? "Ready" : "Not built", plays || builds,
+                e == null ? null : SkewerPages.hours(e.ms), e == null || e.last <= 0 ? null : SkewerPages.ago(e.last), null, built, tiles,
+                k -> {
+                    if (k.equals("@shader")) shader.performClick();
+                    else if (k.equals("@news")) news.performClick();
+                    else open.accept(k);
+                }, () -> SkewerPages.back(a));
+        GameFacts was = Model.INSTANCE.getGame();
+        if (was != null && was.id.equals(g.id)) { g.setVersion(was.getVersion()); g.setPublisher(was.getPublisher()); }
+        if (f.meta != null) f.meta.accept((icon, version, publisher) -> a.runOnUiThread(() -> {
+            if (version != null && !version.isEmpty()) g.setVersion(version);
+            if (publisher != null && !publisher.isEmpty()) g.setPublisher(publisher);
+            if (icon != null && !Model.INSTANCE.getIcons().containsKey(g.id)) Model.icon(g.id, icon);
+        }));
+        Model.INSTANCE.setGame(g);
+        SkewerPages.show(a, "game");
+    }
+
+    private static String name(GameAreas.Area ar) {
+        switch (ar.key) {
+            case GameAreas.GRAPHICS: return "Picture and speed";
+            case GameAreas.MODS: return "Mods and cheats";
+            case GameAreas.FILES: return "Files and storage";
+            default: return ar.label;
+        }
+    }
+
+    // ---- Builds ----
+
+    /** BuildsPage.render and live: what builds now and what waits; the hidden page keeps the buttons (History, the queue's menus) */
+    static void builds(Activity a, boolean now, BiConsumer<BuildQueue, BuildQueue.Item> menu, Consumer<BuildSteps.Now> stop, Runnable stopAll, Runnable history) {
+        if (!now) { SkewerPages.show(a, ""); return; }
+        BuildSteps.Now n = BuildSteps.now(a);
+        BuildQueue q = BuildPipeline.queue(a);
+        List<BuildQueue.Item> list = q.waiting();
+        BuildQueue.Item next = n == null && !list.isEmpty() ? list.get(0) : null;
+        float copy = 0, code = 0, shaders = 0;
+        String detail = "", after = "", with = null, left = "";
+        Runnable pause = null, resume = null, end = null, goOn = null;
+        if (n != null) {
+            float at = n.stagePercent < 0 ? 0.05f : Math.min(0.99f, Math.max(0.02f, n.stagePercent / 100f));
+            int s = n.stage;
+            boolean kits = n.mods;
+            if (kits) { copy = 1; code = n.percent / 100f; }
+            else {
+                copy = s > BuildHistory.IMPORT ? 1 : s == BuildHistory.IMPORT ? at : 0;
+                code = s > 1 ? 1 : s == 1 ? at : 0;
+                shaders = s > 3 ? 1 : s == 3 ? 0.1f + 0.9f * at : s == 2 ? 0.1f * at : 0;   // finding them, then making them: one piece
+            }
+            detail = short_(n.detail);
+            after = kits ? "With your mods, apart from the game's own build" : s == 4 ? "Finishing up" : s == 5 ? "Installing the companion" : n.companion ? "Then it finishes up and adds the companion" : "Then it finishes up";
+            left = kits || n.left < 0 ? "" : BuildTime.leftWords(n.left);
+            with = q.get(n.id) == null ? null : place(q, q.get(n.id));
+            final BuildSteps.Now run = n;
+            if (!kits) pause = () -> BuildPipeline.pause(a);
+            end = () -> stop.accept(run);
+            if (BuildPipeline.goOnOffered(n.titleId)) { after = "Waiting: the device is hot. It goes on by itself when it has cooled down."; goOn = () -> BuildPipeline.goOnAnyway(a); }
+        } else if (next != null) {
+            String w = BuildPipeline.waitReason();
+            after = BuildPipeline.held() ? "The queue is paused. Resume goes on where it stopped." : w == null ? "Starts in a moment" : BuildQueue.waitText(w);
+            if (BuildPipeline.held()) resume = () -> BuildPipeline.release(a);
+            else if (BuildQueue.WAIT_HEAT.equals(w)) goOn = () -> BuildPipeline.goOnAnyway(a);
+            end = stopAll;
+        }
+        List<Waiting> waiting = new ArrayList<>();
+        for (BuildQueue.Item i : list) if (i != next) waiting.add(new Waiting(i.titleId(), i.name(), Math.max(1, Math.round(estimate(a, i) / 60_000.0)) + " min", () -> menu.accept(q, i)));
+        Model.INSTANCE.setBuild(new BuildFacts(n != null ? n.titleId : next != null ? next.titleId() : null, n != null ? n.name : next != null ? next.name() : "", n != null ? n.percent : 0, left,
+                copy, code, shaders, detail, after, with, waiting, pause, resume, end, goOn, () -> Library.buildAll(a), history, () -> SkewerPages.back(a),
+                PeanutsPrefs.buildOnlyCharging(a), PeanutsPrefs.buildOvernight(a),
+                () -> { PeanutsPrefs.buildOnlyCharging(a, !PeanutsPrefs.buildOnlyCharging(a)); BuildPipeline.lookAgain(a); BuildsPage.again(); },
+                () -> { boolean on = !PeanutsPrefs.buildOvernight(a); PeanutsPrefs.buildOvernight(a, on); BuildPipeline.lookAgain(a); if (on) LibrarySettings.askAlarms(a); BuildsPage.again(); }));
+        SkewerPages.show(a, "builds");
+    }
+
+    private static String place(BuildQueue q, BuildQueue.Item i) { String p = q.placeText(i); return p.isEmpty() ? null : "Build " + p; }
+
+    /** The step's own words without what the step is called: "Making shaders for this phone: 9,140 of 14,700" is "9,140 of 14,700" */
+    private static String short_(String d) {
+        if (d == null) return "";
+        int i = d.lastIndexOf(": ");
+        return i > 0 && i < d.length() - 2 ? d.substring(i + 2) : d;
+    }
+
+    // ---- Settings ----
+
+    /** SettingsPage: the cards show (hub) or one card's page */
+    static void settings(Activity a, boolean hub) {
+        List<SettingsCard> l = new ArrayList<>();
+        for (String[] c : SkewerSections.CARDS) {
+            SettingsSections.Section s = SettingsSections.section(c[0]);
+            if (s != null) l.add(new SettingsCard(s.key, s.label, c[1]));
+        }
+        Model.INSTANCE.setCards(l);
+        SkewerPages.show(a, hub ? "settings" : "");
+    }
+
+    public static void section(Activity a, String key) { SettingsPage.openKey(key); }
+
+    /** L1 and R1 on a card's page: the card before or after */
+    public static boolean step(int by) {
+        String now = SettingsPage.current();
+        for (int i = 0; i < SkewerSections.CARDS.length; i++) if (SkewerSections.CARDS[i][0].equals(now)) {
+            SettingsPage.openKey(SkewerSections.CARDS[Math.floorMod(i + by, SkewerSections.CARDS.length)][0]);
+            return true;
+        }
+        return false;
+    }
+
+    /** MainActivity.buildSettings: Skewer's own rows, which SettingsPage puts on their cards by their titles */
+    public static void rows(Activity a, LinearLayout content) {
+        PUi.add(content, PUi.section(a, "Skewer"), 16);
+        LinearLayout c = PUi.listCard(a);
+        PUi.add(content, c, 6);
+        boolean there = SkewerLook.hearthThere(a), follows = SkewerLook.followsHearth(a);
+        String mode = SkewerLook.modeName(a), accent = SkewerLook.accentName(a);
+        c.addView(new PUi.Setting(a, "", "Match Hearth", null).value(there ? "Colours and sound volume follow Hearth" : "Hearth is not installed. Skewer uses its own look")
+                .toggle(a, follows, (b, on) -> SkewerLook.put(a, "follow_hearth", on)).view);
+        String asHearth = there && follows ? "As in Hearth. " : "";
+        c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "As in Android"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
+                i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "As in Android" : up(mode))).view);
+        String[] names = new String[SkewerLook.INSTANCE.getACCENTS().size()];
+        int at = 1;
+        for (int i = 0; i < names.length; i++) { names[i] = SkewerLook.INSTANCE.getACCENTS().get(i).getFirst(); if (names[i].equals(accent)) at = i; }
+        c.addView(new PUi.Setting(a, "", "Accent", v -> choose(a, "Accent", names, java.util.Arrays.asList(names).indexOf(accent), i -> SkewerLook.choose(a, "accent", names[i]))).chevron(a).value(asHearth + names[at]).view);
+        c.addView(new PUi.Setting(a, "", "Animations", null).value("Screens and focus move softly, and the splash plays").toggle(a, SkewerLook.prefs(a).getBoolean("animations", true), (b, on) -> SkewerLook.put(a, "animations", on)).view);
+        c.addView(new PUi.Setting(a, "", "Menu sounds", null).value("Small sounds for the controller, and the splash's").toggle(a, SkewerLook.sounds(a), (b, on) -> SkewerLook.put(a, "sounds", on)).view);
+        PUi.Setting vol = new PUi.Setting(a, "", "Sound volume", null).chevron(a).value(asHearth + SkewerLook.volume(a) + "%");
+        vol.view.setOnClickListener(v -> volume(a, vol));
+        c.addView(vol.view);
+        c.addView(new PUi.Setting(a, "", "Open game page first", null).value("A on a game opens its page. Off: the game starts at once").toggle(a, SkewerLook.gamePageFirst(a), (b, on) -> SkewerLook.put(a, "game_page_first", on)).view);
+        c.addView(new PUi.Setting(a, "", "About, licences and credits", v -> SettingsPage.openKey("about")).chevron(a).value("Skewer is based on Peanuts Native").view);
+    }
+
+    private static String up(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+
+    private static void choose(Activity a, String title, String[] words, int now, java.util.function.IntConsumer pick) {
+        new Sheet(a).setTitle(title).setSingleChoiceItems(words, now, (d, i) -> { d.dismiss(); pick.accept(i); }).setNegativeButton("Cancel", null).show();
+    }
+
+    /** Steps of 5; the new volume is heard while it moves; Cancel brings the old one back */
+    private static void volume(Activity a, PUi.Setting row) {
+        int was = SkewerLook.volume(a);
+        android.widget.TextView words = PUi.body(a, was + "%");
+        android.widget.SeekBar bar = new android.widget.SeekBar(a);
+        bar.setMax(20);
+        bar.setProgress(Math.round(was / 5f));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) { words.setText(p * 5 + "%"); SkewerLook.hear(p * 5); }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar b) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar b) {}
+        });
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(words);
+        PUi.add(box, bar, 10);
+        boolean[] kept = {false};
+        android.app.AlertDialog d = PUi.sheet(a, "Sound volume", box).setPositiveButton("Save", (x, w) -> { kept[0] = true; SkewerLook.keepVolume(a, bar.getProgress() * 5); row.value(bar.getProgress() * 5 + "%"); })
+                .setNegativeButton("Cancel", null).create();
+        d.setOnDismissListener(x -> { if (!kept[0]) SkewerLook.changed(a); });
+        d.show();
+    }
+}

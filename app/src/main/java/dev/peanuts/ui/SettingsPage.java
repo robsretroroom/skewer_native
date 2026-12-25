@@ -70,8 +70,8 @@ public final class SettingsPage {
         GamePage.left();   // and a game's page opens on its tiles again
         owner = a;
         pane = content;
-        tablet = a.getResources().getConfiguration().smallestScreenWidthDp >= WIDE_DP;
-        wide = !tablet && a.getResources().getConfiguration().screenWidthDp >= WIDE_DP;
+        tablet = true;    // Skewer: the cards first, then one card's page (Peanuts: only on a tablet)
+        wide = false;
         kind = ScreensCard.kind(a);
         rowIcons.clear();
         places.clear();
@@ -88,6 +88,7 @@ public final class SettingsPage {
                 loose.computeIfAbsent(sec, k -> new ArrayList<>()).add(it);
                 continue;
             }
+            if (SkewerSections.HIDDEN.contains(it.title)) continue;
             SettingsSections.Place p = SettingsSections.place(it.title, it.heading);
             placed.computeIfAbsent(p.section.key, k -> new LinkedHashMap<>()).computeIfAbsent(p.group, k -> new ArrayList<>()).add(it);
             likeUpstream(it.view);
@@ -198,6 +199,7 @@ public final class SettingsPage {
         }
         if (pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         for (Runnable g : glances) g.run();   // a phone's cards: what a section's page changed in place
+        if (owner != null) SkewerBridge.settings(owner, true);
         if (animate) Motion.enterPage(hubPage, 1);
         explained = null;
         if (owner != null) BottomScreen.explain(owner, null);
@@ -710,8 +712,13 @@ public final class SettingsPage {
         if (changed && pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         if (animate) Motion.enterPage(page, 1);
         if (changed) explainSection(key);
+        if (owner != null) SkewerBridge.settings(owner, false);
         dev.peanuts.ctl.Ctl.screen();
     }
+
+    /** Skewer's cards: one was pressed */
+    static void openKey(String key) { if (pane != null) open(pane, key); }
+    static void search(Activity a) { openSearch(a); }
 
     private static void picked(View v, String key) {
         if (key.equals(current)) return;

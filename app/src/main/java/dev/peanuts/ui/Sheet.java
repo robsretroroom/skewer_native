@@ -214,8 +214,8 @@ public class Sheet extends AlertDialog.Builder {
     private static TextView titleView(Context c, CharSequence s, boolean list) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(20);
-        t.setTypeface(PUi.face(700));
+        t.setTextSize(22);
+        t.setTypeface(app.hearth.skewer.SkewerLook.serif(c));
         t.setTextColor(attr(c, android.R.attr.textColorPrimary));
         t.setLineSpacing(0, 1.1f);
         t.setMaxLines(3);

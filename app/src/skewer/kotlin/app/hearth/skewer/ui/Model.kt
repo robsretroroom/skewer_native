@@ -1,0 +1,104 @@
+package app.hearth.skewer.ui
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** What a game of the library can do; Peanuts' library does it (Library.skewer). */
+interface GameActions {
+    /** Its page. [area]: one of GameAreas' keys, null for the page itself. */
+    fun page(area: String?)
+    /** What Peanuts does with a press on its cover: start it, or first ask about an update or a newer kit. */
+    fun start()
+    /** The Builds page on this game. */
+    fun builds()
+    /** The controller stands on it: the second screen shows it. */
+    fun focused()
+}
+
+/** One game as the library shows it. */
+class HomeGame(
+    @JvmField val id: String, @JvmField val name: String,
+    /** Peanuts' words for its state: "Ready", "Build needed", "Queued, 3 of 5". */
+    @JvmField val state: String,
+    /** 0 ready, 1 needs a build, 2 is building or waits, 3 not supported yet. */
+    @JvmField val kind: Int,
+    /** The running build's percent, -1 when it is not this game's. */
+    @JvmField val percent: Int,
+    @JvmField val failed: Boolean,
+    @JvmField val used: Long, @JvmField val playedMs: Long,
+    /** "Update 1.3.0 found", null when there is nothing new. */
+    @JvmField val found: String?,
+    @JvmField val listed: Boolean,
+    @JvmField val actions: GameActions,
+)
+
+/** The queue behind the running build, for the card in the library. */
+class HomeQueue(@JvmField val count: Int, @JvmField val minutes: Long, @JvmField val open: Runnable)
+
+/** Skewer's screens read this; Peanuts' classes write it, on the main thread. */
+object Model {
+    /** Which page shows: "home", "game", "builds", "settings", or "" for one of Peanuts' own. */
+    var page by mutableStateOf("")
+
+    var games by mutableStateOf<List<HomeGame>>(emptyList())
+    var scanning by mutableStateOf(false)
+    var scanned by mutableStateOf(false)
+    var folders by mutableStateOf<List<String>>(emptyList())
+    var accessNeeded by mutableStateOf(false)
+    var queue by mutableStateOf<HomeQueue?>(null)
+    val icons = mutableStateMapOf<String, Bitmap>()
+    /** Counts up when a chosen picture changed, so a banner is read again. */
+    var pictures by mutableStateOf(0)
+    val favorites = mutableStateListOf<String>()
+
+    var game by mutableStateOf<GameFacts?>(null)
+    var build by mutableStateOf<BuildFacts?>(null)
+    var cards by mutableStateOf<List<SettingsCard>>(emptyList())
+
+    @JvmStatic fun home(list: List<HomeGame>, scan: Boolean, once: Boolean, dirs: List<String>, access: Boolean, q: HomeQueue?) {
+        games = list; scanning = scan; scanned = once; folders = dirs; accessNeeded = access; queue = q
+    }
+    @JvmStatic fun icon(id: String, b: Bitmap?) { if (b == null) icons.remove(id) else icons[id] = b }
+}
+
+/** A tile of the game page: an area of Peanuts' page ([key]), its name and what is set in it. */
+class GameTile(@JvmField val key: String, @JvmField val label: String, @JvmField val line: String?)
+
+/** What the page of one game shows. */
+class GameFacts(
+    @JvmField val id: String, @JvmField val name: String, @JvmField val built: Boolean,
+    /** What A does and says: "Play", "Build", "Add to queue", "Open Builds", "Add your keys"; null when the game can do nothing here. */
+    @JvmField val action: String?, @JvmField val run: Runnable?,
+    /** A sentence why it cannot be played, or null. */
+    @JvmField val note: String?,
+    @JvmField val status: String, @JvmField val lit: Boolean,
+    @JvmField val played: String?, @JvmField val lastPlayed: String?, @JvmField val size: String?, @JvmField val builtOn: String?,
+    @JvmField val tiles: List<GameTile>,
+    @JvmField val open: java.util.function.Consumer<String>, @JvmField val back: Runnable,
+) {
+    var version by mutableStateOf<String?>(null)
+    var publisher by mutableStateOf<String?>(null)
+}
+
+/** A game waiting in the build queue. */
+class Waiting(@JvmField val id: String, @JvmField val name: String, @JvmField val time: String, @JvmField val menu: Runnable)
+
+/** What the build screen shows; null fields are not there. */
+class BuildFacts(
+    @JvmField val id: String?, @JvmField val name: String, @JvmField val percent: Int, @JvmField val left: String,
+    /** The three pieces: the player's copy, the code, the shaders, each 0 to 1. */
+    @JvmField val copy: Float, @JvmField val code: Float, @JvmField val shaders: Float, @JvmField val detail: String,
+    /** "Then it finishes up", "Finishing up", why it waits. */
+    @JvmField val after: String, @JvmField val with: String?,
+    @JvmField val waiting: List<Waiting>,
+    @JvmField val pause: Runnable?, @JvmField val resume: Runnable?, @JvmField val stop: Runnable?, @JvmField val goOn: Runnable?,
+    @JvmField val buildAll: Runnable, @JvmField val history: Runnable, @JvmField val back: Runnable,
+    @JvmField val charging: Boolean, @JvmField val overnight: Boolean, @JvmField val setCharging: Runnable, @JvmField val setOvernight: Runnable,
+)
+
+/** A card of Settings: [key] is the section it opens. */
+class SettingsCard(@JvmField val key: String, @JvmField val title: String, @JvmField val sub: String)

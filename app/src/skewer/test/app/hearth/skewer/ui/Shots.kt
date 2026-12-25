@@ -1,0 +1,93 @@
+package app.hearth.skewer.ui
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.util.Base64
+import android.view.View
+import android.view.View.MeasureSpec
+import android.widget.FrameLayout
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import app.hearth.skewer.SplashOwner
+import app.hearth.skewer.firelight.FireMode
+import app.hearth.skewer.firelight.firePal
+import java.io.ByteArrayOutputStream
+import java.time.Duration
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+
+/** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
+abstract class Shots {
+    protected val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
+
+    protected fun print(name: String, v: View, w: Int, h: Int) {
+        v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        v.layout(0, 0, w, h)
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(b))
+        val o = ByteArrayOutputStream()
+        b.compress(Bitmap.CompressFormat.JPEG, 80, o)
+        synchronized(System.out) { Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP).chunked(3000).forEachIndexed { i, s -> println("SHOT $name $i $s") } }
+    }
+
+    protected fun wait(ms: Long = 400) { repeat(4) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 4)) } }
+
+    protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, content: @Composable () -> Unit) {
+        val o = SplashOwner()
+        val v = ComposeView(activity)
+        v.setViewTreeLifecycleOwner(o)
+        v.setViewTreeSavedStateRegistryOwner(o)
+        v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(firePal(mode), animate = false, content = content) } }
+        activity.setContentView(v, FrameLayout.LayoutParams(w, h))
+        v.isFocusableInTouchMode = true
+        wait(); before(); wait(800)
+        print(name, v, w, h)
+        activity.setContentView(View(activity))
+        o.end()
+    }
+
+    companion object {
+        private val none = object : GameActions { override fun page(area: String?) {}; override fun start() {}; override fun builds() {}; override fun focused() {} }
+        private class G(val name: String, val a: Int, val b: Int, val c: Int, val x: Float, val y: Float, val kind: Int = 0, val used: Long = 0, val found: String? = null)
+        private val now get() = System.currentTimeMillis()
+        private val list get() = listOf(
+            G("Saltmarsh", 0xFF3C5A5E.toInt(), 0xFFF1C9A5.toInt(), 0xFF203639.toInt(), 38f, 46f, 2), G("Lanternfall", 0xFF24485A.toInt(), 0xFFF0B36A.toInt(), 0xFF17323F.toInt(), 104f, 48f, 0, now - 7_200_000),
+            G("Ashen Crown", 0xFF5E2A3C.toInt(), 0xFFD98A6A.toInt(), 0xFF3A1724.toInt(), 75f, 40f, 0, now - 86_400_000L * 2), G("Bramble & Bone", 0xFF2E4A3A.toInt(), 0xFFB8C48A.toInt(), 0xFF1B2E23.toInt(), 40f, 48f),
+            G("Copper Tides", 0xFF6A3A26.toInt(), 0xFFF0C08A.toInt(), 0xFF42200F.toInt(), 108f, 46f, 0, now - 86_400_000L * 9, "Update 1.3.0 found"), G("Dustline Rally: Championship Edition", 0xFF7A5A2A.toInt(), 0xFFF2D59A.toInt(), 0xFF4A3413.toInt(), 42f, 44f),
+            G("Glasswing", 0xFF2A5056.toInt(), 0xFFBFE0D6.toInt(), 0xFF153036.toInt(), 112f, 38f), G("Night Ferry", 0xFF1F3350.toInt(), 0xFFE9E2C8.toInt(), 0xFF101D30.toInt(), 110f, 42f),
+            G("Echo Harbor", 0xFF2C3E5E.toInt(), 0xFFA9C1E0.toInt(), 0xFF18253C.toInt(), 34f, 40f, 1), G("Moth Parade", 0xFF5A3A6A.toInt(), 0xFFEBC7A0.toInt(), 0xFF331E40.toInt(), 46f, 46f, 1),
+            G("Tin Pilgrims", 0xFF6A3040.toInt(), 0xFFEFB58E.toInt(), 0xFF3E1722.toInt(), 104f, 38f, 1), G("Wren’s Hollow", 0xFF35523A.toInt(), 0xFFDCE3A6.toInt(), 0xFF1C2F20.toInt(), 36f, 44f, 3),
+        )
+
+        fun picture(name: String, w: Int = 300, h: Int = 300): Bitmap {
+            val g = list.first { it.name == name }
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(b)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            c.drawColor(g.a)
+            p.color = g.b; c.drawCircle(g.x / 150f * w, g.y / 150f * h, h * 0.14f, p)
+            p.color = g.c
+            c.drawPath(Path().apply { moveTo(0f, h * .66f); lineTo(w * .27f, h * .45f); lineTo(w * .48f, h * .62f); lineTo(w * .7f, h * .48f); lineTo(w.toFloat(), h * .72f); lineTo(w.toFloat(), h.toFloat()); lineTo(0f, h.toFloat()); close() }, p)
+            return b
+        }
+
+        fun games(): List<HomeGame> = list.map { g ->
+            HomeGame(g.name, g.name, if (g.kind == 2) "Building" else if (g.kind == 1) "Build needed" else if (g.kind == 3) "Not supported yet" else "Ready", g.kind, if (g.kind == 2) 62 else -1, false, g.used, if (g.name == "Lanternfall") 31L * 3_600_000 else 0, g.found, g.kind == 0, none)
+        }
+
+        fun fill() {
+            Model.home(games(), false, true, listOf("/storage/games"), false, HomeQueue(3, 55) {})
+            for (g in list) if (g.name != "Tin Pilgrims") Model.icons[g.name] = picture(g.name)
+            Model.favorites.clear(); Model.favorites.addAll(listOf("Ashen Crown", "Night Ferry", "Lanternfall"))
+            HomeState.tab = "all"; HomeState.at = null; HomeState.options = null; HomeState.start = false; HomeState.search = false
+        }
+
+        val home = object : HomeActions { override fun settings() {}; override fun builds() {}; override fun buildAll() {}; override fun addGames() {}; override fun access() {}; override fun rescan() {} }
+    }
+}

@@ -1,0 +1,616 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by a script from the Firelight palette (firelight/FirePalette.kt): Peanuts' colours in Firelight, one style for each mode and accent -->
+<resources>
+    <style name="PeanutsColors.FireDarkFire" parent="">
+        <item name="pnBg">#FF140B08</item>
+        <item name="pnCard">#FF1F120C</item>
+        <item name="pnCardStroke">#FF3E2B1F</item>
+        <item name="pnTint">#FF3A2418</item>
+        <item name="pnPrimary">#FFFFF1E2</item>
+        <item name="pnPrimaryDeep">#FFFF8A3D</item>
+        <item name="pnOnPrimary">#FF2A1208</item>
+        <item name="pnText">#FFFFF3E6</item>
+        <item name="pnText2">#FFE8C9AE</item>
+        <item name="pnAccent">#FFFF8A3D</item>
+        <item name="pnLeaf">#FFFF8A3D</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFF8A3D</item>
+        <item name="pnDangerTint">#FF3A2418</item>
+        <item name="pnWarnTint">#FF3A2418</item>
+    </style>
+    <style name="PeanutsColors.FireDarkAmber" parent="">
+        <item name="pnBg">#FF140D08</item>
+        <item name="pnCard">#FF1F150C</item>
+        <item name="pnCardStroke">#FF3E301F</item>
+        <item name="pnTint">#FF3A2A18</item>
+        <item name="pnPrimary">#FFFFF6E2</item>
+        <item name="pnPrimaryDeep">#FFFFB454</item>
+        <item name="pnOnPrimary">#FF2A1808</item>
+        <item name="pnText">#FFFFF7E6</item>
+        <item name="pnText2">#FFE8D3AE</item>
+        <item name="pnAccent">#FFFFB454</item>
+        <item name="pnLeaf">#FFFFB454</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFFB454</item>
+        <item name="pnDangerTint">#FF3A2A18</item>
+        <item name="pnWarnTint">#FF3A2A18</item>
+    </style>
+    <style name="PeanutsColors.FireDarkMint" parent="">
+        <item name="pnBg">#FF08140F</item>
+        <item name="pnCard">#FF0C1F18</item>
+        <item name="pnCardStroke">#FF1F3E35</item>
+        <item name="pnTint">#FF183A2F</item>
+        <item name="pnPrimary">#FFE2FFFA</item>
+        <item name="pnPrimaryDeep">#FF7CE0C3</item>
+        <item name="pnOnPrimary">#FF082A1D</item>
+        <item name="pnText">#FFE6FFFB</item>
+        <item name="pnText2">#FFAEE8DB</item>
+        <item name="pnAccent">#FF7CE0C3</item>
+        <item name="pnLeaf">#FF7CE0C3</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF7CE0C3</item>
+        <item name="pnDangerTint">#FF183A2F</item>
+        <item name="pnWarnTint">#FF183A2F</item>
+    </style>
+    <style name="PeanutsColors.FireDarkBlue" parent="">
+        <item name="pnBg">#FF080F14</item>
+        <item name="pnCard">#FF0C161F</item>
+        <item name="pnCardStroke">#FF1F2D3E</item>
+        <item name="pnTint">#FF18283A</item>
+        <item name="pnPrimary">#FFE2EBFF</item>
+        <item name="pnPrimaryDeep">#FF6AA9FF</item>
+        <item name="pnOnPrimary">#FF081A2A</item>
+        <item name="pnText">#FFE6EDFF</item>
+        <item name="pnText2">#FFAEC3E8</item>
+        <item name="pnAccent">#FF6AA9FF</item>
+        <item name="pnLeaf">#FF6AA9FF</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF6AA9FF</item>
+        <item name="pnDangerTint">#FF18283A</item>
+        <item name="pnWarnTint">#FF18283A</item>
+    </style>
+    <style name="PeanutsColors.FireDarkViolet" parent="">
+        <item name="pnBg">#FF090814</item>
+        <item name="pnCard">#FF0F0C1F</item>
+        <item name="pnCardStroke">#FF261F3E</item>
+        <item name="pnTint">#FF1E183A</item>
+        <item name="pnPrimary">#FFECE2FF</item>
+        <item name="pnPrimaryDeep">#FFA58BFF</item>
+        <item name="pnOnPrimary">#FF0C082A</item>
+        <item name="pnText">#FFEFE6FF</item>
+        <item name="pnText2">#FFBFAEE8</item>
+        <item name="pnAccent">#FFA58BFF</item>
+        <item name="pnLeaf">#FFA58BFF</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFA58BFF</item>
+        <item name="pnDangerTint">#FF1E183A</item>
+        <item name="pnWarnTint">#FF1E183A</item>
+    </style>
+    <style name="PeanutsColors.FireDarkPink" parent="">
+        <item name="pnBg">#FF14080F</item>
+        <item name="pnCard">#FF1F0C16</item>
+        <item name="pnCardStroke">#FF3E1F2E</item>
+        <item name="pnTint">#FF3A1828</item>
+        <item name="pnPrimary">#FFFFE2EB</item>
+        <item name="pnPrimaryDeep">#FFFF7EB6</item>
+        <item name="pnOnPrimary">#FF2A081A</item>
+        <item name="pnText">#FFFFE6EE</item>
+        <item name="pnText2">#FFE8AEC3</item>
+        <item name="pnAccent">#FFFF7EB6</item>
+        <item name="pnLeaf">#FFFF7EB6</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFF7EB6</item>
+        <item name="pnDangerTint">#FF3A1828</item>
+        <item name="pnWarnTint">#FF3A1828</item>
+    </style>
+    <style name="PeanutsColors.FireDarkRed" parent="">
+        <item name="pnBg">#FF14080A</item>
+        <item name="pnCard">#FF1F0C0E</item>
+        <item name="pnCardStroke">#FF3E2021</item>
+        <item name="pnTint">#FF3A1819</item>
+        <item name="pnPrimary">#FFFFE5E2</item>
+        <item name="pnPrimaryDeep">#FFFF6B6B</item>
+        <item name="pnOnPrimary">#FF2A080B</item>
+        <item name="pnText">#FFFFE9E6</item>
+        <item name="pnText2">#FFE8B2AE</item>
+        <item name="pnAccent">#FFFF6B6B</item>
+        <item name="pnLeaf">#FFFF6B6B</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFF6B6B</item>
+        <item name="pnDangerTint">#FF3A1819</item>
+        <item name="pnWarnTint">#FF3A1819</item>
+    </style>
+    <style name="PeanutsColors.FireDarkOrange" parent="">
+        <item name="pnBg">#FF140C08</item>
+        <item name="pnCard">#FF1F140C</item>
+        <item name="pnCardStroke">#FF3E2D1F</item>
+        <item name="pnTint">#FF3A2718</item>
+        <item name="pnPrimary">#FFFFF3E2</item>
+        <item name="pnPrimaryDeep">#FFFFA24D</item>
+        <item name="pnOnPrimary">#FF2A1508</item>
+        <item name="pnText">#FFFFF5E6</item>
+        <item name="pnText2">#FFE8CEAE</item>
+        <item name="pnAccent">#FFFFA24D</item>
+        <item name="pnLeaf">#FFFFA24D</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFFA24D</item>
+        <item name="pnDangerTint">#FF3A2718</item>
+        <item name="pnWarnTint">#FF3A2718</item>
+    </style>
+    <style name="PeanutsColors.FireDarkYellow" parent="">
+        <item name="pnBg">#FF141008</item>
+        <item name="pnCard">#FF1F1A0C</item>
+        <item name="pnCardStroke">#FF3E381F</item>
+        <item name="pnTint">#FF3A3218</item>
+        <item name="pnPrimary">#FFFFFDE2</item>
+        <item name="pnPrimaryDeep">#FFF2D14B</item>
+        <item name="pnOnPrimary">#FF2A2008</item>
+        <item name="pnText">#FFFFFDE6</item>
+        <item name="pnText2">#FFE8E1AE</item>
+        <item name="pnAccent">#FFF2D14B</item>
+        <item name="pnLeaf">#FFF2D14B</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFF2D14B</item>
+        <item name="pnDangerTint">#FF3A3218</item>
+        <item name="pnWarnTint">#FF3A3218</item>
+    </style>
+    <style name="PeanutsColors.FireDarkLime" parent="">
+        <item name="pnBg">#FF111408</item>
+        <item name="pnCard">#FF181F0C</item>
+        <item name="pnCardStroke">#FF323E1F</item>
+        <item name="pnTint">#FF2D3A18</item>
+        <item name="pnPrimary">#FFEFFFE2</item>
+        <item name="pnPrimaryDeep">#FFA6E05A</item>
+        <item name="pnOnPrimary">#FF1F2A08</item>
+        <item name="pnText">#FFF1FFE6</item>
+        <item name="pnText2">#FFCBE8AE</item>
+        <item name="pnAccent">#FFA6E05A</item>
+        <item name="pnLeaf">#FFA6E05A</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFA6E05A</item>
+        <item name="pnDangerTint">#FF2D3A18</item>
+        <item name="pnWarnTint">#FF2D3A18</item>
+    </style>
+    <style name="PeanutsColors.FireDarkCyan" parent="">
+        <item name="pnBg">#FF081414</item>
+        <item name="pnCard">#FF0C1E1F</item>
+        <item name="pnCardStroke">#FF1F3B3E</item>
+        <item name="pnTint">#FF18383A</item>
+        <item name="pnPrimary">#FFE2F8FF</item>
+        <item name="pnPrimaryDeep">#FF4DD6E8</item>
+        <item name="pnOnPrimary">#FF082A2A</item>
+        <item name="pnText">#FFE6F9FF</item>
+        <item name="pnText2">#FFAEDDE8</item>
+        <item name="pnAccent">#FF4DD6E8</item>
+        <item name="pnLeaf">#FF4DD6E8</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF4DD6E8</item>
+        <item name="pnDangerTint">#FF18383A</item>
+        <item name="pnWarnTint">#FF18383A</item>
+    </style>
+    <style name="PeanutsColors.FireDarkGrey" parent="">
+        <item name="pnBg">#FF0A0E12</item>
+        <item name="pnCard">#FF10151B</item>
+        <item name="pnCardStroke">#FF262D38</item>
+        <item name="pnTint">#FF1F2733</item>
+        <item name="pnPrimary">#FFE8ECF9</item>
+        <item name="pnPrimaryDeep">#FFC8CDD6</item>
+        <item name="pnOnPrimary">#FF0F1823</item>
+        <item name="pnText">#FFEBEFFA</item>
+        <item name="pnText2">#FFBAC4DC</item>
+        <item name="pnAccent">#FFC8CDD6</item>
+        <item name="pnLeaf">#FFC8CDD6</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFC8CDD6</item>
+        <item name="pnDangerTint">#FF1F2733</item>
+        <item name="pnWarnTint">#FF1F2733</item>
+    </style>
+    <style name="PeanutsColors.FireLightFire" parent="">
+        <item name="pnBg">#FFF4EBE1</item>
+        <item name="pnCard">#FFFBF4EC</item>
+        <item name="pnCardStroke">#FFE9DCD1</item>
+        <item name="pnTint">#FFE8DCCF</item>
+        <item name="pnPrimary">#FF2A1610</item>
+        <item name="pnPrimaryDeep">#FFC76C30</item>
+        <item name="pnOnPrimary">#FFFFF1E2</item>
+        <item name="pnText">#FF2A1A12</item>
+        <item name="pnText2">#FF7A5A48</item>
+        <item name="pnAccent">#FF9A4A1A</item>
+        <item name="pnLeaf">#FFC76C30</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF9A4A1A</item>
+        <item name="pnDangerTint">#FFE8DCCF</item>
+        <item name="pnWarnTint">#FFE8DCCF</item>
+    </style>
+    <style name="PeanutsColors.FireLightAmber" parent="">
+        <item name="pnBg">#FFF4EEE1</item>
+        <item name="pnCard">#FFFBF6EC</item>
+        <item name="pnCardStroke">#FFE9E0D1</item>
+        <item name="pnTint">#FFE8E0CF</item>
+        <item name="pnPrimary">#FF2A1A10</item>
+        <item name="pnPrimaryDeep">#FFC78C42</item>
+        <item name="pnOnPrimary">#FFFFF6E2</item>
+        <item name="pnText">#FF2A1E12</item>
+        <item name="pnText2">#FF7A6248</item>
+        <item name="pnAccent">#FF9A5F1A</item>
+        <item name="pnLeaf">#FFC78C42</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF9A5F1A</item>
+        <item name="pnDangerTint">#FFE8E0CF</item>
+        <item name="pnWarnTint">#FFE8E0CF</item>
+    </style>
+    <style name="PeanutsColors.FireLightMint" parent="">
+        <item name="pnBg">#FFE1F4F1</item>
+        <item name="pnCard">#FFECFBF9</item>
+        <item name="pnCardStroke">#FFD1E9E3</item>
+        <item name="pnTint">#FFCFE8E4</item>
+        <item name="pnPrimary">#FF102A1E</item>
+        <item name="pnPrimaryDeep">#FF61AF98</item>
+        <item name="pnOnPrimary">#FFE2FFFA</item>
+        <item name="pnText">#FF122A22</item>
+        <item name="pnText2">#FF487A6A</item>
+        <item name="pnAccent">#FF1A9A72</item>
+        <item name="pnLeaf">#FF61AF98</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF1A9A72</item>
+        <item name="pnDangerTint">#FFCFE8E4</item>
+        <item name="pnWarnTint">#FFCFE8E4</item>
+    </style>
+    <style name="PeanutsColors.FireLightBlue" parent="">
+        <item name="pnBg">#FFE1E7F4</item>
+        <item name="pnCard">#FFECF0FB</item>
+        <item name="pnCardStroke">#FFD1D9E9</item>
+        <item name="pnTint">#FFCFD6E8</item>
+        <item name="pnPrimary">#FF101F2A</item>
+        <item name="pnPrimaryDeep">#FF5384C7</item>
+        <item name="pnOnPrimary">#FFE2EBFF</item>
+        <item name="pnText">#FF121E2A</item>
+        <item name="pnText2">#FF485F7A</item>
+        <item name="pnAccent">#FF1A539A</item>
+        <item name="pnLeaf">#FF5384C7</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF1A539A</item>
+        <item name="pnDangerTint">#FFCFD6E8</item>
+        <item name="pnWarnTint">#FFCFD6E8</item>
+    </style>
+    <style name="PeanutsColors.FireLightViolet" parent="">
+        <item name="pnBg">#FFE8E1F4</item>
+        <item name="pnCard">#FFF1ECFB</item>
+        <item name="pnCardStroke">#FFD7D1E9</item>
+        <item name="pnTint">#FFD8CFE8</item>
+        <item name="pnPrimary">#FF12102A</item>
+        <item name="pnPrimaryDeep">#FF816CC7</item>
+        <item name="pnOnPrimary">#FFECE2FF</item>
+        <item name="pnText">#FF16122A</item>
+        <item name="pnText2">#FF51487A</item>
+        <item name="pnAccent">#FF341A9A</item>
+        <item name="pnLeaf">#FF816CC7</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF341A9A</item>
+        <item name="pnDangerTint">#FFD8CFE8</item>
+        <item name="pnWarnTint">#FFD8CFE8</item>
+    </style>
+    <style name="PeanutsColors.FireLightPink" parent="">
+        <item name="pnBg">#FFF4E1E7</item>
+        <item name="pnCard">#FFFBECF0</item>
+        <item name="pnCardStroke">#FFE9D1DA</item>
+        <item name="pnTint">#FFE8CFD7</item>
+        <item name="pnPrimary">#FF2A1020</item>
+        <item name="pnPrimaryDeep">#FFC7628E</item>
+        <item name="pnOnPrimary">#FFFFE2EB</item>
+        <item name="pnText">#FF2A121E</item>
+        <item name="pnText2">#FF7A4860</item>
+        <item name="pnAccent">#FF9A1A54</item>
+        <item name="pnLeaf">#FFC7628E</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF9A1A54</item>
+        <item name="pnDangerTint">#FFE8CFD7</item>
+        <item name="pnWarnTint">#FFE8CFD7</item>
+    </style>
+    <style name="PeanutsColors.FireLightRed" parent="">
+        <item name="pnBg">#FFF4E3E1</item>
+        <item name="pnCard">#FFFBEEEC</item>
+        <item name="pnCardStroke">#FFE9D2D1</item>
+        <item name="pnTint">#FFE8D2CF</item>
+        <item name="pnPrimary">#FF2A1014</item>
+        <item name="pnPrimaryDeep">#FFC75353</item>
+        <item name="pnOnPrimary">#FFFFE5E2</item>
+        <item name="pnText">#FF2A1214</item>
+        <item name="pnText2">#FF7A484A</item>
+        <item name="pnAccent">#FF9A1A1D</item>
+        <item name="pnLeaf">#FFC75353</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF9A1A1D</item>
+        <item name="pnDangerTint">#FFE8D2CF</item>
+        <item name="pnWarnTint">#FFE8D2CF</item>
+    </style>
+    <style name="PeanutsColors.FireLightOrange" parent="">
+        <item name="pnBg">#FFF4EDE1</item>
+        <item name="pnCard">#FFFBF5EC</item>
+        <item name="pnCardStroke">#FFE9DED1</item>
+        <item name="pnTint">#FFE8DECF</item>
+        <item name="pnPrimary">#FF2A1810</item>
+        <item name="pnPrimaryDeep">#FFC77E3C</item>
+        <item name="pnOnPrimary">#FFFFF3E2</item>
+        <item name="pnText">#FF2A1C12</item>
+        <item name="pnText2">#FF7A5E48</item>
+        <item name="pnAccent">#FF9A541A</item>
+        <item name="pnLeaf">#FFC77E3C</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF9A541A</item>
+        <item name="pnDangerTint">#FFE8DECF</item>
+        <item name="pnWarnTint">#FFE8DECF</item>
+    </style>
+    <style name="PeanutsColors.FireLightYellow" parent="">
+        <item name="pnBg">#FFF4F3E1</item>
+        <item name="pnCard">#FFFBFAEC</item>
+        <item name="pnCardStroke">#FFE9E5D1</item>
+        <item name="pnTint">#FFE8E6CF</item>
+        <item name="pnPrimary">#FF2A2110</item>
+        <item name="pnPrimaryDeep">#FFBDA33A</item>
+        <item name="pnOnPrimary">#FFFFFDE2</item>
+        <item name="pnText">#FF2A2412</item>
+        <item name="pnText2">#FF7A6E48</item>
+        <item name="pnAccent">#FF9A7E1A</item>
+        <item name="pnLeaf">#FFBDA33A</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF9A7E1A</item>
+        <item name="pnDangerTint">#FFE8E6CF</item>
+        <item name="pnWarnTint">#FFE8E6CF</item>
+    </style>
+    <style name="PeanutsColors.FireLightLime" parent="">
+        <item name="pnBg">#FFE9F4E1</item>
+        <item name="pnCard">#FFF2FBEC</item>
+        <item name="pnCardStroke">#FFDDE9D1</item>
+        <item name="pnTint">#FFDAE8CF</item>
+        <item name="pnPrimary">#FF232A10</item>
+        <item name="pnPrimaryDeep">#FF81AF46</item>
+        <item name="pnOnPrimary">#FFEFFFE2</item>
+        <item name="pnText">#FF212A12</item>
+        <item name="pnText2">#FF667A48</item>
+        <item name="pnAccent">#FF659A1A</item>
+        <item name="pnLeaf">#FF81AF46</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF659A1A</item>
+        <item name="pnDangerTint">#FFDAE8CF</item>
+        <item name="pnWarnTint">#FFDAE8CF</item>
+    </style>
+    <style name="PeanutsColors.FireLightCyan" parent="">
+        <item name="pnBg">#FFE1EFF4</item>
+        <item name="pnCard">#FFECF7FB</item>
+        <item name="pnCardStroke">#FFD1E4E9</item>
+        <item name="pnTint">#FFCFE2E8</item>
+        <item name="pnPrimary">#FF102A29</item>
+        <item name="pnPrimaryDeep">#FF3CA7B5</item>
+        <item name="pnOnPrimary">#FFE2F8FF</item>
+        <item name="pnText">#FF12292A</item>
+        <item name="pnText2">#FF48767A</item>
+        <item name="pnAccent">#FF1A8E9A</item>
+        <item name="pnLeaf">#FF3CA7B5</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF1A8E9A</item>
+        <item name="pnDangerTint">#FFCFE2E8</item>
+        <item name="pnWarnTint">#FFCFE2E8</item>
+    </style>
+    <style name="PeanutsColors.FireLightGrey" parent="">
+        <item name="pnBg">#FFE8E9ED</item>
+        <item name="pnCard">#FFF2F3F5</item>
+        <item name="pnCardStroke">#FFDADBDF</item>
+        <item name="pnTint">#FFD9DADE</item>
+        <item name="pnPrimary">#FF1A1D20</item>
+        <item name="pnPrimaryDeep">#FF9CA0A7</item>
+        <item name="pnOnPrimary">#FFEDEFF4</item>
+        <item name="pnText">#FF1B1E21</item>
+        <item name="pnText2">#FF5B6067</item>
+        <item name="pnAccent">#FF4B5669</item>
+        <item name="pnLeaf">#FF9CA0A7</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF4B5669</item>
+        <item name="pnDangerTint">#FFD9DADE</item>
+        <item name="pnWarnTint">#FFD9DADE</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledFire" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0D0907</item>
+        <item name="pnCardStroke">#FF251B14</item>
+        <item name="pnTint">#FF1E1410</item>
+        <item name="pnPrimary">#FFFFF1E2</item>
+        <item name="pnPrimaryDeep">#FFFF8A3D</item>
+        <item name="pnOnPrimary">#FF2A1208</item>
+        <item name="pnText">#FFFFF3E6</item>
+        <item name="pnText2">#FFE8C9AE</item>
+        <item name="pnAccent">#FFFF8A3D</item>
+        <item name="pnLeaf">#FFFF8A3D</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFF8A3D</item>
+        <item name="pnDangerTint">#FF1E1410</item>
+        <item name="pnWarnTint">#FF1E1410</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledAmber" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0D0A07</item>
+        <item name="pnCardStroke">#FF251E14</item>
+        <item name="pnTint">#FF1E1610</item>
+        <item name="pnPrimary">#FFFFF6E2</item>
+        <item name="pnPrimaryDeep">#FFFFB454</item>
+        <item name="pnOnPrimary">#FF2A1808</item>
+        <item name="pnText">#FFFFF7E6</item>
+        <item name="pnText2">#FFE8D3AE</item>
+        <item name="pnAccent">#FFFFB454</item>
+        <item name="pnLeaf">#FFFFB454</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFFB454</item>
+        <item name="pnDangerTint">#FF1E1610</item>
+        <item name="pnWarnTint">#FF1E1610</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledMint" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF070D0B</item>
+        <item name="pnCardStroke">#FF142520</item>
+        <item name="pnTint">#FF101E18</item>
+        <item name="pnPrimary">#FFE2FFFA</item>
+        <item name="pnPrimaryDeep">#FF7CE0C3</item>
+        <item name="pnOnPrimary">#FF082A1D</item>
+        <item name="pnText">#FFE6FFFB</item>
+        <item name="pnText2">#FFAEE8DB</item>
+        <item name="pnAccent">#FF7CE0C3</item>
+        <item name="pnLeaf">#FF7CE0C3</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF7CE0C3</item>
+        <item name="pnDangerTint">#FF101E18</item>
+        <item name="pnWarnTint">#FF101E18</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledBlue" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF070A0D</item>
+        <item name="pnCardStroke">#FF141B25</item>
+        <item name="pnTint">#FF10171E</item>
+        <item name="pnPrimary">#FFE2EBFF</item>
+        <item name="pnPrimaryDeep">#FF6AA9FF</item>
+        <item name="pnOnPrimary">#FF081A2A</item>
+        <item name="pnText">#FFE6EDFF</item>
+        <item name="pnText2">#FFAEC3E8</item>
+        <item name="pnAccent">#FF6AA9FF</item>
+        <item name="pnLeaf">#FF6AA9FF</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF6AA9FF</item>
+        <item name="pnDangerTint">#FF10171E</item>
+        <item name="pnWarnTint">#FF10171E</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledViolet" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF08070D</item>
+        <item name="pnCardStroke">#FF181425</item>
+        <item name="pnTint">#FF12101E</item>
+        <item name="pnPrimary">#FFECE2FF</item>
+        <item name="pnPrimaryDeep">#FFA58BFF</item>
+        <item name="pnOnPrimary">#FF0C082A</item>
+        <item name="pnText">#FFEFE6FF</item>
+        <item name="pnText2">#FFBFAEE8</item>
+        <item name="pnAccent">#FFA58BFF</item>
+        <item name="pnLeaf">#FFA58BFF</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFA58BFF</item>
+        <item name="pnDangerTint">#FF12101E</item>
+        <item name="pnWarnTint">#FF12101E</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledPink" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0D070A</item>
+        <item name="pnCardStroke">#FF25141C</item>
+        <item name="pnTint">#FF1E1018</item>
+        <item name="pnPrimary">#FFFFE2EB</item>
+        <item name="pnPrimaryDeep">#FFFF7EB6</item>
+        <item name="pnOnPrimary">#FF2A081A</item>
+        <item name="pnText">#FFFFE6EE</item>
+        <item name="pnText2">#FFE8AEC3</item>
+        <item name="pnAccent">#FFFF7EB6</item>
+        <item name="pnLeaf">#FFFF7EB6</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFF7EB6</item>
+        <item name="pnDangerTint">#FF1E1018</item>
+        <item name="pnWarnTint">#FF1E1018</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledRed" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0D0707</item>
+        <item name="pnCardStroke">#FF251515</item>
+        <item name="pnTint">#FF1E1012</item>
+        <item name="pnPrimary">#FFFFE5E2</item>
+        <item name="pnPrimaryDeep">#FFFF6B6B</item>
+        <item name="pnOnPrimary">#FF2A080B</item>
+        <item name="pnText">#FFFFE9E6</item>
+        <item name="pnText2">#FFE8B2AE</item>
+        <item name="pnAccent">#FFFF6B6B</item>
+        <item name="pnLeaf">#FFFF6B6B</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFF6B6B</item>
+        <item name="pnDangerTint">#FF1E1012</item>
+        <item name="pnWarnTint">#FF1E1012</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledOrange" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0D0907</item>
+        <item name="pnCardStroke">#FF251C14</item>
+        <item name="pnTint">#FF1E1510</item>
+        <item name="pnPrimary">#FFFFF3E2</item>
+        <item name="pnPrimaryDeep">#FFFFA24D</item>
+        <item name="pnOnPrimary">#FF2A1508</item>
+        <item name="pnText">#FFFFF5E6</item>
+        <item name="pnText2">#FFE8CEAE</item>
+        <item name="pnAccent">#FFFFA24D</item>
+        <item name="pnLeaf">#FFFFA24D</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFFFA24D</item>
+        <item name="pnDangerTint">#FF1E1510</item>
+        <item name="pnWarnTint">#FF1E1510</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledYellow" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0D0B07</item>
+        <item name="pnCardStroke">#FF252214</item>
+        <item name="pnTint">#FF1E1A10</item>
+        <item name="pnPrimary">#FFFFFDE2</item>
+        <item name="pnPrimaryDeep">#FFF2D14B</item>
+        <item name="pnOnPrimary">#FF2A2008</item>
+        <item name="pnText">#FFFFFDE6</item>
+        <item name="pnText2">#FFE8E1AE</item>
+        <item name="pnAccent">#FFF2D14B</item>
+        <item name="pnLeaf">#FFF2D14B</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFF2D14B</item>
+        <item name="pnDangerTint">#FF1E1A10</item>
+        <item name="pnWarnTint">#FF1E1A10</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledLime" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0B0D07</item>
+        <item name="pnCardStroke">#FF1E2514</item>
+        <item name="pnTint">#FF191E10</item>
+        <item name="pnPrimary">#FFEFFFE2</item>
+        <item name="pnPrimaryDeep">#FFA6E05A</item>
+        <item name="pnOnPrimary">#FF1F2A08</item>
+        <item name="pnText">#FFF1FFE6</item>
+        <item name="pnText2">#FFCBE8AE</item>
+        <item name="pnAccent">#FFA6E05A</item>
+        <item name="pnLeaf">#FFA6E05A</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFA6E05A</item>
+        <item name="pnDangerTint">#FF191E10</item>
+        <item name="pnWarnTint">#FF191E10</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledCyan" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF070D0D</item>
+        <item name="pnCardStroke">#FF142325</item>
+        <item name="pnTint">#FF101E1E</item>
+        <item name="pnPrimary">#FFE2F8FF</item>
+        <item name="pnPrimaryDeep">#FF4DD6E8</item>
+        <item name="pnOnPrimary">#FF082A2A</item>
+        <item name="pnText">#FFE6F9FF</item>
+        <item name="pnText2">#FFAEDDE8</item>
+        <item name="pnAccent">#FF4DD6E8</item>
+        <item name="pnLeaf">#FF4DD6E8</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FF4DD6E8</item>
+        <item name="pnDangerTint">#FF101E1E</item>
+        <item name="pnWarnTint">#FF101E1E</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledGrey" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF080A0C</item>
+        <item name="pnCardStroke">#FF181B22</item>
+        <item name="pnTint">#FF13171B</item>
+        <item name="pnPrimary">#FFE8ECF9</item>
+        <item name="pnPrimaryDeep">#FFC8CDD6</item>
+        <item name="pnOnPrimary">#FF0F1823</item>
+        <item name="pnText">#FFEBEFFA</item>
+        <item name="pnText2">#FFBAC4DC</item>
+        <item name="pnAccent">#FFC8CDD6</item>
+        <item name="pnLeaf">#FFC8CDD6</item>
+        <item name="pnOnLeaf">#FF2A1208</item>
+        <item name="pnDanger">#FFC8CDD6</item>
+        <item name="pnDangerTint">#FF13171B</item>
+        <item name="pnWarnTint">#FF13171B</item>
+    </style>
+</resources>

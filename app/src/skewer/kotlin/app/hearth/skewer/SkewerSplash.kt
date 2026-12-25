@@ -35,12 +35,10 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.hearth.skewer.firelight.FireFontScale
-import app.hearth.skewer.firelight.FireMode
 import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.FireSplashFrame
 import app.hearth.skewer.firelight.FireSplashSpec
 import app.hearth.skewer.firelight.LocalFireSerif
-import app.hearth.skewer.firelight.firePal
 import dev.peanuts.PeanutsPrefs
 import dev.peanuts.app.R
 
@@ -111,7 +109,7 @@ object SkewerSplash {
     private fun seen(c: Context) = prefs(c).getBoolean(FULL_SEEN, false)
 
     private fun play(a: Activity, full: Boolean) {
-        if (current != null || !ValueAnimator.areAnimatorsEnabled()) return
+        if (current != null || !SkewerLook.animations(a)) return
         val content = a.findViewById<FrameLayout>(android.R.id.content) ?: return
         val owner = SplashOwner()
         val view = ComposeView(a)
@@ -129,19 +127,22 @@ object SkewerSplash {
         current = view
         pressed = 0
         content.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        SkewerSounds.play(full)
         if (full) prefs(a).edit().putBoolean(FULL_SEEN, true).apply()
     }
 
     private fun end(v: View) {
         if (current !== v) return
         gone(v)
+        SkewerSounds.stop()
         v.animate().alpha(0f).setDuration(120).withEndAction { (v.parent as? ViewGroup)?.removeView(v) }.start()
     }
 }
 
 @Composable
 private fun Splash(totalMs: Int, turns: Int, onEnd: () -> Unit) {
-    val pal = remember { firePal(FireMode.Dark) }
+    val c = androidx.compose.ui.platform.LocalContext.current
+    val pal = remember { SkewerLook.palOf(c) }
     var t by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = withFrameMillis { it }

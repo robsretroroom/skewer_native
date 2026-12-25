@@ -1,0 +1,205 @@
+package app.hearth.skewer.ui
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.view.KeyEvent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.hearth.skewer.SkewerFraunces
+import app.hearth.skewer.SkewerLook
+import app.hearth.skewer.firelight.FireBackdrop
+import app.hearth.skewer.firelight.FireBottomBar
+import app.hearth.skewer.firelight.FireFontScale
+import app.hearth.skewer.firelight.FireHeader
+import app.hearth.skewer.firelight.FireHint
+import app.hearth.skewer.firelight.FirePal
+import app.hearth.skewer.firelight.FireSound
+import app.hearth.skewer.firelight.FireSounds
+import app.hearth.skewer.firelight.FireStatus
+import app.hearth.skewer.firelight.LocalFireBand
+import app.hearth.skewer.firelight.LocalFireSerif
+import app.hearth.skewer.firelight.fireClearOfCamera
+
+/** What Skewer's screens draw with. */
+val LocalFire = staticCompositionLocalOf { SkewerLook.pal }
+val LocalAnim = staticCompositionLocalOf { true }
+
+/** The item with the controller's focus: A presses it, a held A is its long press (as Hearth's FocusBox). */
+internal object Focused {
+    var click: (() -> Unit)? = null
+    var hold: (() -> Unit)? = null
+    /** Focus that a page moves by itself (opening, a dialog that closed) is silent; only the player's own is heard. */
+    var moved = false
+}
+
+/**
+ * Everything on Skewer's screens that takes the controller's focus or a tap. It draws nothing: [content] is told whether it is focused and shows
+ * it with the kit's parts.
+ */
+@Composable
+fun Press(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onHold: (() -> Unit)? = null,
+    onFocus: (() -> Unit)? = null,
+    focus: FocusRequester? = null,
+    sound: FireSound? = FireSound.Select,
+    content: @Composable BoxScope.(Boolean) -> Unit,
+) {
+    var on by remember { mutableStateOf(false) }
+    val press = { if (sound != null) FireSounds.play(sound); onClick() }
+    val hold: (() -> Unit)? = onHold?.let { h -> { FireSounds.play(FireSound.Select); h() } }
+    SideEffect { if (on) { Focused.click = press; Focused.hold = hold } }
+    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null } } }
+    Box(
+        modifier
+            .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+            .onFocusChanged {
+                if (it.isFocused && !on) {
+                    if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
+                    onFocus?.invoke()
+                }
+                on = it.isFocused
+            }
+            .combinedClickable(remember { MutableInteractionSource() }, indication = null, onLongClick = hold, onClick = press),
+    ) { content(on) }
+}
+
+/** The palette, the fonts and the font size every Skewer screen starts with. */
+@Composable
+fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.animations(LocalContext.current), content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalFire provides pal, LocalAnim provides animate, LocalFireSerif provides SkewerFraunces, LocalFireBand provides false) { FireFontScale(content) }
+}
+
+@Composable fun upright(): Boolean = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
+/** 28 from the sides, 16 on compact screens. */
+@Composable fun side(): Dp = if (LocalConfiguration.current.screenWidthDp < 700) 16.dp else 28.dp
+
+data class Clock(val time: String, val battery: Int?)
+
+/** The time as the device writes it and the battery, followed while a screen shows. Pictures give their own through [LocalClock]. */
+val LocalClock = staticCompositionLocalOf<Clock?> { null }
+
+@Composable
+fun clock(): Clock {
+    LocalClock.current?.let { return it }
+    val c = LocalContext.current
+    fun now(i: Intent?): Clock {
+        val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = i?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        return Clock(android.text.format.DateFormat.getTimeFormat(c).format(java.util.Date()), if (level < 0 || scale <= 0) null else level * 100 / scale)
+    }
+    var shown by remember { mutableStateOf(now(c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)))) }
+    DisposableEffect(c) {
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(x: Context, i: Intent) { shown = if (i.action == Intent.ACTION_BATTERY_CHANGED) now(i) else now(null).copy(battery = shown.battery) }
+        }
+        c.registerReceiver(r, IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_BATTERY_CHANGED); addAction(Intent.ACTION_TIME_CHANGED) })
+        onDispose { runCatching { c.unregisterReceiver(r) } }
+    }
+    return shown
+}
+
+/** A whole screen: the warm background, the header with [head] and the clock, the content, and the hints, which can all be tapped. */
+@Composable
+fun Screen(
+    head: @Composable RowScope.() -> Unit,
+    hints: List<FireHint>,
+    modifier: Modifier = Modifier,
+    right: @Composable RowScope.() -> Unit = {},
+    barLeft: @Composable RowScope.() -> Unit = {},
+    background: (@Composable BoxScope.() -> Unit)? = null,
+    headPal: FirePal = LocalFire.current,
+    over: @Composable BoxScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val pal = LocalFire.current
+    Box(modifier.fillMaxSize()) {
+        FireBackdrop(pal, Modifier.fillMaxSize())
+        background?.invoke(this)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).fireClearOfCamera()) {
+            val t = clock()
+            FireHeader(side = side(), right = { right(); FireStatus(t.time, t.battery, headPal) }, left = head)
+            Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+            FireBottomBar(pal, hints, side = side(), left = barLeft)
+        }
+        over()
+    }
+}
+
+/** What a page of Skewer does with the controller's buttons besides A and the D-pad. */
+class Keys(
+    val x: (() -> Unit)? = null, val y: (() -> Unit)? = null, val b: (() -> Unit)? = null, val start: (() -> Unit)? = null, val select: (() -> Unit)? = null,
+    val l1: (() -> Unit)? = null, val r1: (() -> Unit)? = null, val l2: (() -> Unit)? = null, val r2: (() -> Unit)? = null,
+) {
+    fun of(code: Int): (() -> Unit)? = when (code) {
+        KeyEvent.KEYCODE_BUTTON_X -> x
+        KeyEvent.KEYCODE_BUTTON_Y -> y
+        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> b
+        KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> start
+        KeyEvent.KEYCODE_BUTTON_SELECT -> select
+        KeyEvent.KEYCODE_BUTTON_L1 -> l1
+        KeyEvent.KEYCODE_BUTTON_R1 -> r1
+        KeyEvent.KEYCODE_BUTTON_L2 -> l2
+        KeyEvent.KEYCODE_BUTTON_R2 -> r2
+        else -> null
+    }
+}
+
+/** Asks for the focus once it can be taken: the item may be laid out only in the next frame. */
+suspend fun FocusRequester.take() {
+    repeat(12) {
+        if (runCatching { requestFocus() }.isSuccess) return
+        androidx.compose.runtime.withFrameNanos { }
+    }
+}
+
+/** The focus and the press of one key of the search's grid, which draws itself. */
+internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: FocusRequester?, at: (Pair<Int, Int>) -> Unit, type: (String) -> Unit): Modifier = composed {
+    val label = rows.getOrNull(row)?.getOrNull(col)?.toString() ?: listOf("Shift", "Space", "Delete", "Clear").getOrElse(col) { "" }
+    val now by rememberUpdatedState { type(label) }
+    val press = remember { { now() } }
+    this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+        .onFocusChanged {
+            if (it.isFocused) {
+                at(row to col); Focused.click = press; Focused.hold = null
+                if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
+            }
+        }
+        .clickable(remember { MutableInteractionSource() }, null, onClick = press)
+}

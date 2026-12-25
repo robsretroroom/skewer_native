@@ -23,7 +23,7 @@ public final class Themes {
     private Themes() {}
 
     public static final String CLASSIC = "classic", BLACK = "black", AURORA = "aurora", CONTOURS = "contours", HORIZON = "horizon", PAPER = "paper",
-            MONO = "mono", FROST = "frost", IRIDESCENT = "iridescent", GLASS = "glass", GAMEART = "gameart", CUSTOM = "custom", WINTER = "winter";
+            MONO = "mono", FROST = "frost", IRIDESCENT = "iridescent", GLASS = "glass", GAMEART = "gameart", CUSTOM = "custom", WINTER = "winter", FIRELIGHT = app.hearth.skewer.SkewerLook.KEY;
     /** In the order the Theme page shows them */
     public static final String[] ALL = {CLASSIC, BLACK, AURORA, CONTOURS, HORIZON, PAPER, MONO, FROST, IRIDESCENT, GLASS, GAMEART, CUSTOM};
     /** Limited themes: on the Theme page (first) only once a file unlocked them (ThemeUnlock, Winter) */
@@ -50,6 +50,7 @@ public final class Themes {
 
     /** The chosen theme's key (one of {@link #ALL}; an unknown one reads as Classic) */
     public static String current(Context c) {
+        if (true) return FIRELIGHT;   // Skewer: its one look (app.hearth.skewer.SkewerLook)
         String k = key;
         if (k == null) {
             k = known(PeanutsPrefs.theme(c));
@@ -90,6 +91,7 @@ public final class Themes {
             case GAMEART: return "Game art";
             case CUSTOM: return "Custom";
             case WINTER: return "Winter";
+            case FIRELIGHT: return "Firelight";
             default: return "Classic";
         }
     }
@@ -115,6 +117,7 @@ public final class Themes {
 
     static String known(String k) {
         if (k != null) {
+            if (FIRELIGHT.equals(k)) return k;
             for (String a : ALL) if (a.equals(k)) return a;
             for (String a : LIMITED) if (a.equals(k)) return a;
         }
@@ -122,10 +125,10 @@ public final class Themes {
     }
 
     /** Whether a theme has a background glass can bend (Theme page › Glass): every one but Classic (its peanuts are drawn apart) and Black */
-    public static boolean bends(String k) { return !CLASSIC.equals(k) && !BLACK.equals(k); }
+    public static boolean bends(String k) { return !CLASSIC.equals(k) && !BLACK.equals(k) && !FIRELIGHT.equals(k); }
 
     /** Whether the theme's ground is light whatever Android's dark mode says: Paper, Liquid frost, and Custom on its Light ground */
-    public static boolean light(Context c, String k) { return PAPER.equals(k) || FROST.equals(k) || CUSTOM.equals(k) && CustomTheme.light(c); }
+    public static boolean light(Context c, String k) { return FIRELIGHT.equals(k) ? app.hearth.skewer.SkewerLook.light(c) : PAPER.equals(k) || FROST.equals(k) || CUSTOM.equals(k) && CustomTheme.light(c); }
 
     /** The theme's PeanutsColors style name (its name on screen, but for the two whose name has a space and the one named for its look) */
     static String style(String k) {
@@ -199,7 +202,7 @@ public final class Themes {
             t.applyStyle(accent, true);
             return true;
         }
-        int colors = id(c, "PeanutsColors." + style(k), "style");
+        int colors = id(c, FIRELIGHT.equals(k) ? app.hearth.skewer.SkewerLook.styleName(c) : "PeanutsColors." + style(k), "style");
         if (colors == 0) return false;
         t.applyStyle(colors, true);
         return true;
@@ -223,6 +226,8 @@ public final class Themes {
     /** ThemeStart: the application's theme now, every activity's before its onCreate */
     static void start(Application app) {
         Themes.app = app;
+        app.hearth.skewer.SkewerLook.changed(app);
+        app.hearth.skewer.SkewerLook.askHearth(app);
         apply(app, app.getTheme(), false);
         int banana = id(app, "Theme.Peanuts", "style");
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {

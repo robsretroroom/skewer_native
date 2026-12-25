@@ -22,9 +22,45 @@ defaults:
 env:
   NDK_VERSION: 28.2.13676358
 
+# Every push runs only the quick check: Skewer's and Peanuts' app code compiles and the pictures of Skewer's screens are drawn, several groups at a time
+# (one test class is one group). The whole app with its native parts, and its start on an emulator, only when the commit message has [apk] or [pre-release].
 jobs:
+  quick:
+    name: Code and pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: skewer-gradle-${{ hashFiles('app/build.gradle', 'app/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: skewer-gradle-
+      - name: The large game tables
+        run: python3 scripts/tables.py get
+      - name: Compile and draw
+        run: |
+          cd app
+          sh ./gradlew --no-daemon --build-cache --stacktrace -Dorg.gradle.jvmargs=-Xmx5g \
+            -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer -PnxPackEngine=fake \
+            -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native -PnxSiteLink=false \
+            testReleaseUnitTest -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
+      - name: Pictures
+        if: always()
+        run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+" app/build/test-results/testReleaseUnitTest/ || true
+
   apk:
     name: Skewer APK
+    if: contains(github.event.head_commit.message, '[apk]') || contains(github.event.head_commit.message, '[pre-release]')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -75,11 +111,8 @@ jobs:
           sh ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx6g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer \
             -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native \
-            -PnxSiteLink=false -PnxPackStage="$RUNNER_TEMP/packer/stage" apk testReleaseUnitTest
+            -PnxSiteLink=false -PnxPackStage="$RUNNER_TEMP/packer/stage" apk
           mv out/nxnative-android-peanuts.apk "out/Skewer-$(cat src/skewer/VERSION).apk"
-      - name: Pictures of the splash, overlay and icon
-        if: always()
-        run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+" app/build/test-results/testReleaseUnitTest/ || true
       - name: Check the APK's name and key
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -135,7 +168,7 @@ jobs:
 
   publish:
     name: Pre-release
-    needs: [apk, start]
+    needs: [quick, apk, start]
     if: contains(github.event.head_commit.message, '[pre-release]')
     runs-on: ubuntu-24.04
     permissions:

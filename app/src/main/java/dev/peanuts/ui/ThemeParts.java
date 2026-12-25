@@ -148,6 +148,9 @@ public final class ThemeParts {
     /** The glass look (the Theme page's Glass switch): glass pages, frosted controls, capsule buttons, rounder corners, the gliding ring and the spring */
     static final Look GLASS = Look.of(Material.GLASS, 1.25f, Focus.GLIDE, Feel.SPRING, true);
 
+    /** Skewer: Firelight's pills, its fields and buttons as capsules, solid cards */
+    static final Look FIRE = Look.of(Material.SOLID, 1f, Focus.FRAME, Feel.EASED, true);
+
     private static volatile String lookKey;
     private static volatile Look look = Look.BUILT;
 
@@ -163,6 +166,7 @@ public final class ThemeParts {
      * background to bend the glass look (Custom keeps its corners and focus); Custom's own panels choice works without it
      */
     static Look lookOf(Context c, String k) {
+        if (Themes.FIRELIGHT.equals(k)) return FIRE;
         boolean glass = Themes.bends(k) && PeanutsPrefs.glassPanels(c);
         if (Themes.CUSTOM.equals(k)) return CustomTheme.look(c, glass);
         if (glass) return GLASS;

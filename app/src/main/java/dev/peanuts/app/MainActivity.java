@@ -79,6 +79,7 @@ public final class MainActivity extends Activity {
         });
         dev.peanuts.ui.BottomScreen.onPop(this, () -> { long n = Prefs.addBananaPopped(this); if (poppedText != null) poppedText.setText(poppedLine(n)); });   // a peanut popped on the bottom screen counts as these do (dev.peanuts.ui.BottomPanel; its own tick)
         setContentView(frame);
+        app.hearth.skewer.ui.SkewerPages.attach(this);   // Skewer's screens over this one
         PadFocus.watch(getWindow());   // a controller: the focus frame (PadFocus)
         build();
         if (!onHome()) dev.peanuts.ui.PagePlace.restore(saved, pageScroll());   // made again (a fold, dark mode, Android ended the process): the page where it was (dev.peanuts.ui.PagePlace)
@@ -130,7 +131,9 @@ public final class MainActivity extends Activity {
         if (resumed) onResumeViews();
     }
 
-    private void page(boolean settings) {
+    boolean inSettings() { return settingsPage && settingsGame == null && !advancedOpen; }   // Skewer: L1 and R1 between the cards' pages
+
+    void page(boolean settings) {
         advancedOpen = false;
         if (settingsPage == settings && settingsGame == null) return;
         boolean backFromGame = !settings && settingsGame != null;
@@ -184,6 +187,7 @@ public final class MainActivity extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         awake();   // input moves Home's background again (dev.peanuts.ui.Ambient)
         if (app.hearth.skewer.SkewerSplash.key(e)) return true;   // a button only skips Skewer's splash while it shows
+        if (app.hearth.skewer.ui.SkewerPages.key(this, e)) return true;   // Skewer's own page has the buttons
         int k = e.getKeyCode();
         // handle Home's Settings shortcut before dispatching to the focused view
         if (k == KeyEvent.KEYCODE_BUTTON_X && !settingsPage && settingsGame == null && !advancedOpen) {
@@ -241,6 +245,7 @@ public final class MainActivity extends Activity {
         LinearLayout content = Ui.page(this, frame, settingsGame != null && !advancedOpen && wide ? 1040 : 900);   // four covers per row on a handheld (upstream: 640)
         poppedText = null;
         if (settingsGame != null) for (Game x : Game.load(this)) if (x.gameDir.equals(settingsGame.gameDir) && !GameList.otherProgram(x.titleId, settingsGame.titleId, x.gameDir)) { settingsGame = x; break; }   // its folders as they are now (Folders, Import pack)
+        if (advancedOpen) app.hearth.skewer.ui.SkewerPages.show(this, "");
         if (advancedOpen) { gameBox = null; overlayRow = null; AdvancedPage.build(this, content, advancedTitleId, advancedName, this::closeAdvanced); }
         else if (settingsGame != null) { gameBox = null; overlayRow = null; GameSettings.build(this, content, settingsGame, this::gameSettingsAgain, () -> page(false)); }
         else if (settingsPage) buildSettings(content);
@@ -326,6 +331,7 @@ public final class MainActivity extends Activity {
         gameBox.setOrientation(LinearLayout.VERTICAL);
         Ui.add(content, gameBox, 16);
         refresh();
+        app.hearth.skewer.ui.SkewerPages.show(this, dev.peanuts.ui.SetupPage.needed(this) ? "" : "home");
     }
 
     /** The Ondevice card is added without a margin: give it the cards' gap */
@@ -343,6 +349,7 @@ public final class MainActivity extends Activity {
         gameBox = null;
         content.addView(Ui.header(this, Ui.back(this, v -> page(false)), "Settings", null));
 
+        dev.peanuts.ui.SkewerBridge.rows(this, content);   // Skewer's own rows, put on their cards by SettingsPage
         dev.peanuts.ui.LibrarySettings.add(this, content);   // Settings › Library (folders, keys, fonts, rescan, the companions catalog)
         // Updates first, so the version and the check are easy to find (Updater: the release app also checks at every fresh start)
         Ui.add(content, Ui.section(this, "Updates"), 16);

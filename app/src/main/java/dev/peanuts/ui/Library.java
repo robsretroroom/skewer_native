@@ -598,7 +598,7 @@ public final class Library {
                 if (b == null) continue;
                 UI.post(() -> {
                     if (icons.containsKey(id)) return;
-                    icons.put(id, b);
+                    icons.put(id, b); UI.post(() -> app.hearth.skewer.ui.Model.icon(id, b));
                     BottomScreen.icon(id, b);
                     Library l = current; TextView tile = l == null ? null : l.tiles.get(id);
                     if (tile != null) Motion.cover(tile, b);   // a tile on screen crossfades to its art; a tile built from now on has it at once
@@ -649,7 +649,7 @@ public final class Library {
                 File f = LibraryScanner.icon(a, x);
                 Bitmap b = f == null ? null : BitmapFactory.decodeFile(f.getPath());
                 if (b == null) continue;
-                UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); TextView tile = tiles.get(x.titleId); if (tile != null) Motion.cover(tile, b); });
+                UI.post(() -> { icons.put(x.titleId, b); app.hearth.skewer.ui.Model.icon(x.titleId, b); BottomScreen.icon(x.titleId, b); TextView tile = tiles.get(x.titleId); if (tile != null) Motion.cover(tile, b); });
             }
             GamePictures.sync(a, t, list);   // the frontend's covers and banners (Settings › Library › Frontend pictures), after the game's own are kept
             if (!catalogFetched) {
@@ -945,6 +945,7 @@ public final class Library {
     static void coverChanged(String titleId, Bitmap b) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             if (b == null) icons.remove(titleId); else icons.put(titleId, b);
+            app.hearth.skewer.ui.Model.icon(titleId, b);
             BottomScreen.icon(titleId, b);
             Library l = current;
             TextView tile = l == null ? null : l.tiles.get(titleId);
@@ -1416,6 +1417,30 @@ public final class Library {
      * neither its card nor its cover shows): {@link #signature} says what a rebuild depends on. A rebuild keeps the controller's focus (by title ID for a
      * cover, by filter for a chip) and the page's scroll position; one the user caused (a filter, Find) lets its first rows enter.
      */
+    /** Skewer's library: every game in Home's order with its state and what a press does, and the build queue */
+    private void skewer(List<Row> all, List<BuildQueue.Item> waiting) {
+        List<app.hearth.skewer.ui.HomeGame> out = new ArrayList<>();
+        Build b = build;
+        for (Row r : all) {
+            Cover k = cover(r, 0, 0, false);
+            int st = r.status();
+            dev.peanuts.launch.PlayLedger.Entry p = play(r.id());
+            out.add(new app.hearth.skewer.ui.HomeGame(r.id(), r.name(), String.valueOf(k.state), k.building ? 2 : st == READY ? 0 : st == BUILD || k.feedFresh ? 1 : 3,
+                    k.ownBuild && b != null && !k.stopped ? b.percent : -1, k.stopped || k.queueStopped, r.used(), p == null ? 0 : p.ms,
+                    k.found == null || !k.askFound ? null : UpdateFound.what(k.found, updateName(r, k.found)), r.game != null, new app.hearth.skewer.ui.GameActions() {
+                @Override public void page(String area) {
+                    if (r.game != null) { GamePage.openAt(area); manage.accept(r.game); }
+                    else dev.peanuts.app.GamePagePort.open(a, r.id(), area);
+                }
+                @Override public void start() { k.tap.run(); }
+                @Override public void builds() { BuildsPage.open(a, r.id()); }
+                @Override public void focused() { bottom(r, k.tap, k.hold); }
+            }));
+        }
+        app.hearth.skewer.ui.Model.home(out, scanning, everScanned, PeanutsPrefs.gameDirs(a), accessNeeded, SkewerBridge.queue(a, waiting));
+        app.hearth.skewer.ui.SkewerPages.show(a, "home");
+    }
+
     private void render() {
         if (box == null) return;
         dev.peanuts.ctl.Ctl.screen();   // the control interface's status file follows the filter, Find and what builds
@@ -1481,6 +1506,9 @@ public final class Library {
         showNow = filter == BUILDING ? Collections.emptyList() : new ArrayList<>(show);
         gridCols = Math.max(1, cols);
         if (!rows.isEmpty() && filter != BUILDING) BottomScreen.only(gridPos.keySet());
+
+        if (box.isAttachedToWindow()) skewer(allRows, waiting);
+        if (true) return;   // Skewer draws the library (app.hearth.skewer.ui.HomeScreen)
 
         // nothing visible changed: the views stay, with their focus, their scroll position and whatever is animating
         String sig = signature(show, pc, b, buildCard, building, all, ready, toBuild, noProfile, hidden, cols) + queueSignature();
@@ -2398,6 +2426,7 @@ public final class Library {
         String unsignedMark = k.building ? null : dev.peanuts.build.Kits.mark(a, r.id(), markPack(r));
         if (unsignedMark != null) k.state = PUi.joined(k.state, unsignedMark);
 
+        if (coverDp == 0) { acts(k, r, st, pnkUpdate, feedFresh); return k; }   // Skewer's library draws it
         CoverFrame cover = new CoverFrame(a);
         int pad = PUi.dp(a, padDp);
         cover.setPadding(pad, pad, pad, pad);
@@ -2436,6 +2465,13 @@ public final class Library {
             }, 1250);
         }
 
+        acts(k, r, st, pnkUpdate, feedFresh);
+        k.frame = cover;
+        return k;
+    }
+
+    /** What a press and a held press on a game do */
+    private void acts(Cover k, Row r, int st, dev.peanuts.build.PnkFeedClient.FeedEntry pnkUpdate, boolean feedFresh) {
         Runnable manageOrSheet = r.game != null ? () -> toPage(r, null) : () -> sheet(r.title);
         k.plays = !k.building && st == READY && r.game != null;
         if (k.building) { k.tap = () -> BuildsPage.open(a, r.id()); k.hold = manageOrSheet; }   // Builds shows it (its steps, its place, why it stopped); hold: its page's Build area says it too
@@ -2451,8 +2487,6 @@ public final class Library {
         else if (st == BUILD) { k.tap = r.title != null ? () -> sheet(r.title) : () -> toPage(r, null); k.hold = k.tap; }
         else if (feedFresh) { k.tap = () -> askPnkInstall(r, pnkUpdate); k.hold = manageOrSheet; }
         else { k.tap = manageOrSheet; k.hold = manageOrSheet; }   // listed: Banana's Manage (the sentence, Remove from list); scanned: the sheet (Profile.missing's sentence)
-        k.frame = cover;
-        return k;
     }
 
     /**

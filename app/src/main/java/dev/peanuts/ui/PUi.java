@@ -90,11 +90,12 @@ public final class PUi {
     public static TextView title(Context c, CharSequence s) {
         TextView t = text(c, s, 24, R.color.pn_text, 800);
         t.setLetterSpacing(-0.01f);
+        t.setTypeface(app.hearth.skewer.SkewerLook.serif(c));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
     }
-    public static TextView heading(Context c, CharSequence s) { return text(c, s, 18, R.color.pn_text, 700); }
+    public static TextView heading(Context c, CharSequence s) { TextView t = text(c, s, 18, R.color.pn_text, 700); t.setTypeface(app.hearth.skewer.SkewerLook.serif(c)); return t; }
     public static TextView body(Context c, CharSequence s) { return text(c, s, 15, R.color.pn_text, 400); }
     public static TextView small(Context c, CharSequence s) { return text(c, s, 13, R.color.pn_text_2, 400); }
 

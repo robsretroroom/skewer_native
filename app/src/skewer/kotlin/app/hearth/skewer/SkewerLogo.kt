@@ -2,7 +2,9 @@ package app.hearth.skewer
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -31,6 +33,14 @@ private val FLAME_CUT: Path = PathParser().parsePathString(
 ).toPath()
 
 private const val ROD_Y = 12.5f
+private const val BALL = 5.9f
+
+// the upper part of the round piece, with a lower edge that follows its shape
+private val BALL_SHADOW: Path = Path().apply {
+    arcTo(Rect(26f - BALL, ROD_Y - BALL, 26f + BALL, ROD_Y + BALL), 180f, 180f, true)
+    arcTo(Rect(26f - BALL, ROD_Y - 2.4f, 26f + BALL, ROD_Y + 2.4f), 0f, -180f, false)
+    close()
+}
 
 private fun easeInOut(x: Float) = if (x < 0.5f) 2f * x * x else 1f - (2f - 2f * x) * (2f - 2f * x) / 2f
 private fun easeOut(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
@@ -53,11 +63,11 @@ internal fun DrawScope.skewerLogo(pal: FirePal, t: Float, turns: Int) {
         if (shown > 0f) withTransform({
             rotate(-14f, Offset(24f, ROD_Y))
             translate(-58f * (1f - easeOut(fireSeg(t, 10f, 30f))), 0f)
-        }) { rod(pal, turn, shown) }
+        }) { rod(pal, t, turn, shown) }
     }
 }
 
-private fun DrawScope.rod(pal: FirePal, turn: Float, shown: Float) {
+private fun DrawScope.rod(pal: FirePal, t: Float, turn: Float, shown: Float) {
     val mark = lerp(pal.bg, pal.mark, shown)
     val dim = lerp(pal.bg, pal.markDim, shown)
     drawLine(dim, Offset(6.5f, ROD_Y), Offset(46.5f, ROD_Y), 2.8f, StrokeCap.Round)
@@ -66,30 +76,37 @@ private fun DrawScope.rod(pal: FirePal, turn: Float, shown: Float) {
     drawOval(dim, Offset(3.6f - 2.7f, ROD_Y - ry), Size(5.4f, 2f * ry), style = Stroke(2.2f))
     val q = turn % (PI.toFloat() / 2f)
     piece(9.6f, q, mark, dim)
-    drawCircle(mark, 5.9f, Offset(26f, ROD_Y))
-    // the round piece has a darker spot at its back, which comes round once a turn
-    val spot = turn + PI.toFloat()
-    val front = cos(spot)
-    if (front > 0.02f) {
-        val r = 2.5f * front
-        drawOval(dim, Offset(23f, ROD_Y + 4.4f * sin(spot) - r), Size(6f, 2f * r))
-    }
+    ball(t, turn, mark, dim)
     piece(32.4f, q, mark, dim)
 }
 
-/** A square piece [q] (0 to a quarter turn) on its way to the next side, which comes up from below and lightens as it faces us. */
-private fun DrawScope.piece(x: Float, q: Float, mark: androidx.compose.ui.graphics.Color, dim: androidx.compose.ui.graphics.Color) {
+/** The round piece: a still shadow on top, level because the fire is below, and a slight jitter on the skewer. Both only while it turns. */
+private fun DrawScope.ball(t: Float, turn: Float, mark: Color, dim: Color) {
+    val loose = easeInOut(fireSeg(t, 29f, 38f)) * (1f - easeInOut(fireSeg(t, 64f, 75f)))
+    val dark = easeInOut(fireSeg(t, 30f, 36f)) * (1f - easeInOut(fireSeg(t, 66f, 74f)))
+    val middle = Offset(26f, ROD_Y)
+    withTransform({
+        translate(loose * 0.14f * sin(turn * 4.1f + 2f), loose * (0.3f * sin(turn * 3f) + 0.16f * sin(turn * 5.3f + 1f)))
+        rotate(loose * 2.2f * sin(turn * 2.7f), middle)
+    }) {
+        drawCircle(mark, BALL, middle)
+        if (dark > 0f) withTransform({ rotate(14f, middle) }) { drawPath(BALL_SHADOW, lerp(mark, dim, dark)) }
+    }
+}
+
+/** A square piece [q] (0 to a quarter turn) on its way to the next side: that one comes up from below, lit by the fire, and the old one leaves over the top into shadow. */
+private fun DrawScope.piece(x: Float, q: Float, mark: Color, dim: Color) {
     val c = cos(q)
     val s = sin(q)
     val h = 6.8f * (1f + 0.2f * sin(2f * q))
     val edge = h * (c - s) / (c + s)
     drawRoundRect(mark, Offset(x, ROD_Y - h), Size(10f, 2f * h), CornerRadius(3f))
-    val high = h - edge
+    val high = h + edge
     if (high < 0.05f) return
-    val b = min(3f, high)
-    val u = (3f - (h + edge)).coerceIn(0f, 3f)
-    val top = ROD_Y + edge
-    val bottom = ROD_Y + h
+    val u = min(3f, high)
+    val b = (3f - (h - edge)).coerceIn(0f, 3f)
+    val top = ROD_Y - h
+    val bottom = ROD_Y + edge
     val right = x + 10f
     val side = Path().apply {
         moveTo(x + u, top)
@@ -103,5 +120,5 @@ private fun DrawScope.piece(x: Float, q: Float, mark: androidx.compose.ui.graphi
         quadraticTo(x, top, x + u, top)
         close()
     }
-    drawPath(side, lerp(dim, mark, easeInOut(fireSeg(q, 0.95f, 1.5f))))
+    drawPath(side, lerp(mark, dim, easeInOut(fireSeg(q, 0.05f, 0.6f))))
 }

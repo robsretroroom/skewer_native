@@ -198,6 +198,7 @@ public final class BuildsPage {
         header(a, c);
         tabs(a, c);
         if (NOW.equals(tab)) now(a, c); else history(a, c);
+        skewer();
         Haptics.watch(c);
         for (View v : keyed) v.setOnKeyListener(KEYS);
         String target = keep != null ? keep : focusOn;
@@ -431,7 +432,15 @@ public final class BuildsPage {
         String paused = hot ? "Waiting: the phone is hot. It goes on from where it stopped when it has cooled down. If it does not feel hot, tap Go on anyway." : null;
         if (nowWait != null) { nowWait.setText(paused); nowWait.setVisibility(paused == null ? View.GONE : View.VISIBLE); }
         if (nowGoOn != null) nowGoOn.setVisibility(hot ? View.VISIBLE : View.GONE);
+        skewer();
     }
+
+    /** Skewer's build screen draws the Now tab; History stays this page */
+    private static void skewer() {
+        Activity a = owner;
+        if (a != null && open) SkewerBridge.builds(a, NOW.equals(tab), (q, i) -> menu(a, q, i), n -> stopAsk(a, n), () -> stopAllAsk(a), () -> openTab(a, HISTORY));
+    }
+    static void again() { if (owner != null && open) render(); }
 
     private static void stopAsk(Activity a, BuildSteps.Now n) {
         PUi.confirmDanger(a, "Stop the build?", "The build of " + n.name + " stops. What it made so far is kept, and the next build goes on from there.", "Stop", () -> {

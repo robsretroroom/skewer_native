@@ -1,0 +1,194 @@
+package app.hearth.skewer
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.database.ContentObserver
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import app.hearth.skewer.firelight.FireEmber
+import app.hearth.skewer.firelight.FireMode
+import app.hearth.skewer.firelight.FirePal
+import app.hearth.skewer.firelight.FireSounds
+import app.hearth.skewer.firelight.fireModeOf
+import app.hearth.skewer.firelight.firePal
+import dev.peanuts.app.R
+import java.util.concurrent.Executors
+import kotlin.math.abs
+
+/**
+ * Skewer's look: Dark, Light or AMOLED and an accent, followed from Hearth while it is installed (as Cauldron and Wildfire do) or
+ * chosen here. Skewer's own screens read [pal]; Peanuts' screens read their 15 colours from the style [styleName], the same
+ * palette written as resources (skewer_colors.xml).
+ */
+object SkewerLook {
+    const val KEY = "firelight"
+    /** Hearth's accents, by its names; the first is Firelight's own orange. */
+    val ACCENTS = listOf(
+        "Fire" to FireEmber, "Amber" to Color(0xFFFFB454), "Mint" to Color(0xFF7CE0C3), "Blue" to Color(0xFF6AA9FF), "Violet" to Color(0xFFA58BFF),
+        "Pink" to Color(0xFFFF7EB6), "Red" to Color(0xFFFF6B6B), "Orange" to Color(0xFFFFA24D), "Yellow" to Color(0xFFF2D14B), "Lime" to Color(0xFFA6E05A),
+        "Cyan" to Color(0xFF4DD6E8), "Grey" to Color(0xFFC8CDD6),
+    )
+    val MODES = listOf("dark", "light", "amoled", "system")
+
+    @JvmStatic fun prefs(c: Context): SharedPreferences = c.applicationContext.getSharedPreferences("skewer", Context.MODE_PRIVATE)
+    private fun nightNow(c: Context) = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    @JvmStatic fun followsHearth(c: Context) = prefs(c).getBoolean("follow_hearth", true)
+    /** Whether Hearth answered the last time it was asked. */
+    @JvmStatic fun hearthThere(c: Context) = prefs(c).contains("hearth_mode")
+    private fun follows(c: Context) = followsHearth(c) && hearthThere(c)
+
+    @JvmStatic fun modeName(c: Context): String = prefs(c).run { if (follows(c)) getString("hearth_mode", null) else getString("mode", null) } ?: "dark"
+    @JvmStatic fun accentName(c: Context): String = prefs(c).run { if (follows(c)) getString("hearth_accent", null) else getString("accent", null) } ?: "Amber"
+    fun mode(c: Context): FireMode = fireModeOf(modeName(c), if (follows(c)) prefs(c).getBoolean("hearth_dark", true) else nightNow(c))
+    private fun accentIndex(c: Context): Int = ACCENTS.indexOfFirst { it.first == accentName(c) }.coerceAtLeast(0)
+
+    @JvmStatic fun volume(c: Context): Int = prefs(c).run { if (follows(c)) getInt("hearth_volume", 60) else getInt("sound_volume", 60) }
+    @JvmStatic fun sounds(c: Context): Boolean = prefs(c).getBoolean("sounds", true)
+    fun animations(c: Context): Boolean = prefs(c).getBoolean("animations", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
+    @JvmStatic fun gamePageFirst(c: Context): Boolean = prefs(c).getBoolean("game_page_first", true)
+
+    /** What Skewer's own screens draw with: read again by [changed]. */
+    var pal: FirePal by mutableStateOf(firePal(FireMode.Dark, Color(0xFFFFB454)))
+        private set
+    /** Counts up with every change, for screens that hold more than the palette. */
+    var version by mutableStateOf(0)
+        private set
+
+    @JvmStatic fun palOf(c: Context): FirePal {
+        val m = mode(c)
+        val a = ACCENTS[accentIndex(c)].second
+        return firePal(m, if (m == FireMode.Light) lerp(a, Color.Black, 0.22f) else a)
+    }
+
+    /** The first time in a process, and after every choice or answer from Hearth. */
+    @JvmStatic fun changed(c: Context) {
+        pal = palOf(c)
+        version++
+        FireSounds.enabled = sounds(c)
+        FireSounds.volume = volume(c) / 100f
+    }
+
+    fun set(c: Context, what: SharedPreferences.Editor.() -> Unit) {
+        val was = styleName(c)
+        prefs(c).edit().apply(what).commit()
+        changed(c)
+        if (was != styleName(c)) onStyle?.run()
+    }
+
+    // the same for Peanuts' settings rows (SkewerBridge.rows)
+    @JvmStatic fun put(c: Context, key: String, on: Boolean) = set(c) { putBoolean(key, on) }
+    /** An own look chosen while Skewer follows Hearth ends the following. */
+    @JvmStatic fun choose(c: Context, key: String, value: String) = set(c) { putString(key, value); if (follows(c)) keepHearths(c, this, key); putBoolean("follow_hearth", false) }
+    @JvmStatic fun keepVolume(c: Context, v: Int) = set(c) { if (follows(c)) keepHearths(c, this, "sound_volume"); putInt("sound_volume", v); putBoolean("follow_hearth", false) }
+    @JvmStatic fun hear(v: Int) { FireSounds.volume = v / 100f; FireSounds.play(app.hearth.skewer.firelight.FireSound.Move) }
+    /** One of Peanuts' feedback words (UiTones) in Firelight's sounds; it skips the same sound in quick succession. */
+    @JvmStatic fun word(name: String) {
+        val s = when (name) {
+            "MOVE" -> app.hearth.skewer.firelight.FireSound.Move
+            "EDGE" -> app.hearth.skewer.firelight.FireSound.Edge
+            "TAB" -> app.hearth.skewer.firelight.FireSound.Tab
+            "BACK", "CLOSE" -> app.hearth.skewer.firelight.FireSound.Back
+            "DONE", "REJECT" -> app.hearth.skewer.firelight.FireSound.Notify
+            else -> app.hearth.skewer.firelight.FireSound.Select
+        }
+        FireSounds.play(s)
+    }
+    /** What was Hearth's becomes Skewer's own, all but the one just chosen. */
+    private fun keepHearths(c: Context, e: SharedPreferences.Editor, but: String) {
+        if (but != "mode") e.putString("mode", modeName(c))
+        if (but != "accent") e.putString("accent", accentName(c))
+        if (but != "sound_volume") e.putInt("sound_volume", volume(c))
+    }
+
+    /** Peanuts' pages hold their colours in their views: the activity in front draws them again. */
+    @JvmStatic var onStyle: Runnable? = null
+
+    // ---- Peanuts' pages (Themes, ThemeParts, Backdrop, PadFocus) ----
+
+    @JvmStatic fun styleName(c: Context): String =
+        "PeanutsColors.Fire" + (when (mode(c)) { FireMode.Light -> "Light"; FireMode.Amoled -> "Amoled"; else -> "Dark" }) + ACCENTS[accentIndex(c)].first
+    @JvmStatic fun light(c: Context): Boolean = mode(c) == FireMode.Light
+
+    private var serif: Typeface? = null
+    /** Fraunces for titles and headings. */
+    @JvmStatic fun serif(c: Context): Typeface = serif ?: runCatching { c.resources.getFont(R.font.skewer_fraunces_semibold) }.getOrDefault(Typeface.SERIF).also { serif = it }
+
+    private val fill = Paint()
+    private var glowFor = ""
+    /** The background of every page: the palette's ground and the warm light from below. */
+    @JvmStatic fun paint(canvas: Canvas, c: Context, x: Float, y: Float, w: Float, h: Float) {
+        val p = palOf(c)
+        canvas.drawColor(p.bg.toArgb())
+        if (p.warmth <= 0f || w <= 0f || h <= 0f) return
+        val key = "${styleName(c)} $x $y $w $h"
+        if (key != glowFor) {
+            glowFor = key
+            val one = p.tint(Color(0xFFE0702E)).copy(alpha = p.warmth).toArgb()
+            val two = p.tint(Color(0xFF8A3A1A)).copy(alpha = p.warmth * 0.33f).toArgb()
+            fill.shader = RadialGradient(x + w / 2f, y + h * 1.1f, maxOf(w, h) * 0.8f, intArrayOf(one, two, 0), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        }
+        canvas.drawRect(x, y, x + w, y + h, fill)
+    }
+
+    // ---- Hearth ----
+
+    private const val HEARTH = "app.hearth.home"
+    private val uri: Uri = Uri.parse("content://$HEARTH.theme/current")
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var observer: ContentObserver? = null
+
+    /** Asks Hearth for its look on another thread; the last answer is kept, so nothing here ever waits for Hearth. */
+    @JvmStatic fun askHearth(c: Context) {
+        val app = c.applicationContext
+        val dark = nightNow(c)
+        io.execute {
+            val cancel = CancellationSignal()
+            val stop = Runnable { cancel.cancel() }
+            main.postDelayed(stop, 3000)
+            val got = runCatching {
+                app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
+                    fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
+                    if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty())
+                }
+            }.getOrNull()
+            main.removeCallbacks(stop)
+            val there = got != null || runCatching { app.packageManager.getPackageInfo(HEARTH, 0) }.isSuccess
+            main.post {
+                if (got != null) {
+                    val accent = ACCENTS.find { it.first == got[1] }?.first ?: nearest(got[4])
+                    set(app) {
+                        putString("hearth_mode", got[0]); putString("hearth_accent", accent); putBoolean("hearth_dark", got[2] == "1")
+                        putInt("hearth_volume", (got[3].toIntOrNull() ?: 60).coerceIn(0, 100))
+                    }
+                    if (observer == null) runCatching {
+                        val o = object : ContentObserver(main) { override fun onChange(selfChange: Boolean) = askHearth(app) }
+                        app.contentResolver.registerContentObserver(uri, true, o)
+                        observer = o
+                    }
+                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume") }
+            }
+        }
+    }
+
+    private fun nearest(hex: String): String {
+        val c = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull() ?: return "Amber"
+        return ACCENTS.minByOrNull { (_, a) -> abs(a.red - c.red) + abs(a.green - c.green) + abs(a.blue - c.blue) }!!.first
+    }
+}
