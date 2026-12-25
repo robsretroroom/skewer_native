@@ -1,6 +1,7 @@
 package app.hearth.skewer.ui
 
 import android.view.View
+import app.hearth.skewer.firelight.FireMode
 import android.widget.LinearLayout
 import org.junit.Test
 import org.junit.runner.RunWith
