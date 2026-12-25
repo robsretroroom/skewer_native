@@ -23,7 +23,7 @@ public final class Themes {
     private Themes() {}
 
     public static final String CLASSIC = "classic", BLACK = "black", AURORA = "aurora", CONTOURS = "contours", HORIZON = "horizon", PAPER = "paper",
-            MONO = "mono", FROST = "frost", IRIDESCENT = "iridescent", GLASS = "glass", GAMEART = "gameart", CUSTOM = "custom", WINTER = "winter", FIRELIGHT = app.hearth.skewer.SkewerLook.KEY;
+            MONO = "mono", FROST = "frost", IRIDESCENT = "iridescent", GLASS = "glass", GAMEART = "gameart", CUSTOM = "custom", WINTER = "winter", FIRELIGHT = "firelight";
     /** In the order the Theme page shows them */
     public static final String[] ALL = {CLASSIC, BLACK, AURORA, CONTOURS, HORIZON, PAPER, MONO, FROST, IRIDESCENT, GLASS, GAMEART, CUSTOM};
     /** Limited themes: on the Theme page (first) only once a file unlocked them (ThemeUnlock, Winter) */

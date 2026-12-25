@@ -28,6 +28,7 @@ import app.hearth.skewer.firelight.FirePal
 // FireMarks.kt, the rest as a part of its own), this file goes and Skewer uses the kit's.
 //
 //   skewerMark / FireSkewerMark    Skewer's logo at rest; FireMark(FireApp.Skewer, ...) in the kit
+//   fireSkewerMarkWithFlame        the same with a smaller flame (setup)
 //   FireSkewerProgress             the logo as the progress of a build: a piece for each step (Skewer's build screen)
 //   fireSkewerRail / FireSkewerRailSpec   the logo's skewer standing up beside a list: ring on top, the flame under its tip (Go back to a save)
 
@@ -53,6 +54,24 @@ private fun DrawScope.skewerFlame(pal: FirePal, flicker: Float = 0f) = withTrans
 /** Skewer's logo at rest on a 48 x 48 grid that fills the space: three pieces on a skewer over the family's flame. */
 fun DrawScope.skewerMark(pal: FirePal) = scale(size.minDimension / 48f, Offset.Zero) {
     skewerFlame(pal)
+    withTransform({ rotate(-14f, Offset(24f, ROD)) }) {
+        skewerRod(pal)
+        drawRoundRect(pal.mark, Offset(9.6f, 5.7f), Size(10f, 13.6f), CornerRadius(3f))
+        drawCircle(pal.mark, 5.9f, Offset(26f, ROD))
+        drawRoundRect(pal.mark, Offset(32.4f, 5.7f), Size(10f, 13.6f), CornerRadius(3f))
+    }
+}
+
+/** The logo with its flame at [flame] of its size, for the setup, whose flame grows with each step (FireMark's flame in the kit). */
+fun DrawScope.fireSkewerMarkWithFlame(pal: FirePal, flame: Float) = scale(size.minDimension / 48f, Offset.Zero) {
+    withTransform({
+        translate(-3.6f, 4.45f)
+        scale(1.15f, 1.15f, Offset.Zero)
+        scale(flame, flame, Offset(24f, 37f))
+    }) {
+        drawPath(SKEWER_FLAME, pal.mark)
+        drawPath(SKEWER_FLAME_CUT, pal.markCut)
+    }
     withTransform({ rotate(-14f, Offset(24f, ROD)) }) {
         skewerRod(pal)
         drawRoundRect(pal.mark, Offset(9.6f, 5.7f), Size(10f, 13.6f), CornerRadius(3f))

@@ -57,6 +57,7 @@ object Model {
 
     var game by mutableStateOf<GameFacts?>(null)
     var build by mutableStateOf<BuildFacts?>(null)
+    var setup by mutableStateOf<SetupFacts?>(null)
     var cards by mutableStateOf<List<SettingsCard>>(emptyList())
 
     @JvmStatic fun home(list: List<HomeGame>, scan: Boolean, once: Boolean, dirs: List<String>, access: Boolean, q: HomeQueue?) {

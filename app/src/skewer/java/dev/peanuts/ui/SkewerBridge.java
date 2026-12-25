@@ -46,6 +46,33 @@ public final class SkewerBridge {
         return BuildSteps.estimate(a, i.titleId(), i.request == null || !i.request.needsImport() ? 0 : BuildPipeline.importBytes(i.request), i.request != null && i.request.companionPackage != null).total;
     }
 
+    /** MainActivity.buildHome: the library, or the first start's setup */
+    public static void home(Activity a) { if (SetupPage.needed(a)) setup(a); else SkewerPages.show(a, "home"); }
+
+    /** SetupPage.fill: the setup, drawn by Skewer; every choice is Peanuts' own (Settings › Library's pickers) */
+    static void setup(Activity a) {
+        dev.peanuts.setup.SetupSteps.State st = SetupPage.state(a);
+        List<String> games = PeanutsPrefs.gameDirs(a), builds = PeanutsPrefs.buildDirs(a);
+        java.io.File hearth = null;
+        if (st.access && games.isEmpty()) try {
+            for (java.io.File f : SkewerPages.hearthGames(a)) if (f.isDirectory()) { hearth = f; break; }
+        } catch (RuntimeException ignored) { /* no Hearth folder */ }
+        final java.io.File h = hearth;
+        String fw = LibrarySettings.firmwareState();
+        Model.INSTANCE.setSetup(new app.hearth.skewer.ui.SetupFacts(st.access, st.keys, SetupPage.keysRejected, st.firmware, fw, new ArrayList<>(games), Library.titlesNow().size(),
+                builds.isEmpty() ? null : builds.get(0), st.kits,
+                () -> LibrarySettings.openAccessSettings(a), () -> LibrarySettings.pickKeys(a), () -> LibrarySettings.pickFirmwareSource(a),
+                () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.GAMES, false), () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.BUILDS, false),
+                h == null ? null : h.getPath(), () -> { if (h != null) LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, h.getPath(), null); },
+                kits -> {
+                    dev.peanuts.build.KitsAhead.allow(a, kits);
+                    dev.peanuts.build.KitsAhead.schedule(a);
+                    dev.peanuts.build.PnkFeedClient.markFeedPromptSeen(a);
+                    SetupPage.finish(a);
+                }));
+        SkewerPages.show(a, "setup");
+    }
+
     public static void buildAll(Activity a) { Library.buildAll(a); }
     public static void rescan(Activity a) { Library.rescan(a); }
     public static void access(Activity a) { LibrarySettings.openAccessSettings(a); }

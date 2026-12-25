@@ -165,7 +165,7 @@ object SkewerLook {
                 app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
                     fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
                     if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
-                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty())
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty())
                 }
             }.getOrNull()
             main.removeCallbacks(stop)
@@ -175,6 +175,7 @@ object SkewerLook {
                     val accent = ACCENTS.find { it.first == got[1] }?.first ?: nearest(got[4])
                     set(app) {
                         putString("hearth_mode", got[0]); putString("hearth_accent", accent); putBoolean("hearth_dark", got[2] == "1")
+                        putString("hearth_roms", got[5])
                         putInt("hearth_volume", (got[3].toIntOrNull() ?: 60).coerceIn(0, 100))
                     }
                     if (observer == null) runCatching {

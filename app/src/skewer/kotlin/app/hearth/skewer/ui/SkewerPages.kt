@@ -60,6 +60,7 @@ object SkewerPages {
             "home" -> HomeScreen(HomeDo(a), set)
             "game" -> Model.game?.let { g -> androidx.compose.runtime.key(g.id) { GameScreen(g, set) } }
             "builds" -> Model.build?.let { BuildScreen(it, set) }
+            "setup" -> Model.setup?.let { SetupScreen(it, set) }
             "settings" -> SettingsScreen(Model.cards, SettingsDo(a), set)
             else -> LaunchedEffect(Unit) { keys = Keys() }
         }
@@ -135,6 +136,10 @@ object SkewerPages {
         if (own && down && e.repeatCount == 0) run?.invoke()
         return own
     }
+
+    /** Where Hearth keeps Switch games, by its own names for the platform's folder: the ones to look for in the folder of the games it told. */
+    @JvmStatic fun hearthGames(a: Activity): List<java.io.File> = SkewerLook.prefs(a).getString("hearth_roms", "").orEmpty().takeIf { it.isNotBlank() }
+        ?.let { r -> java.io.File(r).listFiles()?.filter { it.isDirectory && it.name.lowercase() in setOf("switch", "nx", "nswitch", "nintendo switch", "ns") } }.orEmpty()
 
     @JvmStatic fun hours(ms: Long): String? = app.hearth.skewer.ui.hours2(ms)
     @JvmStatic fun ago(ms: Long): String = app.hearth.skewer.ui.ago2(ms)

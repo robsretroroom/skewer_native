@@ -331,7 +331,7 @@ public final class MainActivity extends Activity {
         gameBox.setOrientation(LinearLayout.VERTICAL);
         Ui.add(content, gameBox, 16);
         refresh();
-        app.hearth.skewer.ui.SkewerPages.show(this, dev.peanuts.ui.SetupPage.needed(this) ? "" : "home");
+        dev.peanuts.ui.SkewerBridge.home(this);
     }
 
     /** The Ondevice card is added without a margin: give it the cards' gap */

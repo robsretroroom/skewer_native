@@ -126,6 +126,7 @@ final class SetupPage {
      * A controller's focus stays on the same choice, or goes to the screen's target on another step
      */
     static void fill(Activity a, LinearLayout box) {
+        if (true) { owner = a; SkewerBridge.setup(a); return; }   // Skewer draws the setup (app.hearth.skewer.ui.SetupScreen)
         if (a != owner) { root = null; peanut = null; waitTimed = false; covering = false; }   // another window: built for it
         owner = a;
         chrome(box, false);
@@ -333,6 +334,7 @@ final class SetupPage {
 
     /** The launcher is in front again (LibrarySettings.resume, after upstream's onResume set its file access card): the setup keeps Home's top to itself */
     static void resumed(Activity a) {
+        if (a == owner && needed(a) && Environment.isExternalStorageManager() != drawnWithAccess) { drawnWithAccess = Environment.isExternalStorageManager(); Library.changed(a); }   // Skewer: back from Android's page
         if (a != owner || root == null || !(root.getParent() instanceof LinearLayout) || !needed(a)) return;
         chrome((LinearLayout) root.getParent(), false);   // also before the window is attached (the first start)
         if (Environment.isExternalStorageManager() != drawnWithAccess) Library.changed(a);   // back from Android's All files access page: the step without its access chip, and a scan
@@ -666,7 +668,7 @@ final class SetupPage {
     }
 
     /** The setup is done: its marks go, Home shows the library */
-    private static void finish(Activity a) {
+    static void finish(Activity a) {
         if (!SetupSteps.canFinish(state(a))) return;
         PeanutsPrefs.setupDone(a, true);
         app.hearth.skewer.SkewerSplash.afterSetup(owner != null ? owner : a);   // Skewer's full splash, once
