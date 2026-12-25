@@ -50,6 +50,7 @@ object SkewerPages {
         v.setContent { SkewerTheme { Page(a) } }
         content.addView(v, 1.coerceAtMost(content.childCount), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view = v
+        v.viewTreeObserver.addOnTouchModeChangeListener { on -> fromTouch = !on; if (!on) main.postDelayed({ fromTouch = false }, 300) }
         // the time and the battery of Android's own bar read on Skewer's ground, whatever Android's own look is
         val bars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         v.post { a.window.insetsController?.setSystemBarsAppearance(if (SkewerLook.light(a)) bars else 0, bars) }
@@ -111,6 +112,8 @@ object SkewerPages {
         return owner === a && v.visibility == View.VISIBLE && p.indexOfChild(v) == p.childCount - 1
     }
 
+    /** Android left the touch mode with the key that is on its way. */
+    private var fromTouch = false
     private var held = 0
     private var fired = false
     private val hold = Runnable { Focused.hold?.let { fired = true; it() } }
@@ -126,6 +129,12 @@ object SkewerPages {
                 return true
             }
             return false
+        }
+        if (down && e.repeatCount == 0 && (fromTouch || view?.isInTouchMode == true) && (e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_BUTTON_A)) {
+            fromTouch = false
+            view?.requestFocusFromTouch()
+            main.post { Focused.moved = false; runCatching { Focused.wanted?.requestFocus() } }
+            return true
         }
         when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {

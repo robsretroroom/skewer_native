@@ -8,6 +8,7 @@ import android.os.BatteryManager
 import android.view.KeyEvent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +69,8 @@ internal object Focused {
     var moved = false
     /** Whose requester has the focus ([take]). */
     var who: FocusRequester? = null
+    /** Where the focus belongs on this page: the first button after a touch only shows it there. */
+    var wanted: FocusRequester? = null
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -95,6 +99,7 @@ fun Press(
             .onFocusChanged {
                 if (it.isFocused && !on) {
                     Focused.who = focus
+                    if (focus != null) Focused.wanted = focus
                     if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
                     onFocus?.invoke()
                 }
@@ -140,6 +145,7 @@ fun clock(): Clock {
 }
 
 /** A whole screen: the warm background, the header with [head] and the clock, the content, and the hints, which can all be tapped. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun Screen(
     head: @Composable RowScope.() -> Unit,
@@ -162,7 +168,8 @@ fun Screen(
             Column(Modifier.weight(1f).fillMaxWidth(), content = content)
             FireBottomBar(pal, hints, side = side(), left = barLeft)
         }
-        over()
+        // a menu keeps the controller inside until it closes
+        Box(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(), content = over)
     }
 }
 
@@ -187,6 +194,7 @@ class Keys(
 
 /** Asks for the focus once it can be taken: the item may be laid out only in the next frame. */
 suspend fun FocusRequester.take() {
+    Focused.wanted = this
     repeat(20) {
         // a request can be refused without a word (the window has no focus yet): only the Press that got it says so
         runCatching { requestFocus() }

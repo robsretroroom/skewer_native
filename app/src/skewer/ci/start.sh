@@ -14,6 +14,7 @@ film() {   # film <name> <pictures a second> <seconds>: records while the app op
 }
 "$adb" shell settings put system accelerometer_rotation 0; "$adb" shell cmd window user-rotation lock 0
 "$adb" shell wm size 1920x1080; "$adb" shell wm density 370   # a handheld's screen, about 830 x 467 dp
+"$adb" shell settings put secure immersive_mode_confirmations confirmed   # Android's own note over the first full-screen app
 "$adb" install -r "$1" || exit 1
 "$adb" logcat -c
 film emu-first 3 14        # a new install: the short splash over the setup
