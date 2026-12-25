@@ -78,8 +78,8 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val first = remember(step) { FocusRequester() }
     val nextSpot = remember(step) { FocusRequester() }
     val can = when (step) { 0 -> s.access; 1 -> s.games.isNotEmpty(); else -> true }
-    val next = { if (can) { FireSounds.play(FireSound.Select); if (step == STEPS.lastIndex) s.finish.accept(kits) else step++ } else FireSounds.play(FireSound.Edge) }
-    val back = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } }
+    val next: () -> Unit = { if (can) { FireSounds.play(FireSound.Select); if (step == STEPS.lastIndex) s.finish.accept(kits) else step++ } else FireSounds.play(FireSound.Edge) }
+    val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } }
     SideEffect { setKeys(Keys(b = back, start = next)) }
     LaunchedEffect(step, s.access, s.games.size) { (if (can && step != 1) nextSpot else first).take() }
 
