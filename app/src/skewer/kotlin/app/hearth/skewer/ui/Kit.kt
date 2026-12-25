@@ -204,6 +204,7 @@ internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: F
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
         .onFocusChanged {
             if (it.isFocused) {
+                Focused.count++
                 at(row to col); Focused.click = press; Focused.hold = null
                 if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
             }

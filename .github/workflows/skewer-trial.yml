@@ -57,7 +57,7 @@ jobs:
             testReleaseUnitTest -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
       - name: Pictures
         if: always()
-        run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+" app/build/test-results/testReleaseUnitTest/ || true
+        run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+|STATE [^<]*" app/build/test-results/testReleaseUnitTest/ || true
 
   apk:
     name: Skewer APK
