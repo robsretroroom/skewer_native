@@ -403,11 +403,11 @@ private fun BoxScope.OptionsMenu(g: HomeGame, at: String, close: () -> Unit, fav
     val d = LocalDensity.current
     val r = HomeState.bounds[at]
     val first = remember { FocusRequester() }
-    LaunchedEffect(g.id) { first.take() }
     val tap = Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() }
     FireScrim(pal, tap, light = true)
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR)) {
         val w = 300.dp
+        LaunchedEffect(g.id) { first.take() }   // in here: the rows exist only once this is laid out
         if (r != null && at == g.id) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
         val left = if (r == null) (maxWidth - w) / 2 else with(d) { if (at != g.id) r.left.toDp() + 24.dp else if (r.right.toDp() + 20.dp + w < maxWidth) r.right.toDp() + 20.dp else (r.left.toDp() - 20.dp - w).coerceAtLeast(12.dp) }
         var high by remember { mutableStateOf(330.dp) }
