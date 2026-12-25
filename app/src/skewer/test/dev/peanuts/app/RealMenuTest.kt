@@ -27,8 +27,9 @@ class RealMenuTest : Shots() {
         val root = FrameLayout(a)
         root.setBackgroundColor(0xFF24485A.toInt())
         a.setContentView(root, FrameLayout.LayoutParams(1245, 700))
+        val touch = TouchControls.withoutHost(a)
         try {
-            val p = SidePanel(a) { null }
+            val p = SidePanel(a) { touch }
             root.addView(p, FrameLayout.LayoutParams(-1, -1))
             InGamePanel.attach(a, root, p)
             InGamePanel.openRight(a, true, true)
@@ -41,9 +42,10 @@ class RealMenuTest : Shots() {
             print(n, root as View, 1245, 700)
         } catch (e: Throwable) { say("draw $n", e) }
         draw("real-game")
+        val rail = (InGamePanel::class.java.getDeclaredField("rails").apply { isAccessible = true }.get(null) as Map<*, *>)[panel] as dev.peanuts.ingame.Rail
         for (t in SidePanel.TAB_NAMES) try {
-            InGamePanel.go(a, t); settle(700)
-            for (k in listOf(android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_LEFT)) for (act in 0..1) panel.padKey(android.view.KeyEvent(act, k))
+            rail.step(1); settle(700)
+            for (k in listOf(android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_DPAD_DOWN)) for (act in 0..1) panel.padKey(android.view.KeyEvent(act, k))
             settle(400)
             draw("real-" + t.lowercase())
         } catch (e: Throwable) { say(t, e) }
