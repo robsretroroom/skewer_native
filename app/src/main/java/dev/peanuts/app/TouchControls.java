@@ -1639,7 +1639,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     private void drawEditor(Canvas c, float dp) {
         int w = getWidth(), h = getHeight();
         float u = unit(), sw = line.getStrokeWidth();
-        int glow = app.hearth.skewer.SkewerMenuLook.c(0xFFFFD23C);
+        int glow = dev.peanuts.ingame.Look.YELLOW;
         line.setColor(glow);
         rect.set(picX * w, picY * h, (picX + picW) * w, (picY + picH) * h);
         c.drawRect(rect, line);
@@ -1704,7 +1704,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     private void drawButton(Canvas c, RectF b, String t, int style, float u) {
         fill.setColor(style == 2 ? 0xFFFFF1E2 : style == 1 ? 0xF05A3A28 : 0xF0200F09);   // Firelight's glass, with a round edge
         c.drawRoundRect(b, b.height() / 2, b.height() / 2, fill);
-        line.setColor(style == 2 ? app.hearth.skewer.SkewerMenuLook.c(0xFFFFD23C) : Color.argb(style == 3 ? 30 : 60, 255, 225, 200));
+        line.setColor(style == 2 ? dev.peanuts.ingame.Look.YELLOW : Color.argb(style == 3 ? 30 : 60, 255, 225, 200));
         c.drawRoundRect(b, b.height() / 2, b.height() / 2, line);
         text.setTextSize(Math.min(15 * u, b.width() * 0.21f));
         text.setColor(style == 2 ? 0xFF2A130A : Color.argb(style == 3 ? 110 : 255, 255, 255, 255));
