@@ -17,7 +17,12 @@ interface GameActions {
     fun builds()
     /** The controller stands on it: the second screen shows it. */
     fun focused()
+    /** What its files say, read once and told on the main thread. */
+    fun details(to: java.util.function.Consumer<GameDetails>) {}
 }
+
+/** Version, publisher and size of a game, and how many of its mods are on. */
+class GameDetails(@JvmField val version: String?, @JvmField val publisher: String?, @JvmField val size: String?, @JvmField val mods: Int)
 
 /** One game as the library shows it. */
 class HomeGame @JvmOverloads constructor(
@@ -36,6 +41,8 @@ class HomeGame @JvmOverloads constructor(
     @JvmField val actions: GameActions,
     /** When the library first saw it. */
     @JvmField val added: Long = 0,
+    /** About how long its build takes, in minutes; 0 when nobody can say. */
+    @JvmField val minutes: Long = 0,
 )
 
 /** The queue behind the running build, for the card in the library. */
@@ -56,6 +63,7 @@ object Model {
     /** Counts up when a chosen picture changed, so a banner is read again. */
     var pictures by mutableStateOf(0)
     val favorites = mutableStateListOf<String>()
+    val details = mutableStateMapOf<String, GameDetails>()
 
     var game by mutableStateOf<GameFacts?>(null)
     var build by mutableStateOf<BuildFacts?>(null)

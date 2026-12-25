@@ -46,8 +46,54 @@ public final class SkewerBridge {
         return BuildSteps.estimate(a, i.titleId(), i.request == null || !i.request.needsImport() ? 0 : BuildPipeline.importBytes(i.request), i.request != null && i.request.companionPackage != null).total;
     }
 
+    private static final java.util.Map<String, Long> MINUTES = new java.util.HashMap<>();
+    /** About how long a game's build takes here, 0 when nobody can say; asked once a run */
+    static long minutes(Activity a, String id) {
+        Long m = MINUTES.get(id);
+        if (m == null) {
+            long ms = 0;
+            try { ms = BuildSteps.estimate(a, id, 0, false).total; } catch (RuntimeException e) { android.util.Log.w("skewer", "minutes: " + e); }
+            MINUTES.put(id, m = Math.round(ms / 60_000.0));
+        }
+        return m;
+    }
+
+    /** A game's version and publisher from its files, the size of its build and how many mods are on; read on another thread */
+    static void details(Activity a, dev.peanuts.app.Game g, String id, java.io.File pack, String version, Consumer<app.hearth.skewer.ui.GameDetails> to) {
+        new Thread(() -> {
+            long size = 0;
+            int mods = 0;
+            try {
+                size = pack == null ? 0 : bytes(pack, 0);
+                if (g != null && pack != null) for (dev.peanuts.mods.ModStore.Mod m : dev.peanuts.mods.ModRuntime.mods(dev.peanuts.mods.ModRuntime.home(a, g.titleId, new java.io.File(g.gameDir), pack.getParentFile()), g.titleId)) if (m.enabled) mods++;
+            } catch (RuntimeException e) { android.util.Log.w("skewer", "details: " + e); }
+            String s = size <= 0 ? null : android.text.format.Formatter.formatShortFileSize(a, size);
+            int n = mods;
+            String v = version == null || version.isEmpty() || version.startsWith("v") ? null : version;
+            a.runOnUiThread(() -> {
+                to.accept(new app.hearth.skewer.ui.GameDetails(v, null, s, n));
+                if (g != null) dev.peanuts.app.SkewerPort.control(a, g, (ver, by) -> to.accept(new app.hearth.skewer.ui.GameDetails(ver == null || ver.isEmpty() ? v : ver, by == null || by.isEmpty() ? null : by, s, n)));
+            });
+        }, "skewer-details").start();
+    }
+
+    private static long bytes(java.io.File f, int deep) {
+        if (f.isFile()) return f.length();
+        long n = 0;
+        java.io.File[] l = deep > 12 ? null : f.listFiles();
+        if (l != null) for (java.io.File x : l) n += bytes(x, deep + 1);
+        return n;
+    }
+
     /** MainActivity.buildHome: the library, or the first start's setup */
     public static void home(Activity a) { if (SetupPage.needed(a)) setup(a); else SkewerPages.show(a, "home"); }
+
+    /** "about 4 hours" for every game that can be built, null when nobody can say */
+    private static String time(Activity a) {
+        long min = 0;
+        for (LibraryScanner.Title t : Library.titlesNow()) if (t.status == LibraryScanner.Status.BUILD) min += minutes(a, t.titleId);
+        return min <= 0 ? null : min < 90 ? "about " + min + " minutes" : "about " + Math.round(min / 60.0) + " hours";
+    }
 
     /** SetupPage.fill: the setup, drawn by Skewer; every choice is Peanuts' own (Settings › Library's pickers) */
     static void setup(Activity a) {
@@ -70,7 +116,7 @@ public final class SkewerBridge {
                     dev.peanuts.build.KitsAhead.schedule(a);
                     dev.peanuts.build.PnkFeedClient.markFeedPromptSeen(a);
                     SetupPage.finish(a);
-                }, null, () -> a.getWindow().getDecorView().postDelayed(() -> buildAll(a), 1500)));
+                }, time(a), () -> a.getWindow().getDecorView().postDelayed(() -> buildAll(a), 1500)));
         SkewerPages.show(a, "setup");
     }
 

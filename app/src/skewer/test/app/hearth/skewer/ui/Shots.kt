@@ -28,7 +28,7 @@ import org.robolectric.Shadows.shadowOf
 
 /** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
 abstract class Shots {
-    protected val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
+    internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
 
     protected fun print(name: String, v: View, w: Int, h: Int) {
         v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
@@ -95,10 +95,14 @@ abstract class Shots {
         }
 
         fun games(): List<HomeGame> = list.map { g ->
-            HomeGame(g.name, g.name, if (g.kind == 2) "Building" else if (g.kind == 1) "Build needed" else if (g.kind == 3) "Not supported yet" else "Ready", g.kind, if (g.kind == 2) 62 else -1, false, g.used, if (g.name == "Lanternfall") 31L * 3_600_000 else 0, g.found, g.kind == 0, none)
+            HomeGame(g.name, g.name, if (g.kind == 2) "Building" else if (g.kind == 1) "Build needed" else if (g.kind == 3) "Not supported yet" else "Ready", g.kind, if (g.kind == 2) 62 else -1, false, g.used, if (g.name == "Lanternfall") 31L * 3_600_000 else 0, g.found, g.kind == 0, none, 0, if (g.kind == 1) 18 else 0)
         }
 
+        /** Not in the test's own preferences only: the library reads its view from there. */
+        fun Shots.view(v: Int) = app.hearth.skewer.SkewerLook.view(activity, v)
+
         fun fill() {
+            Model.details.clear(); for (g in list) Model.details[g.name] = GameDetails(if (g.name == "Lanternfall") "1.2.1" else "2.0", "Cinder Lane", "9.4 GB", if (g.name == "Lanternfall") 2 else 0)
             Model.home(games(), false, true, listOf("/storage/games"), false, HomeQueue(3, 55) {})
             for (g in list) if (g.name != "Tin Pilgrims") Model.icons[g.name] = picture(g.name)
             Model.favorites.clear(); Model.favorites.addAll(listOf("Ashen Crown", "Night Ferry", "Lanternfall"))

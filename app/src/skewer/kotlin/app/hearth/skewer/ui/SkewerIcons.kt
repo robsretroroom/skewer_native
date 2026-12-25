@@ -2,6 +2,8 @@ package app.hearth.skewer.ui
 
 /** The few line icons the kit does not have, on its grid of 24. */
 internal object SkewerIcons {
+    val rows = listOf("M9 6h11M9 12h11M9 18h11", "M4.5 6h.01M4.5 12h.01M4.5 18h.01")
+    val showcase = listOf("M3 6h9v12H3z", "M15 8h2.5v8H15z", "M20.5 9.5v5")
     val save = listOf("M5 4h11l3 3v13H5z", "M8 4v5h7V4M8 20v-6h8v6")
     val screens = listOf("M4 4h16v8H4z", "M7 15h10v6H7z")
     val kit = listOf("M4 8l8-4 8 4v8l-8 4-8-4z", "M4 8l8 4 8-4M12 12v8")

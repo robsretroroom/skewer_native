@@ -190,3 +190,16 @@ internal fun Paragraph(text: String, on: Boolean, size: Float = 15f) {
     val pal = LocalFire.current
     BasicText(text, Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, 14.dp, pal, LocalAnim.current).padding(horizontal = 18.dp, vertical = 8.dp), style = fireText(size.sp, pal.sub, FontWeight.Normal).copy(lineHeight = (size * 1.5f).sp))
 }
+
+/** A choice of Skewer's own in the popup host: the names with their lines, the current one lit and under the focus. */
+internal fun choose(c: android.content.Context, title: String, options: List<Pair<String, String?>>, now: Int, pick: (Int) -> Unit) {
+    var x: android.content.Context? = c
+    while (x is android.content.ContextWrapper && x !is Activity) x = x.baseContext
+    val a = x as? Activity ?: return
+    var p: Popup? = null
+    val close = { p?.let { Popups.closed(it) }; Unit }
+    val items = options.mapIndexed { i, (name, line) -> PageItem(PageItem.ROW, name, line.orEmpty(), a.window.decorView).also { it.picked = i == now; it.act = Runnable { close(); pick(i) } } }
+    val facts = PopupFacts(title, items, listOf(PopupButton("Close", false, true, false) { FireSounds.play(FireSound.Back); close() }), now)
+    p = Popup(a, { facts }) { FireSounds.play(FireSound.Back); close() }
+    Popups.open(p)
+}

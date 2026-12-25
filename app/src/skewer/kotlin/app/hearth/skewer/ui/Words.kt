@@ -236,7 +236,7 @@ private fun line(r: R?, x: PageItem): Line {
     if (x.kind == PageItem.HEAD || x.kind == PageItem.TEXT) return Line(x, say(x.title))
     val help = x.help?.let(::say)
     if (r == null) {
-        val (sub, value) = if (x.on != null) x.line.ifBlank { null } to "" else splitLine(x.line)
+        val (sub, value) = if (x.on != null || x.picked != null) x.line.ifBlank { null } to "" else splitLine(x.line)
         val short = sub?.let(::say)
         return Line(x, say(x.title), short, say(value), help ?: short, ember = x.picked ?: if (x.lit) true else null)
     }

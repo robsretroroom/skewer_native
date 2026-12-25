@@ -18,6 +18,10 @@ public final class SkewerPort {
 
     /** Peanuts' own answers, online */
     public static final String ANSWERS = MainActivity.WIKI_URL;
+    /** A game's version and publisher, as its files say them */
+    public static void control(Activity a, Game g, java.util.function.BiConsumer<String, String> to) {
+        GameMeta.loadControl(new java.io.File(g.gameDir), Edition.control(a, g), m -> to.accept(m.version, m.publisher));
+    }
     /** The button map of every game */
     public static void mapping(Activity a, Runnable done) { ControllersBridge.editPadMap(a, done); }
     public static String mappingLabel(Activity a) { return ControllersBridge.ownPadMap(a) ? "Your own" : "Default"; }
