@@ -59,13 +59,13 @@ public final class SkewerBridge {
     }
 
     /** A game's version and publisher from its files, the size of its build and how many mods are on; read on another thread */
-    static void details(Activity a, dev.peanuts.app.Game g, String id, java.io.File pack, String version, Consumer<app.hearth.skewer.ui.GameDetails> to) {
+    static void details(Activity a, Object g, String id, java.io.File pack, String version, Consumer<app.hearth.skewer.ui.GameDetails> to) {
         new Thread(() -> {
             long size = 0;
             int mods = 0;
             try {
                 size = pack == null ? 0 : bytes(pack, 0);
-                if (g != null && pack != null) for (dev.peanuts.mods.ModStore.Mod m : dev.peanuts.mods.ModRuntime.mods(dev.peanuts.mods.ModRuntime.home(a, g.titleId, new java.io.File(g.gameDir), pack.getParentFile()), g.titleId)) if (m.enabled) mods++;
+                if (g != null && pack != null) for (dev.peanuts.mods.ModStore.Mod m : dev.peanuts.mods.ModRuntime.mods(dev.peanuts.mods.ModRuntime.home(a, id, dev.peanuts.app.SkewerPort.dir(g), pack.getParentFile()), id)) if (m.enabled) mods++;
             } catch (RuntimeException e) { android.util.Log.w("skewer", "details: " + e); }
             String s = size <= 0 ? null : android.text.format.Formatter.formatShortFileSize(a, size);
             int n = mods;
