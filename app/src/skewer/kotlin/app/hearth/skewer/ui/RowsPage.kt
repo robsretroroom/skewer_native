@@ -74,6 +74,9 @@ import app.hearth.skewer.firelight.fireTitle
 import app.hearth.skewer.firelightextra.FireSkewerMark
 import kotlinx.coroutines.delay
 
+/** The row a found setting is on: its page opens there. */
+internal var jumpTo: String? = null
+
 /** Kept while the app runs: the row a page was left on. */
 private val lastRow = HashMap<String, String>()
 
@@ -87,6 +90,7 @@ internal fun splitLine(line: String): Pair<String?, String> {
 }
 
 /** One of Settings' cards or an area of a game, as the kit's settings page: the tabs, the rows, and beside them what the row with the focus does. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     val pal = LocalFire.current
@@ -100,7 +104,9 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
         }
     }
     val id = p.kind + "/" + p.key
-    var at by remember(p.key) { mutableStateOf(lastRow[id]) }
+    var at by remember(p.key) { mutableStateOf(jumpTo?.let { t -> PageItem.ROW.toString() + t } ?: lastRow[id]) }
+    LaunchedEffect(p.key) { jumpTo = null }
+    val groups = remember(items) { ArrayList<List<PageItem>>().apply { for (x in items) if (x.kind == PageItem.BUTTON && lastOrNull()?.last()?.kind == PageItem.BUTTON) set(lastIndex, last() + x) else add(listOf(x)) } }
     val takes = { i: PageItem -> i.kind != PageItem.HEAD && i.kind != PageItem.TEXT && i.does }
     fun name(i: PageItem) = i.kind.toString() + i.title + i.line.takeIf { i.kind == PageItem.BUTTON }.orEmpty()
     val now = items.firstOrNull { takes(it) && name(it) == at } ?: items.firstOrNull(takes)
@@ -121,7 +127,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     val more: (() -> Unit)? = now?.takeIf { it.flip != null && it.view.hasOnClickListeners() }?.let { n -> { FireSounds.play(FireSound.Select); n.more() } }
     SideEffect { setKeys(Keys(x = more, b = back, l1 = { step(-1) }, r1 = { step(1) })) }
     LaunchedEffect(p.key) {
-        val i = items.indexOf(now)
+        val i = groups.indexOfFirst { now in it }
         if (i > 2) list.scrollToItem(i - 1)
         start.take()
     }
@@ -151,11 +157,14 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
                 contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (items.isEmpty()) item { BasicText(p.line.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(15.sp, pal.sub)) }
-                itemsIndexed(items, key = { i, x -> name(x) + "#" + items.take(i).count { name(it) == name(x) } }) { _, x ->
+                itemsIndexed(groups, key = { i, g -> name(g[0]) + "#" + groups.take(i).count { name(it[0]) == name(g[0]) } }) { _, g ->
+                    val x = g[0]
                     when (x.kind) {
                         PageItem.HEAD -> FireSettingGroup(x.title, pal)
                         PageItem.TEXT -> BasicText(x.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 19.sp))
-                        PageItem.BUTTON -> Press({ press(x) }, Modifier.padding(start = 18.dp, top = 4.dp, bottom = 6.dp), onFocus = { at = name(x); lastRow[id] = name(x) }, focus = if (x === now) start else null) { f -> FireButton(x.title, pal, f, Modifier.alpha(if (x.view.isEnabled) 1f else 0.45f), animate = anim) }
+                        PageItem.BUTTON -> androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            g.forEach { b -> Press({ press(b) }, onFocus = { at = name(b); lastRow[id] = name(b) }, focus = if (b === now) start else null) { f -> FireButton(b.title, pal, f, Modifier.alpha(if (b.view.isEnabled) 1f else 0.45f), animate = anim) } }
+                        }
                         else -> if (!x.does) Box(Modifier.alpha(0.75f)) { Item(x, false) } else Press(
                             { press(x) }, onFocus = { at = name(x); lastRow[id] = name(x) }, focus = if (x === now) start else null, onHold = if (x.flip != null && x.view.hasOnClickListeners()) ({ x.more() }) else null,
                             onStep = if (x.kind == PageItem.SLIDER) ({ by -> x.step(by); items = p.read.get() }) else null, sound = if (x.kind == PageItem.SLIDER) null else FireSound.Select,

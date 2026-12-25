@@ -33,6 +33,12 @@ final class SkewerMirror {
         return out;
     }
 
+    /** Settings, Second screen: its rows start after Peanuts' picture of the screens */
+    static int firstHeading(ViewGroup page) {
+        for (int i = 2; i < page.getChildCount(); i++) if (page.getChildAt(i) instanceof TextView && page.getChildAt(i).isAccessibilityHeading()) return i;
+        return 2;
+    }
+
     private static void walk(View v, List<PageItem> out) {
         if (v == null || v.getVisibility() != View.VISIBLE) return;
         if (v instanceof SeekBar) { slider((SeekBar) v, null, out); return; }

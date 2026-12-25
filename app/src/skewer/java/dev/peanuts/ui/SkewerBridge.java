@@ -77,7 +77,7 @@ public final class SkewerBridge {
     public static void buildAll(Activity a) { Library.buildAll(a); }
     public static void rescan(Activity a) { Library.rescan(a); }
     public static void access(Activity a) { LibrarySettings.openAccessSettings(a); }
-    public static void search(Activity a) { SettingsPage.search(a); }
+    public static List<app.hearth.skewer.ui.PageItem> search(Activity a, String words) { return SkewerMirror.read(SettingsPage.found(a, words), 0); }
 
     // ---- A game's page ----
 
@@ -258,7 +258,7 @@ public final class SkewerBridge {
                 tabs.add(new kotlin.Pair<>(c.key, c.title));
             }
             SettingsSections.Section s = SettingsSections.section(now);
-            Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("settings", now, s.label, s.line, tabs, SettingsPage::openKey, () -> SkewerPages.back(a), () -> SkewerMirror.read(section, 2)));
+            Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("settings", now, s.label, s.line, tabs, SettingsPage::openKey, () -> SkewerPages.back(a), () -> SkewerMirror.read(section, now.equals("screens") ? SkewerMirror.firstHeading(section) : 2)));
             SkewerPages.show(a, "rows");
             return;
         }

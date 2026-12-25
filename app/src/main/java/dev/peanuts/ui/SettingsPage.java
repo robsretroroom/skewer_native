@@ -721,6 +721,12 @@ public final class SettingsPage {
     /** Skewer's cards: one was pressed */
     static void openKey(String key) { if (pane != null) open(pane, key); }
     static void search(Activity a) { openSearch(a); }
+    /** Skewer's search: the same results as rows of a box nobody sees */
+    static ViewGroup found(Activity a, String words) {
+        Sheet.Body out = new Sheet.Body(a);
+        results(a, new android.app.AlertDialog.Builder(a).create(), out, words);
+        return out;
+    }
 
     private static void picked(View v, String key) {
         if (key.equals(current)) return;

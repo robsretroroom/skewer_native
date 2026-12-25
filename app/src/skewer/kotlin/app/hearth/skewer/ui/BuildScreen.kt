@@ -224,7 +224,7 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
 private fun NothingOn(b: BuildFacts, can: Int, first: FocusRequester, choose: () -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    Beside(true, "Builds", "Nothing on the fire", if (can == 0) "Every game that can be built is ready." else if (can == 1) "1 game can be built." else "$can games can be built.", {
+    Beside(true, "Builds", "Nothing on the fire", if (Model.games.isEmpty()) "Your games show up here when they are in your game folder." else if (can == 0) "Every game that can be built is ready." else if (can == 1) "1 game can be built." else "$can games can be built.", {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (can > 0) Press({ b.buildAll.run() }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
             Press(choose, focus = if (can > 0) null else first, sound = null) { f -> FireButton("Choose games\u2026", pal, f, animate = anim) }

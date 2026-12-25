@@ -84,7 +84,7 @@ object SkewerPages {
 
     private class SettingsDo(val a: Activity) : SettingsActions {
         override fun open(key: String) = SkewerBridge.section(a, key)
-        override fun search() = SkewerBridge.search(a)
+        override fun search(words: String) = SkewerBridge.search(a, words)
         override fun back() = SkewerPages.back(a)
     }
 
