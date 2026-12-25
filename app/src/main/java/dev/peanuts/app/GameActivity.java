@@ -165,7 +165,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // The layout editor needs the whole screen: the panel closes, and Paused (over the controls: its first tap would continue the game) hides while it is open;
         // the game stays paused
         controls.onEditStart = () -> { panel.close(); InGamePanel.closeOne(); pausedView.setVisibility(View.GONE); };
-        controls.onEditEnd = () -> { if (paused) pausedView.setVisibility(View.VISIBLE); };
+        controls.onEditEnd = () -> { if (paused) { app.hearth.skewer.ui.SkewerPaused.shown(); pausedView.setVisibility(View.VISIBLE); } };
         // The panel's handle: an invisible strip along the right edge, from a sixth to a half of the way down (over the HUD rather than the controls), that opens the panel
         // on a swipe in from the edge (a tap goes nowhere: a stray touch near the edge does not open it). Under gesture navigation the system's own Back swipe from that
         // edge opens it too (onBackPressed). The one-time hint (panelHint) says so; TalkBack reads it as a button
@@ -1358,7 +1358,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         int hostPaused = Native.paused();
         if (hostPaused < 0) Native.lifecycle(5);   // a host without nxhost_paused: its pause is not known, so it is continued and paused again by the setting alone
         // Pause-on-return only after a real trip to the background: a screen recreated while it showed (a wallpaper colour or theme change) does not pause the game
-        if (hostPaused == 1 || hostInBackground && Prefs.pauseOnReturn(this, titleId()) && !dev.peanuts.local.LocalStart.active()) { paused = true; Native.lifecycle(4); pausedView.setVisibility(View.VISIBLE); }   // not in a local room (LocalStart)
+        if (hostPaused == 1 || hostInBackground && Prefs.pauseOnReturn(this, titleId()) && !dev.peanuts.local.LocalStart.active()) { paused = true; Native.lifecycle(4); { app.hearth.skewer.ui.SkewerPaused.shown(); pausedView.setVisibility(View.VISIBLE); } }   // not in a local room (LocalStart)
         ui.postDelayed(this::fpsTick, 500);
         pinStart();
         skipStart();
@@ -1905,7 +1905,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         Native.motionStop();
         if (padMotion != null) padMotion.pause();
         if (rumble != null) rumble.stopAll();
-        pausedView.setVisibility(View.VISIBLE);
+        { app.hearth.skewer.ui.SkewerPaused.shown(); pausedView.setVisibility(View.VISIBLE); }
     }
 
     private void unpause() {
@@ -1973,7 +1973,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         boolean fromControllers = ctlAt > 0 && android.os.SystemClock.elapsedRealtime() - ctlAt < CONTROLLERS_NO_PAUSE_MS && dev.peanuts.controllers.PadPrefs.pageLeftAt(this) < ctlAt;
         if (stopped && !paused && !fromControllers && Prefs.pauseOnReturn(this, titleId()) && !getIntent().getBooleanExtra("no_pause", false) && !dev.peanuts.local.LocalStart.active()) {   // not in a local room (LocalStart)
             paused = true; Native.lifecycle(4);
-            if (!controls.editing()) pausedView.setVisibility(View.VISIBLE);   // the layout editor stays usable; its Done shows Paused (onEditEnd)
+            if (!controls.editing()) { app.hearth.skewer.ui.SkewerPaused.shown(); pausedView.setVisibility(View.VISIBLE); }   // the layout editor stays usable; its Done shows Paused (onEditEnd)
         }
         stopped = false;
         hostInBackground = false;
@@ -2178,7 +2178,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (InGamePanel.menuMotion(this, e)) return true;   // the stick moves the game menu's selection
         if (panel != null && panel.isOpen() && (e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) return panel.padMotion(e);   // the panel's, never the game's
         PadOrder.Pad usb = usbPads == null ? null : usbPads.pad(e.getDeviceId());   // a controller Peanuts reads over USB (UsbPad): no Android device, its axes are its reports'
-        if (!input || panel.isOpen() || paused || (e.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK || e.getAction() != MotionEvent.ACTION_MOVE || e.getDevice() == null && usb == null)
+        if (!input || panel.isOpen() || paused || controls.editing() || prewarmCover != null || dev.peanuts.ui.StartCover.takesPad() || (e.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK || e.getAction() != MotionEvent.ACTION_MOVE || e.getDevice() == null && usb == null)
             return super.onGenericMotionEvent(e);
         int[] have = usb != null ? Xbox360Report.AXES : axesOf(e.getDevice(), e.getSource());
         for (int i = 0; i < have.length; i++) axisValues[i] = e.getAxisValue(have[i]);

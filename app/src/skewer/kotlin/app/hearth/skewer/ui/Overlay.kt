@@ -59,12 +59,15 @@ internal fun skewerView(c: Context, content: @Composable () -> Unit): ComposeVie
 /** The game waits: Go on, or the quick menu. The controller's focus is this screen's own, since the game's window never gives it to a view. */
 object SkewerPaused {
     private var menu by mutableStateOf(false)
+    /** A was pressed here: the release of the press that paused the game does not count. */
+    private var pressed = false
+    @JvmStatic fun shown() { menu = false; pressed = false }
     private var go: Runnable? = null
     private var quick: Runnable? = null
     private var view: View? = null
 
     @JvmStatic fun make(a: Activity, name: String, go: Runnable, quick: Runnable): View {
-        this.go = go; this.quick = quick; menu = false
+        this.go = go; this.quick = quick; menu = false; pressed = false
         return skewerView(a) { PausedScreen(name, menu, { go.run() }, { quick.run() }) }.also { view = it }
     }
 
@@ -74,7 +77,7 @@ object SkewerPaused {
         when (e.keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (down) menu = false
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) menu = true
-            confirm, KeyEvent.KEYCODE_DPAD_CENTER -> if (e.action == KeyEvent.ACTION_UP) { if (menu) quick?.run() else go?.run() }
+            confirm, KeyEvent.KEYCODE_DPAD_CENTER -> if (down) pressed = true else if (e.action == KeyEvent.ACTION_UP && pressed) { pressed = false;  if (menu) quick?.run() else go?.run() }
             else -> return false
         }
         return true

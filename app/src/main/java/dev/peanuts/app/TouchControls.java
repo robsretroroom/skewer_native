@@ -1151,6 +1151,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
 
     // ---- Skewer: the editor by the controller, with Cauldron's buttons ----
     private boolean pad;       // the controller moves things here (until a finger does)
+    private int padDown;       // the button whose press this editor saw
     private int padAt, toolAt = -1;   // the control (its place in the editor's list) and the tool along the top it stands on
 
     private void padStep(int by) {
@@ -1160,13 +1161,16 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
 
     /** A controller's key while the editor is open; cb: its own A and B. Everything is taken: nothing reaches the game */
     boolean editKey(android.view.KeyEvent e, int[] cb) {
-        if (!editing || editor == null) return false;
+        if (!editing || editor == null) { padDown = 0; return false; }
         int k = e.getKeyCode();
         boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN, once = down && e.getRepeatCount() == 0;
-        if (trying) { if (once && (k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_Y)) toolTap(T_SCOPE); return true; }
+        boolean mine = !down && padDown == k;   // a release counts only when its press was for the same thing
+        if (once) padDown = k; else if (!down) padDown = 0;
+        if (trying) { padDown = 0; if (once && (k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_Y)) toolTap(T_SCOPE); return true; }
         if (!pad && down) { pad = true; toolAt = -1; if (editor.barOpen()) { editor.okBar(); saveEdits(); } if (padAt >= editor.controls().size() || !editor.get(padAt).shown) { padAt = 0; padStep(0); if (!editor.get(padAt).shown) padStep(1); } }
         int dx = k == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? -1 : k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0, dy = k == android.view.KeyEvent.KEYCODE_DPAD_UP ? -1 : k == android.view.KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
         if (toolAt >= 0) {
+            padDown = 0;
             if (down && dx != 0) for (int i = toolAt + dx; i >= 0 && i < tool.length; i += dx) if (tool[i] != null) { toolAt = i; break; }
             if (once && k == cb[0]) { int t = toolAt; if (t == tool.length - 1) toolAt = -1; toolTap(t); }
             if (once && (k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_Y)) toolAt = -1;
@@ -1188,7 +1192,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
             relayout(); saveEdits();
         } else if (once && k == android.view.KeyEvent.KEYCODE_BUTTON_X) { editor.begin(); if (!editor.remove(padAt)) editor.setShown(padAt, false); if (padAt >= editor.controls().size()) padAt = 0; padStep(1); relayout(); saveEdits(); }
         else if (once && k == android.view.KeyEvent.KEYCODE_BUTTON_Y) { for (int i = 0; i < tool.length; i++) if (tool[i] != null) { toolAt = i; break; } }
-        else if (e.getAction() == android.view.KeyEvent.ACTION_UP && (k == cb[0] || k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_START)) { endEditLayout(); return true; }
+        else if (mine && (k == cb[0] || k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_START)) { endEditLayout(); return true; }
         invalidate();
         return true;
     }

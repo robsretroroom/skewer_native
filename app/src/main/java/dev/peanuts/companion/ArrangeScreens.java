@@ -132,6 +132,7 @@ public final class ArrangeScreens extends Dialog {
     private void log(String what) { android.util.Log.i(Companion.TAG, "Arrange screens " + what + ": " + java.util.Arrays.toString(l) + " in " + w + "x" + h); }
 
     private boolean keys;    // by the controller
+    private int pressed;
     private int at;          // the box it moves: 0 the game, 4 the companion
     private View bar, board;
 
@@ -140,6 +141,7 @@ public final class ArrangeScreens extends Dialog {
         int dx = k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : k == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0, dy = k == KeyEvent.KEYCODE_DPAD_UP ? -1 : k == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
         boolean pad = e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || dx != 0 || dy != 0;
         if (!pad) return super.onKeyDown(k, e);
+        pressed = k;
         if (!keys) { keys = true; bar.setVisibility(View.GONE); }
         int by = Look.dp(getContext(), e.getRepeatCount() > 12 ? 12 : 4);
         if (dx != 0 || dy != 0) {
@@ -157,7 +159,7 @@ public final class ArrangeScreens extends Dialog {
 
     /** B leaves as Back does: a controller has no Back key */
     @Override public boolean onKeyUp(int keyCode, KeyEvent e) {
-        if (keyCode == KeyEvent.KEYCODE_BUTTON_A || keyCode == KeyEvent.KEYCODE_BUTTON_START) { done(); return true; }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_A || keyCode == KeyEvent.KEYCODE_BUTTON_START) { if (pressed == keyCode) done(); return true; }   // not the release of the press that opened it
         if (keyCode == KeyEvent.KEYCODE_BUTTON_B) { cancel(); return true; }
         return super.onKeyUp(keyCode, e);
     }

@@ -52,6 +52,7 @@ class Starting(val name: String) {
     var at by mutableStateOf(0)
     var skip: Runnable? = null
     var close: Runnable? = null
+    private var pressed = 0
 
     fun view(a: Activity): View = skewerView(a) { StartingScreen(this) }
     fun count(done: Int, all: Int) { if (note == null) shaders = done to all }
@@ -59,7 +60,8 @@ class Starting(val name: String) {
     /** The controller while this covers the game: the game's window gives no view the focus. [cb]: this controller's A and B. */
     fun key(e: KeyEvent, cb: IntArray): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0
-        val go = e.action == KeyEvent.ACTION_UP
+        val go = e.action == KeyEvent.ACTION_UP && pressed == e.keyCode   // not the release of a press the game had
+        if (down) pressed = e.keyCode else if (e.action == KeyEvent.ACTION_UP) pressed = 0
         when (e.keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (down && at > 0) { at--; FireSounds.play(FireSound.Move) }
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (down && at < buttons.lastIndex) { at++; FireSounds.play(FireSound.Move) }
