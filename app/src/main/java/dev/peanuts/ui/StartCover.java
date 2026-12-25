@@ -210,6 +210,17 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         setContentDescription((name != null ? name + ": " : "") + "starting");
         if (home) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);   // Home's layer is only the picture; the game's start screen says it
         addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
+        start = new app.hearth.skewer.ui.Starting(name == null || "null".equals(name) ? "" : name);   // Skewer: its own picture in place of the cover and the peanut
+        start.setClose(close);
+        if (marks || !home) {
+            ground.setVisibility(GONE); col.setVisibility(GONE);
+            back.setRunning(false);
+            View v = start.view(act);
+            addView(v, new LayoutParams(-1, -1));
+            if (home && Motion.on()) { v.setAlpha(0f); v.animate().alpha(1f).setDuration(220).start(); }
+            this.lift = null; rested = true;
+            return;
+        }
         if (!marks) { peanut.setAlpha(0f); if (title != null) title.setAlpha(0f); }
         if (lift != null) {   // nothing of the start screen before its first pose (Home's layer: only the cover, over its tile)
             if (home) ground.setAlpha(0f);
@@ -307,6 +318,10 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         if (title != null) { title.setTranslationY(0f); title.setAlpha(marks ? 1f : 0f); }
     }
 
+    private final app.hearth.skewer.ui.Starting start;
+    /** The failure screen's buttons by the controller (GameActivity.dispatchKeyEvent) */
+    public static boolean key(android.view.KeyEvent e, int[] cb) { return takesPad() && shown.start.key(e, cb); }
+
     private boolean rested;   // the start's motion is over here (endLift ran)
 
     /** The cover's rounded corners, which the start's motion changes as the cover grows */
@@ -320,6 +335,7 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
 
     private void setAnimating(boolean on) {
         boolean run = on && Motion.on() && isAttachedToWindow();
+        if (rested && lift == null && col.getVisibility() == GONE) return;   // Skewer's picture moves by itself
         if (run && !posted) { posted = true; Choreographer.getInstance().postFrameCallback(this); }
         else if (!run && posted) { posted = false; Choreographer.getInstance().removeFrameCallback(this); }
         if (!run) { peanut.setScaleX(1f); peanut.setScaleY(1f); }
@@ -342,6 +358,16 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         setAnimating(false);
         back.setRunning(false);
         if (card != null) return;
+        if (col.getVisibility() == GONE) {   // Skewer's screen says so
+            card = new LinearLayout(a);
+            java.util.List<kotlin.Pair<String, Runnable>> l = new java.util.ArrayList<>();
+            l.add(new kotlin.Pair<>("Start again", () -> dev.peanuts.app.SkewerPort.restart(a)));
+            l.add(new kotlin.Pair<>("Share the log", () -> share(a)));
+            l.add(new kotlin.Pair<>("To the library", () -> { if (close != null) close.run(); }));
+            start.setButtons(l);
+            start.setStopped((afterFirstFrame ? "It closed on its own." : "It closed on its own while starting.") + " Skewer sends nothing by itself.");
+            return;
+        }
         card = PUi.card(a);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView t = PUi.text(a, afterFirstFrame ? "The game stopped" : "The game stopped while starting", 18, R.color.pn_text, 700);

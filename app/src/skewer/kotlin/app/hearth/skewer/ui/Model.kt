@@ -59,6 +59,7 @@ object Model {
     var build by mutableStateOf<BuildFacts?>(null)
     var setup by mutableStateOf<SetupFacts?>(null)
     var cards by mutableStateOf<List<SettingsCard>>(emptyList())
+    var rows by mutableStateOf<RowsFacts?>(null)
 
     @JvmStatic fun home(list: List<HomeGame>, scan: Boolean, once: Boolean, dirs: List<String>, access: Boolean, q: HomeQueue?) {
         games = list; scanning = scan; scanned = once; folders = dirs; accessNeeded = access; queue = q
@@ -103,3 +104,41 @@ class BuildFacts(
 
 /** A card of Settings: [key] is the section it opens. */
 class SettingsCard(@JvmField val key: String, @JvmField val title: String, @JvmField val sub: String)
+
+/** One thing of a page of rows; [view] is Peanuts' own on the hidden page, which a press goes to. */
+class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField val line: String, @JvmField val view: android.view.View) {
+    @JvmField var on: Boolean? = null
+    /** The switch when it is pressed for itself; the row then opens something of its own. */
+    @JvmField var flip: android.widget.CompoundButton? = null
+    @JvmField var opens = false
+    @JvmField var does = true
+    @JvmField var enabled = true
+    @JvmField var lit = false
+    @JvmField var at = 0f
+    @JvmField var help: String? = null
+    @JvmField var picture: Bitmap? = null
+    /** Whether the same thing says the same as before: then nothing is drawn anew. */
+    fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture
+
+    fun press() {
+        val f = flip
+        if (f != null) f.toggle() else view.performClick()
+    }
+    fun more() { if (flip != null) view.performClick() }
+    /** Left or right on a slider: one step of its own. */
+    fun step(by: Int) {
+        val b = view as? android.widget.SeekBar ?: return
+        val code = if (by < 0) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+        b.onKeyDown(code, android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code))
+    }
+
+    companion object { const val HEAD = 0; const val ROW = 1; const val TEXT = 2; const val BUTTON = 3; const val SLIDER = 4; const val FIELD = 5 }
+}
+
+/** A page of rows: one of Settings' cards, or an area of a game. */
+class RowsFacts(
+    /** "settings" or "area". */
+    @JvmField val kind: String, @JvmField val key: String, @JvmField val title: String, @JvmField val line: String,
+    /** Its neighbours: key and name; an empty name is the thin line between two groups. */
+    @JvmField val tabs: List<Pair<String, String>>, @JvmField val go: java.util.function.Consumer<String>, @JvmField val back: Runnable, @JvmField val read: java.util.function.Supplier<List<PageItem>>,
+)

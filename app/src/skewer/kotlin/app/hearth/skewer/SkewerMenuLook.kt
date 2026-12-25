@@ -24,7 +24,7 @@ object SkewerMenuLook {
     private val map = HashMap<Int, Int>()
     @JvmField var fill = 0; @JvmField var onFill = 0; @JvmField var onFillSub = 0; @JvmField var onFillAccent = 0
     @JvmField var line = 0; @JvmField var key = 0; @JvmField var onKey = 0; @JvmField var onAccent = 0; @JvmField var ring = 0
-    @JvmField var chosen = 0; @JvmField var chosenLine = 0; @JvmField var knobOff = 0; @JvmField var solid = 0; @JvmField var danger = 0
+    @JvmField var chosen = 0; @JvmField var chosenLine = 0; @JvmField var knobOff = 0; @JvmField var solid = 0; @JvmField var danger = 0; @JvmField var scrim = 0x9E0E0603.toInt()
 
     /** Peanuts' colour in the look; one it does not know stays (a picture's, a game's). */
     @JvmStatic fun c(old: Int): Int = map[old] ?: old
@@ -33,7 +33,7 @@ object SkewerMenuLook {
         val p: FirePal = SkewerLook.palOf(c)
         val base = p.solid.copy(alpha = 1f)
         fun mix(over: Color, a: Float) = over.copy(alpha = a).compositeOver(base).toArgb()
-        val sheet = when (p.mode) { FireMode.Amoled -> base; FireMode.Light -> p.tint(Color(0xF2FBF4EC)); else -> p.tint(Color(0xEB1E0F09)) }.toArgb()
+        val sheet = when (p.mode) { FireMode.Amoled -> base; FireMode.Light -> p.tint(Color(0xF7FBF4EC)); else -> p.tint(Color(0xF71E0F09)) }.toArgb()
         val text = p.text.toArgb(); val sub = p.sub.toArgb(); val accent = p.accent.toArgb()
         map.clear()
         fun put(to: Int, vararg from: Long) = from.forEach { map[it.toInt()] = to }
@@ -59,12 +59,14 @@ object SkewerMenuLook {
         fill = p.focusFill.toArgb(); onFill = p.onFocus.toArgb(); onFillSub = p.onFocusSub.toArgb(); onFillAccent = p.onFocusAccent.toArgb()
         line = p.line.toArgb(); key = p.hintKey.toArgb(); onKey = p.onHintKey.toArgb(); onAccent = p.onAccent.toArgb(); ring = p.ring.toArgb()
         chosen = p.accent.copy(alpha = 0.22f).toArgb(); chosenLine = p.accent.copy(alpha = 0.45f).toArgb(); knobOff = mix(p.text, 0.85f)
-        solid = base.toArgb(); danger = p.danger.toArgb()
+        solid = base.toArgb(); danger = p.danger.toArgb(); scrim = p.scrim.toArgb()
     }
 
     private fun paths(name: String): List<String>? = when (name) {
-        "game", "controller", "buttons" -> FireIcons.pad
-        "bolt", "gauge" -> listOf("M4 17a9 9 0 1 1 16 0", "M12 14l4-5")
+        "game" -> FireIcons.play
+        "activity" -> FireIcons.activity
+        "controller", "buttons" -> FireIcons.pad
+        "gauge", "bolt" -> listOf("M4 17a9 9 0 1 1 16 0", "M12 14l4-5")
         "display" -> FireIcons.display
         "cheats" -> listOf("M5 19L15 9", "M17 3v4M15 5h4M20 10v3M18.5 11.500h3M10 3v3M8.500 4.500h3")
         "mods" -> FireIcons.layers

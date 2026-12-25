@@ -225,7 +225,7 @@ public final class GamePage {
             if (t != null) t.requestFocus();
         });
         explainRows(got);
-        SkewerBridge.game(a, f, area, new ArrayList<>(shown), k -> got.line(k), play, playLabel, shaderView, newsView, GamePage::open);
+        SkewerBridge.game(a, f, area, new ArrayList<>(shown), k -> got.line(k), play, playLabel, shaderView, newsView, GamePage::open, p);
         p.post(() -> { if (pane == p && p.isAttachedToWindow() && (a.getCurrentFocus() == null || !isIn(a.getCurrentFocus(), p) && !isIn(a.getCurrentFocus(), panelView))) explainNothing(); });   // the focus on the page explains itself (watchFocus)
         dev.peanuts.ctl.Ctl.screen();
     }
@@ -1052,7 +1052,8 @@ public final class GamePage {
                 case GameAreas.SAVES: case GameAreas.FILES: case GameAreas.HELP: return true;
                 case GameAreas.COMPANION: return companion != null;
                 case GameAreas.AMIIBO: return dev.peanuts.amiibo.AmiiboStand.usesAmiibo(a, f.titleId);   // AmiiboAPI lists the game, or it looked for one
-                case GameAreas.ONLINE: return dev.peanuts.online.OnlineArea.offered(f.titleId);   // Nextendo knows the game
+                case GameAreas.ONLINE: return false;   // Skewer: online play stays off
+                case "\u0000": return dev.peanuts.online.OnlineArea.offered(f.titleId);   // Nextendo knows the game
                 case GameAreas.GRAPHICS: return recommend != null || rows.containsKey(key);
                 default: return rows.containsKey(key);
             }

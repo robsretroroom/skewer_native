@@ -115,7 +115,7 @@ public final class Prefs {
     static int panelSize(Context c) { return PanelLook.of(of(c).getInt("panel_size", PanelLook.NORMAL)); }
     static void panelSize(Context c, int v) { of(c).edit().putInt("panel_size", PanelLook.of(v)).commit(); }
     /** Settings › Controller: in-game panel (PadPanel.OPEN_*): how a controller opens and closes the in-game panel, for every game; Home, or − and + held, by default */
-    static int panelPad(Context c) { return PadPanel.open(of(c).getInt("panel_pad", PadPanel.OPEN_BOTH)); }
+    static int panelPad(Context c) { return PadPanel.OPEN_OFF; }   // Skewer: only Android's Back opens the menu, and a button the player sets (QuickButton)
     static void panelPad(Context c, int v) { of(c).edit().putInt("panel_pad", PadPanel.open(v)).commit(); }
     /** The one-time hint over the game that says how the panel opens (GameActivity.panelHint), once it has been shown */
     static boolean panelHinted(Context c) { return of(c).getBoolean("panel_hint", false); }

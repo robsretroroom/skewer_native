@@ -50,7 +50,7 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER_VERTICAL);
         setMinimumHeight(Math.max(Look.dp(c, 48), rowPx));
-        setPadding(Look.dp(c, 12), Look.dp(c, 5), Look.dp(c, 12), Look.dp(c, 5));
+        setPadding(Look.dp(c, 16), Look.dp(c, 6), Look.dp(c, 16), Look.dp(c, 6));
         setFocusable(true);
         setClickable(true);
         setDefaultFocusHighlightEnabled(false);
@@ -71,16 +71,16 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
         }
         LinearLayout words = new LinearLayout(c);
         words.setOrientation(VERTICAL);
-        label = say(14, Look.TEXT);
+        label = say(16, Look.TEXT);
         label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         label.setText(name);
         label.setLineSpacing(0, 1.05f);
-        sub = say(12, Look.TAN);
+        sub = say(13, Look.TAN);
         sub.setVisibility(GONE);
         words.addView(label);
         words.addView(sub);
         top.addView(words, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
-        value = say(14, Look.YELLOW);
+        value = say(14, Look.QUIET);
         value.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         value.setMaxLines(1);
         value.setEllipsize(TextUtils.TruncateAt.END);
@@ -194,7 +194,7 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
     public Row hot(boolean on) {
         if (notch == null) return this;
         notch.hot(on);
-        if (!lit) value.setTextColor(on ? Bars.HOT : Look.YELLOW);
+        if (!lit) value.setTextColor(on ? Bars.HOT : Look.QUIET);
         if (on && Bars.moves(c) && isLaidOut()) { value.setScaleX(0.72f); value.setScaleY(0.72f); value.animate().scaleX(1).scaleY(1).setDuration(340).setInterpolator(Look.SPRING).start(); }
         return this;
     }

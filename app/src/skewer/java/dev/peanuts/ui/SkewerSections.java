@@ -49,27 +49,27 @@ final class SkewerSections {
                     new Group("amiibo", r("amiibo", "amiibo"), r("amiibo pictures", "amiibo"))),
             new Section("hearth", "Hearth", "external", "What Skewer shares with Hearth while Hearth is installed.",
                     new Group("Together with Hearth", r("Match Hearth", "contrast"), r("Frontend folder", "external"))),
-            new Section("look", "Look and sound", "contrast", "Colours, animations, sounds and vibration.",
+            new Section("look", "Look and sound", "contrast", "Colors, animations, sounds and vibration.",
                     new Group("Look", r("Look", "contrast"), r("Accent", "picture"), r("Animations", "motion")),
                     new Group("Sound", r("Menu sounds", "sound"), r("Sound volume", "audio"), r("Haptics", "haptics")),
                     new Group("Pop-ups", r("Pop-ups", "info"), r("Place in games", "aim"), r("Pop-up time", "clock"), r("Pop-up size", "resize"), r("Pop-ups at once", "layers"), r("Pop-up sound", "sound"))),
             new Section("controls", "Controls", "controller", "Buttons, touch controls and controllers, for every game.",
                     new Group("Controllers", r("Controllers", "controller")),
                     new Group("Touch", r("On-screen controller", "touch-controls")),
-                    new Group("In game", r("Controller: in-game panel", "controller"), r("Quick menu button", "menu"))),
+                    new Group("In a game", r("Quick menu button", "menu"))),
             new Section("app", "System", "settings", "Your console's keys and firmware, updates, help and testing.",
                     new Group("From your console", r("Keys", "key"), r("Firmware", "firmware")),
                     new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Beta updates", "update"), r("Changelog", "log")),
-                    new Group("Help", r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info")),
+                    new Group("Help", r("Tour of Skewer", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info")),
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
             new Section("about", "About", "info", "Skewer, the games it supports and the people who made it.")));
 
     /** The cards' second lines (the board's words) */
     static final String[][] CARDS = {
-            {"library", "Game folders, pictures, play time"}, {"building", "Queue, charging, build folder"}, {"graphics", "Console mode, resolution, driver"},
-            {"screens", "Companions, stats, swap screens"}, {"mods", "Mods tab, updates"}, {"users", "Players, saves folder, amiibo"}, {"hearth", "Look, volume and game list"},
-            {"look", "Theme, accent, sounds, animations"}, {"controls", "Buttons, controllers, touch layout"}, {"app", "Updates, keys, licences, about"}};
+            {"library", "Folders, covers, play time"}, {"building", "Queue, charging, folder"}, {"graphics", "Resolution, speed, driver"},
+            {"screens", "Companions, stats, swap"}, {"mods", "In the game, mod kits"}, {"users", "Players, folder, amiibo"}, {"hearth", "Folder, Match Hearth"},
+            {"look", "Theme, accent, sounds"}, {"controls", "Buttons, touch layout"}, {"app", "Updates, keys, about"}};
 
     /** Rows of Peanuts' own looks and views, which Skewer does not have */
-    static final Set<String> HIDDEN = new HashSet<>(Arrays.asList("Home view", "Theme", "Sounds"));
+    static final Set<String> HIDDEN = new HashSet<>(Arrays.asList("Home view", "Theme", "Sounds", "Controller: in-game panel"));
 }

@@ -211,7 +211,7 @@ public final class InGamePanel {
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             View right = rightHandle(root);
             int vis = right != null ? right.getVisibility() : View.VISIBLE;
-            if (cachedRightMode(a)) vis = View.GONE;   // one menu at the right: the left edge is the game's
+            vis = View.GONE;   // Skewer: no swipe opens the menu, only Back
             if (left.getVisibility() != vis) left.setVisibility(vis);
             // Under gesture navigation the system takes a swipe in from either edge as Back (which opens the game menu): the two strips are kept out of
             // that, so the left one opens the game menu and the right one the quick menu (140 dp each, under Android's 200 dp a side)
@@ -351,6 +351,20 @@ public final class InGamePanel {
      * (onBackPressed, as before): the Preparing shaders cover (covered), a shader preparation boot (Back cancels it), the controller applet's join screen
      * (Back cancels it)
      */
+    /** Skewer's tour of the menu: it opens on Game, or closes */
+    static void openTour(Activity a, boolean on) { SidePanel o = one(); if (on) { if (o == null) openOne(a, true, false); } else if (o != null) o.close(); }
+    /** ... and the views it shows: the tabs, or Go back to a save */
+    static View tourView(boolean tabs) {
+        SidePanel o = one();
+        Rail r = o == null ? null : rails.get(o);
+        return r == null ? null : tabs ? r.tabsView() : r.gameRow("Go back to a save");
+    }
+
+    /** Skewer: a row of the game menu that stands on another tab now (Controllers, Companion, Share log) */
+    static void moved(dev.peanuts.ingame.Cards k, String title) {
+        if (menuRows != null) for (GameMenu.Item it : menuRows) if (it.title().equals(title)) k.open(0, it.icon(), title, "", it.valueText() == null ? "" : it.valueText(), it::run);
+    }
+
     static boolean backKey(Activity a, KeyEvent e, boolean covered) {
         if (dev.peanuts.amiibo.AmiiboWatch.key(e)) return true;   // the amiibo card or show has the controller while it is up (#582)
         if (!BackAsMinus.back(e)) return false;
@@ -361,8 +375,7 @@ public final class InGamePanel {
             if (!backDown) return false;
             backHeld = false;
             if (backRun != null) UI.removeCallbacks(backRun);
-            backRun = () -> { backHeld = true; held(a); };
-            UI.postDelayed(backRun, PadPanel.HOLD_MS);
+            backRun = null;   // Skewer: a press opens the menu, however long
             return true;
         }
         if (e.getAction() != KeyEvent.ACTION_UP || !backDown) return false;
@@ -680,8 +693,10 @@ public final class InGamePanel {
             if (scrim != null && scrim != sheet) { scrim.animate().cancel(); scrim.setAlpha(0f); scrim.animate().alpha(1f).setDuration(Look.UP_MS).setInterpolator(Look.OUT).start(); }
             return;
         }
-        sheet.setTranslationX(sheet.getLayoutParams().width);
-        sheet.animate().translationX(0).setDuration(Look.OPEN_MS).setInterpolator(Look.OUT).withLayer().start();
+        boolean up = Rail.upright(p.getContext());
+        sheet.setTranslationX(up ? 0 : sheet.getLayoutParams().width);
+        sheet.setTranslationY(up ? sheet.getLayoutParams().height : 0);
+        sheet.animate().translationX(0).translationY(0).setDuration(Look.OPEN_MS).setInterpolator(Look.OUT).withLayer().start();
         if (scrim != null && scrim != sheet) { scrim.animate().cancel(); scrim.setAlpha(0f); scrim.animate().alpha(1f).setDuration(Look.OPEN_MS).setInterpolator(Look.OUT).start(); }
         shownTab = -1;
     }
@@ -697,13 +712,19 @@ public final class InGamePanel {
             if (scrim != null && scrim != sheet) scrim.animate().alpha(0f).setDuration(Look.DOWN_MS).setInterpolator(Look.IN).start();
             return;
         }
-        sheet.animate().translationX(sheet.getLayoutParams().width).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).withLayer().withEndAction(end).start();
+        boolean up = Rail.upright(p.getContext());
+        sheet.animate().translationX(up ? 0 : sheet.getLayoutParams().width).translationY(up ? sheet.getLayoutParams().height : 0).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).withLayer().withEndAction(end).start();
         if (scrim != null && scrim != sheet) scrim.animate().alpha(0f).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).start();
     }
 
     /** SidePanel.padKey's back key, the header's back button: back to the game menu when that opened the quick menu, else to the game */
     static void panelBack(SidePanel p) {
-        if (p == bottomPanel || p == rightPanel) { p.close(); return; }
+        if (p == bottomPanel || p == rightPanel) {
+            Rail r = rails.get(p);
+            if (r != null && r.onSession()) { r.game(); if (!p.isInTouchMode()) { View f = r.firstGameRow(); if (f != null) f.requestFocus(); } return; }   // Skewer: a page of Game goes back to Game
+            p.close();
+            return;
+        }
         boolean back = fromGame;
         fromGame = false;
         p.close();
@@ -785,13 +806,14 @@ public final class InGamePanel {
         if (cover != null) g.cover(cover);
         List<GameMenu.Item> some = new ArrayList<>();
         for (GameMenu.Item it : menuRows) {
-            if ("Quick menu".equals(it.title())) continue;
+            if (java.util.Arrays.asList("Quick menu", "Companion", "Arrange screens", "Controllers", "Share log").contains(it.title())) continue;   // Skewer: on Display, Controls and Menu settings
             if ("Back to the game".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); }));
             else if ("Pause the game".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); if (a instanceof GameActivity) ((GameActivity) a).pause(); }));
             else some.add(it);
         }
         InGamePeanuts.newest(a, when -> savesRow.value(when, false));
         g.items(some, menuStop);
+        g.first(dev.peanuts.ingame.LeftCard.make(a, InGamePeanuts.lastTime(a), InGamePeanuts.note(a), () -> { Rail r = rails.get(host.get()); if (r != null) r.session(); }));
         return g;
     }
 
@@ -921,7 +943,7 @@ public final class InGamePanel {
     private static void bottomSheet(SidePanel p, View sheet) {
         if (sheet == null) return;
         android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) sheet.getLayoutParams();
-        int top = Look.dp(p.getContext(), 18);
+        int top = 0;   // Skewer: the whole second screen
         if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT || lp.topMargin != top) {
             lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
             lp.topMargin = top;
@@ -929,7 +951,7 @@ public final class InGamePanel {
             sheet.setLayoutParams(lp);
         }
         if (!(sheet.getBackground() instanceof android.graphics.drawable.GradientDrawable)) {
-            float r = Look.dp(p.getContext(), 18);
+            float r = 0;
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setColor(app.hearth.skewer.SkewerMenuLook.c(0xFF202124));
             bg.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
@@ -946,8 +968,8 @@ public final class InGamePanel {
         String[] names = {"Two menus", "At the right", "Second screen"};   // the launcher's question's names (LayoutChoice); the line under them says more
         String[] notes = {
                 "Home or Back opens the game menu at the left, held the quick menu at the right.",
-                "Home or Back opens one menu at the right with Game first; held, on the tab shown last.",
-                "Home or Back opens one menu on the bottom screen, and the game stays in full view on top."};
+                "Back opens the menu at the right, over the game.",
+                "Back opens the menu on the second screen, and the game stays in full view."};
         int n = second ? 3 : 2, now = dev.peanuts.PeanutsPrefs.menuLayout(a);
         if (now == dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM && !second) now = dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT;
         int at = now;

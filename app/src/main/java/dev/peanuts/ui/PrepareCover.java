@@ -35,15 +35,21 @@ public final class PrepareCover extends FrameLayout {
     private final PeanutBackgroundView back;
 
     private boolean skipped, closed;
+    private final app.hearth.skewer.ui.Starting start;
+    /** The controller's buttons (GameActivity.dispatchKeyEvent) */
+    public boolean key(android.view.KeyEvent e, int[] cb) { return start.key(e, cb); }
 
     /** driver: the GPU driver's name as the settings show it, null for the system's; playAnyway: the step stops and the game starts; close: the game is left */
     public PrepareCover(Activity a, String titleId, String name, String driver, Runnable playAnyway, Runnable close) {
         super(a);
         setClickable(true);   // nothing under it takes a touch
         setBackgroundColor(PUi.col(a, R.color.pn_bg));
+        start = new app.hearth.skewer.ui.Starting(name == null || "null".equals(name) ? "" : name);   // Skewer: its own picture; what follows is built but not shown
+        start.setSkip(() -> { skipped = true; playAnyway.run(); });
+        start.setClose(() -> { if (closed) return; closed = true; close.run(); });
         back = new PeanutBackgroundView(a);
         addView(back, new LayoutParams(-1, -1));
-        back.setRunning(true);
+        back.setRunning(false);
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -123,12 +129,15 @@ public final class PrepareCover extends FrameLayout {
         LayoutParams ap = new LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
         ap.topMargin = PUi.dp(a, 16); ap.rightMargin = PUi.dp(a, 20);
         addView(actions, ap);
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setVisibility(GONE);
+        addView(start.view(a), new LayoutParams(-1, -1));
     }
 
     /** done of total, from the host (Native.prewarmProgress) */
     public void set(int done, int total) {
         if (total <= 0 || skipped) return;
         if (done > total) done = total;
+        start.count(done, total);
         bar.setMax(total);
         bar.setProgress(done);
         count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", done, total), (int) (100L * done / total) + "%"));

@@ -714,7 +714,7 @@ public final class SettingsPage {
         if (changed && pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         if (animate) Motion.enterPage(page, 1);
         if (changed) explainSection(key);
-        if (owner != null) SkewerBridge.settings(owner, false);
+        if (owner != null) SkewerBridge.settings(owner, false, page);
         dev.peanuts.ctl.Ctl.screen();
     }
 

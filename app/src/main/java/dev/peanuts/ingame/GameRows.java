@@ -37,7 +37,8 @@ public final class GameRows extends LinearLayout {
         super(c);
         this.rowPx = Math.max(rowPx, Look.dp(c, 44));
         setOrientation(VERTICAL);
-        setPadding(Look.dp(c, 4), Look.dp(c, 2), Look.dp(c, 4), Look.dp(c, 4));
+        int edge = Look.dp(c, 3);
+        setPadding(edge, edge, edge, edge);
         LinearLayout head = new LinearLayout(c);
         head.setOrientation(HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -74,11 +75,21 @@ public final class GameRows extends LinearLayout {
         line.addView(time, tl);
         col.addView(line);
         head.addView(col, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        addView(head);
+        // Skewer: the menu's own header names the game (Rail), so the rows start at the top
         bottom = new FrameLayout(c);
         footer = new LinearLayout(c);
         footer.setOrientation(VERTICAL);
-        footer.setPadding(Look.dp(c, 14), 0, Look.dp(c, 14), Look.dp(c, 8));   // under the rows' own sides (their scroll's 10 dp and these rows' 4 dp)
+        footer.setPadding(0, 0, 0, 0);   // under the rows' own sides (their scroll's 10 dp and these rows' 4 dp)
+    }
+
+    /** What the menu's header says under Game */
+    public String line() { return name.getText() + (time.getText().length() == 0 ? "" : ", " + time.getText().toString().replace("Playing for", "playing for").replace("Just started", "just started")); }
+
+    /** Skewer: a card over the rows (LeftCard) */
+    public void first(View v) {
+        LayoutParams l = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.bottomMargin = Look.dp(getContext(), 10);
+        addView(v, 0, l);
     }
 
     /** The hairline and Stop: the rail puts them under the rows, so Stop stays in sight on a short screen while the rows scroll */
@@ -102,18 +113,13 @@ public final class GameRows extends LinearLayout {
     public void items(List<GameMenu.Item> rows, GameMenu.Item stopItem) {
         for (GameMenu.Item it : rows) {
             LayoutParams rl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rl.bottomMargin = Look.dp(getContext(), 6);
+            rl.bottomMargin = Look.dp(getContext(), 10);
             addView(row(it, () -> it.run()), rl);
         }
-        View hair = new View(getContext());
-        hair.setBackgroundColor(Look.HAIRLINE);
-        LayoutParams hl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Look.dp(getContext(), 1)));
-        hl.topMargin = hl.bottomMargin = Look.dp(getContext(), 6);
-        footer.addView(hair, hl);
         stop = stopItem;
         stopRow = row(stopItem, this::askStop);
         bottom.addView(stopRow);
-        footer.addView(bottom);
+        addView(bottom, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));   // Skewer: the last row; the question is a dialog
     }
 
     private View row(GameMenu.Item it, Runnable press) {
@@ -122,7 +128,7 @@ public final class GameRows extends LinearLayout {
         r.setOrientation(HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(rowPx);
-        r.setPadding(Look.dp(c, 10), 0, Look.dp(c, 12), 0);
+        r.setPadding(Look.dp(c, 12), 0, Look.dp(c, 16), 0);
         r.setBackground(Look.round(Look.ROW, Look.dp(c, 16)));
         ImageView ic = new ImageView(c);
         Drawable d = Look.icon(c, it.icon(), Look.Ink.MENU);
@@ -130,14 +136,14 @@ public final class GameRows extends LinearLayout {
         ic.setScaleType(ImageView.ScaleType.CENTER);
         int is = Look.dp(c, 30);
         r.addView(ic, new LayoutParams(is, is));
-        TextView t = text(c, 15, Look.TEXT, false);
+        TextView t = text(c, 16, Look.TEXT, false);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setText(it.title());
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(Look.dp(c, 10), 0, Look.dp(c, 8), 0);
         r.addView(t, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView value = text(c, 13, Look.QUIET, false);
+        TextView value = text(c, 14, Look.QUIET, false);
         value.setSingleLine(true);
         r.addView(value);
         it.bind(value);
@@ -160,6 +166,16 @@ public final class GameRows extends LinearLayout {
     /** Stop asks once, inline: Keep playing (the focus) or Stop */
     private void askStop() {
         Context c = getContext();
+        if (c instanceof android.app.Activity) {   // Skewer: a question of its own in the middle, on Keep playing first
+            android.app.Activity a = (android.app.Activity) c;
+            dev.peanuts.ui.Sheet s = new dev.peanuts.ui.Sheet(a, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game);
+            s.setTitle("Stop the game?").setMessage("What you did since the last save in the game is lost.");
+            s.setPositiveButton("Stop", (d, w) -> stop.run()).setNegativeButton("Keep playing", null);
+            android.app.AlertDialog d = Pop.show(a, s, 520, null);
+            View keep = d.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
+            if (keep != null) keep.post(() -> { if (Pop.padUsed(a)) keep.requestFocusFromTouch(); else keep.requestFocus(); });
+            return;
+        }
         LinearLayout ask = new LinearLayout(c);
         ask.setOrientation(VERTICAL);
         ask.setPadding(Look.dp(c, 8), Look.dp(c, 2), Look.dp(c, 8), 0);

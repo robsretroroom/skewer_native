@@ -73,7 +73,7 @@ public final class Look {
         try { return c.getResources().getDrawable(d, line).mutate(); } catch (Resources.NotFoundException e) { return null; }
     }
 
-    public static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
+    public static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density * app.hearth.skewer.SkewerScale.of(c)); }
 
     public static GradientDrawable round(int fill, float radiusPx) {
         GradientDrawable d = new GradientDrawable();

@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -81,6 +82,7 @@ import app.hearth.skewer.firelight.FireContinueTile
 import app.hearth.skewer.firelight.FireEmberDot
 import app.hearth.skewer.firelight.FireFocusKind
 import app.hearth.skewer.firelight.FireHint
+import app.hearth.skewer.firelight.FireHintItem
 import app.hearth.skewer.firelight.FireHintKey
 import app.hearth.skewer.firelight.FireIcon
 import app.hearth.skewer.firelight.FireIconButton
@@ -138,12 +140,15 @@ internal object HomeState {
 internal val TABS = listOf(FireScrollTab("all", "All"), FireScrollTab("favorites", "Favorites"), FireScrollTab("recent", "Recent"), FireScrollTab("ready", "Ready", lineBefore = true), FireScrollTab("build", "To build"))
 
 internal fun shownIn(tab: String, games: List<HomeGame>, favorites: List<String>): List<HomeGame> = when (tab) {
-    "favorites" -> games.filter { it.id in favorites }
+    "favorites" -> byName(games.filter { it.id in favorites })
     "recent" -> games.filter { it.used > 0 }.sortedByDescending { it.used }
-    "ready" -> games.filter { it.kind == 0 }
-    "build" -> games.filter { it.kind == 1 || it.kind == 2 }
-    else -> games   // Peanuts' order: what builds first, not supported last
+    "ready" -> byName(games.filter { it.kind == 0 })
+    "build" -> byName(games.filter { it.kind == 1 || it.kind == 2 }).sortedBy { it.kind != 2 }
+    else -> byName(games)
 }
+
+/** A to Z; what cannot be played yet stands at the end. */
+private fun byName(l: List<HomeGame>) = l.sortedWith(compareBy({ it.kind == 3 }, { it.name.lowercase() }))
 
 /** "2 h ago", "Yesterday": when a game was played last. */
 internal fun ago(ms: Long): String = DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
@@ -207,7 +212,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val game = list.find { it.id == focused } ?: goOn.takeIf { focused == "continue" }
     val menus = HomeState.options != null || HomeState.start
     SideEffect {
-        if (!HomeState.search) setKeys(
+        if (!HomeState.search && !SkewerTour.on) setKeys(
             if (menus) Keys(b = { FireSounds.play(FireSound.Back); closeMenus() }, start = { FireSounds.play(FireSound.Back); closeMenus() })
             else Keys(
                 x = { game?.let { FireSounds.play(FireSound.Select); HomeState.options = it } }, y = { game?.let { favorite(it) } }, b = {},
@@ -215,6 +220,9 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                 l1 = { step(-1) }, r1 = { step(1) }, l2 = { letter(-1) }, r2 = { letter(1) },
             ),
         )
+    }
+    LaunchedEffect(Model.scanned, app.hearth.skewer.SkewerSplash.shows) {
+        if (Model.scanned && !app.hearth.skewer.SkewerSplash.shows) { kotlinx.coroutines.delay(300); SkewerTour.start(c); if (SkewerTour.on) { HomeState.tab = "all"; grid.scrollToItem(0) } }
     }
     LaunchedEffect(Unit) {
         repeat(3) { androidx.compose.runtime.withFrameNanos { } }
@@ -233,14 +241,14 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     Screen(
         head = {
             FireSkewerMark(pal, 34.dp)
-            FireScrollTabs(
+            Box(Modifier.tourSpot("tabs")) { FireScrollTabs(
                 TABS, HomeState.tab, pal, animate = anim, keys = !upright(), onL1 = { step(-1) }, onR1 = { step(1) },
                 item = { _, t, on ->
                     Press({ if (HomeState.tab != t.id) { HomeState.tab = t.id; scope.launch { grid.scrollToItem(0) } } }, sound = FireSound.Tab) { f ->
                         Box(Modifier.fireFocus(f, FireFocusKind.Dense, 18.dp, pal, anim)) { FireScrollTabLabel(t, on, f, pal, anim) }
                     }
                 },
-            )
+            ) }
         },
         right = {
             games.firstOrNull { it.kind == 2 && it.percent >= 0 }?.let { b ->
@@ -251,8 +259,10 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                     ) { FireEmberDot(!b.failed, pal); BasicText(if (b.failed) "Build stopped" else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 960) "${b.percent}%" else "Building ${b.percent}%", style = fireText(14.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1) }
                 }
             }
-            Press({ HomeState.search = true }) { f -> FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) }
-            Press({ HomeState.start = true }) { f -> FireIconButton(FireIcons.list, "Menu", pal, f, animate = anim) }
+            Row(Modifier.tourSpot("buttons"), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Press({ HomeState.search = true }) { f -> FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) }
+                Press({ HomeState.start = true }) { f -> FireIconButton(FireIcons.list, "Menu", pal, f, animate = anim) }
+            }
         },
         hints = buildList {
             if (list.size > 9) add(FireHint("L2/R2", "Letter", onClick = { letter(1) }))
@@ -264,6 +274,10 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         over = {
             HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, { closeMenus() }, { favorite(g) }, actions) }
             if (HomeState.start) StartMenu(actions) { closeMenus() }
+            if (SkewerTour.on) {
+                val touch = androidx.compose.ui.platform.LocalView.current.isInTouchMode
+                Tour(SkewerTour.steps(games.isNotEmpty(), touch, queue != null) { actions.addGames() }, SkewerTour.at, { SkewerTour.at = it }, { SkewerTour.on = false; back(HomeState.at) }, setKeys)
+            }
         },
     ) {
         if (Model.scanning) FireLoadingLine(pal, animate = anim) else Spacer(Modifier.height(3.dp))
@@ -286,7 +300,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                 if (list.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Empty(actions, spot("empty")) }
                 items(list, key = { it.id }) { g ->
                     Press(
-                        { tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot() },
+                        { tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot(); if (g === list.first()) tourSpots["game"] = it.boundsInRoot() },
                         onHold = { HomeState.options = g }, onFocus = { focused = g.id; HomeState.at = g.id; g.actions.focused() }, focus = spot(g.id),
                     ) { f -> Cover(g, f) }
                 }
@@ -301,7 +315,7 @@ private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: 
     val anim = LocalAnim.current
     val small = @Composable { m: Modifier ->
         if (update != null) Press({ update.actions.start() }, m.fillMaxHeight(), onFocus = { at("update") }, focus = spot("update")) { f -> Note("Update found", update.name, update.found ?: "", f) }
-        if (queue != null) Press({ queue.open.run() }, m.fillMaxHeight(), onFocus = { at("queue") }, focus = spot("queue")) { f ->
+        if (queue != null) Press({ queue.open.run() }, m.fillMaxHeight().tourSpot("queue"), onFocus = { at("queue") }, focus = spot("queue")) { f ->
             Note("Next on the fire", if (queue.count == 1) "1 game waiting" else "${queue.count} games waiting", if (queue.minutes > 0) "About ${queue.minutes} min in all" else "In the queue", f)
         }
     }
@@ -365,7 +379,7 @@ internal fun Cover(g: HomeGame, focused: Boolean, modifier: Modifier = Modifier)
             Art(g)
             if (g.id in Model.favorites) FireIcon(FireIcons.star, if (pal.isDark) Color(0xFFF2D14B) else Color(0xFFD99A00), Modifier.align(Alignment.TopEnd).padding(8.dp), size = 18.dp, filled = true)
         }
-        Column(Modifier.fillMaxWidth().height(50.dp).background(pal.tint(if (pal.isDark) Color(0xFF1C0E08) else Color(0xFFEDE2D6))).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
+        Column(Modifier.fillMaxWidth().height(50.dp).background(pal.tint(if (pal.isDark) Color(0xC7160A06) else Color(0xFFEDE2D6))).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
             BasicText(g.name, style = fireText(13.sp, pal.text, FontWeight.SemiBold), maxLines = if (state == null) 2 else 1, overflow = TextOverflow.Ellipsis)
             if (state != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 FireEmberDot(g.kind == 0 || g.kind == 2 && !g.failed, pal, size = 7.dp)
@@ -447,7 +461,14 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit) {
     val anim = LocalAnim.current
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.take() }
-    FireMenuScrim(pal, null, null, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() })
+    // "Start Menu" in the hint bar stays lit, with a ring round its key
+    var opener by remember { mutableStateOf<Rect?>(null) }
+    var wide by remember { mutableStateOf(0f) }
+    if (!upright()) Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).height(FireSpec.BAR).padding(end = side()).alpha(0f), contentAlignment = Alignment.CenterEnd) {
+        FireHintItem(FireHint("Start", "Menu"), pal, Modifier.onGloballyPositioned { opener = it.boundsInRoot() })
+        FireHintKey("Start", pal, Modifier.onGloballyPositioned { wide = it.size.width.toFloat() })
+    }
+    FireMenuScrim(pal, opener, opener?.let { Rect(it.left, it.top, it.left + wide, it.bottom) }, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() })
     Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.statusBars).padding(end = side() - 12.dp, bottom = FireSpec.BAR)) {
         FireMenuPanel(null, pal) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -492,32 +513,54 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
         }
     }
     val leave = { FireSounds.play(FireSound.Back); close() }
-    SideEffect { setKeys(Keys(x = { type("Delete") }, y = { type("Space") }, b = leave, l1 = { type("Shift") }, select = { type("Clear") })) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { first.take() }
-    val keys = @Composable { m: Modifier ->
-        BoxWithConstraints(m) {
-            val key = ((maxWidth - 45.dp) / 10).coerceAtMost(46.dp)
-            val rows = if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
-            var on by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-            // the keys draw themselves; a press on one goes through its own focus
-            FireKeyGrid(rows, pal, on, key = key, shift = shift, animate = anim, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 0 && k == 0) first else null, { on = it }, ::type) })
-        }
+    val rows = if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
+    var on by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val result = remember { FocusRequester() }
+    val toResults = { if (hits.isNotEmpty()) { FireSounds.play(FireSound.Move); scope.launch { result.take() } } }
+    // without a controller on a narrow screen the phone's own keyboard opens, as in Hearth
+    val phone = upright() && androidx.compose.ui.platform.LocalView.current.isInTouchMode && !dev.peanuts.ingame.Pop.padAttached()
+    val keys = @Composable {
+        // the keys draw themselves; a press on one goes through its own focus
+        FireKeyGrid(rows, pal, on, key = if (upright()) FireKeys.KEY else FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = anim, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) })
     }
     val results = @Composable { m: Modifier ->
-        LazyColumn(m, contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (q.isNotBlank() && hits.isEmpty()) item { BasicText("Nothing found", Modifier.padding(16.dp), style = fireText(15.sp, pal.sub)) }
-            items(hits, key = { it.id }) { g ->
-                Press({ close(); open(g) }) { f ->
-                    FireRow(g.name, pal, f, sub = if (g.kind == 0) "Ready" else g.state, animate = anim, leading = { Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp))) { Art(g) } })
+        Column(m.fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(10.dp)) {
+            BasicText((if (q.isBlank()) "Your games" else if (hits.size == 1) "1 game" else "${hits.size} games").uppercase(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = fireCaps(pal.sub))
+            if (q.isBlank()) BasicText("Type a part of a game's name", Modifier.padding(horizontal = 16.dp), style = fireText(15.sp, pal.sub))
+            else if (hits.isEmpty()) BasicText("Nothing found", Modifier.padding(horizontal = 16.dp), style = fireText(15.sp, pal.sub))
+            LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                itemsIndexed(hits, key = { _, g -> g.id }) { i, g ->
+                    Press({ close(); open(g) }, onFocus = { on = null }, focus = if (i == 0) result else null) { f ->
+                        FireRow(g.name, pal, f, sub = if (g.kind == 0) "Ready" + (if (g.used > 0) " \u00B7 Played " + ago(g.used) else "") else g.state, animate = anim, leading = { Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))) { Art(g) } })
+                    }
                 }
             }
         }
     }
+    SideEffect { setKeys(Keys(x = { type("Delete") }, y = { type("Space") }, b = leave, l1 = { type("Shift") }, r1 = toResults, select = { type("Clear") })) }
     Screen(
-        head = { FireField(q, "Search your games", pal, true, Modifier.weight(1f), animate = anim, trailing = if (q.isBlank()) null else ({ BasicText(if (hits.size == 1) "1 result" else "${hits.size} results", style = fireText(13.sp, pal.onFocusSub)) })) },
-        hints = listOf(FireHint("A", "Type or open"), FireHint("X", "Delete", onClick = { type("Delete") }), FireHint("Y", "Space", onClick = { type("Space") }), FireHint("B", "Back", onClick = leave)),
+        head = {
+            FireSkewerMark(pal, 30.dp, label = null)
+            if (phone) PhoneField(q, "Search your games", { q = it }, Modifier.weight(1f))
+            else FireField(q, "Search your games", pal, false, Modifier.weight(1f, fill = false).width(640.dp), height = 42.dp, animate = anim)
+        },
+        hints = listOf(FireHint("A", if (on == null) "Open" else "Type"), FireHint("X", "Delete", onClick = { type("Delete") }), FireHint("Y", "Space", onClick = { type("Space") }), FireHint("R1", "Results", onClick = toResults), FireHint("B", "Back", onClick = leave)),
     ) {
-        if (upright()) Column(Modifier.fillMaxSize().padding(horizontal = side())) { keys(Modifier.fillMaxWidth().padding(top = 12.dp)); results(Modifier.weight(1f).fillMaxWidth()) }
-        else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(24.dp)) { keys(Modifier.weight(1.2f).padding(top = 12.dp)); results(Modifier.weight(1f).fillMaxHeight()) }
+        if (upright()) Column(Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { if (!phone) keys(); results(Modifier.weight(1f).fillMaxWidth()) }
+        else Row(Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(28.dp)) { keys(); results(Modifier.weight(1f).fillMaxHeight()) }
     }
+}
+
+/** The search field for a finger: the phone's own keyboard writes into it. */
+@Composable
+internal fun PhoneField(text: String, hint: String, change: (String) -> Unit, modifier: Modifier = Modifier) {
+    val pal = LocalFire.current
+    val at = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { at.requestFocus() } }
+    androidx.compose.foundation.text.BasicTextField(
+        text, change, modifier.height(42.dp).fireGlass(pal, RoundedCornerShape(50)).padding(horizontal = 18.dp).focusRequester(at), singleLine = true, textStyle = fireText(16.sp, pal.text), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.accent),
+        decorationBox = { inner -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { FireIcon(FireIcons.search, pal.text, size = 18.dp); Box(Modifier.weight(1f)) { if (text.isEmpty()) BasicText(hint, style = fireText(16.sp, pal.sub)); inner() } } },
+    )
 }

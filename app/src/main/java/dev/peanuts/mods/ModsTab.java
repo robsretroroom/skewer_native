@@ -240,9 +240,18 @@ public final class ModsTab {
             search.setOnFocusChangeListener(toFirstRow);
             top.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         }
-        if (part != MODS && cheats > 0) host.action("X", "All off", () -> allOff(s));
         if (part != MODS && search != null) box.addView(top);
 
+        // The mods
+        if (!mods.isEmpty()) {
+            if (part != MODS) box.addView(head(a, "Mods"));   // the Mods tab has its name in the header
+            for (ModStore.Mod m : mods) {
+                View r = modRow(s, m, gameDir, packDir);
+                if (s.firstMod == null) s.firstMod = r;
+                box.addView(r);
+            }
+        }
+        if (part == BOTH && cheats > 0) box.addView(head(a, "Cheats"));
         // The cheats, by group
         s.list = new LinearLayout(a);
         s.list.setOrientation(LinearLayout.VERTICAL);
@@ -256,21 +265,19 @@ public final class ModsTab {
             }
         }
         if (part == MODS) { /* the cheats are the Cheats tab's */ }
-        else if (cheats == 0) box.addView(note(a, "No cheats for this game: add them on the game's page, Mods & Cheats."));
+        else if (cheats == 0) { if (mods.isEmpty()) box.addView(note(a, "No cheats for this game: add them on the game's page, Mods and cheats.")); }
         else box.addView(note(a, "A switch acts at once and is kept for the next start. Cheated values are stored when the game saves."));
 
-        // The mods
-        if (!mods.isEmpty()) {
-            if (part != MODS) box.addView(head(a, "Mods"));   // the Mods tab has its name in the header
-            for (ModStore.Mod m : mods) {
-                View r = modRow(s, m, gameDir, packDir);
-                if (s.firstMod == null) s.firstMod = r;
-                box.addView(r);
-            }
-        }
         s.restart = restartBar(s);
         s.restart.setVisibility(modsChanged ? View.VISIBLE : View.GONE);
         if (part != CHEATS) box.addView(s.restart);
+        if (part != MODS && cheats > 0) {
+            Button off = new Button(a);
+            off.setText("All cheats off");
+            off.setAllCaps(false);
+            off.setOnClickListener(v -> allOff(s));
+            box.addView(off);
+        }
         box.addView(keys(a, cheats > 0));
 
         if (search != null) {

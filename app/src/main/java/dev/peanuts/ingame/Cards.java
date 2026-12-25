@@ -56,7 +56,7 @@ public final class Cards {
     }
 
     private Row row(int id, String icon, CharSequence name, String line) {
-        Row r = new Row(c, icon, name, text, rowPx);
+        Row r = new Row(c, null, name, text, rowPx);   // Skewer: rows with a setting have no icons, as on the boards
         r.setId(id != 0 ? id : 0x500000 | name.toString().hashCode() & 0xFFFFF);   // a rebuilt tab gives the focus back by it
         r.help = line == null ? "" : line;
         r.told = x -> help.accept(x.help);
@@ -128,7 +128,7 @@ public final class Cards {
 
     private LinearLayout.LayoutParams apart() {
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        l.bottomMargin = Look.dp(c, 6);
+        l.bottomMargin = Look.dp(c, 10);
         return l;
     }
 

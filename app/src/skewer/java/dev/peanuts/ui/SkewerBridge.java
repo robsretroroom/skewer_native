@@ -65,6 +65,7 @@ public final class SkewerBridge {
                 () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.GAMES, false), () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.BUILDS, false),
                 h == null ? null : h.getPath(), () -> { if (h != null) LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, h.getPath(), null); },
                 kits -> {
+                    app.hearth.skewer.ui.SkewerTour.due(a);
                     dev.peanuts.build.KitsAhead.allow(a, kits);
                     dev.peanuts.build.KitsAhead.schedule(a);
                     dev.peanuts.build.PnkFeedClient.markFeedPromptSeen(a);
@@ -81,12 +82,13 @@ public final class SkewerBridge {
     // ---- A game's page ----
 
     /** GamePage.lay: a game's page was made; area null: its tiles, which Skewer draws. play: Peanuts' own button (Play, Build, Add keys), label: its words */
-    static void game(Activity a, GamePage.Facts f, String area, List<String> shown, Function<String, CharSequence> line, View play, String label, View shader, View news, Consumer<String> open) {
-        if (area != null) { SkewerPages.show(a, ""); return; }
+    static void game(Activity a, GamePage.Facts f, String area, List<String> shown, Function<String, CharSequence> line, View play, String label, View shader, View news, Consumer<String> open, LinearLayout pane) {
+        if (area != null) { area(a, f, area, shown, open, pane); return; }
         List<GameTile> tiles = new ArrayList<>();
         if (shader != null) tiles.add(new GameTile("@shader", "Shader update", "Optional"));
         if (news != null) tiles.add(new GameTile("@news", "What's new", "In the build kit"));
-        for (String k : shown) {
+        for (String k : inOrder(shown)) {
+            if (!TILES.contains(k)) continue;   // the others are tabs behind the page
             GameAreas.Area ar = GameAreas.area(k);
             CharSequence l = line.apply(k);
             tiles.add(new GameTile(k, name(ar), l == null ? null : l.toString()));
@@ -119,11 +121,30 @@ public final class SkewerBridge {
         SkewerPages.show(a, "game");
     }
 
+    /** The areas in the board's order: the six of the page's tiles first */
+    private static final List<String> TILES = java.util.Arrays.asList(GameAreas.GRAPHICS, GameAreas.MODS, GameAreas.COMPANION, GameAreas.SAVES, GameAreas.BUILD, GameAreas.FILES);
+    private static final List<String> ORDER = java.util.Arrays.asList(GameAreas.GRAPHICS, GameAreas.MODS, GameAreas.COMPANION, GameAreas.SAVES, GameAreas.OPTIONS, GameAreas.CONTROLS, GameAreas.AMIIBO, GameAreas.BUILD, GameAreas.FILES, GameAreas.HELP, GameAreas.ADVANCED);
+
+    private static List<String> inOrder(List<String> shown) {
+        List<String> l = new ArrayList<>(shown);
+        l.sort(java.util.Comparator.comparingInt(k -> ORDER.contains(k) ? ORDER.indexOf(k) : 99));
+        return l;
+    }
+
+    private static void area(Activity a, GamePage.Facts f, String area, List<String> shown, Consumer<String> open, LinearLayout pane) {
+        List<kotlin.Pair<String, String>> tabs = new ArrayList<>();
+        for (String k : inOrder(shown)) tabs.add(new kotlin.Pair<>(k, name(GameAreas.area(k))));
+        GameAreas.Area ar = GameAreas.area(area);
+        Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("area", area, name(ar), ar.line, tabs, open, () -> SkewerPages.back(a), () -> SkewerMirror.read(pane, 1)));
+        SkewerPages.show(a, "rows");
+    }
+
     private static String name(GameAreas.Area ar) {
         switch (ar.key) {
             case GameAreas.GRAPHICS: return "Picture and speed";
             case GameAreas.MODS: return "Mods and cheats";
-            case GameAreas.FILES: return "Files and storage";
+            case GameAreas.FILES: return "Storage";
+            case GameAreas.BUILD: return "Build kit";
             default: return ar.label;
         }
     }
@@ -186,14 +207,31 @@ public final class SkewerBridge {
 
     // ---- Settings ----
 
+    /** Leads to the first tab that is no tile (the game page's Options button and X) */
+    private static LinearLayout page;
+
     /** SettingsPage: the cards show (hub) or one card's page */
-    static void settings(Activity a, boolean hub) {
+    static void settings(Activity a, boolean hub) { settings(a, hub, null); }
+
+    static void settings(Activity a, boolean hub, LinearLayout section) {
         List<SettingsCard> l = new ArrayList<>();
         for (String[] c : SkewerSections.CARDS) {
             SettingsSections.Section s = SettingsSections.section(c[0]);
             if (s != null) l.add(new SettingsCard(s.key, s.label, c[1]));
         }
         Model.INSTANCE.setCards(l);
+        String now = SettingsPage.current();
+        if (!hub && section != null && !now.equals("about")) {
+            List<kotlin.Pair<String, String>> tabs = new ArrayList<>();
+            for (SettingsCard c : l) {
+                if (c.key.equals("look")) tabs.add(new kotlin.Pair<>("", ""));   // the thin line: what every Firelight app has follows
+                tabs.add(new kotlin.Pair<>(c.key, c.title));
+            }
+            SettingsSections.Section s = SettingsSections.section(now);
+            Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("settings", now, s.label, s.line, tabs, SettingsPage::openKey, () -> SkewerPages.back(a), () -> SkewerMirror.read(section, 2)));
+            SkewerPages.show(a, "rows");
+            return;
+        }
         SkewerPages.show(a, hub ? "settings" : "");
     }
 
@@ -216,7 +254,7 @@ public final class SkewerBridge {
         PUi.add(content, c, 6);
         boolean there = SkewerLook.hearthThere(a), follows = SkewerLook.followsHearth(a);
         String mode = SkewerLook.modeName(a), accent = SkewerLook.accentName(a);
-        c.addView(new PUi.Setting(a, "", "Match Hearth", null).value(there ? "Colours and sound volume follow Hearth" : "Hearth is not installed. Skewer uses its own look")
+        c.addView(new PUi.Setting(a, "", "Match Hearth", null).value(there ? "Colors, accent and sound volume" : "Hearth is not installed. Skewer uses its own look")
                 .toggle(a, follows, (b, on) -> SkewerLook.put(a, "follow_hearth", on)).view);
         String asHearth = there && follows ? "As in Hearth. " : "";
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "As in Android"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
@@ -231,6 +269,7 @@ public final class SkewerBridge {
         vol.view.setOnClickListener(v -> volume(a, vol));
         c.addView(vol.view);
         c.addView(new PUi.Setting(a, "", "Open game page first", null).value("A on a game opens its page. Off: the game starts at once").toggle(a, SkewerLook.gamePageFirst(a), (b, on) -> SkewerLook.put(a, "game_page_first", on)).view);
+        c.addView(new PUi.Setting(a, "", "Tour of Skewer", v -> { app.hearth.skewer.ui.SkewerTour.due(a); SettingsPage.homeBuilt(); a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); }); }).chevron(a).value("The cards from the first start").view);
         c.addView(new PUi.Setting(a, "", "About, licences and credits", v -> SettingsPage.openKey("about")).chevron(a).value("Skewer is based on Peanuts Native").view);
     }
 

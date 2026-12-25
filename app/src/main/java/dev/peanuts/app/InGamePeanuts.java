@@ -70,6 +70,9 @@ final class InGamePeanuts {
         return true;
     }
 
+    static PeanutsTab.LastTime lastTime(Activity a) { return titleId(a).equals(leftId) ? left : null; }
+    static String note(Activity a) { return prefs(a).getString("note_" + titleId(a), ""); }
+
     /** Game's row Go back to a save: the timeline of the running game */
     static void saves(Activity a) {
         PeanutsTab.Host h = host(a, titleId(a), null);

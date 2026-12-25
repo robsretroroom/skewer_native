@@ -1,0 +1,101 @@
+package dev.peanuts.ui;
+
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
+import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import app.hearth.skewer.ui.PageItem;
+
+/**
+ * Peanuts' pages of rows as data for Skewer's own page (app.hearth.skewer.ui.RowsPage): the hidden page stays the one that knows the settings; this reads its
+ * headings, rows, switches, sliders, buttons and lines, and a press here is a press there. So a row Peanuts adds later shows up by itself.
+ */
+final class SkewerMirror {
+    private SkewerMirror() {}
+
+    /** The page's items from its first child on, without its header (skip children) */
+    static List<PageItem> read(ViewGroup page, int skip) {
+        List<PageItem> out = new ArrayList<>();
+        for (int i = skip; i < page.getChildCount(); i++) walk(page.getChildAt(i), out);
+        for (int i = out.size() - 1; i >= 0; i--) if (out.get(i).kind == PageItem.HEAD && (i == out.size() - 1 || out.get(i + 1).kind == PageItem.HEAD)) out.remove(i);   // a heading over nothing
+        return out;
+    }
+
+    private static void walk(View v, List<PageItem> out) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return;
+        if (v instanceof SeekBar) { slider((SeekBar) v, null, out); return; }
+        if (v instanceof EditText) { EditText e = (EditText) v; out.add(new PageItem(PageItem.FIELD, words(e.getHint()).isEmpty() ? "Text" : words(e.getHint()), words(e.getText()), v)); return; }
+        if (v instanceof CompoundButton) { CompoundButton b = (CompoundButton) v; if (!words(b.getText()).isEmpty()) { PageItem p = new PageItem(PageItem.ROW, words(b.getText()), "", v); p.on = b.isChecked(); out.add(p); } return; }
+        if (v instanceof TextView) {
+            String s = words(((TextView) v).getText());
+            if (s.isEmpty()) return;
+            if (((TextView) v).isAccessibilityHeading()) out.add(new PageItem(PageItem.HEAD, s, "", v));
+            else if (v.hasOnClickListeners() && v.isFocusable()) out.add(new PageItem(PageItem.BUTTON, s, "", v));
+            else out.add(new PageItem(PageItem.TEXT, s, "", v));
+            return;
+        }
+        if (v instanceof ImageView) { if (v.hasOnClickListeners() && v.getContentDescription() != null) out.add(new PageItem(PageItem.BUTTON, words(v.getContentDescription()), "", v)); return; }
+        if (!(v instanceof ViewGroup)) return;
+        ViewGroup g = (ViewGroup) v;
+        if (g.hasOnClickListeners() || SettingsPage.title(g) != null) { row(g, out); return; }
+        for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), out);
+    }
+
+    private static void row(ViewGroup g, List<PageItem> out) {
+        List<String> say = new ArrayList<>();
+        Found f = new Found();
+        look(g, say, f, g);
+        String own = SettingsPage.title(g), title = own != null && !own.isEmpty() ? own : say.isEmpty() ? words(g.getContentDescription()) : say.get(0);
+        if (title.isEmpty()) return;
+        say.remove(title);
+        PageItem p = new PageItem(PageItem.ROW, title, TextUtils.join(" \u00B7 ", say), g);
+        p.picture = f.picture;
+        p.enabled = g.isEnabled();
+        p.opens = f.toggle == null && g.hasOnClickListeners();
+        p.does = g.hasOnClickListeners() || f.toggle != null;
+        p.lit = g.isSelected();
+        if (f.toggle != null) { p.on = f.toggle.isChecked(); p.flip = f.toggle.isClickable() ? f.toggle : null; p.enabled = p.enabled && f.toggle.isEnabled(); }
+        SettingsHelp.Help h = SettingsHelp.of(title);
+        String game = GameHelp.of(title);
+        p.help = game != null && GamePage.again() != null ? game : h != null ? h.text : game;
+        out.add(p);
+        for (View b : f.buttons) out.add(new PageItem(PageItem.BUTTON, words(b instanceof TextView && !words(((TextView) b).getText()).isEmpty() ? ((TextView) b).getText() : b.getContentDescription()), title, b));
+        if (f.bar != null) slider(f.bar, title, out);
+    }
+
+    private static void slider(SeekBar b, String of, List<PageItem> out) {
+        PageItem p = new PageItem(PageItem.SLIDER, of != null ? of : b.getContentDescription() != null ? words(b.getContentDescription()) : "Value", "", b);
+        p.at = b.getMax() == 0 ? 0 : b.getProgress() / (float) b.getMax();
+        out.add(p);
+    }
+
+    private static final class Found { Bitmap picture; CompoundButton toggle; SeekBar bar; final List<View> buttons = new ArrayList<>(); }
+
+    private static void look(View v, List<String> say, Found f, View top) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        if (v instanceof SeekBar) { f.bar = (SeekBar) v; return; }
+        if (v instanceof CompoundButton && !(v instanceof CheckBox && !words(((CheckBox) v).getText()).isEmpty())) { f.toggle = (CompoundButton) v; return; }
+        if (v != top && v.hasOnClickListeners() && v.isFocusable()) { f.buttons.add(v); return; }   // a button inside a row stands under it
+        if (v instanceof TextView) {
+            String s = words(((TextView) v).getText());
+            if (s.isEmpty() || v.getImportantForAccessibility() == View.IMPORTANT_FOR_ACCESSIBILITY_NO && s.codePointCount(0, s.length()) <= 2) return;   // a row's own little tile
+            if (!say.contains(s)) say.add(s);
+        } else if (v instanceof ImageView) {
+            if (((ImageView) v).getDrawable() instanceof BitmapDrawable && f.picture == null) f.picture = ((BitmapDrawable) ((ImageView) v).getDrawable()).getBitmap();
+        } else if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) look(((ViewGroup) v).getChildAt(i), say, f, top);
+    }
+
+    static String words(CharSequence s) { return s == null ? "" : s.toString().replace('\n', ' ').trim(); }
+}

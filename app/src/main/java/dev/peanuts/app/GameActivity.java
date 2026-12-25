@@ -156,8 +156,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         stats = new Overlay(this);
         panel = new SidePanel(this, () -> controls);
         root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        controls.openSettings = panel::open;
-        controls.onHome = () -> InGamePanel.toggle(this, false);   // the on-screen Home: the game menu, as a controller's Home opens it
+        // Skewer: nothing on the screen opens the menu, only Android's Back
         controls.onCapture = () -> capture(null);
         combo = new PadPanel.Combo(Prefs.panelPad(this));   // Settings › Controller: in-game panel
         panel.padButtons(PadPanel.confirmBack(Prefs.padMap(this, id), 0));   // the game's own A and B, as the host maps them from this start (0, Xbox button label swap removed)
@@ -184,22 +183,17 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         handle.setOnClickListener(v -> panel.open());   // TalkBack's double tap
         root.addView(handle, root.indexOfChild(panel), new FrameLayout.LayoutParams(Math.round(20 * dp), Math.round(140 * dp), Gravity.END | Gravity.TOP));
         // Auto with a gamepad connected, or Off: the handle goes with the controls (Back or a gamepad's Home button opens the panel)
-        controls.onSwitch = v -> handle.setVisibility(v ? View.VISIBLE : View.GONE);
+        controls.onSwitch = v -> handle.setVisibility(View.GONE);   // Skewer: no swipe opens the menu
+        handle.setVisibility(View.GONE);
         controls.setMode(TouchControls.mode(this, titleId()));   // the game's own Show when it has one
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> handle.setTranslationY((b - t) * 0.3f - 70 * dp));
         InGamePanel.attach(this, root, panel);   // the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge
         // Paused (pause(): the in-game panel's Pause, or the screen coming back with pause-on-return on): the game is suspended until a tap, or A / Start on a gamepad.
         // Under the panel and its handle, so Stop stays reachable
-        pausedView = new TextView(this);
-        pausedView.setText("Paused\n\nTap to continue  (A or Start on a gamepad)");
-        pausedView.setTextColor(Color.WHITE);
-        pausedView.setTextSize(22);
-        pausedView.setGravity(Gravity.CENTER);
-        pausedView.setBackgroundColor(0x99000000);
+        pausedView = app.hearth.skewer.ui.SkewerPaused.make(this, String.valueOf(getIntent().getStringExtra("name")), this::unpause, () -> InGamePanel.back(this));
         pausedView.setVisibility(View.GONE);
-        pausedView.setOnClickListener(v -> unpause());
         root.addView(pausedView, root.indexOfChild(handle), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        panelHint(root);
+        InGameTour.start(this, root);   // Skewer: the quick menu's tour, once, in place of the hint
         dev.peanuts.build.ShaderCapture.cover(this, root);   // internal shader preparation stays behind a progress screen
         root.setOnApplyWindowInsetsListener((v, in) -> { insetOverlay(in); return in; });   // again whenever the insets change (a turn, a fold)
         setContentView(root);
@@ -1739,7 +1733,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     // ---- Paused: the game suspended while its screen shows (nxhost_lifecycle 4 / 5); on its return from the background with pause-on-return on (the game's setting, on by
     // default), and by the in-game panel's Pause. The host keeps it suspended (clock, graphics, guest threads, audio, focus Background) until unpause() ----
     private boolean paused, stopped;
-    private TextView pausedView;
+    private View pausedView;
 
     // the second screen's stats page sets the console mode and the frame rate cap (dev.peanuts.ui.GameControls), with the same calls as
     // SidePanel's Console mode and Frame rate cap rows
@@ -2114,8 +2108,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (dev.peanuts.build.ShaderCapture.active(this) && gamepad(e.getSource())) return true;   // no gameplay input during preparation
-        if (prewarmCover != null && gamepad(e.getSource())) return super.dispatchKeyEvent(e);   // Preparing shaders: the pad moves over its buttons; nothing goes to the game or the panel under it
-        if (dev.peanuts.ui.StartCover.takesPad() && gamepad(e.getSource())) return super.dispatchKeyEvent(e);   // the start screen's failure card: the pad moves over Share log and Close
+        if (prewarmCover != null && gamepad(e.getSource())) return prewarmCover.key(e, InGamePanel.keys(this, e.getDeviceId()));   // Preparing shaders: the pad moves over its buttons; nothing goes to the game or the panel under it
+        if (dev.peanuts.ui.StartCover.takesPad() && gamepad(e.getSource())) return dev.peanuts.ui.StartCover.key(e, InGamePanel.keys(this, e.getDeviceId()));   // the start screen's failure card: the pad moves over Share log and Close
         if (panel == null) return super.dispatchKeyEvent(e);   // no host for this game (onCreate): only the message is shown
         e = InGamePanel.minusKey(this, e, prewarmCover != null || paused || !input || dev.peanuts.ui.StartCover.takesPad());   // a controller without a Select button has its − on Back (#2983)
         // A controller opens and closes the in-game panel (PadPanel.Combo: Home, or − and + held; Settings › Controller: in-game panel); while it is open the pad moves
@@ -2141,7 +2135,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         }
         if (gamepad(e.getSource()) && panelKeys.contains(k)) { if (up) panelKeys.remove(k); return true; }
         if (paused && gamepad(e.getSource())) {   // paused: A or Start continues; no pad key reaches the game
-            if (e.getAction() == KeyEvent.ACTION_UP && (e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A || e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START)) unpause();
+            if (app.hearth.skewer.ui.SkewerPaused.key(e, InGamePanel.keys(this, e.getDeviceId())[0])) return true;   // Skewer: its two buttons, by the controller
+            if (e.getAction() == KeyEvent.ACTION_UP && e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START) unpause();
             return true;
         }
         // Back from the phone and keyboard keys stay with the launcher: the host takes only pad buttons

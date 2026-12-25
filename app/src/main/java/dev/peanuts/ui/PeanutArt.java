@@ -38,6 +38,8 @@ final class PeanutArt {
      * dropTop and dropBottom how far each kernel has; 0 in place, 1 gone below it (each fades on the way)
      */
     void draw(Canvas c, float crackT, float swing, float deg, int alpha, float shellDrop, float dropTop, float dropBottom) {
+        app.hearth.skewer.SkewerLook.mark(c, (int) (alpha * (1 - Math.min(1, shellDrop))));   // Skewer: its logo wherever Peanuts draws its own
+        if (app.hearth.skewer.SkewerLook.MARK) return;
         int layer = alpha < 255 ? c.saveLayerAlpha(0, 0, 108, 108, Math.max(0, alpha)) : -1;
         if (swing > 0) {   // the kernels, under the halves
             kernel(c, swing, dropTop, 45, 27, 63, 51, 49, 30, 54, 40);

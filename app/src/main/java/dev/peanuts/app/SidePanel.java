@@ -74,7 +74,7 @@ final class SidePanel extends FrameLayout {
         this.rows = rows;
         float dp = getResources().getDisplayMetrics().density;
         View scrim = new View(a);
-        scrim.setBackgroundColor(0x66000000);
+        scrim.setBackgroundColor(app.hearth.skewer.SkewerMenuLook.scrim);
         scrim.setOnClickListener(v -> close());
         addView(scrim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         box = new LinearLayout(a);
@@ -83,6 +83,9 @@ final class SidePanel extends FrameLayout {
         box.setPadding(p, p, p, p);
         scroll = new ScrollView(a);
         dev.peanuts.ingame.Look.soft(scroll);
+        PanelLook.fit = app.hearth.skewer.SkewerScale.of(a);
+        p = Math.round(3 * dp);
+        box.setPadding(p, p, p, p);
         scroll.addView(box);
         LinearLayout sh = new LinearLayout(a);   // the tab bar fixed at the top, the tab's rows scrolling under it
         sh.setOrientation(LinearLayout.VERTICAL);
@@ -92,7 +95,8 @@ final class SidePanel extends FrameLayout {
         tabs.setBackgroundColor(app.hearth.skewer.SkewerMenuLook.c(0xFF2D2E31));
         sh.addView(tabs, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         sh.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        addView(sh, new LayoutParams(PanelLook.widthPx(Prefs.panelSize(a), dp, a.getResources().getDisplayMetrics().widthPixels), LayoutParams.MATCH_PARENT, Gravity.END));
+        addView(sh, dev.peanuts.ingame.Rail.upright(a) ? new LayoutParams(LayoutParams.MATCH_PARENT, dev.peanuts.ingame.Look.dp(a, 540), Gravity.BOTTOM)
+                : new LayoutParams(PanelLook.widthPx(Prefs.panelSize(a), dp, a.getResources().getDisplayMetrics().widthPixels), LayoutParams.MATCH_PARENT, Gravity.END));
         sheet = sh;
         InGamePanel.frame(this, sh, tabs, scroll);   // the quick menu, its tabs on a rail at the left with a header over the rows (dev.peanuts.ingame.Rail)
         dev.peanuts.ingame.Look.focusListener(this, this::focusMoved);   // kept from window to window (the bottom screen's menu gets a new window at each opening)
@@ -200,7 +204,7 @@ final class SidePanel extends FrameLayout {
         }
         int fd = dir == PadPanel.UP ? View.FOCUS_UP : dir == PadPanel.DOWN ? View.FOCUS_DOWN : dir == PadPanel.LEFT ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
         View n = f.focusSearch(fd);
-        if (n != null && inside(n) && !(fd == View.FOCUS_DOWN && under(f, box) && !under(n, box))) n.requestFocus();   // down from a tab's last row stays in the tab, not onto the rail beside it
+        if (n != null && n != f && inside(n) && !(fd == View.FOCUS_DOWN && under(f, box) && !under(n, box))) n.requestFocus();   // down from a tab's last row stays in the tab, not onto the rail beside it
         else if (fd == View.FOCUS_UP || fd == View.FOCUS_DOWN) scroll.smoothScrollBy(0, (fd == View.FOCUS_UP ? -1 : 1) * scroll.getHeight() / 3);   // the notes past the last row
     }
 
@@ -329,7 +333,7 @@ final class SidePanel extends FrameLayout {
     private void look() {
         float dp = getResources().getDisplayMetrics().density;
         int size = Prefs.panelSize(act), w = PanelLook.widthPx(size, dp, getResources().getDisplayMetrics().widthPixels);
-        if (sheet.getLayoutParams().width != w) { sheet.getLayoutParams().width = w; sheet.requestLayout(); }
+        if (!dev.peanuts.ingame.Rail.upright(act) && sheet.getLayoutParams().width != w) { sheet.getLayoutParams().width = w; sheet.requestLayout(); }
         look(box, PanelLook.textScale(Prefs.panelText(act)), PanelLook.rowPx(size, dp));
         dev.peanuts.ui.PanelPolish.apply(box);   // the panel's segmented choices, headings, notes and buttons
         InGamePanel.laid(this, box, tab);   // what moved to the game menu (Pause, Stop, Back to the game, Button mapping); a new tab fades in
@@ -397,7 +401,7 @@ final class SidePanel extends FrameLayout {
     /** The room for a tab's rows: the panel less its rail and the rows' side padding */
     static int rowsWidth(Activity a, LinearLayout box) {
         android.util.DisplayMetrics m = a.getResources().getDisplayMetrics();
-        return PanelLook.widthPx(Prefs.panelSize(a), m.density, m.widthPixels) - Math.round(60 * m.density) - box.getPaddingLeft() - box.getPaddingRight();
+        return dev.peanuts.ingame.Rail.rowsRoom(a, dev.peanuts.ingame.Rail.upright(a) ? m.widthPixels : PanelLook.widthPx(Prefs.panelSize(a), m.density, m.widthPixels)) - box.getPaddingLeft() - box.getPaddingRight();
     }
 
     /** Shows the tab of this name, the controller on its first row */
@@ -792,6 +796,7 @@ final class SidePanel extends FrameLayout {
             if (t.onEditStart != null) t.onEditStart.run();   // closes the panel
             dev.peanuts.companion.ArrangeScreens.open(act);
         }).setEnabled(dev.peanuts.companion.CompanionBeside.notArrangeable(act) == null);
+        InGamePanel.moved(k, "Companion");
     }
 
     // ---- Controls: who plays, the buttons, and the controls on the screen
@@ -814,6 +819,7 @@ final class SidePanel extends FrameLayout {
         ends[ends.length - 1] = "Fast";
         k.notches(0, "tilt", "Motion sensitivity", "How strongly the game answers when you tilt.", ends, Prefs.motionSens(act, g), i -> Prefs.MOTION_NAMES[i], i -> { Prefs.motionSens(act, g, i); Native.motionSens(Prefs.MOTION_PCT[i] / 100f); });
 
+        InGamePanel.moved(k, "Controllers");
         TouchControls t = rows.touch();
         t.refreshPrefs();   // the rows show what the page may have changed since the game started
         k.section("On-screen controls");
@@ -882,6 +888,7 @@ final class SidePanel extends FrameLayout {
         k.section("This game");
         k.toggle(0, "pause", "Start paused", "The game waits when you come back from another app.", Prefs.pauseOnReturn(act, game()), on -> Prefs.pauseOnReturn(act, game(), on));
         if (!ModsPanel.shows()) cheatRows(k);   // the cheat switches are in the Cheats tab when it shows
+        InGamePanel.moved(k, "Share log");
         k.credit("Menu by davdxpx");
     }
 

@@ -47,6 +47,15 @@ public final class Rail {
     private IntConsumer show;
     private boolean placed;
 
+    private final boolean up;      // Skewer: held upright, the menu comes from below and its tabs stand in a row at the top
+    private final Runnable leave;  // the header's back, now the B hint's tap
+    private final GameRows rowsOfGame;
+    private TextView sub;          // under the tab's name: what holds for the tab, or what the row with the focus does
+
+    public static boolean upright(Context c) { android.util.DisplayMetrics m = c.getResources().getDisplayMetrics(); return m.heightPixels > m.widthPixels; }
+    /** The room for the rows in a menu this wide */
+    public static int rowsRoom(Context c, int menuPx) { return menuPx - (upright(c) ? Look.dp(c, 32) : Look.dp(c, 32 + 18 + 42 + 11)); }
+
     private final java.util.function.BooleanSupplier touch;   // whether a finger drives the menu (SidePanel.isInTouchMode)
 
     /**
@@ -55,18 +64,23 @@ public final class Rail {
      */
     public Rail(Context c, LinearLayout sheet, LinearLayout tabs, View rows, Runnable back, java.util.function.BooleanSupplier touch, GameRows game) {
         live.add(this);
+        up = upright(c);
+        leave = back;
+        rowsOfGame = game;
         this.touch = touch;
         this.c = c;
         this.tabs = tabs;
         this.content = rows;
         sheet.removeAllViews();
-        sheet.setOrientation(LinearLayout.HORIZONTAL);
-        sheet.setBackgroundColor(Look.SHEET);
+        sheet.setOrientation(up ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        sheet.setBackground(new app.hearth.skewer.MenuSheet(c, up));
+        sheet.setClickable(true);   // a tap beside a row stays in the menu
+        if (up) sheet.setPadding(Look.dp(c, 16), Look.dp(c, 31), Look.dp(c, 16), 0); else sheet.setPadding(Look.dp(c, 32), Look.dp(c, 16), Look.dp(c, 11), 0);
 
         box = new FrameLayout(c) {
             // Right from the rail goes into the rows beside it (the first one in sight), not to the header's Back (the nearer one by the default search)
             @Override public View focusSearch(View focused, int direction) {
-                if (direction == View.FOCUS_LEFT) { View r = firstRow();   // Skewer: the tabs stand at the right
+                if (direction == (up ? View.FOCUS_DOWN : View.FOCUS_LEFT)) { View r = firstRow();   // Skewer: the tabs stand at the right
                     if (r != null) return r; }
                 return super.focusSearch(focused, direction);
             }
@@ -77,28 +91,28 @@ public final class Rail {
         block.setVisibility(View.INVISIBLE);
         box.addView(block, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, itemHeight()));
         LinearLayout column = new LinearLayout(c);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(0, Look.dp(c, 10), 0, Look.dp(c, 8));
+        buttonsBox = column;
+        column.setOrientation(up ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        column.setClipChildren(false);
+        box.setClipChildren(false);
+        tabs.setClipChildren(false);
         if (game != null) {
             gameItem = item("game", "Game");
             gameItem.setOnClickListener(v -> game());
             column.addView(gameItem, place());
 
         } else gameItem = null;
-        tabs.setOrientation(LinearLayout.VERTICAL);
+        tabs.setOrientation(up ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         tabs.setBackground(null);
         tabs.setPadding(0, 0, 0, 0);
-        column.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        box.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View edge = new View(c);
-        edge.setBackgroundColor(Look.RAIL_EDGE);
-        sheet.addView(edge, new LinearLayout.LayoutParams(Math.max(1, Look.dp(c, 1)), ViewGroup.LayoutParams.MATCH_PARENT));
+        column.addView(tabs, up ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(column, up ? new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) : new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout col = new LinearLayout(c) {
             // Left from the rows comes back to the selected tab on the rail (on the bottom screen's Game: to Game), not to the header's Back above them
             // (the nearer one by the default search)
             @Override public View focusSearch(View focused, int direction) {
-                if (direction == View.FOCUS_RIGHT && focused != null && !inside(focused, head)) {
+                if (direction == View.FOCUS_RIGHT && !up && focused != null && !inside(focused, head)) {
                     View sibling = android.view.FocusFinder.getInstance().findNextFocus(this, focused, View.FOCUS_RIGHT);
                     if (sibling != null && sibling != focused && !inside(sibling, head)) return sibling;
                     if (onGame && gameItem != null) return gameItem;
@@ -111,7 +125,8 @@ public final class Rail {
         head = new LinearLayout(c);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(Look.dp(c, 12), Look.dp(c, game != null ? 14 : 10), Look.dp(c, 12), Look.dp(c, 2));
+        head.setPadding(0, up ? Look.dp(c, 12) : 0, Look.dp(c, 3), Look.dp(c, 7));
+        head.setGravity(Gravity.TOP);
         ImageView b = new ImageView(c);
         Drawable bd = Look.icon(c, "back", Look.Ink.MENU);
         if (bd != null) b.setImageDrawable(bd);
@@ -127,10 +142,21 @@ public final class Rail {
         if (game == null) head.addView(b, new LinearLayout.LayoutParams(Look.dp(c, 36), Look.dp(c, 32)));   // the one menu closes by B, Back or a tap beside it
         title = new TextView(c);
         title.setTextColor(Look.TEXT);
-        Look.title(title, 22);
+        Look.title(title, 24 * app.hearth.skewer.SkewerScale.of(c));
         title.setSingleLine(true);
-        title.setPadding(Look.dp(c, game == null ? 12 : 4), 0, 0, 0);
-        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        title.setPadding(Look.dp(c, game == null ? 12 : 3), 0, 0, 0);
+        title.setIncludeFontPadding(false);
+        sub = new TextView(c);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13 * app.hearth.skewer.SkewerScale.of(c));
+        sub.setTextColor(Look.QUIET);
+        sub.setSingleLine(true);
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sub.setPadding(Look.dp(c, game == null ? 12 : 3), Look.dp(c, 2), Look.dp(c, 8), 0);
+        LinearLayout names = new LinearLayout(c);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.addView(title);
+        names.addView(sub);
+        head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         clock = status(c);
         head.addView(clock);
         col.addView(head);
@@ -138,7 +164,7 @@ public final class Rail {
         if (game != null) {
             gameRows = new ScrollView(c);
             Look.soft(gameRows);   // also a row cut by Stop below
-            gameRows.setPadding(Look.dp(c, 10), Look.dp(c, 16), Look.dp(c, 10), 0);   // no bottom padding: the fade lies on the edge where the rows are cut
+            gameRows.setPadding(0, 0, 0, 0);   // no bottom padding: the fade lies on the edge where the rows are cut
             gameRows.setClipToPadding(false);
             gameRows.addView(game);
             gameRows.setVisibility(View.GONE);
@@ -152,20 +178,15 @@ public final class Rail {
             // The buttons stand beside the line where it keeps the room for its words, else under it (a handheld's narrow menu)
             @Override protected void onMeasure(int w, int h) {
                 int least = 0;
-                if (hints != null) {
-                    hints.measure(0, 0);
-                    int room = MeasureSpec.getSize(w) - getPaddingLeft() - getPaddingRight();
-                    boolean under = room - hints.getMeasuredWidth() - Look.dp(c, 12) < Look.dp(c, 230);
-                    if (under != (getOrientation() == VERTICAL)) stack(under);
-                    if (under) least = help.getLineHeight() * 2 + hints.getMeasuredHeight() + Look.dp(c, 6) + getPaddingTop() + getPaddingBottom();   // under a finger the buttons go, their room stays
-                }
+                least = Look.dp(c, hints != null ? 56 : 12);
                 if (least != getMinimumHeight()) setMinimumHeight(least);
                 super.onMeasure(w, h);
             }
         };
         foot.setOrientation(LinearLayout.HORIZONTAL);
         foot.setGravity(Gravity.CENTER_VERTICAL);
-        foot.setPadding(Look.dp(c, 16), Look.dp(c, 5), Look.dp(c, 14), Look.dp(c, 5));
+        foot.setPadding(0, Look.dp(c, 8), Look.dp(c, 3), Look.dp(c, 8));
+        foot.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         help = new TextView(c);
         help.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         help.setTextColor(app.hearth.skewer.SkewerMenuLook.c(0xFFD0D3D8));
@@ -173,10 +194,16 @@ public final class Rail {
         help.setLines(2);   // one height, whatever the line's length
         help.setGravity(Gravity.CENTER_VERTICAL);
         help.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        foot.addView(help, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         col.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        sheet.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        sheet.addView(box, new LinearLayout.LayoutParams(Look.dp(c, 60), ViewGroup.LayoutParams.MATCH_PARENT));
+        if (up) {
+            sheet.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Look.dp(c, 44)));
+            sheet.addView(col, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        } else {
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            cl.rightMargin = Look.dp(c, 18);
+            sheet.addView(col, cl);
+            sheet.addView(box, new LinearLayout.LayoutParams(Look.dp(c, 42), ViewGroup.LayoutParams.MATCH_PARENT));
+        }
 
         Look.touchListener(sheet, on -> buttons());
 
@@ -192,6 +219,7 @@ public final class Rail {
     }
 
     private View clock;
+    private View buttonsBox;
 
     /** The time and the battery at the end of a header, as on Skewer's own screens */
     static View status(Context c) {
@@ -199,10 +227,10 @@ public final class Rail {
         l.setOrientation(LinearLayout.HORIZONTAL);
         android.widget.TextClock t = new android.widget.TextClock(c);
         TextView b = new TextView(c);
-        for (TextView x : new TextView[] {t, b}) { x.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13); x.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); x.setSingleLine(true); }
+        for (TextView x : new TextView[] {t, b}) { x.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15 * app.hearth.skewer.SkewerScale.of(c)); x.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); x.setSingleLine(true); }
         t.setTextColor(Look.TEXT);
         b.setTextColor(Look.QUIET);
-        b.setPadding(Look.dp(c, 8), 0, 0, 0);
+        b.setPadding(Look.dp(c, 12), 0, 0, 0);
         l.addView(t);
         l.addView(b);
         Runnable read = () -> {
@@ -240,11 +268,13 @@ public final class Rail {
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
-    private int side() { return Look.dp(c, itemHeight() < Look.dp(c, 44) ? 38 : 42); }
+    private int side() { return Look.dp(c, 42); }
+    /** 42 round and 10 apart, as Hearth's; all tabs in sight on a low screen */
     private LinearLayout.LayoutParams place() {
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(side(), side());
-        l.gravity = Gravity.CENTER_HORIZONTAL;
-        l.topMargin = l.bottomMargin = Math.max(Look.dp(c, 1), (itemHeight() - side()) / 2);
+        l.gravity = up ? Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL;
+        int gap = Math.max(Look.dp(c, 2), Math.min(Look.dp(c, 10), itemHeight() - side()));
+        if (up) l.rightMargin = gap; else l.bottomMargin = gap;
         return l;
     }
 
@@ -259,25 +289,36 @@ public final class Rail {
 
     /** The foot's line */
     public void help(String line) {
-        help.setText(line == null ? "" : line);
+        said = line == null ? "" : line;
+        say();
         buttons();
+    }
+
+    private String said = "";
+    /** The line under the tab's name */
+    private void say() {
+        if (sub == null) return;
+        String tab = onGame ? "Game" : selected >= 0 && selected < names.length ? names[selected] : "";
+        String s = !said.isEmpty() ? said : onGame && rowsOfGame != null ? rowsOfGame.line()
+                : tab.equals("Performance") ? "Changes at once, kept for this game" : tab.equals("Display") || tab.equals("Controls") ? "Kept for this game" : tab.equals("General") ? "For every game" : "";
+        if (!s.contentEquals(sub.getText())) sub.setText(s);
+        sub.setVisibility(View.VISIBLE);
     }
 
     /** The foot's buttons show while a controller is in use, not under a finger. The foot itself keeps its place and height; only Game, whose rows have no line, has none without them */
     public void buttons() {
         boolean pad = Pop.padAttached();
         if (pad != (hints != null)) {
-            if (hints != null) { foot.removeView(hints); hints = null; stack(false); }
+            if (hints != null) { foot.removeView(hints); hints = null; }
             else {
                 LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 l.leftMargin = Look.dp(c, 12);
-                foot.addView(hints = Pop.hints(c), l);
-                stack(foot.getOrientation() == LinearLayout.VERTICAL);
+                foot.addView(hints = Pop.menuHints(c, onSession() ? "Back" : "Close", leave, this::step), l);
             }
         }
         boolean used = pad && !touch.getAsBoolean();
         if (hints != null) hints.setVisibility(used ? View.VISIBLE : View.GONE);
-        foot.setVisibility(onGame && !used ? View.GONE : View.VISIBLE);
+        foot.setVisibility(View.VISIBLE);
     }
 
     /** The menu opens: the buttons are read again (another controller, another mapping) */
@@ -385,6 +426,7 @@ public final class Rail {
         if (onGame) leaveGame();
         if (i != selected && show != null) show.accept(i);
         else if (was) select(selected);
+        opened();
     }
 
     /** The bottom screen's Game: its rows in place of the panel's; the panel keeps its tab for the way back */
@@ -398,8 +440,11 @@ public final class Rail {
         gameFoot.setVisibility(View.VISIBLE);
         buttons();
         gameRows.scrollTo(0, 0);
-        head.setVisibility(View.GONE);   // Game's own header (the cover, the name) is the top, as in the game menu: its first row goes back to the game
+        said = "";
         title.setText("Game");
+        say();
+        action(null, null, null);
+        opened();
         paintIcons();
         if (!focused()) focusable(false);
         moveBlock(gameItem, placed);
@@ -429,7 +474,9 @@ public final class Rail {
     /** The tab after (+1) or before (-1) on the rail, with Game first on the bottom screen: for L and R there (dev.peanuts.app.InGamePanel) */
     public void step(int dir) {
         int n = names.length;
+        if (n > 0 && SESSION.equals(names[n - 1])) n--;   // Skewer: This session is no tab of its own
         if (n == 0) return;
+        if (onSession()) { game(); return; }
         if (gameRows == null) { if (show != null) show.accept(Math.floorMod(selected + dir, n)); return; }
         int at = onGame ? -1 : selected, to = at + dir;   // -1 is Game
         if (to < -1) to = n - 1;
@@ -458,7 +505,8 @@ public final class Rail {
                 View item = item(iconOf(names[i]), titleOf(names[i]) + " tab, " + (i + 1) + " of " + names.length);
                 item.setOnClickListener(v -> { if (this.show != null && (k != selected || onGame)) pick(k); });
                 items.add(item);
-                if (i == names.length - 1) {   // the menu's own settings, at the bottom of the rail
+                if (SESSION.equals(names[i])) { item.setVisibility(View.GONE); tabs.addView(item, place()); }
+                else if (false) {
                     FrameLayout rest = new FrameLayout(c);
                     FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(side(), side(), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                     fl.bottomMargin = (h - side()) / 2;
@@ -473,7 +521,11 @@ public final class Rail {
             List<View> all = new ArrayList<>();
             if (gameItem != null) all.add(gameItem);
             all.addAll(items);
-            for (int i = 0; i < all.size(); i++) {
+            if (SESSION.equals(names[names.length - 1])) all.remove(all.size() - 1);
+            for (int i = 0; i < all.size(); i++) if (up) {
+                all.get(i).setNextFocusLeftId(all.get(Math.max(0, i - 1)).getId());
+                all.get(i).setNextFocusRightId(all.get(Math.min(all.size() - 1, i + 1)).getId());
+            } else {
                 all.get(i).setNextFocusUpId(all.get(Math.max(0, i - 1)).getId());
                 all.get(i).setNextFocusDownId(all.get(Math.min(all.size() - 1, i + 1)).getId());
             }
@@ -488,6 +540,9 @@ public final class Rail {
         for (int i = 0; i < items.size(); i++) items.get(i).setSelected(i == tab);
         if (!focused()) focusable(false);
         title.setText(titleOf(tab >= 0 && tab < names.length ? names[tab] : ""));
+        said = "";
+        say();
+        if (hints != null) { foot.removeView(hints); hints = null; buttons(); }
         if (tab >= 0 && tab < items.size()) moveBlock(items.get(tab), placed);
     }
 
@@ -500,6 +555,7 @@ public final class Rail {
 
     private void paintIcons() {
         boolean any = false;
+        boolean session = onSession();
         for (int i = 0; i < items.size(); i++) {
             ImageView ic = (ImageView) ((FrameLayout) items.get(i)).getChildAt(0);
             boolean glow = names[i].equals(litTab);
@@ -510,11 +566,27 @@ public final class Rail {
         }
         breathe(any);
         if (gameItem != null) {
-            Drawable d = Look.icon(c, "game", onGame ? Look.Ink.SELECTED : Look.Ink.REST);
+            Drawable d = Look.icon(c, "game", onGame || session ? Look.Ink.SELECTED : Look.Ink.REST);
             if (d != null) ((ImageView) ((FrameLayout) gameItem).getChildAt(0)).setImageDrawable(d);
-            round(gameItem).set(onGame, null);
+            round(gameItem).set(onGame || session, null);
         }
     }
+
+    /** The column (or the row) of the round tabs: as large as its buttons */
+    public View tabsView() { return buttonsBox; }
+    /** A row of Game by its name */
+    public View gameRow(String name) {
+        if (gameRows == null) return null;
+        ArrayList<View> found = new ArrayList<>();
+        gameRows.findViewsWithText(found, name, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    static final String SESSION = "Peanuts";
+    /** Skewer: This session shows, a page of the Game tab */
+    public boolean onSession() { return !onGame && selected >= 0 && selected < names.length && SESSION.equals(names[selected]); }
+    /** Opens it from Game's first card */
+    public void session() { for (int i = 0; i < names.length; i++) if (SESSION.equals(names[i])) { pick(i); View r = firstRow(); tabs.post(() -> { View f = firstRow(); if (f != null) f.requestFocus(); }); return; } }
 
     private View blockAt;   // the item the block goes to: a later choice wins over an earlier one still waiting for the rail's first layout
 
@@ -579,7 +651,7 @@ public final class Rail {
             case "Performance": return "bolt";
             case "Display": return "display";
             case "Cheats": return "cheats";
-            case "Mods": return "mods";
+            case "Mods and cheats": return "mods";
             case "Controls": return "controller";
             case "amiibo": return "amiibo";
             case "Players": return "players";

@@ -253,6 +253,46 @@ public final class Pop {
         return h;
     }
 
+    /** Skewer: the quick menu's own bar, in the kit's sizes: A Select, L1 R1 Tab, B Close (or Back from a page of a tab) */
+    public static LinearLayout menuHints(Context c, String back, Runnable onBack, java.util.function.IntConsumer step) {
+        LinearLayout h = new LinearLayout(c);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        InputDevice d = attached();
+        int[] cb = keys.apply(d == null ? -1 : d.getId());
+        big(h, printed(c, d, cb[0]), "Select", null);
+        big(h, "L1", null, () -> step.accept(-1));
+        big(h, "R1", "Tab", () -> step.accept(1));
+        big(h, printed(c, d, cb[1]), back, onBack);
+        h.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return h;
+    }
+
+    private static void big(LinearLayout h, String key, String does, Runnable tap) {
+        Context c = h.getContext();
+        float fit = app.hearth.skewer.SkewerScale.of(c);
+        boolean pair = h.getChildCount() > 0 && "L1".equals(h.getChildAt(h.getChildCount() - 1).getTag());
+        TextView k = text(c, key, 14 * fit, app.hearth.skewer.SkewerMenuLook.onKey);
+        k.setTag(key);
+        k.setTypeface(Typeface.DEFAULT_BOLD);
+        k.setGravity(Gravity.CENTER);
+        k.setIncludeFontPadding(false);
+        k.setMinWidth(Look.dp(c, 40));
+        if (key.length() > 2) k.setPadding(Look.dp(c, 10), 0, Look.dp(c, 10), 0);
+        k.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.key, Look.dp(c, 20)));
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(c, 40));
+        if (h.getChildCount() > 0) l.leftMargin = Look.dp(c, pair ? 8 : 18);
+        h.addView(k, l);
+        if (tap != null) k.setOnClickListener(v -> tap.run());
+        k.setFocusable(false);
+        if (does == null) return;
+        TextView t = text(c, does, 14 * fit, app.hearth.skewer.SkewerMenuLook.key);
+        t.setSingleLine(true);
+        t.setPadding(Look.dp(c, 8), 0, 0, 0);
+        if (tap != null) t.setOnClickListener(v -> tap.run());
+        t.setFocusable(false);
+        h.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
     private static void hint(LinearLayout h, String button, String does) {
         Context c = h.getContext();
         TextView k = text(c, button, 12, app.hearth.skewer.SkewerMenuLook.onKey);

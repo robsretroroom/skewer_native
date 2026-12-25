@@ -520,7 +520,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         for (int pass = 0; pass < 2; pass++) {   // the host's controls first, then Home, Capture and the timed buttons
             for (int i = 0; i < list.size(); i++) {
                 ControlsDoc.Control c = list.get(i);
-                if (at[2][i] <= 0 || (c.host() && !c.timed()) == (pass == 1)) continue;   // hidden
+                if (at[2][i] <= 0 || ControlsDoc.HOME.equals(c.kind) || (c.host() && !c.timed()) == (pass == 1)) continue;   // hidden (Skewer: no Home button, only Back opens the menu)
                 int k = ControlsDoc.STICK.equals(c.kind) ? STICK : ControlsDoc.DPAD.equals(c.kind) ? DPAD : ControlsDoc.HOME.equals(c.kind) ? HOME
                         : ControlsDoc.CAPTURE.equals(c.kind) ? CAPTURE : BUTTON;
                 int sh = c.id.equals("zl") || c.id.equals("l") || c.id.equals("zr") || c.id.equals("r") ? SHAPE_SHOULDER : SHAPE_ROUND;
@@ -1280,7 +1280,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     private void buttonsDialog(Runnable closed) {
         if (!(getContext() instanceof Activity)) return;
         List<Integer> at = new ArrayList<>();
-        for (int i = 0; i < editor.controls().size(); i++) at.add(i);
+        for (int i = 0; i < editor.controls().size(); i++) if (!ControlsDoc.HOME.equals(editor.get(i).kind)) at.add(i);
         String[] names = new String[at.size()];
         boolean[] on = new boolean[at.size()];
         for (int k = 0; k < at.size(); k++) { names[k] = name(editor.get(at.get(k))); on[k] = editor.get(at.get(k)).shown; }

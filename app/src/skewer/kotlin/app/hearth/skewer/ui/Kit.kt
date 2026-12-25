@@ -65,6 +65,8 @@ val LocalAnim = staticCompositionLocalOf { true }
 internal object Focused {
     var click: (() -> Unit)? = null
     var hold: (() -> Unit)? = null
+    /** What left and right do on it instead of moving on (a slider). */
+    var step: ((Int) -> Unit)? = null
     /** Focus that a page moves by itself (opening, a dialog that closed) is silent; only the player's own is heard. */
     var moved = false
     /** Whose requester has the focus ([take]). */
@@ -86,13 +88,14 @@ fun Press(
     onFocus: (() -> Unit)? = null,
     focus: FocusRequester? = null,
     sound: FireSound? = FireSound.Select,
+    onStep: ((Int) -> Unit)? = null,
     content: @Composable BoxScope.(Boolean) -> Unit,
 ) {
     var on by remember { mutableStateOf(false) }
     val press = { if (sound != null) FireSounds.play(sound); onClick() }
     val hold: (() -> Unit)? = onHold?.let { h -> { FireSounds.play(FireSound.Select); h() } }
-    SideEffect { if (on) { Focused.click = press; Focused.hold = hold } }
-    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null } } }
+    SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep } }
+    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null } } }
     Box(
         modifier
             .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
@@ -112,12 +115,20 @@ fun Press(
 /** The palette, the fonts and the font size every Skewer screen starts with. */
 @Composable
 fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.animations(LocalContext.current), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalFire provides pal, LocalAnim provides animate, LocalFireSerif provides SkewerFraunces, LocalFireBand provides false) { FireFontScale(content) }
+    // Hearth's scale: a unit is as large on every screen as Hearth's own, and the screen's size is counted in those units
+    val conf = LocalConfiguration.current
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val k = app.hearth.skewer.SkewerScale.of(conf.screenWidthDp, conf.screenHeightDp)
+    val units = remember(conf, k) { android.content.res.Configuration(conf).apply { screenWidthDp = (conf.screenWidthDp / k).toInt(); screenHeightDp = (conf.screenHeightDp / k).toInt(); smallestScreenWidthDp = minOf(screenWidthDp, screenHeightDp) } }
+    CompositionLocalProvider(
+        LocalConfiguration provides units, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale),
+        LocalFire provides pal, LocalAnim provides animate, LocalFireSerif provides SkewerFraunces, LocalFireBand provides false,
+    ) { FireFontScale(content) }
 }
 
 @Composable fun upright(): Boolean = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
 /** 28 from the sides, 16 on compact screens. */
-@Composable fun side(): Dp = if (LocalConfiguration.current.screenWidthDp < 700) 16.dp else 28.dp
+@Composable fun side(): Dp = if (LocalConfiguration.current.screenWidthDp < 640) 16.dp else 28.dp
 
 data class Clock(val time: String, val battery: Int?)
 

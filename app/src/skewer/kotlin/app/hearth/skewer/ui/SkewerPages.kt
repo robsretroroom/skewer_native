@@ -65,6 +65,7 @@ object SkewerPages {
             "game" -> Model.game?.let { g -> androidx.compose.runtime.key(g.id) { GameScreen(g, set) } }
             "builds" -> Model.build?.let { BuildScreen(it, set) }
             "setup" -> Model.setup?.let { SetupScreen(it, set) }
+            "rows" -> Model.rows?.let { androidx.compose.runtime.key(it.kind + it.key) { RowsPage(it, set) } }
             "settings" -> SettingsScreen(Model.cards, SettingsDo(a), set)
             else -> LaunchedEffect(Unit) { keys = Keys() }
         }
@@ -87,7 +88,7 @@ object SkewerPages {
 
     @JvmStatic fun show(a: Activity, page: String) {
         if (owner != null && owner !== a) return
-        if (Model.page != page) { Model.page = page; Focused.moved = false }
+        if (Model.page != page) { Model.page = page; Focused.moved = false; Focused.step = null }
         place(a)
     }
 
@@ -142,6 +143,10 @@ object SkewerPages {
                 else if (!down && held == e.keyCode) { held = 0; main.removeCallbacks(hold); if (!fired) Focused.click?.invoke() }
                 return true
             }
+        }
+        if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || e.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) Focused.step?.let { s ->
+            if (down) { FireSounds.play(FireSound.Move); s(if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1) }
+            return true
         }
         val run = keys.of(e.keyCode)
         val own = run != null || e.keyCode in KeyEvent.KEYCODE_BUTTON_A..KeyEvent.KEYCODE_BUTTON_SELECT

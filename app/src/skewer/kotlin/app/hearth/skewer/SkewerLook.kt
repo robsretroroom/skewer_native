@@ -129,6 +129,10 @@ object SkewerLook {
     /** Fraunces for titles and headings. */
     @JvmStatic fun serif(c: Context): Typeface = serif ?: runCatching { c.resources.getFont(R.font.skewer_fraunces_semibold) }.getOrDefault(Typeface.SERIF).also { serif = it }
 
+    /** Whether Skewer's logo stands where Peanuts drew its peanut (PeanutArt). */
+    @JvmField var MARK = true
+    @JvmStatic fun mark(c: Canvas, alpha: Int) = SkewerMark.draw(c, pal.mark.toArgb(), pal.markDim.toArgb(), pal.markCut.toArgb(), alpha)
+
     private val fill = Paint()
     private var glowFor = ""
     /** The background of every page: the palette's ground and the warm light from below. */
