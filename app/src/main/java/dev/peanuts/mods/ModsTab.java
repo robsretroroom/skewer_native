@@ -335,8 +335,7 @@ public final class ModsTab {
         b.sw.setFocusable(false);
         b.sw.setChecked(on);
         b.sw.setContentDescription(b.cheat.name);
-        b.sw.setThumbTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {app.hearth.skewer.SkewerMenuLook.onAccent, app.hearth.skewer.SkewerMenuLook.knobOff}));
-        b.sw.setTrackTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {app.hearth.skewer.SkewerMenuLook.c(0xAAFFD54F), app.hearth.skewer.SkewerMenuLook.c(0xFF5F6368)}));
+        app.hearth.skewer.FireSwitch.style(b.sw);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sl.leftMargin = Math.round(8 * dp);
         r.addView(b.sw, sl);
@@ -762,8 +761,7 @@ public final class ModsTab {
         Switch sw = new Switch(c);
         sw.setFocusable(false);
         sw.setChecked(m.enabled);
-        sw.setThumbTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {app.hearth.skewer.SkewerMenuLook.onAccent, app.hearth.skewer.SkewerMenuLook.knobOff}));
-        sw.setTrackTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {app.hearth.skewer.SkewerMenuLook.c(0xAAFFD54F), app.hearth.skewer.SkewerMenuLook.c(0xFF5F6368)}));
+        app.hearth.skewer.FireSwitch.style(sw);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sl.leftMargin = Math.round(8 * dp);
         r.addView(sw, sl);
