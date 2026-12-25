@@ -50,5 +50,9 @@ public final class TouchEditor extends Activity {
     }
 
     @Override protected void onPause() { controls.releaseTimed(); super.onPause(); }   // no toggle goes on in Try behind another app
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {   // Skewer: by the controller too
+        if (controls != null && controls.editing() && (e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || e.isFromSource(android.view.InputDevice.SOURCE_DPAD)) && controls.editKey(e, new int[] {android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B})) return true;
+        return super.dispatchKeyEvent(e);
+    }
     @Override public void onBackPressed() { if (controls.editing()) controls.endEditLayout(); else finish(); }
 }

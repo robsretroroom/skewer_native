@@ -38,6 +38,7 @@ final class TextInput {
         String result;         // the confirmed text; null = cancelled
         boolean done;
         AlertDialog dialog;
+        android.app.Dialog keys;   // Skewer: its own keys in place of the box
 
         Request(String title, String sub, String guide, String initial, int max, int min) {
             this.title = title; this.sub = sub; this.guide = guide; this.initial = initial; this.max = max; this.min = min;
@@ -66,6 +67,7 @@ final class TextInput {
     }
 
     private static void finish(Request r, String result) {   // UI thread
+        if (r.keys != null) { r.keys.dismiss(); r.keys = null; }
         if (r.dialog != null) { r.dialog.setOnDismissListener(null); r.dialog.dismiss(); r.dialog = null; }
         synchronized (TextInput.class) { if (pending == r) pending = null; }
         synchronized (r) { r.result = result; r.done = true; r.notifyAll(); }
@@ -85,6 +87,7 @@ final class TextInput {
         Request r;
         synchronized (TextInput.class) { r = pending; }
         if (r == null) return;
+        if (r.keys != null) { r.keys.dismiss(); r.keys = null; }   // what was typed is kept as it is typed
         if (r.dialog != null) {
             r.typed = ((EditText) r.dialog.findViewById(android.R.id.edit)).getText().toString();
             r.dialog.setOnDismissListener(null);
@@ -103,9 +106,14 @@ final class TextInput {
         Request r;
         synchronized (TextInput.class) { r = pending; }
         GameActivity a = screen;
-        if (r == null || r.done || r.dialog != null || a == null || a.isFinishing() || a.isDestroyed()) return;
+        if (r == null || r.done || r.dialog != null || r.keys != null || a == null || a.isFinishing() || a.isDestroyed()) return;
         int min = r.max > 0 ? Math.min(r.min, r.max) : r.min;
 
+        if (app.hearth.skewer.ui.GameKeys.wanted(a)) {   // Hearth's keys; a finger on a narrow screen has the phone's keyboard below
+            String say = r.sub + (r.guide.isEmpty() ? "" : (r.sub.isEmpty() ? "" : "\n") + r.guide);
+            r.keys = app.hearth.skewer.ui.GameKeys.open(a, r.title, say, r.typed != null ? r.typed : r.initial, min, r.max, x -> r.typed = x, x -> finish(r, x));
+            return;
+        }
         EditText field = new EditText(a);
         field.setId(android.R.id.edit);
         field.setSingleLine(true);

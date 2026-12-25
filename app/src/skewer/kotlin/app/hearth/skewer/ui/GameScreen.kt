@@ -152,7 +152,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         }
     }
     val tiles = @Composable { m: Modifier ->
-        Column(m.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(m.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             g.tiles.forEach { t -> Press({ g.open.accept(t.key) }) { f -> AreaTile(t, f) } }
         }
     }
@@ -204,7 +204,7 @@ private fun AreaTile(t: GameTile, focused: Boolean) {
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
     Row(
-        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(48.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 16.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(50.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         FireIcon(iconOf(t.key), fireInk(focused, pal.onFocusAccent, pal.accent, anim), size = 18.dp)

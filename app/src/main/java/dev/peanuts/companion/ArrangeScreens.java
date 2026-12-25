@@ -108,6 +108,10 @@ public final class ArrangeScreens extends Dialog {
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         bp.bottomMargin = Look.dp(c, 16);
         root.addView(bar, bp);
+        keys = dev.peanuts.ingame.Pop.padAttached();
+        if (keys) bar.setVisibility(View.GONE);   // Skewer: the controller's hints in its place, until a finger comes
+        this.bar = bar;
+        board = root.getChildAt(0);
         setContentView(root);
         log("open");
         WindowInsetsController ic = getWindow().getInsetsController();   // after setContentView: the window has no decor view before
@@ -127,8 +131,33 @@ public final class ArrangeScreens extends Dialog {
 
     private void log(String what) { android.util.Log.i(Companion.TAG, "Arrange screens " + what + ": " + java.util.Arrays.toString(l) + " in " + w + "x" + h); }
 
+    private boolean keys;    // by the controller
+    private int at;          // the box it moves: 0 the game, 4 the companion
+    private View bar, board;
+
+    /** Skewer: the boxes by the controller, with Cauldron's buttons */
+    @Override public boolean onKeyDown(int k, KeyEvent e) {
+        int dx = k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : k == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0, dy = k == KeyEvent.KEYCODE_DPAD_UP ? -1 : k == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
+        boolean pad = e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || dx != 0 || dy != 0;
+        if (!pad) return super.onKeyDown(k, e);
+        if (!keys) { keys = true; bar.setVisibility(View.GONE); }
+        int by = Look.dp(getContext(), e.getRepeatCount() > 12 ? 12 : 4);
+        if (dx != 0 || dy != 0) {
+            if (picture == null) l = BesideLayout.moved(l, at, dx * by, dy * by, w, h);
+            else { float fx = w - l[2], fy = h - l[3]; at(new float[] {fx > 1 ? Math.max(0, Math.min(1, px + dx * by / fx)) : px, fy > 1 ? Math.max(0, Math.min(1, py + dy * by / fy)) : py}); }
+        } else if (picture == null && (k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1)) at = at == 0 ? 4 : 0;
+        else if (picture == null && (k == KeyEvent.KEYCODE_BUTTON_L2 || k == KeyEvent.KEYCODE_BUTTON_R2)) {
+            int s = k == KeyEvent.KEYCODE_BUTTON_L2 ? -by : by;
+            l = BesideLayout.resized(l, at, l[at] + l[at + 2] + s, l[at + 1] + l[at + 3] + s * l[at + 3] / Math.max(1, l[at + 2]), w, h);
+        } else if (e.getRepeatCount() == 0 && k == KeyEvent.KEYCODE_BUTTON_X && picture == null) { l = BesideLayout.swap(l); log("swapped"); }
+        else if (e.getRepeatCount() == 0 && k == KeyEvent.KEYCODE_BUTTON_Y) { if (picture == null) l = BesideLayout.auto(w, h); else at(picture.pictureDefault()); log("reset"); }
+        board.invalidate();
+        return true;
+    }
+
     /** B leaves as Back does: a controller has no Back key */
     @Override public boolean onKeyUp(int keyCode, KeyEvent e) {
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_A || keyCode == KeyEvent.KEYCODE_BUTTON_START) { done(); return true; }
         if (keyCode == KeyEvent.KEYCODE_BUTTON_B) { cancel(); return true; }
         return super.onKeyUp(keyCode, e);
     }
@@ -180,17 +209,21 @@ public final class ArrangeScreens extends Dialog {
             c.drawColor(0x99000000);
             box(c, 0, "Game", Look.ROW);
             if (picture == null) box(c, 4, "Companion", Look.PEANUT);
+            float dp = getResources().getDisplayMetrics().density;
+            if (keys && picture == null) app.hearth.skewer.SkewerChips.draw(c, getContext(), getWidth() / 2f, getHeight() - 62 * dp, dp, getWidth() - 32 * dp, true, new String[] {"D-pad", "Move"}, new String[] {"L1", "R1", "Next"}, new String[] {"L2", "R2", "Size"}, new String[] {"X", "Swap"}, new String[] {"Y", "Default"}, new String[] {"A", "Done"}, new String[] {"B", "Cancel"});
+            else if (keys) app.hearth.skewer.SkewerChips.draw(c, getContext(), getWidth() / 2f, getHeight() - 62 * dp, dp, getWidth() - 32 * dp, true, new String[] {"D-pad", "Move"}, new String[] {"Y", "Default"}, new String[] {"A", "Done"}, new String[] {"B", "Cancel"});
         }
 
         private void box(Canvas c, int at, String name, int color) {
             r.set(l[at] * sx(), l[at + 1] * sy(), (l[at] + l[at + 2]) * sx(), (l[at + 1] + l[at + 3]) * sy());
-            fill.setColor((color & 0x00FFFFFF) | 0xE6000000);
+            fill.setColor((color & 0x00FFFFFF) | 0x66000000);
+            boolean lit = which == at || keys && ArrangeScreens.this.at == at;
             c.drawRoundRect(r, handle / 2, handle / 2, fill);
-            line.setColor(which == at ? Look.YELLOW : Look.TAN);
+            line.setColor(lit ? Look.YELLOW : Look.TEXT);
             c.drawRoundRect(r, handle / 2, handle / 2, line);
             c.drawText(name, r.centerX(), r.centerY() + text.getTextSize() / 3, text);
             if (picture != null) return;   // no corner to resize it by
-            fill.setColor(which == at ? Look.YELLOW : Look.TAN);
+            fill.setColor(lit ? Look.YELLOW : Look.TEXT);
             c.drawCircle(r.right - handle, r.bottom - handle, handle * 0.6f, fill);
         }
 
@@ -211,6 +244,7 @@ public final class ArrangeScreens extends Dialog {
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             float x = e.getX(), y = e.getY();
+            if (keys) { keys = false; bar.setVisibility(View.VISIBLE); }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     which = -1;

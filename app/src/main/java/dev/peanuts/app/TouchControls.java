@@ -1087,6 +1087,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
 
     // ---- The editor's touches ----
     private boolean editTouch(MotionEvent e) {
+        pad = false; toolAt = -1;
         if (trying) {   // Try: the controls play as in a game; of the editor only the top bar's buttons work
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN)
                 for (int k = 0; k < tool.length; k++) if (tool[k] != null && tool[k].contains(e.getX(), e.getY())) { toolTap(k); return true; }
@@ -1146,6 +1147,50 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
             default:
                 return true;
         }
+    }
+
+    // ---- Skewer: the editor by the controller, with Cauldron's buttons ----
+    private boolean pad;       // the controller moves things here (until a finger does)
+    private int padAt, toolAt = -1;   // the control (its place in the editor's list) and the tool along the top it stands on
+
+    private void padStep(int by) {
+        int k = editor.controls().size();
+        for (int i = 0; i < k; i++) { padAt = Math.floorMod(padAt + by, k); if (editor.get(padAt).shown && !ControlsDoc.HOME.equals(editor.get(padAt).kind)) return; }
+    }
+
+    /** A controller's key while the editor is open; cb: its own A and B. Everything is taken: nothing reaches the game */
+    boolean editKey(android.view.KeyEvent e, int[] cb) {
+        if (!editing || editor == null) return false;
+        int k = e.getKeyCode();
+        boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN, once = down && e.getRepeatCount() == 0;
+        if (trying) { if (once && (k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_Y)) toolTap(T_SCOPE); return true; }
+        if (!pad && down) { pad = true; toolAt = -1; if (editor.barOpen()) { editor.okBar(); saveEdits(); } if (padAt >= editor.controls().size() || !editor.get(padAt).shown) { padAt = 0; padStep(0); if (!editor.get(padAt).shown) padStep(1); } }
+        int dx = k == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? -1 : k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0, dy = k == android.view.KeyEvent.KEYCODE_DPAD_UP ? -1 : k == android.view.KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
+        if (toolAt >= 0) {
+            if (down && dx != 0) for (int i = toolAt + dx; i >= 0 && i < tool.length; i += dx) if (tool[i] != null) { toolAt = i; break; }
+            if (once && k == cb[0]) { int t = toolAt; if (t == tool.length - 1) toolAt = -1; toolTap(t); }
+            if (once && (k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_Y)) toolAt = -1;
+            if (once && k == android.view.KeyEvent.KEYCODE_BUTTON_START) endEditLayout();
+            invalidate();
+            return true;
+        }
+        if (dx != 0 || dy != 0) {
+            if (once) editor.begin();
+            if (down) {
+                float d = getResources().getDisplayMetrics().density, by = editor.grid ? gridDp * d : (e.getRepeatCount() > 12 ? 8 : 2) * d;
+                editor.moveTo(padAt, editor.get(padAt).x + dx * by / getWidth(), editor.get(padAt).y + dy * by / getHeight(), getWidth(), getHeight(), gridDp * d);
+                relayout();
+            } else saveEdits();
+        } else if (down && (k == android.view.KeyEvent.KEYCODE_BUTTON_L1 || k == android.view.KeyEvent.KEYCODE_BUTTON_R1)) padStep(k == android.view.KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1);
+        else if (down && (k == android.view.KeyEvent.KEYCODE_BUTTON_L2 || k == android.view.KeyEvent.KEYCODE_BUTTON_R2)) {
+            if (once) editor.begin();
+            editor.setSize(padAt, editor.get(padAt).size + (k == android.view.KeyEvent.KEYCODE_BUTTON_L2 ? -0.1f : 0.1f));
+            relayout(); saveEdits();
+        } else if (once && k == android.view.KeyEvent.KEYCODE_BUTTON_X) { editor.begin(); if (!editor.remove(padAt)) editor.setShown(padAt, false); if (padAt >= editor.controls().size()) padAt = 0; padStep(1); relayout(); saveEdits(); }
+        else if (once && k == android.view.KeyEvent.KEYCODE_BUTTON_Y) { for (int i = 0; i < tool.length; i++) if (tool[i] != null) { toolAt = i; break; } }
+        else if (e.getAction() == android.view.KeyEvent.ACTION_UP && (k == cb[0] || k == cb[1] || k == android.view.KeyEvent.KEYCODE_BUTTON_START)) { endEditLayout(); return true; }
+        invalidate();
+        return true;
     }
 
     /** The editor's finger is up: a tap on a control opens its bar (a tap beside it closes an open one, keeping it), a drag is kept */
@@ -1590,7 +1635,8 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     private void drawEditor(Canvas c, float dp) {
         int w = getWidth(), h = getHeight();
         float u = unit(), sw = line.getStrokeWidth();
-        line.setColor(Color.argb(200, 255, 210, 60));
+        int glow = app.hearth.skewer.SkewerMenuLook.c(0xFFFFD23C);
+        line.setColor(glow);
         rect.set(picX * w, picY * h, (picX + picW) * w, (picY + picH) * h);
         c.drawRect(rect, line);
         if (editor.grid && host) {   // the lines a dragged centre snaps to (Settings' editor has them as its background)
@@ -1601,12 +1647,12 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
             line.setStrokeWidth(sw);
         }
         // The control held or tapped: a yellow ring, and dashed the area a touch reaches it in (the host's: a stick 1.4 times its radius, the D-pad 1.3 of its reach)
-        int s = trying ? -1 : dragI >= 0 ? dragI : editor.selected();
+        int s = trying ? -1 : dragI >= 0 ? dragI : pad && toolAt < 0 ? padAt : editor.selected();
         for (int j = 0; j < n; j++) {
             if (src[j] != s) continue;
             float grab = kind[j] == STICK ? 1.4f : kind[j] == DPAD ? 1.3f : 1f;
-            line.setColor(Color.rgb(255, 210, 60));
-            line.setStrokeWidth(3 * dp);
+            line.setColor(glow);
+            line.setStrokeWidth(2 * dp);
             rect.set(cx[j] - r[j] * padWide[j] - 6 * dp, cy[j] - r[j] * padTall[j] - 6 * dp, cx[j] + r[j] * padWide[j] + 6 * dp, cy[j] + r[j] * padTall[j] + 6 * dp); c.drawOval(rect, line);
             line.setStrokeWidth(1.5f * dp); line.setPathEffect(dash);
             rect.set(cx[j] - r[j] * grab * padWide[j], cy[j] - r[j] * grab * padTall[j], cx[j] + r[j] * grab * padWide[j], cy[j] + r[j] * grab * padTall[j]); c.drawOval(rect, line);
@@ -1627,18 +1673,24 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
                 tool[k].set(x, y, x + bw, y + bh);
                 boolean cur = k == T_GRID && editor.grid || k == T_SCOPE && (host ? forGame : trying);
                 String label = k != T_SCOPE ? TOOL[k] : !host ? "Try" : forGame ? "This game" : "All games";
-                if (dragI < 0 || !moved) drawButton(c, tool[k], label, k == TOOL.length - 1 ? 2 : cur ? 1 : k == T_UNDO && !editor.canUndo() ? 3 : 0, u);
+                if (dragI < 0 || !moved) drawButton(c, tool[k], label, pad && k == toolAt ? 2 : cur ? 1 : k == T_UNDO && !editor.canUndo() ? 3 : 0, u);
             }
             hintY = tool[TOOL.length - 1].bottom + 22 * u;
+            if (pad && !trying) {   // Skewer: what the controller's buttons do
+                float top = tool[TOOL.length - 1].bottom + 8 * u;
+                hintY = top + 22 * u + (toolAt >= 0 ? app.hearth.skewer.SkewerChips.draw(c, getContext(), w / 2f, top, dp, w - 32 * dp, true, new String[] {"A", "Select"}, new String[] {"B", "Back to the buttons"}, new String[] {"Start", "Done"})
+                        : app.hearth.skewer.SkewerChips.draw(c, getContext(), w / 2f, top, dp, w - 32 * dp, true, new String[] {"D-pad", "Move"}, new String[] {"L1", "R1", "Next"}, new String[] {"L2", "R2", "Size"}, new String[] {"X", "Hide"}, new String[] {"Y", "Tools"}, new String[] {"Start", "Done"}));
+            }
         }
         text.setTextSize(13 * u);
         text.setShadowLayer(3 * dp, 0, 0, Color.BLACK);   // read over a bright picture too
-        text.setColor(Color.rgb(255, 210, 60));   // which layout a change goes to, always in sight
+        text.setColor(glow);   // which layout a change goes to, always in sight
         if (hintY < h) c.drawText(forGame ? "Editing this game's own layout" : "Editing the layout for all games", w / 2f, hintY, text);
         hintY += 20 * u;
         text.setColor(Color.argb(230, 255, 255, 255));
         String hint = dragI >= 0 ? name(editor.get(dragI)) + String.format(java.util.Locale.ROOT, ": %.1f×", editor.get(dragI).size)
-                : editor.barOpen() ? "" : trying ? "Press the controls to try them. Tap Try again to move them."
+                : pad && !trying && toolAt < 0 ? name(editor.get(padAt)) + String.format(java.util.Locale.ROOT, ": %.1f×", editor.get(padAt).size)
+                : editor.barOpen() || pad && !trying ? "" : trying ? "Press the controls to try them. Tap Try again to move them."
                 : "Drag a control to move it. Tap it for its size. Two fingers resize it.";
         if (!hint.isEmpty() && hintY < h) c.drawText(hint, w / 2f, hintY, text);
         text.clearShadowLayer();
@@ -1646,12 +1698,12 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
 
     /** A button of the editor: 0 dark, 1 on (white), 2 the main one (yellow), 3 not usable now */
     private void drawButton(Canvas c, RectF b, String t, int style, float u) {
-        fill.setColor(style == 2 ? Color.argb(230, 255, 210, 60) : style == 1 ? Color.argb(230, 255, 255, 255) : Color.argb(200, 40, 40, 40));
-        c.drawRoundRect(b, 8 * u, 8 * u, fill);
-        line.setColor(Color.argb(style == 3 ? 90 : 220, 255, 255, 255));
-        c.drawRoundRect(b, 8 * u, 8 * u, line);
+        fill.setColor(style == 2 ? 0xFFFFF1E2 : style == 1 ? 0xF05A3A28 : 0xF0200F09);   // Firelight's glass, with a round edge
+        c.drawRoundRect(b, b.height() / 2, b.height() / 2, fill);
+        line.setColor(style == 2 ? app.hearth.skewer.SkewerMenuLook.c(0xFFFFD23C) : Color.argb(style == 3 ? 30 : 60, 255, 225, 200));
+        c.drawRoundRect(b, b.height() / 2, b.height() / 2, line);
         text.setTextSize(Math.min(15 * u, b.width() * 0.21f));
-        text.setColor(style == 1 || style == 2 ? Color.BLACK : Color.argb(style == 3 ? 110 : 255, 255, 255, 255));
+        text.setColor(style == 2 ? 0xFF2A130A : Color.argb(style == 3 ? 110 : 255, 255, 255, 255));
         c.drawText(t, b.centerX(), b.centerY() - (text.descent() + text.ascent()) / 2, text);
     }
 

@@ -181,7 +181,11 @@ public class Sheet extends AlertDialog.Builder {
         root.restoreDefaultFocus();
         View f = d.getCurrentFocus();
         if (!(f instanceof ScrollView) || f.canScrollVertically(1)) return;
-        for (int b : new int[] {AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEUTRAL}) {
+        Button yes = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        TextView[] said = PARTS.get(d);
+        boolean careful = yes == null || said != null && said[1] != null && said[1].length() > 220   // Skewer: text to read first
+                || yes.getText().toString().matches("(?i)(delete|remove|reset|clear|stop|forget|erase|replace|restore|overwrite|build anyway|try anyway|get it anyway|yes|close).*");
+        for (int b : careful ? new int[] {AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEUTRAL} : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button x = d.getButton(b);
             if (x != null && x.isShown() && x.requestFocus()) return;
         }

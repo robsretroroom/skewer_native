@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -47,8 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.skewer.firelight.FireBackdrop
-import app.hearth.skewer.firelight.FireButton
-import app.hearth.skewer.firelight.FireButtonStyle
 import app.hearth.skewer.firelight.FireIcon
 import app.hearth.skewer.firelight.FireIcons
 import app.hearth.skewer.firelight.FireSound
@@ -101,9 +100,21 @@ private fun SecondFrame(title: String, line: String, end: @Composable RowScope.(
             }
             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
             if (foot.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                foot.forEachIndexed { i, (name, icon, run) -> Tap({ run.run() }, Modifier.weight(1f)) { FireButton(name, pal, false, Modifier.fillMaxWidth(), style = if (i == main) FireButtonStyle.Primary else FireButtonStyle.Glass, icon = icon) } }
+                foot.forEachIndexed { i, (name, icon, run) -> Tap({ run.run() }, Modifier.weight(1f)) { Wide(name, icon, i == main) } }
             }
         }
+    }
+}
+
+/** A button as wide as its half of the screen, its words in the middle. */
+@Composable
+private fun Wide(name: String, icon: List<String>?, main: Boolean) {
+    val pal = LocalFire.current
+    val shape = RoundedCornerShape(50)
+    val ink = if (main) pal.onFocus else pal.text
+    Row(Modifier.fillMaxWidth().height(48.dp).clip(shape).then(if (main) Modifier.background(pal.focusFill) else Modifier.fireGlass(pal, shape)), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) FireIcon(icon, ink, size = 18.dp)
+        BasicText(name, style = fireText(15.sp, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -133,7 +144,9 @@ fun SecondBuildScreen(b: SecondBuild) {
     val pal = LocalFire.current
     SecondFrame(b.name, b.line, foot = b.buttons.map { (n, r) -> Triple(n, null, r) }, main = 0) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1.2f).fillMaxHeight(), contentAlignment = Alignment.Center) { FireSkewerProgress(b.steps, pal, Modifier.fillMaxHeight().widthIn(max = 280.dp).aspectRatio(1f), 0f, null) }
+            Box(Modifier.weight(1.2f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                if (pal.warmth > 0f && b.percent >= 0) Canvas(Modifier.fillMaxSize()) { drawRect(androidx.compose.ui.graphics.Brush.radialGradient(0f to pal.ember.copy(alpha = 0.28f), 0.6f to pal.ember.copy(alpha = 0.07f), 1f to androidx.compose.ui.graphics.Color.Transparent, center = Offset(size.width / 2, size.height * 0.56f), radius = size.minDimension * 0.52f)) }
+                FireSkewerProgress(b.steps, pal, Modifier.fillMaxHeight().widthIn(max = 280.dp).aspectRatio(1f), 0f, null) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (b.percent >= 0) BasicText("${b.percent}%", style = fireTitle(54.sp, pal.text))
                 BasicText(b.detail, style = fireText(15.sp, pal.sub), maxLines = 4, overflow = TextOverflow.Ellipsis)

@@ -67,5 +67,10 @@ class RowsShotsTest : Shots() {
     @Test fun settings() = shot("rows-settings") { RowsPage(page("settings", "graphics", "Graphics", tabs)) {} }
     @Test fun light() = shot("rows-light", app.hearth.skewer.firelight.FireMode.Light) { RowsPage(page("settings", "look", "Look and sound", tabs)) {} }
     @Test fun area() { fill(); Model.game = GameShotsTest.facts("Lanternfall"); shot("rows-area") { RowsPage(page("area", "options", "Game options", listOf("graphics" to "Picture and speed", "mods" to "Mods and cheats", "options" to "Game options", "controls" to "Controls", "help" to "Help"))) {} } }
+    @Test fun keys() = shot("game-keys") { KeySheet("Name your boat", "", "Lampli", 1, 12, {}, {}, {}) }
+    @Test fun chips() {
+        val v = object : View(activity) { override fun onDraw(c: android.graphics.Canvas) { c.drawColor(0xFF24485A.toInt()); app.hearth.skewer.SkewerChips.draw(c, activity, 622f, 40f, 1.5f, 1180f, true, arrayOf("D-pad", "Move"), arrayOf("L1", "R1", "Next"), arrayOf("L2", "R2", "Size"), arrayOf("X", "Hide"), arrayOf("Y", "Tools"), arrayOf("Start", "Done")) } }
+        print("chips", v, 1245, 160)
+    }
     @Test fun text() = shot("text-entry") { TextEntry("Name of the backup", "Before the lighthouse", {}, {}, {}) }
 }

@@ -2107,6 +2107,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override public void onInputDeviceChanged(int id) { deviceAxes.remove(id); }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (controls != null && controls.editing() && gamepad(e.getSource()) && controls.editKey(e, InGamePanel.keys(this, e.getDeviceId()))) return true;   // Skewer: the touch buttons, by the controller
         if (dev.peanuts.build.ShaderCapture.active(this) && gamepad(e.getSource())) return true;   // no gameplay input during preparation
         if (prewarmCover != null && gamepad(e.getSource())) return prewarmCover.key(e, InGamePanel.keys(this, e.getDeviceId()));   // Preparing shaders: the pad moves over its buttons; nothing goes to the game or the panel under it
         if (dev.peanuts.ui.StartCover.takesPad() && gamepad(e.getSource())) return dev.peanuts.ui.StartCover.key(e, InGamePanel.keys(this, e.getDeviceId()));   // the start screen's failure card: the pad moves over Share log and Close
