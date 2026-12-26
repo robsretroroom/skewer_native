@@ -16,7 +16,6 @@ import dev.peanuts.ingame.Cards
 import dev.peanuts.ingame.GameMenu
 import dev.peanuts.ingame.GameRows
 import dev.peanuts.ingame.Look
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,7 +73,8 @@ class FocusInkTest : Shots() {
         v.viewTreeObserver.dispatchOnPreDraw()
         faint(v, SkewerMenuLook.fill, bad)
         fire.off()
-        assertEquals("$name: its own colours again", before.map { it.defaultColor }, texts(v).map { it.textColors.defaultColor })
+        val after = texts(v).map { it.textColors }
+        if (before.map { it.defaultColor } != after.map { it.defaultColor }) out += "$name: not its own colours again: " + texts(v).mapIndexed { i, t -> "'${t.text}' ${Integer.toHexString(before.getOrNull(i)?.defaultColor ?: 0)} to ${Integer.toHexString(after[i].defaultColor)}" }
         if (bad.isNotEmpty()) out += "$name: " + bad.distinct().joinToString()
     }
 
@@ -149,6 +149,7 @@ class FocusInkTest : Shots() {
             print("ink-" + t.lowercase().replace(Regex("[^a-z]+"), "-"), root, 1245, 700)
         } catch (e: AssertionError) { throw e } catch (e: Throwable) { say(t, e) }
         println("STATE ink looked at $seen")
-        assertTrue(out.distinct().joinToString("\n"), out.isEmpty())
+        out.distinct().forEach { println("STATE ink $it") }
+        assertTrue(out.distinct().joinToString("\n"), out.isEmpty() && seen > 30)
     }
 }

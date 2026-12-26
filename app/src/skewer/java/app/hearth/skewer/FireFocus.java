@@ -147,7 +147,7 @@ public final class FireFocus {
             ColorStateList now = t.getTextColors();
             ColorStateList[] was = inks.get(t);
             if (android.graphics.Color.alpha(now.getDefaultColor()) != 0 && (was == null || was[1] != now)) {   // (clear: a letter hidden under a picture)
-                t.setTextColor(on(v, now.getDefaultColor()));
+                t.setTextColor(own(on(v, now.getDefaultColor())));
                 inks.put(t, new ColorStateList[] {now, t.getTextColors()});
             }
             if (t instanceof android.widget.EditText) field((android.widget.EditText) t);
@@ -165,6 +165,9 @@ public final class FireFocus {
         }
     }
 
+    /** A colour nobody else holds: a page that writes the very same one is still told apart */
+    private static ColorStateList own(int c) { return new ColorStateList(new int[][] {{}}, new int[] {c}); }
+
     /** What the page's colour becomes on the focus: quiet words stay quieter, the accent's stay the accent's */
     private int on(View v, int plain) {
         int soft = quietInk != 0 ? quietInk : on & 0x00FFFFFF | 0xB8000000;
@@ -177,7 +180,7 @@ public final class FireFocus {
         ColorStateList now = t.getHintTextColors();
         ColorStateList[] was = hints.get(t);
         if (now != null && (was == null || was[1] != now)) {
-            t.setHintTextColor(quietInk != 0 ? quietInk : on & 0x00FFFFFF | 0xB8000000);
+            t.setHintTextColor(own(quietInk != 0 ? quietInk : on & 0x00FFFFFF | 0xB8000000));
             hints.put(t, new ColorStateList[] {now, t.getHintTextColors()});
         }
         for (Drawable d : t.getCompoundDrawables()) if (d != null && !(d instanceof BitmapDrawable) && !icons.containsKey(d)) {
