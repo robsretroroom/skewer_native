@@ -26,7 +26,7 @@ class GameShotsTest : Shots() {
         GameTile("@news", "What's new", "Kit 1.3: the harbor no longer flickers"), GameTile("help", "Help", "Log, report, play time"), GameTile("advanced", "Advanced", "For testers")))
         g.marks = "Switch 2 Edition"; g.notice = java.util.function.Supplier { GameTile("@kit", "Update kit", "1.4 is ready for this game", true) }
         shot("game-all", before = { Thread.sleep(400) }) { GameScreen(g) {} }
-        shot("game-all-down", before = { Thread.sleep(400); fun key(c: Int) { activity.window.decorView.findFocus()?.let { it.dispatchKeyEvent(android.view.KeyEvent(0, c)); it.dispatchKeyEvent(android.view.KeyEvent(1, c)) }; settle(120) }; repeat(3) { key(android.view.KeyEvent.KEYCODE_DPAD_RIGHT) }; repeat(4) { key(android.view.KeyEvent.KEYCODE_DPAD_DOWN) } }) { GameScreen(g) {} }
+        shot("game-all-down", before = { Thread.sleep(400); fun key(c: Int) { (activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)).let { it.dispatchKeyEvent(android.view.KeyEvent(0, c)); it.dispatchKeyEvent(android.view.KeyEvent(1, c)) }; settle(120) }; repeat(3) { key(android.view.KeyEvent.KEYCODE_DPAD_RIGHT) }; repeat(4) { key(android.view.KeyEvent.KEYCODE_DPAD_DOWN) } }) { GameScreen(g) {} }
     }
     @Test fun light() { fill(); shot("game-light", FireMode.Light) { GameScreen(facts("Echo Harbor", "Build", "The base file, update 1.2.1 and 1 DLC were found. About 18 min.")) {} } }
 

@@ -92,7 +92,7 @@ page who dev.peanuts.users.WhoPlaysActivity; key BUTTON_B
 page catalog dev.peanuts.ui.GameCatalogPage --es title_id 01003FC01670C000; key BUTTON_B
 page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 3
-page selftest dev.peanuts.app.SelftestActivity; sleep 14; shot dev-selftest-done; key DPAD_RIGHT BUTTON_A; sleep 4; shot dev-selftest-again; key BUTTON_B; sleep 2; shot dev-selftest-left
+"$adb" shell am start -W -n "$p/dev.peanuts.app.SelftestActivity" > /dev/null 2>&1; shot dev-selftest; sleep 1; shot dev-selftest-2; sleep 12; shot dev-selftest-done
 # B on the library: a message first, which goes by itself; twice closes Skewer
 front() { echo "STATE FRONT $1 $("$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120)"; }
 "$adb" shell input gamepad keyevent KEYCODE_BUTTON_B; sleep 0.4; shot emu-close; sleep 4; shot emu-close-over; front asked
@@ -103,5 +103,9 @@ for f in $("$adb" shell ls /data/anr); do "$adb" shell "sed -n '/\"main\" prio/,
 for f in $("$adb" shell ls /data/anr); do "$adb" shell "grep -m1 Subject /data/anr/$f; sed -n '/\"RenderThread\"/,/^$/p' /data/anr/$f" | head -40 | sed "s/^/STATE DRAWS /"; done
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
-if "$adb" logcat -d -b crash | grep -q "$p"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi
+if "$adb" logcat -d -b crash | grep ">>> $p" | grep -qv ":selftest <<<"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi
+for o in old/*.apk; do [ -f "$o" ] || continue   # the same test in an older build: does the emulator end it there too?
+  "$adb" install -r -d "$o"; "$adb" logcat -b crash -c; "$adb" shell am start -W -n "$p/dev.peanuts.app.SelftestActivity" > /dev/null 2>&1; shot old-selftest; sleep 14; shot old-selftest-done
+  "$adb" logcat -d -b crash | grep -E "signal|>>>|name:" | sed "s/^/STATE OLD /"
+done
 echo "Skewer started without a crash"

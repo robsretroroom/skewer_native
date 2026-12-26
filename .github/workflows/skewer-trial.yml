@@ -158,6 +158,9 @@ jobs:
     needs: apk
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -166,6 +169,12 @@ jobs:
         with:
           name: emulator-apk
           path: apk
+      - uses: actions/download-artifact@v6   # for one run: the build before the self-test page
+        with:
+          name: emulator-apk
+          path: old
+          run-id: 52003639700
+          github-token: ${{ github.token }}
       - name: Start the app, take pictures and look for crashes
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
