@@ -50,6 +50,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
             val title = RowsState.focused
             println("STATE STOP $page | $title")
             if (skip == null || !skip.containsMatchIn(title)) {
+                if (page.endsWith(" app")) println("STATE AT $title | ${RowsState.debug()}")
                 l.send(KeyEvent.KEYCODE_BUTTON_A)
                 idle(500)
                 var deep = 0
@@ -75,7 +76,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                     if (l.place() == here) { if (!RowsState.held || RowsState.focused != title) wrong += "$page, $title: back from its page the focus is on ${RowsState.focused}, shown ${RowsState.held}" }
                     else {
                         println("STATE BACKTO ${l.place()} from $title")
-                        again(); repeat(6) { idle(300); println("STATE FOCUS $title | view ${l.view.hasFocus()} of ${a.window.decorView.findFocus()?.javaClass?.simpleName} touch ${l.view.isInTouchMode} who ${Focused.who?.hashCode()} wanted ${Focused.wanted?.hashCode()} last ${Focused.last?.hashCode()} held ${RowsState.held} vis ${l.view.visibility} shown ${l.place()}") }; if (l.place() != here) return }
+                        again(); repeat(6) { idle(300); println("STATE FOCUS $title | view ${l.view.hasFocus()} of ${a.window.decorView.findFocus()?.javaClass?.simpleName} touch ${l.view.isInTouchMode} who ${Focused.who?.hashCode()} wanted ${Focused.wanted?.hashCode()} last ${Focused.last?.hashCode()} held ${RowsState.held} vis ${l.view.visibility} shown ${l.place()} ${RowsState.debug()}") }; if (l.place() != here) return }
                 }
                 if (GameKeys.letters != null) { picture("type-" + slug(title), l); l.send(KeyEvent.KEYCODE_BUTTON_B); idle(300) }
             }

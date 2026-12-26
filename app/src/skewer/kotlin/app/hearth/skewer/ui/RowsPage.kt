@@ -121,7 +121,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     val all get() = laid.lines + laid.bar + laid.sideRows + laid.dots
     val now: Line? get() = all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull()
 
-    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false }
+    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false; internal var debug: () -> String = { "" } }
     fun on(l: Line) {
         focused = l.title; held = true; at = id(l)
         if (!inside) lastRow[key(p)] = id(l)
@@ -163,6 +163,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val now = s.now
+    RowsState.debug = { "lines ${lines.size} now ${lines.indexOf(now)} of ${lines.count { it.stops }} scroll ${state.value}/${state.maxValue} view ${state.viewportSize} bounds ${Focused.bounds}" }
     val none = lines.none { it.stops }
     val stops = lines.filter { it.stops || none && it.kind == PageItem.TEXT }
     if (lines.isEmpty() && empty.isNotEmpty()) BasicText(empty.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(15.sp, pal.sub))
