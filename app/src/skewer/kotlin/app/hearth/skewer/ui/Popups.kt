@@ -74,6 +74,7 @@ class Popup(@JvmField val owner: Activity, @JvmField val read: java.util.functio
     internal var first: String? = null
     internal var at: String? = null
     internal var title: String = ""
+    internal var told = StringBuilder()
 }
 
 /** The one host of Skewer's popups, with Hearth's focus rules: a popup takes the focus until it has it, keeps it inside, and gives it back to what opened it. */
@@ -140,7 +141,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
         delay(60)
         var tries = 0
         while (tries < 30) {
-            if (!has) { runCatching { fm.clearFocus(true) }; runCatching { start.requestFocus() } }
+            if (!has) { val c = runCatching { fm.clearFocus(true) }; val r = runCatching { start.requestFocus() }; p.told.append(" ${tries}:${c.exceptionOrNull()?.message?.take(60) ?: "c"}/${r.exceptionOrNull()?.message?.take(60) ?: "r"}/$has") }
             tries++
             delay(if (tries < 8) 80 else 200)
         }

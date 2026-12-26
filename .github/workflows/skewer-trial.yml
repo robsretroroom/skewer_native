@@ -49,12 +49,15 @@ jobs:
         run: python3 scripts/tables.py get
       - name: Compile and draw
         timeout-minutes: 14
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           cd app
+          only="$(printf %s "$MESSAGE" | grep -oE "\[only [A-Za-z*]+\]" | head -1 | sed -E "s/\[only (.*)\]/\1/")"   # a commit may ask for one group of tests
           sh ./gradlew --no-daemon --build-cache --stacktrace -Dorg.gradle.jvmargs=-Xmx5g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer -PnxPackEngine=fake \
             -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native -PnxSiteLink=false \
-            testReleaseUnitTest -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
+            testReleaseUnitTest ${only:+--tests "$only"} -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
       - name: Pictures
         if: always()
         run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+|STATE [^<]*" app/build/test-results/testReleaseUnitTest/ || true
