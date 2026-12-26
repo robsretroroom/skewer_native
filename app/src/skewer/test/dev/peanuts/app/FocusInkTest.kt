@@ -144,9 +144,11 @@ class FocusInkTest : Shots() {
         val fire = FireFocus()
         for (t in SidePanel.TAB_NAMES) try {
             val rail = (InGamePanel::class.java.getDeclaredField("rails").apply { isAccessible = true }.get(null) as Map<*, *>)[panel] as dev.peanuts.ingame.Rail
-            rail.step(1); settle(700); panel.fire.off(); lay(root)
-            for (v in root.getFocusables(View.FOCUS_FORWARD)) if (v.isShown && v.width > 0) { seen++; look("$t, " + (texts(v).firstOrNull()?.text ?: v.contentDescription ?: v.javaClass.simpleName), fire, v, out) }
+            dev.peanuts.ingame.Rail::class.java.getDeclaredMethod("pick", Int::class.javaPrimitiveType).apply { isAccessible = true }.invoke(rail, SidePanel.TAB_NAMES.indexOf(t)); settle(700); lay(root)
+            for (v in root.getFocusables(View.FOCUS_FORWARD)) if (v.isShown && v.width > 0) { panel.fire.off(); seen++; look("$t, " + (texts(v).firstOrNull()?.text ?: v.contentDescription ?: v.javaClass.simpleName), fire, v, out) }
+            fire.menu(root.getFocusables(View.FOCUS_FORWARD).lastOrNull { it is dev.peanuts.ingame.Row && it.isShown }, 24f)
             print("ink-" + t.lowercase().replace(Regex("[^a-z]+"), "-"), root, 1245, 700)
+            fire.off()
         } catch (e: AssertionError) { throw e } catch (e: Throwable) { say(t, e) }
         println("STATE ink looked at $seen")
         out.distinct().forEach { println("STATE ink $it") }
