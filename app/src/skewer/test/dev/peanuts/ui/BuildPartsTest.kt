@@ -78,8 +78,8 @@ class BuildPartsTest : Shots() {
 
     @Test fun card() {
         keysOnly(); activity.setTheme(dev.peanuts.app.R.style.Theme_Skewer_Game); Themes.apply(activity)
-        val d = Sheet(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Cannot start the game").setMessage("Its file is no longer where Hearth found it. Open Skewer to look for it again.").setPositiveButton("OK", null).show()
-        settle()
+        val d = Sheet(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Cannot start the game").setMessage("/storage/emulated/0/Games/Lanternfall.nsp is not there (the frontend sent /sdcard/Games/Lanternfall.nsp).").setPositiveButton("OK", null).show()
+        settle(); org.junit.Assert.assertEquals("Close", d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).text.toString())
         print("card-start", d.window!!.decorView, 840, 330); d.dismiss()
         val two = Sheet(activity, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game).setTitle("Load this moment?").setMessage("The game goes back to 14:02. What you did since is kept as its own moment.").setPositiveButton("Load", null).setNegativeButton("Cancel", null).show()
         settle(); print("card-game", two.window!!.decorView, 840, 330); two.dismiss()

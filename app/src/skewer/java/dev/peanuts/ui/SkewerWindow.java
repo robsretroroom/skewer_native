@@ -24,6 +24,7 @@ final class SkewerWindow {
         Window w = d.getWindow();
         if (w == null) return;
         SkewerMenuLook.load(a);
+        words(d, title, message);
         int text = SkewerMenuLook.c(0xFFE8EAED), sub = SkewerMenuLook.c(0xFFB0B3B8);
         GradientDrawable card = new GradientDrawable();
         card.setColor(SkewerMenuLook.solid);
@@ -56,5 +57,20 @@ final class SkewerWindow {
                 b.setLayoutParams(l);
             }
         }
+    }
+
+    private static final java.util.regex.Pattern GONE = java.util.regex.Pattern.compile("(/\\S.*?) is not there(?: \\(the frontend sent .*\\))?\\.?");
+
+    /** A game that could not start, in Skewer's words: Peanuts names the path a frontend sent, once as it was and once as it was read */
+    private static void words(AlertDialog d, TextView title, TextView message) {
+        if (title == null || !title.getText().toString().startsWith("Cannot start ")) return;
+        String game = title.getText().toString().substring("Cannot start ".length());
+        title.setText((game.equals("the game") ? "The game" : game) + " can\u2019t start");
+        if (message != null) {
+            java.util.regex.Matcher m = GONE.matcher(message.getText());
+            if (m.matches()) message.setText("Its file isn\u2019t there any more: " + m.group(1).replaceFirst("^/storage/emulated/0/", "") + ". If it is on a card, put the card in, then start it again.");
+        }
+        Button ok = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (ok != null && "OK".contentEquals(ok.getText())) ok.setText("Close");
     }
 }
