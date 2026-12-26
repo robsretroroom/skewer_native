@@ -53,7 +53,7 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           cd app
-          only="$(printf %s "$MESSAGE" | grep -oE "\[only [A-Za-z*]+\]" | head -1 | sed -E "s/\[only (.*)\]/\1/")"   # a commit may ask for one group of tests
+          only="$(printf %s "$MESSAGE" | grep -oE "\[only [A-Za-z*]+\]" | head -1 | sed -E "s/\[only (.*)\]/\1/" || true)"   # a commit may ask for one group of tests
           sh ./gradlew --no-daemon --build-cache --stacktrace -Dorg.gradle.jvmargs=-Xmx5g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer -PnxPackEngine=fake \
             -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native -PnxSiteLink=false \
