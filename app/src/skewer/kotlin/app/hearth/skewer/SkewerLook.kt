@@ -82,6 +82,10 @@ object SkewerLook {
         return firePal(m, if (m == FireMode.Light) lerp(a, Color.Black, 0.22f) else a)
     }
 
+    /** The second screen's page in a game on pure black, whatever the look is. */
+    @JvmStatic fun secondBlack(c: Context): Boolean = prefs(c).getBoolean("second_black", false)
+    fun blackPal(c: Context): FirePal = firePal(FireMode.Amoled, ACCENTS[accentIndex(c)].second)
+
     /** The first time in a process, and after every choice or answer from Hearth. */
     @JvmStatic fun changed(c: Context) {
         pal = palOf(c)

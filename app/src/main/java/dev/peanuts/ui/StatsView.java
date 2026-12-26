@@ -519,6 +519,7 @@ public final class StatsView extends FrameLayout {
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         content.setVisibility(INVISIBLE);   // Skewer's page in place of Peanuts' tiles; the dimming, the pop-ups and the sheet stay
+        numbers.look(app.hearth.skewer.SkewerLook.secondBlack(base), PeanutsPrefs.statsGraphLive(base));   // Settings, Second screen
         addView(numbers.view(base, host), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (dev.peanuts.ingame.BottomMenu.on(getContext())) content.addView(dev.peanuts.ingame.BottomMenu.grip(getContext()));   // the menu's grip: a swipe up opens it; it moves with the pixel shifter
         sheet = sheet(c);
@@ -608,7 +609,6 @@ public final class StatsView extends FrameLayout {
         @Override public int paused() { GameControls.Host h = GameControls.host(); return h == null ? -1 : h.paused(); }
         @Override public void pause(boolean on) { GameControls.Host h = GameControls.host(); if (h != null) h.paused(on); }
         @Override public boolean swap() { boolean on = !PeanutsPrefs.swapScreens(getContext()); PeanutsPrefs.swapScreens(getContext(), on); return on; }
-        @Override public void settings() { openSheet(true); }
     };
     private boolean swallow;   // the rest of the gesture that woke the page
 
@@ -721,7 +721,7 @@ public final class StatsView extends FrameLayout {
         float low = fresh ? FrameStats.onePercentLowFps(frames, n) : Float.NaN;
         vLow.setText(Float.isNaN(low) ? "—" : String.format(Locale.ROOT, "%.0f", low));
         numbers.set(Float.isNaN(shown) ? rate : shown, low, tgt);
-        numbers.setFrames(java.util.Arrays.copyOfRange(frames, Math.max(0, n - 240), n));
+        numbers.graph(java.util.Arrays.copyOfRange(frames, Math.max(0, n - 240), n), fresh);
         numbers.setLine("Playing for " + dev.peanuts.launch.PlayLedger.compact(SystemClock.elapsedRealtime() - startedAt));
         vRun.setText(GameStats.clock(SystemClock.elapsedRealtime() - startedAt));
         graph.aim(tgt, Float.isNaN(low) ? Float.NaN : 1000f / low);
@@ -900,7 +900,7 @@ public final class StatsView extends FrameLayout {
     private void burnIn() {
         long now = SystemClock.elapsedRealtime();
         int[] at = shift ? GameStats.orbit(now - startedAt) : new int[] {0, 0};
-        if (content.getTranslationX() != at[0] || content.getTranslationY() != at[1]) { content.setTranslationX(at[0]); content.setTranslationY(at[1]); }
+        if (content.getTranslationX() != at[0] || content.getTranslationY() != at[1]) { content.setTranslationX(at[0]); content.setTranslationY(at[1]); numbers.shift(at[0], at[1]); }
         if (sheetOpen || popup != null) return;   // the sheet or a pop-up is being read
         long idle = now - touchedAt;
         if (stage < 2 && autoOff && idle >= GameStats.OFF_MS) {

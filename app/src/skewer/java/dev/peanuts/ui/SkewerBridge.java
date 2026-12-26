@@ -513,8 +513,31 @@ public final class SkewerBridge {
             android.content.Intent open = a.getPackageManager().getLaunchIntentForPackage("app.hearth.home");
             if (open != null) c.addView(new PUi.Setting(a, "", "Open Hearth", v -> a.startActivity(open)).chevron(a).view);
         }
+        if (dev.peanuts.companion.Companion.hasSecondDisplay(a)) second(a, c);
         c.addView(new PUi.Setting(a, "", "Tour of Skewer", v -> { app.hearth.skewer.ui.SkewerTour.due(a); SettingsPage.homeBuilt(); a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); }); }).chevron(a).value("The cards from the first start").view);
         c.addView(new PUi.Setting(a, "", "About, licences and credits", v -> SettingsPage.openKey("about")).chevron(a).value("Skewer is based on Peanuts Native").view);
+    }
+
+    /** The second screen's page while a game without a companion runs (StatsView): its brightness, what spares the screen, its graph. Peanuts has these behind a button on that page */
+    private static void second(Activity a, LinearLayout c) {
+        PUi.Setting light = new PUi.Setting(a, "", "Second screen brightness", null).value(PeanutsPrefs.statsBrightness(a) + " %");
+        android.widget.SeekBar bar = new android.widget.SeekBar(a);
+        bar.setMax(14);   // 30 to 100 %, in steps of 5
+        bar.setProgress((PeanutsPrefs.statsBrightness(a) - 30) / 5);
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) { PeanutsPrefs.statsBrightness(a, 30 + p * 5); light.value(30 + p * 5 + " %"); }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar b) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar b) {}
+        });
+        light.view.addView(bar, new LinearLayout.LayoutParams(PUi.dp(a, 140), LinearLayout.LayoutParams.WRAP_CONTENT));
+        c.addView(light.view);
+        c.addView(new PUi.Setting(a, "", "Black background", null).toggle(a, SkewerLook.secondBlack(a), (b, on) -> SkewerLook.prefs(a).edit().putBoolean("second_black", on).apply()).view);
+        c.addView(new PUi.Setting(a, "", "Shift the picture", null).toggle(a, PeanutsPrefs.statsGuard(a, StatsConfig.SHIFT), (b, on) -> PeanutsPrefs.statsGuard(a, StatsConfig.SHIFT, on)).view);
+        c.addView(new PUi.Setting(a, "", "Dim after 10 minutes", null).toggle(a, PeanutsPrefs.statsGuard(a, StatsConfig.AUTO_DIM), (b, on) -> PeanutsPrefs.statsGuard(a, StatsConfig.AUTO_DIM, on)).view);
+        String[] graphs = {"Last 30 seconds", "Live"}, lines = {"Last 30 seconds\nThe slowest frame of each moment", "Live\nEvery frame as it comes"};
+        PUi.Setting graph = new PUi.Setting(a, "", "Frame time graph", null).chevron(a).value(graphs[PeanutsPrefs.statsGraphLive(a) ? 1 : 0]);
+        graph.view.setOnClickListener(v -> choose(a, "Frame time graph", lines, PeanutsPrefs.statsGraphLive(a) ? 1 : 0, i -> { PeanutsPrefs.statsGraphLive(a, i == 1); graph.value(graphs[i]); }));
+        c.addView(graph.view);
     }
 
     private static String up(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }

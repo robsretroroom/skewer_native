@@ -51,9 +51,14 @@ class SecondShotsTest : Shots() {
     private val none = Runnable {}
     @Test fun library() = shot("second-library", w = 960, h = 840) { SecondCardScreen(SecondCard("Lanternfall", "Ready", listOf("Played" to "31 h", "Last time" to "48 min", "Played last" to "Today", "Companion" to "1.3"), null, listOf("Play" to none, "Game page" to none)), picture("Lanternfall")) }
     @Test fun build() = shot("second-build", w = 960, h = 840) { SecondBuildScreen(SecondBuild("Saltmarsh", "Building, about 7 min left", "Shaders, 5,880 of 14,700", 62, listOf(1f, 1f, 0.4f), listOf("Pause" to none, "Stop" to none))) }
-    @Test fun game() = shot("second-game", w = 960, h = 840) {
-        val n = SecondNumbers().apply { name = "Night Ferry"; line = "Playing for 48 min"; chip = 58; set(60f, 56f, 16.7f); frames = FloatArray(240) { 16.7f + 3f * kotlin.math.sin(it / 5f) + if (it == 90) 14f else 0f } }
-        SecondGameScreen(n, object : SecondHost { override fun choose(what: Int) {}; override fun mode() = "Handheld"; override fun limit() = "60 fps"; override fun mods(): String? = null; override fun menu(tab: String) {}; override fun picture(done: java.util.function.Consumer<Boolean>) {}; override fun paused() = 0; override fun pause(on: Boolean) {}; override fun swap() = true; override fun settings() {} })
+    private fun numbers(live: Boolean) = SecondNumbers().apply { name = "Night Ferry"; line = "Playing for 48 min"; chip = 58; set(60f, 56f, 16.7f); look(false, live)
+        repeat(120) { t -> graph(FloatArray(20) { 16.7f + 2f * kotlin.math.sin(t / 4f) + if (t == 45 || t == 96) 11f else 0f }, true) } }
+    private val still = object : SecondHost { override fun choose(what: Int) {}; override fun mode() = "Handheld"; override fun limit() = "60 fps"; override fun mods(): String? = null; override fun menu(tab: String) {}; override fun picture(done: java.util.function.Consumer<Boolean>) {}; override fun paused() = 0; override fun pause(on: Boolean) {}; override fun swap() = true }
+    @Test fun game() = shot("second-game", w = 960, h = 840) { SecondGameScreen(numbers(false), still) }
+    @Test fun gameBlack() = shot("second-game-black", w = 960, h = 840) { androidx.compose.runtime.CompositionLocalProvider(LocalFire provides app.hearth.skewer.SkewerLook.blackPal(activity)) { SecondGameScreen(numbers(false).apply { shift(8, 0) }, still) } }
+    @Test fun was() = shot("second-game-live", w = 960, h = 840) {
+        val n = SecondNumbers().apply { name = "Night Ferry"; line = "Playing for 48 min"; chip = 58; set(60f, 56f, 16.7f); look(false, true); graph(FloatArray(240) { 16.7f + 3f * kotlin.math.sin(it / 5f) + if (it == 90) 14f else 0f }, true) }
+        SecondGameScreen(n, still)
     }
 }
 

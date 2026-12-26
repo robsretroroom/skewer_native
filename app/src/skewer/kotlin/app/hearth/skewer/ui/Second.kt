@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -83,11 +84,11 @@ private fun Tap(go: () -> Unit, modifier: Modifier = Modifier, content: @Composa
     Box(modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Select); go() }, content = content)
 
 @Composable
-private fun SecondFrame(title: String, line: String, end: @Composable RowScope.() -> Unit = {}, foot: List<Triple<String, List<String>?, Runnable>>, main: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun SecondFrame(title: String, line: String, end: @Composable RowScope.() -> Unit = {}, foot: List<Triple<String, List<String>?, Runnable>>, main: Int, moved: () -> androidx.compose.ui.unit.IntOffset = { androidx.compose.ui.unit.IntOffset.Zero }, content: @Composable ColumnScope.() -> Unit) {
     val pal = LocalFire.current
     Box(Modifier.fillMaxSize()) {
         FireBackdrop(pal, Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().offset { moved() }.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 FireSkewerMark(pal, 34.dp, label = null)
                 Column(Modifier.weight(1f)) {
@@ -167,8 +168,6 @@ interface SecondHost {
     fun paused(): Int
     fun pause(on: Boolean)
     fun swap(): Boolean
-    /** The page's own settings: what it shows, its brightness. */
-    fun settings()
 }
 
 /** The numbers of the running game, set four times a second by StatsView while the page is lit. */
@@ -178,12 +177,32 @@ class SecondNumbers {
     var fps by mutableStateOf(Float.NaN)
     var low by mutableStateOf(Float.NaN)
     var chip by mutableStateOf(-1)
-    /** The newest frame times in ms. */
+    /** What the graph draws, in ms: the newest frames ([live]), or the slowest frame of each quarter second for the last 30 seconds. */
     var frames by mutableStateOf(FloatArray(0))
+    var live by mutableStateOf(false)
+        private set
+    private var black by mutableStateOf(false)
+    /** Moved a little every half minute, against burn-in; in pixels. */
+    internal var moved by mutableStateOf(androidx.compose.ui.unit.IntOffset.Zero)
+        private set
+    private val past = ArrayDeque<Float>()
+    fun look(black: Boolean, live: Boolean) { this.black = black; this.live = live }
+    fun shift(x: Int, y: Int) { moved = androidx.compose.ui.unit.IntOffset(x, y) }
+    /** Four times a second: the newest frame times; [fresh]: the game shows new ones. */
+    fun graph(newest: FloatArray, fresh: Boolean) {
+        if (fresh) {
+            var sum = 0f; var worst = 0f; var i = newest.size - 1
+            while (i >= 0 && sum < 250f) { sum += newest[i]; worst = maxOf(worst, newest[i]); i-- }
+            past.addLast(worst)
+            while (past.size > PAST) past.removeFirst()
+        }
+        frames = if (live) newest else past.toFloatArray()
+    }
+    companion object { const val PAST = 120; const val NEWEST = 240 }
     /** What a frame may take at the game's own rate. */
     var aim by mutableStateOf(Float.NaN)
     fun set(fps: Float, low: Float, aim: Float) { this.fps = fps; this.low = low; this.aim = aim }
-    fun view(c: Context, h: SecondHost): View = skewerView(c) { SecondGameScreen(this, h) }
+    fun view(c: Context, h: SecondHost): View = skewerView(c) { if (black) androidx.compose.runtime.CompositionLocalProvider(LocalFire provides app.hearth.skewer.SkewerLook.blackPal(c)) { SecondGameScreen(this, h) } else SecondGameScreen(this, h) }
 }
 
 @Composable
@@ -198,7 +217,7 @@ fun SecondGameScreen(n: SecondNumbers, h: SecondHost) {
         Triple(if (swapped) "From the next start" else "Swap screens", SkewerIcons.screens as List<String>?, Runnable { h.swap(); swapped = !swapped }),
         if (paused < 0) null else Triple(if (paused == 1) "Go on" else "Pause", if (paused == 1) FireIcons.play else SkewerIcons.pause, Runnable { h.pause(paused != 1); tick++ }),
     )
-    SecondFrame(n.name, n.line, end = { Tap({ h.settings() }) { app.hearth.skewer.firelight.FireIconButton(FireIcons.sliders, "What this page shows", pal, false) } }, foot = foot, main = foot.lastIndex) {
+    SecondFrame(n.name, n.line, foot = foot, main = foot.lastIndex, moved = { n.moved }) {
         val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             fun f(v: Float, unit: String) = if (v.isNaN()) "\u2014" else "${Math.round(v)}$unit"
@@ -208,13 +227,14 @@ fun SecondGameScreen(n: SecondNumbers, h: SecondHost) {
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().fireGlass(pal, shape).padding(horizontal = 14.dp, vertical = 9.dp)) {
-            BasicText("Frame time", style = fireText(13.sp, pal.sub), maxLines = 1)
+            BasicText(if (n.live) "Frame time, live" else "Frame time, last 30 seconds", style = fireText(13.sp, pal.sub), maxLines = 1)
             Canvas(Modifier.fillMaxSize().padding(vertical = 6.dp)) {
                 val a = n.frames
                 if (a.size > 1) {
                     val top = maxOf(if (n.aim.isNaN()) 0f else n.aim * 2f, 20f)
                     val p = Path()
-                    for (i in a.indices) { val x = size.width * i / (a.size - 1); val y = size.height * (1f - (a[i] / top).coerceIn(0f, 1f)); if (i == 0) p.moveTo(x, y) else p.lineTo(x, y) }
+                    val all = maxOf(a.size, if (n.live) SecondNumbers.NEWEST else SecondNumbers.PAST)   // the newest at the right end; it fills from there
+                    for (i in a.indices) { val x = size.width * (all - a.size + i) / (all - 1); val y = size.height * (1f - (a[i] / top).coerceIn(0f, 1f)); if (i == 0) p.moveTo(x, y) else p.lineTo(x, y) }
                     if (!n.aim.isNaN()) { val y = size.height * (1f - n.aim / top); drawLine(pal.line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx()) }
                     drawPath(p, pal.accent, style = Stroke(1.6.dp.toPx()))
                 }

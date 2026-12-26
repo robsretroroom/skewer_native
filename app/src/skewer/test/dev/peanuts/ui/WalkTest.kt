@@ -60,6 +60,9 @@ abstract class WalkBase {
 
 class WalkLookTest : WalkBase() { @Test fun walk() = settings("hearth", "look", "library", "building") }
 class WalkPlayTest : WalkBase() { @Test fun walk() = settings("graphics", "screens", "controls", "mods") }
+/** A device with a second screen of its own: Settings has the rows for it. */
+class WalkTwoTest : WalkBase() { @Test fun walk() { ready(); runCatching { org.robolectric.shadows.ShadowDisplayManager.addDisplay("w640dp-h560dp-land-hdpi") }.onFailure { println("STATE NOSECOND $it") }
+    println("STATE SECOND " + dev.peanuts.companion.Companion.hasSecondDisplay(Robolectric.buildActivity(Activity::class.java).setup().get())); settings("screens") } }
 class WalkAppTest : WalkBase() { @Test fun walk() = settings("users", "app", "about") }
 class WalkDeepTest : WalkBase() {
     @Test fun walk() {

@@ -39,6 +39,7 @@ final class SkewerSections {
                     new Group("Console", r("Console language", "language"), r("Time of day", "clock"))),
             new Section("screens", "Second screen", "companion", "What each screen shows and where the companion goes.",
                     new Group("Second screen", r("Bottom screen", "companion"), r("Games without a companion", "screens-cover"), r("Swap screens", "swap-off"), r("Match main screen brightness", "sun")),
+                    new Group("While you play", r("Second screen brightness", "sun"), r("Black background", "contrast"), r("Shift the picture", "motion"), r("Dim after 10 minutes", "sleep"), r("Frame time graph", "gauge")),
                     new Group("Companion", r("Companions", "companion"), r("Companion beside the game", "beside"), r("Companion on a TV", "tv-companion")),
                     new Group("TV", r("TV and monitors", "tv")),
                     new Group("Display", r("Screen rotation", "screen-landscape"), r("Arrange screens", "picture"))),
