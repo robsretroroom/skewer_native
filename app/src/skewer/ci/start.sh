@@ -39,7 +39,7 @@ key BUTTON_START; shot emu-start
 key BUTTON_A; sleep 1; shot emu-settings
 key BUTTON_A; sleep 1; shot emu-card-1
 for i in 2 3 4 5 6 7 8 9 10; do key BUTTON_R1; sleep 1; [ $i = 9 ] && sleep 5; shot "emu-card-$i"; done
-key DPAD_DOWN DPAD_DOWN; shot emu-card-focus
+key DPAD_DOWN; shot emu-card-focus
 key BUTTON_A; sleep 1; shot emu-row-opened; key BACK; sleep 1; shot emu-row-closed
 key BUTTON_B; shot emu-back
 key BUTTON_Y; sleep 1; for k in C H A R G; do "$adb" shell input keyevent "KEYCODE_$k"; done; shot emu-search
