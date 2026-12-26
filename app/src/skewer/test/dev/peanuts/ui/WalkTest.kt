@@ -2,6 +2,7 @@ package dev.peanuts.ui
 
 import android.app.Activity
 import android.content.Intent
+import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.ui.Model
 import app.hearth.skewer.ui.SkewerPages
 import app.hearth.skewer.ui.Walk
@@ -28,7 +29,7 @@ abstract class WalkBase {
         runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }
         shadowOf(app).setComponentNameAndServiceForBindService(android.content.ComponentName("a", "b"), android.os.Binder())
         app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
-        app.hearth.skewer.SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
+        SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
         SkewerPages.app(app)
         Walk.keys()
     }
