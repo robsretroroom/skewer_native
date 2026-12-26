@@ -88,6 +88,8 @@ internal class PageWords(
     val home: String? = null, val inside: PageWords? = null,
     /** Rows gathered on a page of their own, opened by a row in front of the first of them. */
     val fold: Fold? = null,
+    /** The page is called after what it shows. */
+    val named: ((List<PageItem>) -> String?)? = null,
 )
 
 /** Rows ([fits]) that get a page of their own ([words]) behind one row. */
@@ -297,6 +299,11 @@ private val PAGES: Map<String, PageWords> = mapOf(
         big = { l -> l.filter { it.kind == PageItem.ROW }.sumOf { Regex("Original ([0-9.]+) GB").find(it.line)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0 }.let { String.format(java.util.Locale.US, "%.1f GB", it) to "can go\nThe built games keep working. To build one again you need your copy." } }, drop = setOf("These games are built", "Done")),
     TVS to PageWords(TVS, { "For every game" }, verb = "Choose", icon = FireIcons.display, aside = "Play on the TV draws up to 1080 lines and asks the TV for its game mode.", drop = setOf("Close", "TV connected", "No TV connected")),
     FOLDERS to PageWords(FOLDERS, { l -> l.count { it.kind == PageItem.ROW }.let { "$it in use" } }, verb = "Open", groups = listOf(G("", R("/storage*", sub = { it.line }, value = t(""), ember = { it.lit }))), aside = "Removing a folder only takes it off this list. Its files stay.", bar = listOf("Add a folder" to "Add a folder"), drop = setOf("Close")),
+    REPORT to PageWords(REPORT, { l -> l.firstOrNull { it.title.startsWith("game:") }?.title?.substring(5) }, verb = "Choose", icon = FireIcons.globe, asideTitle = { "This goes to GitHub" },
+        aside = "To the public page of the Peanuts build kits, not to Skewer. It says how your last run went, on which chip and driver. You see it all there before you send it. If something goes wrong in the game, write it under the notes.",
+        bar = listOf(SEND to SEND, "Share the log" to "Share the log"), drop = setOf("game:")),
+    FIGURE to PageWords(FIGURE, { l -> l.firstOrNull { it.title.startsWith("kind:") }?.title?.substring(5) }, icon = FireIcons.star, aside = "Each game keeps its own data on an amiibo. Nothing is written to a figure.",
+        bar = listOf("Reset game data" to "Reset game data"), x = "Remove from yours" to "Remove", drop = setOf("name:", "kind:", "figure:"), named = { l -> l.firstOrNull { it.title.startsWith("name:") }?.title?.substring(5) }),
     PLAYED to PageWords(PLAYED, { "All your games" }, verb = "Game page", big = { l -> l.firstOrNull { it.kind == PageItem.TEXT }?.let { it.title to it.line } }, drop = setOf("Close")),
 )
 /** Peanuts' editor of the buttons ([MappingPage]). */
@@ -304,6 +311,10 @@ internal const val MAPPING = "Button mapping"
 internal const val TVS = "TVs and monitors"
 internal const val FOLDERS = "Folders"
 internal const val PLAYED = "Play time"
+internal const val REPORT = "Report how it runs"
+internal const val SEND = "Open GitHub"
+/** One amiibo: what it does in the game, the game's data on it. */
+internal const val FIGURE = "amiibo of yours"
 
 /** Popups by Peanuts' title: what they are called here, and the words of their choices. */
 private val POPUPS = mapOf("" to "Skewer", "Resolution scale" to "Resolution", "Frame rate cap" to "Frame rate limit", "CRT filter" to "Screen filter", "Console language" to "Language of the games", "Quick menu button" to "Button for the quick menu", "Delete the app's data?" to "Delete Skewer's data?", "Bottom screen" to "Second screen", "Open Peanuts" to "Open Skewer")
@@ -465,7 +476,7 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
             items = items.flatMap { if (it === folded[0]) listOf(PageItem(PageItem.HEAD, fold.group, "", it.view), door) else if (it in folded) emptyList() else listOf(it) }
         }
     }
-    val heading = say(w.title ?: head?.title ?: p.title)
+    val heading = w.named?.invoke(all) ?: say(w.title ?: head?.title ?: p.title)
     val verdict = if (w.bigRow) items.takeWhile { it.kind != PageItem.HEAD }.firstOrNull { it.kind == PageItem.ROW } else null
     if (verdict != null) items = items.filter { it !== verdict }
     val side = w.side.mapNotNull { r -> items.firstOrNull { it.kind == PageItem.ROW && r.fits(it.title) }?.let { r to it } }

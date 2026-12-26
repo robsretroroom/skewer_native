@@ -82,6 +82,21 @@ public final class SkewerBridge {
         return out;
     }
 
+    /** Report how it runs: true when Skewer's page opens for it. What is sent is Peanuts' own report. */
+    static boolean report(Activity a, String titleId, String name) {
+        if (!app.hearth.skewer.ui.Popups.hosts(a)) return false;
+        app.hearth.skewer.ui.OwnPagesKt.report(a, name, k -> new Thread(() -> {
+            String text = KitReport.text(a.getApplicationContext(), titleId, name, dev.peanuts.build.KitTestReport.ANSWERS[k][1]);
+            a.runOnUiThread(() -> {
+                KitReport.copy(a, text);   // also to paste, as Peanuts does
+                android.net.Uri u = android.net.Uri.parse(KitReport.FORM).buildUpon().appendQueryParameter("title", "Test report: " + name).appendQueryParameter("report", text).build();
+                try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, u)); }
+                catch (android.content.ActivityNotFoundException e) { Toasts.makeText(a, "No browser here. The report is copied.", android.widget.Toast.LENGTH_LONG).show(); }
+            });
+        }, "kit-report").start(), () -> BuildLogUi.shareLog(a, titleId, name, null, null));
+        return true;
+    }
+
     /** Off the list, after a question: Peanuts' own where it has one, else that the files stay */
     private static void remove(Activity a, dev.peanuts.folders.FolderKind k, String path) {
         Runnable off = () -> k.hooks.removing(a, path, () -> { k.save(a, dev.peanuts.folders.FolderList.remove(k.list(a), path)); LibraryFolders.changed(a); });
@@ -246,6 +261,7 @@ public final class SkewerBridge {
         List<kotlin.Pair<String, String>> tabs = new ArrayList<>();
         for (String k : inOrder(shown)) tabs.add(new kotlin.Pair<>(k, name(GameAreas.area(k))));
         GameAreas.Area ar = GameAreas.area(area);
+        if (GameAreas.AMIIBO.equals(area)) dev.peanuts.amiibo.SkewerAmiibo.open(a);
         Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("area", area, name(ar), ar.line, tabs, open, () -> SkewerPages.back(a), () -> SkewerMirror.read(pane, 1)));
         SkewerPages.show(a, "rows");
     }

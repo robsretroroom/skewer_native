@@ -109,28 +109,28 @@ public final class MiiEditor extends Activity {
 
     // ---- State ----
     private List<MiiStore.Mii> all;
-    private MiiStore.Mii m;
-    private int index = -1;
+    MiiStore.Mii m;
+    int index = -1;
     private byte[] original;
-    private final ArrayDeque<Map<String, Integer>> undo = new ArrayDeque<>();
+    final ArrayDeque<Map<String, Integer>> undo = new ArrayDeque<>();
     private int tab, view;   // the part, and its view (views())
     private String group;   // Face and Extras: the group last picked from
     private boolean more;   // all 100 colours shown, not only the classic ones
     private final Random rng = new Random();
-    private final LruCache<String, Bitmap> tiles = new LruCache<>(48 * 1024 * 1024) { @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); } };
+    final LruCache<String, Bitmap> tiles = new LruCache<>(48 * 1024 * 1024) { @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); } };
 
     private static final int UPRIGHT = 0, WIDE = 1, TWO = 2;   // the Mii above the panel, beside it, or on the second screen
-    private int mode;
+    int mode;
     private boolean oneScreen;   // the second screen could not take the Mii: one screen's layout from then on
     private boolean started;     // between onStart and onStop: Bottom draws on this screen before it starts
     private FrameLayout frame, content;
     private Bottom bottom;
-    private MiiView preview;
+    MiiView preview;
     private LinearLayout panel, switches;
     private View tabRow, chooser, undoButton;
     private TextView countLine;
     private PUi.Setting nameRow;
-    private boolean parts;
+    boolean parts;
     /** What marks itself picked after a change: a tile's ring, or a colour (its rgb) */
     private static final class Pick {
         final View v; final String field; final int value, rgb;
@@ -464,6 +464,7 @@ public final class MiiEditor extends Activity {
      * before the old view goes
      */
     private void content(boolean focus) {
+        if (SkewerMiiEdit.here()) return;   // Skewer: its page shows the pictures and the colours
         boolean had = focus || content.hasFocus();
         picks.clear();
         values.clear();
@@ -599,7 +600,7 @@ public final class MiiEditor extends Activity {
     private Map<String, Integer> snapshot() { return new LinkedHashMap<>(m.v); }
 
     /** One change: kept for Undo (a drag keeps one for its whole move: record false after its first step) */
-    private void change(String field, int value, boolean record) {
+    void change(String field, int value, boolean record) {
         if (m.get(field) == value) return;
         if (record) undo.push(snapshot());
         m.set(field, value);
@@ -614,7 +615,7 @@ public final class MiiEditor extends Activity {
         count();
     }
 
-    private void undo() {
+    void undo() {
         if (undo.isEmpty()) return;
         m.v.clear();
         m.v.putAll(undo.pop());
@@ -622,7 +623,7 @@ public final class MiiEditor extends Activity {
         refresh();
     }
 
-    private void random() {
+    void random() {
         undo.push(snapshot());
         MiiStore.Mii r = MiiStore.random(m.name, rng);
         m.v.clear();
@@ -635,7 +636,7 @@ public final class MiiEditor extends Activity {
 
     private boolean changed() { return !java.util.Arrays.equals(original, MiiStore.charInfo(m)) || index < 0; }
 
-    private void done() {
+    void done() {
         if (index < 0 && all.size() >= MiiStore.MAX_MIIS) { dev.peanuts.ui.Toasts.makeText(this, "There are already " + MiiStore.MAX_MIIS + " Miis. Delete one first.", Toast.LENGTH_LONG).show(); return; }
         if (index >= 0) all.set(index, m); else all.add(m);
         try { MiiStore.save(getFilesDir(), all); }
@@ -679,7 +680,7 @@ public final class MiiEditor extends Activity {
         });
     }
 
-    private void leave() {
+    void leave() {
         if (!changed() || index < 0 && undo.isEmpty()) { setResult(RESULT_CANCELED); finish(); return; }
         AlertDialog d = new dev.peanuts.ui.Sheet(this).setTitle("Leave without saving?").setMessage("The changes to this Mii are not kept.")
                 .setPositiveButton("Leave", (x, w) -> { setResult(RESULT_CANCELED); finish(); }).setNegativeButton("Keep editing", null).create();
@@ -821,7 +822,7 @@ public final class MiiEditor extends Activity {
     }
 
     /** The fields back to a default Mii's values (the first default's) */
-    private void reset(String[] fields) {
+    void reset(String[] fields) {
         MiiStore.Mii d = MiiStore.fromDefault(0, "x");
         undo.push(snapshot());
         for (String f : fields) m.set(f, d.get(f));
@@ -908,7 +909,7 @@ public final class MiiEditor extends Activity {
         return first;
     }
 
-    private void rename() {
+    void rename() {
         EditText e = new EditText(this);
         e.setText(m.name);
         e.setSingleLine(true);

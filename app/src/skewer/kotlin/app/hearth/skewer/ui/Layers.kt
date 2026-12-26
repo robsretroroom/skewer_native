@@ -124,7 +124,7 @@ object Layers {
 
     /** Peanuts' screens Skewer draws anew, by their classes; the others (the editors on the game's picture, the game itself) keep their own drawing. */
     internal val COVERED = setOf(
-        "DriverActivity", "KitsPage", "ControllersActivity", "MiiActivity", "PictureActivity", "TouchPage", "TouchColors", "TouchSkins", "ReadinessActivity", "GameCatalogPage", "UpdatePage", "WhoPlaysActivity", "ClearDataPage", "ModShareActivity",
+        "DriverActivity", "KitsPage", "ControllersActivity", "MiiActivity", "MiiEditor", "PictureActivity", "TouchPage", "TouchColors", "TouchSkins", "ReadinessActivity", "GameCatalogPage", "UpdatePage", "WhoPlaysActivity", "ClearDataPage", "ModShareActivity",
     )
 
     private var watching = false
@@ -152,7 +152,7 @@ object Layers {
         SkewerLook.changed(a)
         FireSounds.init(a.applicationContext)
         val facts = DeepPages.facts(a, name, under)
-        val l = Layer(a, { name }) { set -> if (name == "ClearDataPage") Ground {} else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
+        val l = Layer(a, { if (name == "MiiEditor") name + miiPlace else name }) { set -> if (name == "ClearDataPage") Ground {} else if (name == "MiiEditor") MiiEditPage(androidx.compose.runtime.remember { dev.peanuts.mii.SkewerMiiEdit(a) }, set) else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
         l.attach(frame.childCount)
         // a list of hundreds is read, never shown: Android need not measure it. The others draw pictures, which need their size
         under.visibility = if (name == "KitsPage" || name == "ReadinessActivity") View.GONE else View.INVISIBLE

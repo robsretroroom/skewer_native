@@ -41,4 +41,40 @@ class PagesShotsTest : Shots() {
     @Test fun stepUp() = shot("up-step", w = 616, h = 1245) { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 10, 19, "Push the left stick to the right", "All the way, then let go.", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "ls-right") } }
     @Test fun stepDone() = shot("deep-step-done") { StepsScreen(StepFacts("Retroid Pocket Controller", groups.map { it.first to 2 }, 19, 19, "All set. Try it.", "", listOf("Set up again", "Done").map { button(it) }, listOf("Layout" to "Nintendo: A on the right", "Buttons" to "14 found, 0 skipped", "Sticks" to "Both found", "D-pad" to "Found", "Rumble and motion" to "Rumble yes, motion yes")), true, null) { m -> HandheldPicture(m, setOf("south", "dup")) } }
     @Test fun storageUp() = deep("up-storage", "popup", "Storage", 616, 1245, text("Found 18.4 GB that can go; 6.1 GB ticked. Saves are never listed or removed."), head("Old builds \u00B7 12.0 GB"), row("Copper Tides 1.2.0 \u00B7 6.1 GB") { on = true }, row("Night Ferry 1.0 \u00B7 5.9 GB") { on = false }, button("Remove ticked"))
+
+    private class Fake : MiiDo {
+        val v = HashMap<String, Int>(); var n = 0
+        override fun get(field: String) = v[field] ?: if (field == "hair_type") 13 else if (field.endsWith("color")) 2 else if (field in setOf("glass_type", "beard_type", "mustache_type", "mole_type", "faceline_make", "faceline_wrinkle", "gender", "hair_flip")) 0 else 3
+        override fun least(field: String) = 0
+        override fun most(field: String) = if (field == "height" || field == "build") 127 else 7
+        override fun set(field: String, value: Int) { v[field] = value; n++ }
+        override fun name() = "Ada"
+        override fun isNew() = false
+        override fun canUndo() = true
+        override fun undo() {}
+        override fun random() {}
+        override fun save() {}
+        override fun leave() {}
+        override fun rename() {}
+        override fun back(fields: Array<String>) {}
+        override fun parts() = true
+        override fun stamp() = n
+        override fun first(field: String) = intArrayOf(8, 1, 2, 3, 4, 5, 6, 7)
+        override fun rgb(palette: Int, k: Int) = dev.peanuts.mii.MiiLook.common(k) or 0xFF000000.toInt()
+        override fun look(): View? = null
+        override fun show(v: View) {}
+        override fun picture(field: String, k: Int, zoom: Float, px: Int, done: java.util.function.Consumer<android.graphics.Bitmap>) { if (k % 7 != 6) Shots.picture(listOf("Lanternfall", "Glasswing", "Copper Tides")[k % 3])?.let(done::accept) }
+    }
+    @Test fun miiEdit() = shot("deep-mii-edit", w = 1245, h = 700) { MiiEditPage(Fake()) {} }
+    @Test fun report() { val a = androidx.compose.runtime.mutableStateOf(0); deep("deep-report", "popup", REPORT, l = arrayOf(text("game:Lanternfall"), head("How does it run?"), row("Can be played to the end") { picked = true }, row("Runs, with faults") { picked = false }, row("Starts, but can't be played") { picked = false }, row("Doesn't start") { picked = false }, button(SEND), button("Share the log"))) }
+    private fun figures() {
+        val files = activity.filesDir
+        val db = dev.peanuts.amiibo.AmiiboStand.db(activity)
+        val game = "01007EF00011E000"
+        db.fitting(game).take(3).forEach { dev.peanuts.amiibo.AmiiboStore.fromList(files, it.id) }
+        dev.peanuts.amiibo.AmiiboPage.area(activity, android.widget.LinearLayout(activity), game, "Lanternfall", true)
+        dev.peanuts.amiibo.SkewerAmiibo.open(activity)
+    }
+    @Test fun amiibo() { fill(); figures(); val p = RowsFacts("area", "amiibo", "amiibo", "", listOf("graphics" to "Picture and speed", "mods" to "Mods and cheats", "companion" to "Companion", "saves" to "Saves", "options" to "Game options", "controls" to "Controls", "amiibo" to "amiibo", "help" to "Help"), {}, {}, { emptyList() }); shot("deep-amiibo") { RowsPage(p) {} } }
+    @Test fun amiiboOne() { figures(); val f = FiguresFacts.now!!.yours().first(); deep("deep-amiibo-one", "popup", FIGURE, l = FiguresFacts.now!!.details(f)!!.toTypedArray()) }
 }

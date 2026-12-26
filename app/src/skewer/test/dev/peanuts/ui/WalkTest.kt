@@ -67,7 +67,7 @@ class WalkDeepTest : WalkBase() {
         page("dev.peanuts.controllers.ControllersActivity"); page("dev.peanuts.ui.DriverActivity"); page("dev.peanuts.ui.KitsPage"); page("dev.peanuts.ui.KitsPage", Intent().putExtra("companions", true))
         page("dev.peanuts.ui.ClearDataPage")
         GameCatalog.all(org.robolectric.RuntimeEnvironment.getApplication()).firstOrNull()?.let { page("dev.peanuts.ui.GameCatalogPage", Intent().putExtra("title_id", it.titleId).putExtra("id", it.titleId)) }
-        page("dev.peanuts.mii.MiiActivity"); page("dev.peanuts.users.PictureActivity")
+        page("dev.peanuts.mii.MiiActivity"); page("dev.peanuts.mii.MiiEditor"); page("dev.peanuts.users.PictureActivity")
         page("dev.peanuts.app.ReadinessActivity");   // sharing a mod needs one, and the pages with the on-screen controls' preview open only on a device
         tell()
     }

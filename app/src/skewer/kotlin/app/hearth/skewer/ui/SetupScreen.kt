@@ -103,14 +103,14 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val word = if (step == STEPS.lastIndex) "Show my games" else fireSetupNext(step == 1, open == null)
     val next: () -> Unit = { if (can) { FireSounds.play(FireSound.Select); if (step == STEPS.lastIndex) s.finish.accept(kits) else step++ } else FireSounds.play(FireSound.Edge) }
     val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } }
-    SideEffect { setKeys(Keys(b = back, start = next)) }
+    SideEffect { setKeys(Keys(b = back)) }
     LaunchedEffect(step, s.access) { (if (open != null) first else nextSpot).take() }
     val flame by animateFloatAsState(fireSetupFlame(step, STEPS.size), tween(if (anim) 500 else 0), label = "setupFlame")
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
     Ground {
         FireSetupFrame(
             FireApp.Hearth, pal, STEPS, step, title, text = text, compact = narrow, flame = flame, mark = { size -> Canvas(Modifier.fillMaxSize()) { fireSkewerMarkWithFlame(pal, size) } },
-            hints = listOfNotNull(FireHint("A", "Select"), if (step > 0) FireHint("B", "Back", onClick = back) else null, FireHint("Start", word, onClick = next)),
+            hints = listOfNotNull(FireHint("A", "Select"), if (step > 0) FireHint("B", "Back", onClick = back) else null),
             content = {
                 val per = if (upright()) 1 else 2
                 Column(verticalArrangement = Arrangement.spacedBy(if (upright()) 12.dp else FireSpec.GAP)) {

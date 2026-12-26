@@ -21,9 +21,10 @@ public final class KitReport {
     private KitReport() {}
 
     /** peanuts-kits' form for it; the report's text goes into its field "report" */
-    private static final String FORM = "https://github.com/davdxpx/peanuts-kits/issues/new?template=8_test_report.yml";
+    static final String FORM = "https://github.com/davdxpx/peanuts-kits/issues/new?template=8_test_report.yml";
 
     public static void open(Activity a, String titleId, String name) {
+        if (SkewerBridge.report(a, titleId, name)) return;   // Skewer: a page of its own
         String[] words = new String[KitTestReport.ANSWERS.length];
         for (int i = 0; i < words.length; i++) words[i] = KitTestReport.ANSWERS[i][0];
         new Sheet(a).setTitle("How does it run?").setItems(words, (d, k) -> {
@@ -35,7 +36,7 @@ public final class KitReport {
         }).setNegativeButton("Cancel", null).show();
     }
 
-    private static String text(Context c, String titleId, String name, String status) {
+    static String text(Context c, String titleId, String name, String status) {
         LibraryScanner.Title t = KitShelf.titleOf(c, titleId);
         KitRun.Phone me = KitPhone.of(c, titleId);
         PlayLedger.Entry played = PlayTime.of(c, titleId);
@@ -57,5 +58,5 @@ public final class KitReport {
                 .setNegativeButton("Close", null).show();
     }
 
-    private static void copy(Context c, String text) { c.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Test report", text)); }
+    static void copy(Context c, String text) { c.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Test report", text)); }
 }

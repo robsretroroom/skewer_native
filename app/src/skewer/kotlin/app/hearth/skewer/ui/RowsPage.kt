@@ -181,7 +181,7 @@ internal fun rememberRows(p: RowsFacts): RowsState {
 }
 
 /** What A does on the row with the focus, null where it does nothing. */
-private fun verb(l: Line?, word: String): String? = when { l != null && l.item.pick -> word; l == null || l.locked || !l.item.does && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
+private fun verb(l: Line?, word: String): String? = when { l != null && l.item.pick -> word; l == null || l.locked || (!l.item.does || !l.item.enabled) && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
 
 /** The buttons of a row that A does not press. */
 private fun more(l: Line?): List<Line> = if (l?.item?.pick == true) emptyList() else l?.acts.orEmpty().let { a -> if (l?.item?.does == false) a.drop(1) else a }.filter { it.item.enabled }
@@ -263,7 +263,7 @@ private const val LONG = 60
 /** A loose button of a page. */
 @Composable
 private fun Loose(b: Line, s: RowsState, focus: FocusRequester?, modifier: Modifier = Modifier, ends: @Composable (Boolean) -> Unit = {}) {
-    Press({ s.press(b) }, modifier, onFocus = { s.on(b) }, focus = focus) { f -> ends(f); FireButton(b.title, LocalFire.current, f, Modifier.alpha(if (b.item.view.isEnabled) 1f else 0.45f), animate = LocalAnim.current) }
+    Press({ s.press(b) }, modifier, onFocus = { s.on(b) }, focus = focus) { f -> ends(f); FireButton(b.title, LocalFire.current, f, Modifier.alpha(if (b.item.view.isEnabled && b.item.enabled) 1f else 0.45f), animate = LocalAnim.current) }
 }
 
 /** One row with the kit's own parts: a switch, a bar, swatches or a value at its right. */
@@ -340,7 +340,8 @@ private fun rowKeys(s: RowsState, setKeys: (Keys) -> Unit, back: () -> Unit, ste
     val rest = acts.filter { it !== copy }
     val more: (() -> Unit)? = if (rest.isNotEmpty()) ({ options(c, s, n!!, rest) }) else s.laid.x?.let { { FireSounds.play(FireSound.Select); it.item.press(); s.again() } } ?: n?.item?.takeIf { it.flip != null && it.view.hasOnClickListeners() }?.let { x -> { FireSounds.play(FireSound.Select); x.more() } }
     val y: (() -> Unit)? = if (copy != null) ({ FireSounds.play(FireSound.Select); copy.item.press(); s.again() }) else s.laid.y?.let { { FireSounds.play(FireSound.Select); if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press(); s.again() } } ?: if (s.laid.all) ({ tickAll(s) }) else null
-    SideEffect { setKeys(Keys(x = more, y = y, b = back, l1 = step?.let { { it(-1) } }, r1 = step?.let { { it(1) } })) }
+    val go = s.laid.bar.firstOrNull { it.title == SEND && it.item.enabled }
+    SideEffect { setKeys(Keys(x = more, y = y, b = back, start = go?.let { { FireSounds.play(FireSound.Select); it.item.press() } }, l1 = step?.let { { it(-1) } }, r1 = step?.let { { it(1) } })) }
 }
 
 /** One button: it is pressed; several: they are listed. */
@@ -362,11 +363,12 @@ private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): Lis
     val n = s.now
     val copy = more(n).firstOrNull { it.title == "Copy" }
     return listOfNotNull(
-        verb(n, s.laid.verb)?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER) FireHint("D-pad", "Change") else null,
+        verb(n, s.laid.verb)?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER && !n.locked && n.item.enabled) FireHint("D-pad", "Change") else null,
         copy?.let { FireHint("Y", "Copy", onClick = { it.item.press(); s.again() }) },
         more(n).filter { it !== copy }.let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options") else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
             ?: if (n?.item?.flip != null && n.item.view.hasOnClickListeners()) FireHint("X", "Details", onClick = { n.item.more() }) else null,
         s.laid.y?.let { FireHint("Y", it.title, onClick = { if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press() }) } ?: if (s.laid.all) FireHint("Y", "All", onClick = { tickAll(s) }) else null,
+        s.laid.bar.firstOrNull { it.title == SEND && it.item.enabled }?.let { FireHint("Start", SEND, onClick = { it.item.press() }) },
         FireHint("B", "Back", onClick = back), if (step != null) FireHint("L1/R1", if (s.p.kind == "settings" || s.p.kind == "area") "Page" else s.laid.tabWord, onClick = { step(1) }) else null,
     )
 }
@@ -374,6 +376,7 @@ private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): Lis
 /** One of Settings' cards or an area of a game: the tabs, the rows, and beside them what the row with the focus does. */
 @Composable
 fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
+    if (p.kind == "area" && p.key == "amiibo") FiguresFacts.now?.let { FiguresPage(it, p, setKeys); return }
     if (p.kind == "page" && p.tabs.isEmpty()) { DeepPage(p, setKeys); return }   // Advanced: a page of its own, not one of a game's
     val pal = LocalFire.current
     val anim = LocalAnim.current
@@ -526,7 +529,8 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                 val middle = l.icon != null || l.big || picture != null
                 Aside(middle = middle) {
                     if (picture != null) Drawing(picture, Modifier.fillMaxWidth())
-                    if (s.p.key == TVS) TvPicture(s.items.any { it.title == "TV connected" })
+                    if (s.p.key == FIGURE) FigurePicture(s.items.firstOrNull { it.title.startsWith("figure:") }?.title?.substring(7).orEmpty(), 150.dp)
+                    else if (s.p.key == TVS) TvPicture(s.items.any { it.title == "TV connected" })
                     else if (l.icon != null) FireIcon(l.icon, pal.accent, size = 44.dp)
                     val title = l.asideTitle ?: n?.name?.takeIf { about != null && picture == null }
                     if (title != null) BasicText(title, style = fireTitle(if (l.big) 32.sp else 24.sp, pal.text).copy(textAlign = if (middle) TextAlign.Center else TextAlign.Start), maxLines = 3, overflow = TextOverflow.Ellipsis)

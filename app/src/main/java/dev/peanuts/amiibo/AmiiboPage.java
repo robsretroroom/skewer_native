@@ -48,9 +48,10 @@ public final class AmiiboPage {
     private AmiiboPage() {}
 
     public static final int REQ_FILES = 94, REQ_FOLDER = 95;   // free in MainActivity.onActivityResult (test_request_codes)
+    static int version;   // Skewer: counts what changed here
     private static LinearLayout body;
-    private static Activity owner;
-    private static String titleId, game, query = "", detail;
+    static Activity owner;
+    static String titleId, game, query = "", detail;
     private static boolean wide, waiting;
 
     /** The tile's line: "2 of yours fit, 35 in all"; "Off for this game" while amiibo is off for it */
@@ -82,6 +83,7 @@ public final class AmiiboPage {
     public static void leave() { detail = null; query = ""; body = null; owner = null; }   // owner too: the page's Activity is not kept after it
 
     private static void build() {
+        version++;
         Activity a = owner;
         if (a == null || body == null) return;
         body.removeAllViews();
@@ -349,7 +351,7 @@ public final class AmiiboPage {
         body.post(() -> { View f = body.findFocus(); if (f == null) pic.requestFocus(); });
     }
 
-    private static void resetData(Activity a, AmiiboStore.Own o) {
+    static void resetData(Activity a, AmiiboStore.Own o) {
         AlertDialog d = PUi.sheet(a, "Reset game data?", PUi.body(a, game + " starts over with this amiibo, as the first time it is placed. Other games keep their data on it."))
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Reset", Feel.confirm((x, w) -> {
@@ -361,7 +363,7 @@ public final class AmiiboPage {
         d.show();
     }
 
-    private static void removeOwn(Activity a, AmiiboStore.Own o, AmiiboDb.Amiibo x) {
+    static void removeOwn(Activity a, AmiiboStore.Own o, AmiiboDb.Amiibo x) {
         AlertDialog d = PUi.sheet(a, "Remove " + x.title() + "?", PUi.body(a, "It leaves yours with every game's data on it. The file you imported it from stays where it is."))
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Remove", Feel.confirm((y, w) -> {
@@ -375,7 +377,7 @@ public final class AmiiboPage {
 
     // ---- Import ----
 
-    private static void importSheet(Activity a) {
+    static void importSheet(Activity a) {
         Sheet.Body box = new Sheet.Body(a);
         AlertDialog[] d = new AlertDialog[1];
         box.text("Your own amiibo, from this device. Peanuts reads which amiibo each file is; it needs no keys and never downloads any.");
