@@ -1,0 +1,40 @@
+package app.hearth.skewer.ui
+
+import android.view.View
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The deeper pages with what Peanuts says there when there is something to show. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
+class PagesShotsTest : Shots() {
+    private fun x(kind: Int, title: String, line: String = "", more: PageItem.() -> Unit = {}) = PageItem(kind, title, line, View(activity)).apply(more)
+    private fun row(title: String, line: String = "", more: PageItem.() -> Unit = {}) = x(PageItem.ROW, title, line, more)
+    private fun text(t: String) = x(PageItem.TEXT, t)
+    private fun head(t: String) = x(PageItem.HEAD, t)
+    private fun button(t: String, line: String = "", more: PageItem.() -> Unit = {}) = x(PageItem.BUTTON, t, line, more)
+    private fun page(kind: String, key: String, l: List<PageItem>) = RowsFacts(kind, key, key, "", emptyList(), {}, {}, { l })
+    private fun deep(name: String, kind: String, key: String, w: Int = 1245, h: Int = 700, vararg l: PageItem) { val p = page(kind, key, l.toList()); shot(name, w = w, h = h) { DeepPage(p, {}) } }
+
+    @Test fun storage() = deep("deep-storage", "popup", "Storage", l = arrayOf(text("Found 18.4 GB that can go; 6.1 GB ticked. Saves are never listed or removed."), head("Old builds \u00B7 12.0 GB"), text("Builds a newer one has replaced."), row("Copper Tides 1.2.0 \u00B7 6.1 GB") { on = true }, row("Night Ferry 1.0 \u00B7 5.9 GB") { on = false }, head("Half finished copies \u00B7 6.4 GB"), row("Glasswing.nsp.part \u00B7 6.4 GB") { on = false }, button("Remove ticked")))
+    @Test fun space() = deep("deep-space", "popup", "Free up space", l = arrayOf(text("These games are built, so they play and rebuild without their original dump."), row("Lanternfall", "Original 8.1 GB \u00B7 Lanternfall.nsp") { opens = true }, row("Night Ferry", "Original 4.8 GB \u00B7 Night Ferry.xci") { opens = true }, row("Glasswing", "Original 6.2 GB \u00B7 Glasswing.nsp") { opens = true }, button("Done")))
+    @Test fun played() { fill(); val sum = x(PageItem.TEXT, "84 h", "in 5 games\nCounted on this device, for you only."); deep("deep-played", "popup", PLAYED, l = arrayOf(sum) + listOf("Lanternfall" to 31, "Ashen Crown" to 24, "Night Ferry" to 14, "Glasswing" to 9, "Bramble & Bone" to 6).map { (n, h) -> row(n, "$h h") { at = h / 31f; picture = Shots.picture(n) } }) }
+    @Test fun folders() = deep("deep-folders", "popup", FOLDERS, l = arrayOf(head("Games"), row("/storage/emulated/0/Games", "14 games") { lit = true; opens = true; help = "The app shows every game inside on Home." }, row("/storage/1234-5678/Switch", "Not there now") { opens = true }, head("Updates and DLC"), row("/storage/emulated/0/Updates", "4 updates and 2 DLC") { lit = true; opens = true }, head("Builds"), row("/storage/1234-5678/Builds", "Builds of 9 games") { lit = true; opens = true }, button("Add a folder")))
+    @Test fun kits() = deep("deep-kits", "page", "KitsPage", l = arrayOf(button("Back"), head("Build kits"), button("Remove"), button("Search"), row("Check now", "Just now"), row("Download", "My games"), row("Import a file", ".pnk or older .zip"), row("Update all", "1 waiting"), button("My games") { lit = true }, button("Updates 1"), button("All 62"),
+        row("Copper Tides", "1.3.0 is there, adds in 4 min") { opens = true; picture = Shots.picture("Copper Tides"); acts = listOf(button("Update", "Copper Tides")) }, row("Lanternfall", "1.3 \u00B7 Up to date") { opens = true; picture = Shots.picture("Lanternfall") }, row("Night Ferry", "1.1 \u00B7 Up to date") { opens = true; picture = Shots.picture("Night Ferry") }))
+    @Test fun drivers() = deep("deep-drivers", "page", "DriverActivity", l = arrayOf(button("Back"), head("GPU driver"), head("On this phone"), row("System", "The phone's own") { on = false; opens = false }, row("Turnip 25.3", "For Adreno 6xx and 7xx") { on = true; acts = listOf(button("Remove", "Turnip 25.3")) }, head("Add a driver"), row("Mr. Purple Turnip", "Turnip, the open Mesa driver. github.com/MrPurple666/purple-turnip") { opens = true }, row("KIMCHI Turnip", "Turnip builds. github.com/K11MCH1/AdrenoToolsDrivers") { opens = true }, head("From a file"), row("Pick a zip file") { opens = true }))
+    @Test fun check() = deep("deep-check", "page", "ReadinessActivity", l = arrayOf(button("Back"), head("Readiness check"), text("!"), text("Ready to build"), text("One thing could be better. Nothing here stops you from playing."), button("Run again"), button("Share"), button("Copy report"), head("Graphics"), row("GPU driver", "A newer one may help with 2 games") { acts = listOf(button("Look", "GPU driver")) }, row("Vulkan", "1.3") { }, head("Storage"), row("File access", "Allowed"), row("Free space", "214 GB free")))
+    @Test fun miis() = deep("deep-miis", "page", "MiiActivity", l = arrayOf(button("Back"), head("Miis"), text("3 of 100"), row("New Mii") { opens = true }, row("Import Miis", "From Eden, yuzu or Ryujinx") { opens = true }, row("Ada") { opens = true }, row("Tolk") { opens = true }, row("Mira") { opens = true }))
+    @Test fun picture() = deep("deep-picture", "page", "PictureActivity", l = arrayOf(button("Back"), head("Picture"), button("Miis") { lit = true }, button("Firmware"), row("New Mii") { opens = true }, row("Ada") { opens = true; lit = true; picture = Shots.picture("Lanternfall") }, row("Tolk") { opens = true; picture = Shots.picture("Glasswing") }, head("Background: Blue"), button("Blue") { tint = 0xFF2F5273.toInt(); lit = true }, button("Green") { tint = 0xFF2E5140.toInt() }, button("Rose") { tint = 0xFF7A3440.toInt() }, button("Amber") { tint = 0xFF7A5A2A.toInt() }, button("Use this picture")))
+    @Test fun players() { val p = RowsFacts("settings", "users", "Saves", "", listOf("library" to "Library", "users" to "Saves", "" to "", "look" to "Look and sound"), {}, {}, { listOf(row("Player", "Plays now") { opens = true; lit = true }, row("Guest", "2 saves") { opens = true }, row("Add a user") { opens = true }, button("Change picture"), button("Rename"), button("Show saves"), row("Who's playing?", "Asks when there are two or more users") { opens = true }, row("Miis", "3 Miis, shared by every user") { opens = true }) }); shot("deep-players") { RowsPage(p) {} } }
+
+    private val groups = listOf("Face buttons" to 2, "Layout" to 2, "L, R, ZL, ZR" to 1, "Left stick" to 0, "Right stick" to 0, "Stick presses" to 0, "D-pad" to 0, "+ and \u2212" to 0)
+    @Test fun step() = shot("deep-step") { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 6, 19, "Press L, the left shoulder button", "", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "l", lean = PAD_SHOULDERS) } }
+    @Test fun stepUp() = shot("up-step", w = 616, h = 1245) { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 10, 19, "Push the left stick to the right", "All the way, then let go.", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "ls-right") } }
+    @Test fun stepDone() = shot("deep-step-done") { StepsScreen(StepFacts("Retroid Pocket Controller", groups.map { it.first to 2 }, 19, 19, "All set. Try it.", "", listOf("Set up again", "Done").map { button(it) }, listOf("Layout" to "Nintendo: A on the right", "Buttons" to "14 found, 0 skipped", "Sticks" to "Both found", "D-pad" to "Found", "Rumble and motion" to "Rumble yes, motion yes")), true, null) { m -> HandheldPicture(m, setOf("south", "dup")) } }
+    @Test fun storageUp() = deep("up-storage", "popup", "Storage", 616, 1245, text("Found 18.4 GB that can go; 6.1 GB ticked. Saves are never listed or removed."), head("Old builds \u00B7 12.0 GB"), row("Copper Tides 1.2.0 \u00B7 6.1 GB") { on = true }, row("Night Ferry 1.0 \u00B7 5.9 GB") { on = false }, button("Remove ticked"))
+}

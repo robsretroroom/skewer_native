@@ -11,6 +11,7 @@ import app.hearth.skewer.firelight.FireBarTrack
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.Image
@@ -116,7 +117,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     }
     fun enter(on: Boolean) { inside = on; looked = -1; at = if (on) null else lastRow[key(p)]; again() }
 
-    val all get() = laid.lines + laid.bar + laid.sideRows
+    val all get() = laid.lines + laid.bar + laid.sideRows + laid.dots
     val now: Line? get() = all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull()
 
     companion object { /** The row or button with the focus, for the walk test. */ internal var focused = "" }
@@ -163,7 +164,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
     val now = s.now
     val none = lines.none { it.stops }
     val stops = lines.filter { it.stops || none && it.kind == PageItem.TEXT }
-    if (lines.isEmpty()) BasicText(empty.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(15.sp, pal.sub))
+    if (lines.isEmpty() && empty.isNotEmpty()) BasicText(empty.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(15.sp, pal.sub))
     var i = 0
     while (i < lines.size) {
         val l = lines[i]
@@ -438,21 +439,22 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
         FireTabs(l.tabs.map { FireTab(it.title) }, lit, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, animate = anim, tabModifier = { i -> Modifier.tapOnly { FireSounds.play(FireSound.Tab); l.tabs[i].item.press(); s.again() } }, onL1 = { step?.invoke(-1) }, onR1 = { step?.invoke(1) }, scrolls = true)
     })
     Ground {
-        PageFrame(l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(s, back, step), barLeft = { if (wide && !l.big) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
-            if (l.grid) {
+        PageFrame(l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(s, back, step), barLeft = { if (wide && !l.big && l.dots.isEmpty()) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
+            if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, wide)
+            else if (l.grid) {
                 Column(Modifier.weight(1f).fillMaxWidth().fireListFade(state).verticalScroll(state).padding(horizontal = side(), vertical = 10.dp)) {
                     RowList(s, l.lines.map { if (it.kind == PageItem.ROW) Line(it.item, it.title, it.sub ?: it.value.ifEmpty { null }, "", it.about, it.name, it.ember, it.locked, it.acts, card = true) else it }, state, "")
                     if (picture != null || l.sideRows.isNotEmpty()) RowList(s, l.sideRows, state, "")
                 }
             } else ListAndAside(state, if (!beside) null else ({
-                val middle = l.icon != null || l.big || picture != null && l.aside.isEmpty()
+                val middle = l.icon != null || l.big || picture != null
                 Aside(middle = middle) {
                     if (picture != null) Drawing(picture, Modifier.fillMaxWidth())
                     if (l.icon != null) FireIcon(l.icon, pal.accent, size = 44.dp)
                     val title = l.asideTitle ?: n?.name?.takeIf { about != null && picture == null }
                     if (title != null) BasicText(title, style = fireTitle(if (l.big) 32.sp else 24.sp, pal.text).copy(textAlign = if (middle) TextAlign.Center else TextAlign.Start), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     l.sideRows.forEach { r -> SideRow(r, s, if (r === n) s.start else null) }
-                    val say = if (picture != null) listOf("What you press lights up") else listOfNotNull(about).plus(l.aside.map { it.title }).plus(if (about != null && l.icon != null) emptyList() else listOfNotNull(l.asideText))
+                    val say = if (picture != null) (l.aside.filter { it.title.startsWith("Connect a controller") }.map { it.title }.ifEmpty { listOf("What you press lights up") }) else listOfNotNull(about).plus(l.aside.map { it.title }).plus(if (about != null && l.icon != null) emptyList() else listOfNotNull(l.asideText))
                     say.flatMap { it.split("\n") }.filter { it.isNotBlank() }.forEach { t -> BasicText(t, style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = if (middle) TextAlign.Center else TextAlign.Start)) }
                     if (l.big) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
                 }
@@ -462,6 +464,44 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
             }
         }
     }
+}
+
+/** The pictures to choose from as a grid of round ones; beside them the chosen one large, its background's colours and the button that takes it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.PicturePage(l: Laid, s: RowsState, n: Line?, state: ScrollState, wide: Boolean) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val chosen = l.lines.firstOrNull { it.item.lit } ?: l.lines.firstOrNull { it.item.picture != null }
+    val color = l.dots.firstOrNull { it.item.lit }?.item?.tint ?: l.dots[0].item.tint
+    val panel: @Composable () -> Unit = {
+        Aside(if (wide) Modifier.width(280.dp) else Modifier.fillMaxWidth(), middle = true) {
+            Box(Modifier.size(108.dp).background(androidx.compose.ui.graphics.Color(color), RoundedCornerShape(50)).clip(RoundedCornerShape(50)), contentAlignment = Alignment.Center) { chosen?.item?.picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+            BasicText("Background", style = fireText(14.sp, pal.sub))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                l.dots.forEach { d -> Press({ s.press(d) }, onFocus = { s.on(d) }, focus = if (d === n) s.start else null) { f ->
+                    Box(Modifier.size(30.dp).fireFocus(f, FireFocusKind.Dense, 15.dp, pal, anim).background(androidx.compose.ui.graphics.Color(d.item.tint), RoundedCornerShape(50)).then(if (d.item.tint == color) Modifier.border(2.dp, pal.accent, RoundedCornerShape(50)) else Modifier))
+                } }
+            }
+            l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
+        }
+    }
+    val grid: @Composable (Modifier) -> Unit = { m ->
+        FlowRow(m.fireListFade(state).verticalScroll(state).padding(vertical = 10.dp, horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            l.lines.filter { it.kind == PageItem.ROW }.forEach { c ->
+                Press({ s.press(c) }, onFocus = { s.on(c) }, focus = if (c === n) s.start else null) { f ->
+                    Box(Modifier.size(72.dp).fireFocus(f, FireFocusKind.Grow, 36.dp, pal, anim).clip(RoundedCornerShape(50)).fireFocusFill(f, pal, RoundedCornerShape(50), anim, Modifier.fireGlass(pal, RoundedCornerShape(50))).padding(if (c.item.picture != null) 4.dp else 0.dp), contentAlignment = Alignment.Center) {
+                        val b = c.item.picture
+                        if (b != null) Image(b.asImageBitmap(), c.title, Modifier.fillMaxSize().clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                        else if (c.title == "New") FireIcon(FireIcons.plus, fireInk(f, pal.onFocus, pal.sub, anim), size = 24.dp)
+                        else BasicText(c.title.take(1).uppercase(), style = fireTitle(22.sp, fireInk(f, pal.onFocus, pal.text, anim)))
+                    }
+                }
+            }
+        }
+    }
+    if (wide) Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 6.dp, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { grid(Modifier.weight(1f).fillMaxHeight()); panel() }
+    else Column(Modifier.weight(1f).padding(horizontal = side(), vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { grid(Modifier.weight(1f).fillMaxWidth()); Box(Modifier.height(330.dp)) { panel() } }
 }
 
 /** A row in the panel beside a list: its name, and its value under it. */

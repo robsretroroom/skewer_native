@@ -56,7 +56,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                 while (Popups.top(a) != null && deep < 4) {
                     val p = Popups.top(a)!!
                     if (p.at == null) { println("STATE LATE $title | touch ${l.view.isInTouchMode} focus ${l.view.hasFocus()} of ${a.window.decorView.findFocus()?.javaClass?.simpleName} window ${l.view.hasWindowFocus()}"); idle(1500); println("STATE LATER $title | ${p.at}") }
-                    val ok = p.at != null && p.at == p.first
+                    val ok = p.first == null || p.at != null && p.at == p.first
                     println("STATE POPUP $page | $title | ${p.title} | wants ${p.first} | has ${p.at} | ${if (ok) "ok" else "WRONG"}")
                     if (!ok) wrong += "$page, $title: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
                     picture("pop-" + slug(p.title.ifEmpty { title }), l)

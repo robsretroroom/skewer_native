@@ -37,6 +37,8 @@ internal class Laid(
     val grid: Boolean = false,
     /** Rows in the panel beside the list. */
     val sideRows: List<Line> = emptyList(),
+    /** Colours to choose from. */
+    val dots: List<Line> = emptyList(),
     /** What X and Y do on the page, whatever has the focus. */
     val x: Line? = null, val y: Line? = null, val all: Boolean = false,
 )
@@ -97,7 +99,7 @@ private val SWAPS = listOf(
     Regex("\\bTap to\\b") to "Press to", Regex("\\bTap the\\b") to "Press the", Regex("\\btap its tile\\b") to "open its page",
     Regex("([Cc])olour") to "$1olor", Regex("\\bUsers\\b") to "Players", Regex("\\busers\\b") to "players", Regex("\\bUser\\b") to "Player", Regex("\\buser\\b") to "player", Regex("\\bpop-ups\\b") to "messages", Regex("\\bPop-ups\\b") to "Messages", Regex("\\bpop-up\\b") to "message", Regex("\\bPop-up\\b") to "Message",
     Regex("a peanut\\b") to "a fire", Regex("Peanuts' stand") to "Skewer's stand", Regex("Peanuts' own stand") to "Skewer's own stand", Regex("Peanuts' own card") to "a plain card", Regex("\\bPeanuts Native's launcher\\b") to "Skewer", Regex("the Peanuts tab") to "the quick menu",
-    Regex("Tap ") to "Press ",
+    Regex("Tap ") to "Press ", Regex("\\bThe app\\b") to "Skewer", Regex("\\bthe app\\b") to "Skewer", Regex("\\bThis app\\b") to "Skewer", Regex("No games yet: \\+ Add game first\\.") to "No games yet.", Regex("\\bon GitHub\\b") to "on GitHub",
 )
 
 /** "/storage/emulated/0/Games" is "Internal storage, Games". */
@@ -246,7 +248,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
     "DriverActivity" to PageWords(
         "GPU driver", { "For every game" }, listOf(
             G("On this device", R("System", "The system's own", t("Works with every game"), t(""), ember = { it.on })),
-            G("Add one", R("From the internet"), R("Pick a zip file", "From a file", t("A driver zip"))),
+            G("Add one", R("From the internet", sub = { it.line }, value = t("")), R("Pick a zip file", "From a file", t("A driver zip"))),
         ), "Use", icon = FireIcons.chip, aside = "Another driver can fix a picture or run faster. If a game stops starting, come back to the system's own.",
         drop = setOf("System is the phone's own driver.", "This phone's GPU is"), home = "GPU driver", ticks = true,
         fold = Fold("Add a driver", "From the internet", "Lists of known drivers", { it.kind == PageItem.ROW && "github.com" in it.line }, PageWords(
@@ -263,7 +265,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
         G("Every controller", R("Button mapping for every game", "Button mapping", t(null), { it.line.substringBefore(". ") }), R("Rumble in games", "Rumble", t("A game can turn it off for itself")))),
         bar = listOf("Test every button" to "Test every button"), tabs = { it.title.length == 1 && it.title[0].isDigit() }, tabWord = "Player", tabRow = false,
         drop = setOf("Press anything to test it.")),
-    "MiiActivity" to PageWords("Miis", { "Shared by every player" }, listOf(G("", R("New Mii", "New"))), "Edit", bar = listOf("Import Miis" to "Import\u2026"), grid = true),
+    "MiiActivity" to PageWords("Miis", { l -> l.firstOrNull { it.title.endsWith(" of 100") }?.let { "Shared by every player \u00B7 " + it.title } ?: "Shared by every player" }, listOf(G("", R("New Mii", "New"))), "Edit", bar = listOf("Import Miis" to "Import\u2026"), grid = true),
     "PictureActivity" to PageWords("Picture", verb = "Choose", bar = listOf("Use this picture" to "Use this"), tabs = { it.title == "Miis" || it.title == "Firmware" || it.title == "Your pictures" }, grid = true, groups = listOf(G("", R("New Mii", "New")))),
     "TouchPage" to PageWords("On-screen controls", { "For every game" }),
     "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use", aside = "A pressed button always lights up."),
@@ -301,12 +303,12 @@ private fun line(r: R?, x: PageItem): Line {
     if (r == null) {
         val (sub, value) = if (x.on != null || x.picked != null) x.line.ifBlank { null } to "" else splitLine(x.line)
         val short = sub?.let(::say)
-        return Line(x, say(x.title), short, say(value), help ?: short, ember = x.picked ?: if (x.lit && x.kind != PageItem.BUTTON) true else null, acts = acts)
+        return Line(x, if (x.title.startsWith("/storage/")) place(x.title) else say(x.title), short, say(value), help ?: short, ember = x.picked ?: if (x.lit && x.kind != PageItem.BUTTON) true else null, acts = acts)
     }
     val split = if (x.on != null) x.line.ifBlank { null } to "" else splitLine(x.line)
     val sub = if (r.sub != null) r.sub.invoke(x) else split.first
     val value = if (r.value != null) r.value.invoke(x) else if (x.on != null) "" else split.second
-    val title = r.title ?: say(x.title)
+    val title = r.title ?: if (x.title.startsWith("/storage/")) place(x.title) else say(x.title)
     return Line(x, title, sub?.let(::say)?.ifBlank { null }, say(value.orEmpty()), r.about ?: help ?: sub?.let(::say) ?: x.line.takeIf { it.isNotBlank() }?.let(::say), r.name ?: title, r.ember?.invoke(x) ?: x.picked, acts = acts)
 }
 
@@ -368,10 +370,13 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
 
 internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: Boolean = false, chosen: String? = null): Laid = when (p.kind) {
-    "settings" -> Laid(p.title, "Settings", order(SETTINGS[p.key].orEmpty(), if (p.key == "users") players(join(items, false), chosen) else join(items, false)).map { if (p.key == "users") card(it, items) else if (follows && p.key == "look" && it.item.title in FOLLOWED) Line(it.item, it.title, "Set in Hearth", it.value, IN_HEARTH, locked = true) else it })
+    "settings" -> Laid(p.title, "Settings", cardsFirst(order(SETTINGS[p.key].orEmpty(), if (p.key == "users") players(join(items, false), chosen) else join(items, false)).map { if (p.key == "users") card(it, items) else if (follows && p.key == "look" && it.item.title in FOLLOWED) Line(it.item, it.title, "Set in Hearth", it.value, IN_HEARTH, locked = true) else it }))
     "area" -> Laid(p.title, null, order(AREAS[p.key].orEmpty(), join(items, false)))
     else -> page(p, items, inside)
 }
+
+/** The players stand in front, the card that adds one after them. */
+private fun cardsFirst(l: List<Line>): List<Line> { val c = l.filter { it.card }; if (c.isEmpty()) return l; val at = l.indexOfFirst { it.kind == PageItem.HEAD } + 1; val rest = l.filter { !it.card }; return rest.take(at) + c.filter { it.title != "Add" } + c.filter { it.title == "Add" } + rest.drop(at) }
 
 private fun card(l: Line, items: List<PageItem>): Line {
     val add = items.indexOfFirst { it.title == "Add a user" }
@@ -403,11 +408,13 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     val side = w.side.mapNotNull { r -> items.firstOrNull { it.kind == PageItem.ROW && r.fits(it.title) }?.let { r to it } }
     val barred = w.bar.mapNotNull { k -> items.firstOrNull { it.title == k.first && it.kind != PageItem.TEXT && it.kind != PageItem.HEAD }?.let { Line(it, k.second) } }
     val gone = side.map { it.second } + barred.map { it.item }
-    val buttons = items.filter { it.kind == PageItem.BUTTON && it !in gone }
+    val buttons = items.filter { it.kind == PageItem.BUTTON && it !in gone && it.tint == 0 }
     // a few loose buttons are the page's own; many are a choice and stay with the list
     val loose = if (buttons.size <= 2 - barred.size.coerceAtMost(2)) buttons else emptyList()
     val picture = items.firstOrNull { it.kind == PageItem.PICTURE }
-    val rows = items.filter { it !in gone && it !in loose && it.kind != PageItem.PICTURE }
+    val dots = items.filter { it.tint != 0 && it.kind == PageItem.BUTTON }
+    if (dots.isNotEmpty()) items = items.filter { it !in dots }
+    val rows = items.filter { !(w.grid && it.kind != PageItem.ROW && (it.kind != PageItem.HEAD || dots.isNotEmpty())) && it !in gone && it !in loose && it.kind != PageItem.PICTURE }
     val has = rows.any { it.kind == PageItem.ROW || it.kind == PageItem.SLIDER }
     val beside = if (has) rows.filter { it.kind == PageItem.TEXT && (it.title.length > 60 || picture != null) } else emptyList()
     val big = w.big?.invoke(items)
@@ -419,7 +426,7 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     return Laid(
         heading, w.sub?.invoke(all)?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick), barred + loose.map { Line(it, say(it.title)) },
         if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: w.aside, w.verb, picture,
-        w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all,
+        w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all,
     )
 }
 

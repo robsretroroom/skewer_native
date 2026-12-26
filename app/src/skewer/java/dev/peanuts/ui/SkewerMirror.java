@@ -61,12 +61,18 @@ final class SkewerMirror {
         }
         if (v instanceof ImageView) { if (v.hasOnClickListeners() && v.getContentDescription() != null) out.add(new PageItem(PageItem.BUTTON, words(v.getContentDescription()), "", v)); return; }
         if (!(v instanceof ViewGroup)) {
-            if (v.hasOnClickListeners() && v.getContentDescription() != null) { PageItem p = new PageItem(PageItem.BUTTON, words(v.getContentDescription()), "", v); p.lit = v.isSelected(); p.tint = v.getBackground() instanceof android.graphics.drawable.GradientDrawable && ((android.graphics.drawable.GradientDrawable) v.getBackground()).getColor() != null ? ((android.graphics.drawable.GradientDrawable) v.getBackground()).getColor().getDefaultColor() | 0xFF000000 : 0; out.add(p); }
+            if (v.hasOnClickListeners() && v.getContentDescription() != null) { PageItem p = new PageItem(PageItem.BUTTON, words(v.getContentDescription()), "", v); p.lit = v.isSelected(); p.tint = tone(p.title); out.add(p); }
             return;
         }
         ViewGroup g = (ViewGroup) v;
         if (g.hasOnClickListeners() || SettingsPage.title(g) != null) { row(g, out); return; }
         for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), out);
+    }
+
+    /** The background colours of a player's picture, by their names */
+    private static int tone(String name) {
+        for (int i = 0; i < dev.peanuts.users.UserPictures.BACKGROUND_NAMES.length; i++) if (dev.peanuts.users.UserPictures.BACKGROUND_NAMES[i].equals(name)) return dev.peanuts.users.UserPictures.BACKGROUNDS[i] | 0xFF000000;
+        return 0;
     }
 
     /** A view that draws something of its own (a controller, a Mii, a preview), not one that is only a line, a gap or the moving background */

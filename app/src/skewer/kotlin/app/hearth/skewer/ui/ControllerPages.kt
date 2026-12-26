@@ -191,7 +191,7 @@ internal fun MappingPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup?) {
                     val n = name(x)
                     Press({ x.press() }, focus = if (i == 0) start else null, onFocus = { at = n; RowsState.focused = n; x.view.requestFocusFromTouch() }) { f ->
                         FireScrollEnds(f, i == 0, i == cells.lastIndex, state, anim)
-                        FireSettingRow(n, pal, f, animate = anim) { FireHintKey(x.line.substringAfterLast(" \u00B7 "), pal, dim = !f && x.line.endsWith("Press")) }
+                        FireSettingRow(n, pal, f, animate = anim) { FireHintKey(x.line.substringAfterLast(" \u00B7 ").removePrefix("D-pad").ifBlank { x.title }, if (f) pal.copy(hintKey = pal.onFocus, onHintKey = pal.focusFill) else pal, dim = x.line.endsWith("Press")) }
                     }
                 }
                 if (!wide) BasicText(line, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = fireText(14.sp, pal.sub))
