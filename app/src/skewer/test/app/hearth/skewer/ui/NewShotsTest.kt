@@ -35,7 +35,7 @@ class StartShotsTest : Shots() {
 class TourShotsTest : Shots() {
     private val none = Runnable {}
     @Test fun history() { fill(); shot("history") { HistoryScreen(HistoryFacts(listOf(Finished("1", "Today", "Lanternfall", "Ready, in about 17 min", "14:02", true, none, none), Finished("2", "Today", "Moth Parade", "Stopped, an update is missing", "11:40", false, none, none), Finished("3", "Tuesday", "Night Ferry", "Ready, in about 12 min", "19:48", true, none, none)), none)) {} } }
-    @Test fun stopped() { fill(); shot("build-stopped") { StoppedScreen(StoppedFacts("Moth Parade", "The update 1.1.0 is missing. This game needs it.", 0, listOf("Add the update\u2026" to none, "Try again" to none, "Share the log" to none), none, none, none, true)) {} } }
+    @Test fun stopped() { fill(); shot("build-stopped") { StoppedScreen(StoppedFacts("Moth Parade", "The update 1.1.0 is missing. This game needs it.", 0, listOf("Add the update\u2026" to none, "Try again" to none, "Share the log" to none), none, none, none, true, true, false, none, none)) {} } }
     private fun card(i: Int) { fill(); shot("tour-${i + 1}", before = { SkewerTour.at = i; SkewerTour.on = true }) { HomeScreen(home) {} }; SkewerTour.on = false }
     @Test fun one() = card(0)
     @Test fun tabs() = card(1)

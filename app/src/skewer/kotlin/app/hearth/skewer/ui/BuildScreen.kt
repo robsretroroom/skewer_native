@@ -238,7 +238,8 @@ class HistoryFacts(@JvmField val list: List<Finished>, @JvmField val back: Runna
 /** A build that stopped: [stage] the piece it was at, [buttons] what helps, from Peanuts. */
 class StoppedFacts @JvmOverloads constructor(@JvmField val name: String, @JvmField val why: String, @JvmField val stage: Int, @JvmField val buttons: List<Pair<String, Runnable>>, @JvmField val dismiss: Runnable, @JvmField val history: Runnable, @JvmField val back: Runnable,
     /** The game needs an update that is not there. */
-    @JvmField val update: Boolean = false)
+    @JvmField val update: Boolean = false,
+    @JvmField val charging: Boolean = false, @JvmField val overnight: Boolean = false, @JvmField val setCharging: Runnable? = null, @JvmField val setOvernight: Runnable? = null)
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -258,6 +259,12 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
         },
         right = { Press({ s.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOf(FireHint("A", "Select"), FireHint("X", "Dismiss", onClick = drop), FireHint("B", "Back", onClick = back)),
+        barLeft = {
+            if (!upright() && s.setCharging != null && s.setOvernight != null) {
+                Press({ s.setCharging.run() }) { f -> Switchy("While charging", s.charging, f) }
+                Press({ s.setOvernight.run() }) { f -> Switchy("Overnight", s.overnight, f) }
+            }
+        },
     ) {
         val names = listOf("Your copy", "Code", "Shaders")
         Beside(false, "Build stopped", s.name, s.why, {

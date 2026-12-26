@@ -218,7 +218,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
         } else when (l.kind) {
             PageItem.HEAD -> FireSettingGroup(l.title, pal)
             PageItem.TEXT -> if (none) Press({}, sound = null, focus = if (l === stops.first()) s.start else null) { on -> ends(on); Paragraph(l.title, on) }
-                else BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 19.sp))
+                else BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(if (plain) 15.sp else 13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = if (plain) 21.sp else 19.sp))
             PageItem.PROGRESS -> FireLoadingLine(pal, Modifier.padding(horizontal = 18.dp, vertical = 12.dp), progress = l.item.at.takeIf { it >= 0 }, animate = anim)
             PageItem.PICTURE -> Drawing(l.item, Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = 220.dp))
             PageItem.BUTTON -> {
@@ -265,7 +265,7 @@ private const val LONG = 60
 /** A loose button of a page. */
 @Composable
 private fun Loose(b: Line, s: RowsState, focus: FocusRequester?, modifier: Modifier = Modifier, ends: @Composable (Boolean) -> Unit = {}) {
-    Press({ s.press(b) }, modifier, onFocus = { s.on(b) }, focus = focus) { f -> ends(f); FireButton(b.title, LocalFire.current, f, Modifier.alpha(if (b.item.view.isEnabled && b.item.enabled) 1f else 0.45f), animate = LocalAnim.current) }
+    Press({ s.press(b) }, modifier, onFocus = { s.on(b) }, focus = focus) { f -> ends(f); FireButton(b.title, LocalFire.current, f, Modifier.alpha(if (b.item.view.isEnabled && b.item.enabled) 1f else 0.45f), icon = if (b.title == "From a file") FireIcons.folder else null, animate = LocalAnim.current) }
 }
 
 /** One row with the kit's own parts: a switch, a bar, swatches or a value at its right. */

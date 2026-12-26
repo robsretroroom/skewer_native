@@ -66,7 +66,7 @@ key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1;
 "$adb" shell settings put global animator_duration_scale 0   # drawn by the processor here: a breathing picture would keep it busy
 "$adb" root > /dev/null; sleep 4; "$adb" wait-for-device
 page() { local n="$1" c="$2"; shift 2; "$adb" shell am start -W -n "$p/$c" "$@" > /dev/null 2>&1; sleep 4; shot "dev-$n"; }
-page kits dev.peanuts.ui.KitsPage; key BUTTON_L1; sleep 6; shot dev-kits-all; key DPAD_DOWN DPAD_DOWN; shot dev-kits-row; key BUTTON_A; sleep 4; shot dev-kits-versions; key BUTTON_B; key BUTTON_B
+page kits dev.peanuts.ui.KitsPage; key BUTTON_L1; sleep 6; shot dev-kits-all; key DPAD_DOWN DPAD_DOWN; shot dev-kits-row; key BUTTON_A; sleep 4; shot dev-kits-versions; key BUTTON_X; sleep 1; shot dev-kits-news; key BUTTON_B; key DPAD_RIGHT; shot dev-kits-beside; key BUTTON_A; sleep 1; shot dev-kits-tests; key BUTTON_B; shot dev-kits-versions-back; key BUTTON_B; key BUTTON_B
 page companions dev.peanuts.ui.KitsPage --ez companions true; key BUTTON_L1; sleep 6; shot dev-companions-all; key BUTTON_B
 page drivers dev.peanuts.ui.DriverActivity; key DPAD_DOWN BUTTON_A; sleep 1; shot dev-driver-get; key BUTTON_A; sleep 8; shot dev-driver-files; key BUTTON_B; shot dev-driver-back; key BUTTON_B BUTTON_B
 page controllers dev.peanuts.controllers.ControllersActivity; key BUTTON_A; sleep 1; shot dev-mapping; sleep 3; key BUTTON_A; sleep 1; shot dev-mapping-waits; key BUTTON_X; shot dev-mapping-set; key BUTTON_B BUTTON_B

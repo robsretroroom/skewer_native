@@ -350,7 +350,10 @@ public final class SkewerBridge {
             int s = why.stage;
             final BuildHistory.Record r = why;
             Model.INSTANCE.setStopped(new app.hearth.skewer.ui.StoppedFacts(why.name(), BuildSteps.cause(why.code, why.message), s < 0 ? -1 : s <= BuildHistory.IMPORT ? 0 : s == 1 ? 1 : 2, buttons,
-                    () -> { BuildPipeline.dismiss(a, r); show.accept(null); }, () -> show.accept(null), () -> SkewerPages.back(a), update));
+                    () -> { BuildPipeline.dismiss(a, r); show.accept(null); }, () -> show.accept(null), () -> SkewerPages.back(a), update,
+                    PeanutsPrefs.buildOnlyCharging(a), PeanutsPrefs.buildOvernight(a),
+                    () -> { PeanutsPrefs.buildOnlyCharging(a, !PeanutsPrefs.buildOnlyCharging(a)); BuildPipeline.lookAgain(a); history(a, r, show, now); },
+                    () -> { boolean on = !PeanutsPrefs.buildOvernight(a); PeanutsPrefs.buildOvernight(a, on); BuildPipeline.lookAgain(a); if (on) LibrarySettings.askAlarms(a); history(a, r, show, now); }));
             SkewerPages.show(a, "stopped");
             return;
         }
