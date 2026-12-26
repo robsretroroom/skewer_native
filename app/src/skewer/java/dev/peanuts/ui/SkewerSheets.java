@@ -44,7 +44,8 @@ final class SkewerSheets {
         w.setAttributes(lp);
         List<PageItem>[] rows = new List[1];
         int[] count = {-1};
-        Popup p = new Popup(a, () -> read(d, title, content, rows, count), () -> cancel(d));
+        KitVersions kits = SkewerKitVersions.in(content);
+        Popup p = new Popup(a, () -> read(d, title, content, rows, count, kits), () -> cancel(d));
         p.setRaw(d::dispatchKeyEvent);
         p.setMoves(d::dispatchGenericMotionEvent);
         p.setWaits(() -> { String t = title == null ? "" : String.valueOf(title.getText()); return t.equals("Press a button") || t.equals("Button mapping") && waits(content); });
@@ -67,7 +68,8 @@ final class SkewerSheets {
         if (d.isShowing() && no != null && no.isEnabled() && no.getVisibility() == View.VISIBLE && SkewerMirror.words(no.getText()).matches("(?i)cancel|close|not now|later")) no.performClick();
     }
 
-    private static PopupFacts read(AlertDialog d, TextView title, View content, List<PageItem>[] rows, int[] count) {
+    private static PopupFacts read(AlertDialog d, TextView title, View content, List<PageItem>[] rows, int[] count, KitVersions kits) {
+        if (kits != null) return new PopupFacts(app.hearth.skewer.ui.WordsKt.VERSIONS, SkewerKitVersions.items(kits), new ArrayList<>(), -1);
         List<PageItem> items = content instanceof ViewGroup ? SkewerMirror.read((ViewGroup) content, 0) : new ArrayList<>();
         ListView l = d.getListView();
         int chosen = -1;

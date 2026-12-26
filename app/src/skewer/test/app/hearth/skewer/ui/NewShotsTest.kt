@@ -33,6 +33,9 @@ class StartShotsTest : Shots() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class TourShotsTest : Shots() {
+    private val none = Runnable {}
+    @Test fun history() { fill(); shot("history") { HistoryScreen(HistoryFacts(listOf(Finished("1", "Today", "Lanternfall", "Ready, in about 17 min", "14:02", true, none, none), Finished("2", "Today", "Moth Parade", "Stopped, an update is missing", "11:40", false, none, none), Finished("3", "Tuesday", "Night Ferry", "Ready, in about 12 min", "19:48", true, none, none)), none)) {} } }
+    @Test fun stopped() { fill(); shot("build-stopped") { StoppedScreen(StoppedFacts("Moth Parade", "The update 1.1.0 is missing. This game needs it.", 0, listOf("Add the update\u2026" to none, "Try again" to none, "Share the log" to none), none, none, none, true)) {} } }
     private fun card(i: Int) { fill(); shot("tour-${i + 1}", before = { SkewerTour.at = i; SkewerTour.on = true }) { HomeScreen(home) {} }; SkewerTour.on = false }
     @Test fun one() = card(0)
     @Test fun tabs() = card(1)
@@ -52,8 +55,6 @@ class SecondShotsTest : Shots() {
         val n = SecondNumbers().apply { name = "Night Ferry"; line = "Playing for 48 min"; chip = 58; set(60f, 56f, 16.7f); frames = FloatArray(240) { 16.7f + 3f * kotlin.math.sin(it / 5f) + if (it == 90) 14f else 0f } }
         SecondGameScreen(n, object : SecondHost { override fun choose(what: Int) {}; override fun mode() = "Handheld"; override fun limit() = "60 fps"; override fun mods(): String? = null; override fun menu(tab: String) {}; override fun picture(done: java.util.function.Consumer<Boolean>) {}; override fun paused() = 0; override fun pause(on: Boolean) {}; override fun swap() = true; override fun settings() {} })
     }
-    @Test fun history() { fill(); shot("history") { HistoryScreen(HistoryFacts(listOf(Finished("1", "Today", "Lanternfall", "Ready, in about 17 min", "14:02", true, none, none), Finished("2", "Today", "Moth Parade", "Stopped, an update is missing", "11:40", false, none, none), Finished("3", "Tuesday", "Night Ferry", "Ready, in about 12 min", "19:48", true, none, none)), none)) {} } }
-    @Test fun stopped() { fill(); shot("build-stopped") { StoppedScreen(StoppedFacts("Moth Parade", "The update 1.1.0 is missing. This game needs it.", 1, listOf("Try again" to none, "Game page" to none, "Share the log" to none), none, none, none)) {} } }
 }
 
 @RunWith(RobolectricTestRunner::class)

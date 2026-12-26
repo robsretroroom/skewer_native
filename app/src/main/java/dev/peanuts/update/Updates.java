@@ -51,6 +51,8 @@ public final class Updates {
         boolean beta();
         /** The notes of this app's own version, null when the sources do not list it (network: off the UI thread) */
         String notes() throws IOException;
+        /** Skewer: every release, newest first: {version, day (ISO), notes, "now" for this app's own, "new" for a later one, else ""} (network: off the UI thread) */
+        default java.util.List<String[]> all() throws IOException { return new java.util.ArrayList<>(); }
         /** A picture of the notes, from a host the release's source allows; got runs on the main thread, with null when it cannot be had */
         void picture(Context c, String url, int maxEdge, java.util.function.Consumer<android.graphics.Bitmap> got);
     }

@@ -16,6 +16,8 @@ internal class Line(
     val card: Boolean = false,
     /** The value as a button of the controller. */
     val cap: Boolean = false,
+    /** An icon in front of it, in a menu of choices. */
+    val icon: List<String>? = null,
 ) {
     val kind get() = item.kind
     /** Whether the controller stops here. */
@@ -295,8 +297,11 @@ private val PAGES: Map<String, PageWords> = mapOf(
     // popups that are pages here, by Peanuts' titles
     "Storage" to PageWords("Leftovers and old files", { l -> Regex("Found ([^;]+) that can go").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { "$it can go" } }, verb = "Choose", ticks = true, all = true, barBeside = true,
         big = { l -> Regex("; (.+) ticked").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { it to "chosen\nYour saves are never listed and never removed." } }, bar = listOf("Remove ticked" to "Delete\u2026"), drop = setOf("Found ")),
-    "Free up space" to PageWords("Free up space", { l -> l.filter { it.kind == PageItem.ROW }.size.let { if (it == 0) null else if (it == 1) "1 copy" else "$it copies" } }, listOf(G("", R("*", sub = t("Your copy, already built"), value = { it.line.substringBefore(" \u00B7 ").removePrefix("Original ") }))), "Delete\u2026",
-        big = { l -> l.filter { it.kind == PageItem.ROW }.sumOf { Regex("Original ([0-9.]+) GB").find(it.line)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0 }.let { String.format(java.util.Locale.US, "%.1f GB", it) to "can go\nThe built games keep working. To build one again you need your copy." } }, drop = setOf("These games are built", "Done")),
+    SPACE to PageWords(SPACE, { l -> l.firstOrNull { it.title.startsWith("all:") }?.title?.substring(4)?.ifEmpty { null } }, listOf(G("", R("*", sub = { it.line }, value = { it.value }))), verb = "Choose", ticks = true, all = true, barBeside = true,
+        big = { l -> l.firstOrNull { it.title.startsWith("now:") }?.title?.substring(4)?.let { it to "chosen\nThe built games keep working. To add a later update you need your copy." } }, bar = listOf("Delete\u2026" to "Delete\u2026"), drop = setOf("all:", "now:")),
+    VERSIONS to PageWords("Build kits", { l -> l.firstOrNull { it.title.startsWith("version:") }?.title?.substring(8)?.let { "Version $it" } }, listOf(G("", R("*", sub = { it.line }, value = { it.value }))), icon = SkewerIcons.kit,
+        aside = "Kits hold what Skewer needs to build a game, never the game. Each one is signed.", bar = listOf("From a file" to "From a file"), drop = setOf("game:", "part:", "version:"),
+        named = { l -> (if (l.any { it.title == "part:companion" }) "Companion of " else "Build kits of ") + l.firstOrNull { it.title.startsWith("game:") }?.title?.substring(5).orEmpty() }),
     TVS to PageWords(TVS, { "For every game" }, verb = "Choose", icon = FireIcons.display, aside = "Play on the TV draws up to 1080 lines and asks the TV for its game mode.", drop = setOf("Close", "TV connected", "No TV connected")),
     FOLDERS to PageWords(FOLDERS, { l -> l.count { it.kind == PageItem.ROW }.let { "$it in use" } }, verb = "Open", groups = listOf(G("", R("/storage*", sub = { it.line }, value = t(""), ember = { it.lit }))), aside = "Removing a folder only takes it off this list. Its files stay.", bar = listOf("Add a folder" to "Add a folder"), drop = setOf("Close")),
     REPORT to PageWords(REPORT, { l -> l.firstOrNull { it.title.startsWith("game:") }?.title?.substring(5) }, verb = "Choose", icon = FireIcons.globe, asideTitle = { "This goes to GitHub" },
@@ -311,6 +316,10 @@ internal const val MAPPING = "Button mapping"
 internal const val TVS = "TVs and monitors"
 internal const val FOLDERS = "Folders"
 internal const val PLAYED = "Play time"
+internal const val SPACE = "Free up space"
+internal const val CHANGES = "What changed"
+/** Every version of one game's build kit, or of its companion (dev.peanuts.ui.SkewerKitVersions). */
+const val VERSIONS = "Kit versions"
 internal const val REPORT = "Report how it runs"
 internal const val SEND = "Open GitHub"
 /** One amiibo: what it does in the game, the game's data on it. */
@@ -508,16 +517,30 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
 internal fun door(p: RowsFacts, x: PageItem) = PAGES[p.key]?.fold?.title == x.title && x.opens
 
 /** Peanuts' popups that are whole pages here, by their titles (PAGES has their words). */
-internal fun isPage(title: String) = title in PAGES || title == MAPPING
+internal fun isPage(title: String) = title in PAGES || title == MAPPING || title == CHANGES
 
-internal class PopupWords(val title: String, val rows: List<Line>, val chosen: Line?)
+internal class PopupWords(val title: String, val rows: List<Line>, val chosen: Line?, /** Its Cancel only closes it. */ val shuts: Boolean = false)
 
 /** A popup in Skewer's words. */
 internal fun sayPopup(f: PopupFacts): PopupWords {
     if (f.title == "Delete the app's data?") clearing(f)?.let { return it }
+    if (f.items.any { it.title == "What is in the folder?" }) return folders(f)
     val rows = f.items.filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
     return PopupWords(POPUPS[f.title] ?: say(f.title), rows, f.chosen.takeIf { it >= 0 }?.let { c -> rows.firstOrNull { it.item === f.items.getOrNull(c) } })
 }
+
+/** Add a folder: what can be in it, the four kinds the player has first. */
+private fun folders(f: PopupFacts): PopupWords {
+    val saves = if (f.items.any { it.title == "Saves" }) null else SkewerPages.activity()?.let { dev.peanuts.ui.SkewerBridge.savesFolder(it) }?.also { x -> val go = x.act; x.act = Runnable { SkewerPages.activity()?.let { a -> Popups.top(a)?.let(Popups::back) }; go?.run() } }
+    val items = f.items.filter { it.kind == PageItem.ROW } + listOfNotNull(saves)
+    val rows = items.map { x ->
+        val k = KINDS.firstOrNull { it.first == x.title }
+        Line(x, k?.second ?: say(x.title), if (x === saves) place(x.line) else if (k == null) say(x.line).ifBlank { null } else k.third, icon = FOLDER_ICONS[x.title] ?: FireIcons.folder)
+    }.sortedBy { l -> KINDS.indexOfFirst { it.first == l.item.title }.let { if (it < 0) 99 else it } }
+    return PopupWords("What is in the folder?", rows, null, shuts = true)
+}
+private val KINDS = listOf(Triple("Games", "Games", "NSP, XCI and dump folders"), Triple("Updates and DLC", "Updates and DLC", null), Triple("Builds", "Builds", "Where built games go"), Triple("Saves", "Saves", null), Triple("Frontend pictures", "Pictures from Hearth", "Covers and banners"), Triple("Frontend", "Show built games in Hearth", "A small file for each"))
+private val FOLDER_ICONS = mapOf("Games" to FireIcons.pad, "Updates and DLC" to FireIcons.plus, "Builds" to FireIcons.layers, "Saves" to SkewerIcons.save, "Frontend pictures" to FireIcons.image, "Frontend" to FireIcons.page, "Allow file access" to FireIcons.lock)
 
 /** What goes when Skewer's data is deleted: a row for each, with its size; all of it is named, the keys and settings too. */
 private fun clearing(f: PopupFacts): PopupWords? {

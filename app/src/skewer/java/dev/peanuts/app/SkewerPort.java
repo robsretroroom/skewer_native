@@ -30,6 +30,44 @@ public final class SkewerPort {
     public static void mapping(Activity a, Runnable done) { ControllersBridge.editPadMap(a, done); }
     public static String mappingLabel(Activity a) { return ControllersBridge.ownPadMap(a) ? "Your own" : "Default"; }
 
+    /** The builds Peanuts' Storage lists of games that are in no list any more, to delete with its own guards (Free up space) */
+    public static final class OldBuilds {
+        public final int count; public final long bytes; public final String names;
+        public final java.util.List<String> problems = new java.util.ArrayList<>();
+        private final Activity a; private final StorageScan.Roots roots; private final java.util.List<StorageScan.Item> items;
+        OldBuilds(Activity a, StorageScan.Roots r, java.util.List<StorageScan.Item> l) {
+            this.a = a; roots = r; items = l; count = l.size(); bytes = StorageScan.total(l);
+            java.util.List<String> n = new java.util.ArrayList<>();
+            for (StorageScan.Item i : l) n.add(i.label);
+            names = String.join(", ", n);
+        }
+        /** Off the UI thread: the bytes that are free again */
+        public long delete() {
+            String why = StorageUi.busy(a, Game.load(a));   // something may have started while the page showed
+            if (why != null) { problems.add(why); return 0; }
+            StorageScan.Result r = StorageScan.delete(roots, items);
+            problems.addAll(r.problems);
+            return r.freed;
+        }
+    }
+    /** to: null when there are none, or nothing may be looked at now */
+    public static void oldBuilds(Activity a, java.util.function.Consumer<OldBuilds> to) {
+        new Thread(() -> {
+            OldBuilds o = null;
+            try {
+                java.util.List<Game> games = Game.load(a);
+                if (StorageUi.busy(a, games) == null) {
+                    StorageScan.Roots r = StorageUi.roots(a.getApplicationContext(), games);
+                    java.util.List<StorageScan.Item> l = new java.util.ArrayList<>();
+                    for (StorageScan.Item i : StorageScan.scan(r, StorageUi.listed(games), BuildConfig.NX_DMSH_VK_CHAIN, Updater.pending())) if (i.kind == StorageScan.Kind.UNUSED_PACKS) l.add(i);
+                    if (!l.isEmpty()) o = new OldBuilds(a, r, l);
+                }
+            } catch (RuntimeException e) { android.util.Log.w("skewer", "old builds: " + e); }
+            OldBuilds got = o;
+            a.runOnUiThread(() -> to.accept(got));
+        }, "skewer-old-builds").start();
+    }
+
     public static void home(Activity a) { if (a instanceof MainActivity) ((MainActivity) a).page(false); }
     /** A game that stopped, from its beginning */
     public static void restart(Activity a) { ModsPanel.restart(a); }

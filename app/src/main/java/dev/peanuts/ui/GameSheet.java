@@ -914,7 +914,7 @@ public final class GameSheet {
     private void pickDlcFile() { LibrarySettings.pickFile(a, REQ_DLC, "Pick a DLC (.nsp, .nsz, .xci or .xcz)"); }
 
     /** Which update goes in: each one found with whether this app knows it, none, or a file; the file picker at once when none was found */
-    private void chooseUpdate() {
+    void chooseUpdate() {
         List<LibraryScanner.Source> ups = updates();
         if (ups.isEmpty()) { pickUpdateFile(); return; }
         CharSequence[] labels = new CharSequence[ups.size() + 1];

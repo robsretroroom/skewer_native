@@ -69,6 +69,8 @@ internal object Focused {
     var hold: (() -> Unit)? = null
     /** What left and right do on it instead of moving on (a slider). */
     var step: ((Int) -> Unit)? = null
+    /** What up (-1) and down (1) do on a text that is read instead of moving on; false at its end ([reads]). */
+    var read: ((Int) -> Boolean)? = null
     /** Focus that a page moves by itself (opening, a dialog that closed) is silent; only the player's own is heard. */
     var moved = false
     /** Whose requester has the focus ([take]). */

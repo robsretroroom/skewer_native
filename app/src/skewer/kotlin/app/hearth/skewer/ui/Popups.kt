@@ -136,7 +136,7 @@ private fun PopupPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val title = remember(p) { p.read.get().title }
     val facts = remember(p) { RowsFacts("popup", title, title, "", emptyList(), {}, { p.cancel.run() }) { p.read.get().let { f -> f.items + f.buttons.filter { it.label != "Cancel" && it.label != "Close" }.map { b -> PageItem(PageItem.BUTTON, b.label, "", p.owner.window.decorView).also { it.act = b.run; it.enabled = b.enabled } } } } }
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.focusGroup()) {
-        if (title == MAPPING) MappingPage(facts, { setKeys(it) }, p) else DeepPage(facts, { setKeys(it) }, p)
+        if (title == CHANGES) ChangesPage(p, { setKeys(it) }) else if (title == MAPPING) MappingPage(facts, { setKeys(it) }, p) else DeepPage(facts, { setKeys(it) }, p)
     }
 }
 
@@ -202,7 +202,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
         ) {
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
-                    FireButton(b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && !b.careful) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
+                    FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && !b.careful) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
                 }
             }
         }

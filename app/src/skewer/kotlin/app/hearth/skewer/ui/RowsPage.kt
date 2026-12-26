@@ -114,6 +114,8 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     /** The row the page opens on: it is scrolled to once the list knows its height. */
     val near = androidx.compose.foundation.relocation.BringIntoViewRequester()
     private var looked = -1
+    /** The focus is on the button that stands beside the list for the row in [now]. */
+    var besideOn by mutableStateOf(false)
     /** No rows yet: the focus waits on a button of the bar. */
     internal var bare = false
 
@@ -139,7 +141,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     fun press(l: Line) {
         if (l.item.pick) { SkewerPages.activity()?.let { a -> choose(a, l.name, l.acts.map { it.title to null }, l.acts.indexOfFirst { it.item.lit }) { i -> l.acts[i].item.press(); again() } }; return }
         when {
-            l.locked -> {}
+            l.locked || l.item.idle -> {}
             door(p, l.item) && !inside -> enter(true)
             p.kind == "settings" && OwnPages.open(l.item) -> {}
             l.card && p.kind == "settings" && l.acts.isNotEmpty() -> (l.acts.firstOrNull { it.item.title.startsWith("Switch to") } ?: l.acts[0]).let { it.item.press(); again() }
@@ -181,7 +183,7 @@ internal fun rememberRows(p: RowsFacts): RowsState {
 }
 
 /** What A does on the row with the focus, null where it does nothing. */
-private fun verb(l: Line?, word: String): String? = when { l?.kind == PageItem.TEXT -> null; l != null && l.item.pick -> word; l == null || l.locked || (!l.item.does || !l.item.enabled) && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
+private fun verb(l: Line?, word: String): String? = when { l?.kind == PageItem.TEXT || l?.item?.idle == true -> null; l != null && l.item.pick -> word; l == null || l.locked || (!l.item.does || !l.item.enabled) && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
 
 /** The buttons of a row that A does not press. */
 private fun more(l: Line?): List<Line> = if (l?.item?.pick == true) emptyList() else l?.acts.orEmpty().let { a -> if (l?.item?.does == false) a.drop(1) else a }.filter { it.item.enabled }
@@ -189,13 +191,13 @@ private fun more(l: Line?): List<Line> = if (l?.item?.pick == true) emptyList() 
 /** The rows of a page, in the kit's list: every one a focus stop, and the ends scroll all the way ([FireScrollEnds]). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollState, empty: String) {
+internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollState, empty: String, plain: Boolean = false) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val now = s.now
     RowsState.where = { "${lines.indexOf(now)} of ${lines.size}, scroll ${state.value} of ${state.maxValue}, ${state.viewportSize} high, ${Focused.bounds}" }
     RowsState.inSight = { val b = Focused.bounds; state.viewportSize > 0 && b != null && b.height > 30f && state.value <= state.maxValue }
-    val none = lines.none { it.stops }
+    val none = !plain && lines.none { it.stops }   // plain: the panel itself is read ([reads])
     val stops = lines.filter { it.stops || none && it.kind == PageItem.TEXT }
     if (lines.isEmpty() && empty.isNotEmpty()) BasicText(empty.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(15.sp, pal.sub))
     var i = 0
@@ -272,7 +274,7 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val x = l.item
-    val quiet = l.locked || !x.does && l.acts.isEmpty()
+    val quiet = l.locked || x.idle || !x.does && l.acts.isEmpty()
     Press(
         press, onFocus = onFocus, focus = focus, onHold = if (x.flip != null && x.view.hasOnClickListeners()) ({ x.more() }) else null,
         onStep = if (x.kind == PageItem.SLIDER) ({ by -> x.step(by); changed() }) else null, sound = if (x.kind == PageItem.SLIDER || quiet) null else FireSound.Select,
@@ -281,18 +283,40 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
         val b = x.picture
         val end: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             when {
-                x.kind == PageItem.SLIDER -> FireSettingBar(x.at, l.value.ifEmpty { "${(x.at * 100).toInt()}%" }, pal, f, anim)
                 x.kind == PageItem.FIELD -> FireSettingValue(x.line.ifEmpty { "Write" }, pal, f, animate = anim)
                 x.title == "Accent" -> FireSwatches(swatches(), 0, pal)
                 x.title == "Sound volume" && l.value.endsWith("%") -> FireSettingBar((l.value.dropLast(1).toIntOrNull() ?: 0) / 100f, l.value, pal, f, anim)
                 x.on != null && l.ember != null -> FireSettingValue(l.value, pal, f, opens = false, animate = anim)
                 x.on != null -> FireSwitch(x.on == true, pal, onFocusFill = f)
-                else -> { if (x.kind == PageItem.ROW && x.at > 0f) FireBarTrack(x.at, pal, (if (f) pal.onFocus else pal.text).copy(alpha = 0.16f), Modifier.width(120.dp)); if (l.cap) FireHintKey(l.value, pal) else FireSettingValue(l.value.ifEmpty { if (!x.does) l.acts.firstOrNull()?.title.orEmpty() else "" }, pal, f, opens = (x.opens || !x.does && l.acts.isNotEmpty()) && !l.locked, animate = anim) }
+                else -> { if (x.kind == PageItem.ROW && x.at > 0f) FireBarTrack(x.at, pal, (if (f) pal.onFocus else pal.text).copy(alpha = 0.16f), Modifier.width(120.dp)); if (l.cap) FireHintKey(l.value, pal) else FireSettingValue(l.value.ifEmpty { if (!x.does) l.acts.firstOrNull()?.title.orEmpty() else "" }, pal, f, opens = (x.opens || !x.does && l.acts.isNotEmpty()) && !l.locked, animate = anim, ember = if (x.mark) true else null) }
             }
         }
         val m = Modifier.alpha(if (x.enabled || l.locked) 1f else 0.45f)
-        if (b == null) FireSettingRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked, right = end)
+        if (x.kind == PageItem.SLIDER) BarRow(l.title, l.value.ifEmpty { "${(x.at * 100).toInt()}%" }, x.at, f, m)
+        else if (l.icon != null) FireRow(l.title, pal, f, m, sub = l.sub, icon = l.icon, animate = anim)
+        else if (b == null) FireSettingRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked, right = end)
         else FireRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, leading = { Image(b.asImageBitmap(), null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop) }, trailing = end)
+    }
+}
+
+/** A setting that is an amount: its name and value, and the bar under them over the whole row. */
+@Composable
+internal fun BarRow(title: String, value: String, at: Float, f: Boolean, modifier: Modifier = Modifier) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
+    Column(
+        modifier.fillMaxWidth().heightIn(min = 64.dp).fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim).padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterVertically),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            BasicText(title, Modifier.weight(1f), style = fireText(app.hearth.skewer.firelight.FireType.ROW, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(value, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.SemiBold), maxLines = 1)
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.CenterStart) {
+            FireBarTrack(at, pal, if (f) pal.onFocusSub.copy(alpha = 0.25f) else pal.text.copy(alpha = 0.16f))
+            Box(Modifier.padding(start = (maxWidth - 16.dp) * at.coerceIn(0f, 1f)).size(16.dp).background(if (f) pal.onFocus else pal.accent, RoundedCornerShape(50)))
+        }
     }
 }
 
@@ -363,7 +387,7 @@ private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): Lis
     val n = s.now
     val copy = more(n).firstOrNull { it.title == "Copy" }
     return listOfNotNull(
-        verb(n, s.laid.verb)?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER && !n.locked && n.item.enabled) FireHint("D-pad", "Change") else null,
+        (if (s.besideOn) "Select" else verb(n, s.laid.verb))?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER && !n.locked && n.item.enabled) FireHint("D-pad", "Change") else null,
         copy?.let { FireHint("Y", "Copy", onClick = { it.item.press(); s.again() }) },
         more(n).filter { it !== copy }.let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options") else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
             ?: if (n?.item?.flip != null && n.item.view.hasOnClickListeners()) FireHint("X", "Details", onClick = { n.item.more() }) else null,
@@ -413,7 +437,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     } else Ground {
         val g = Model.game
         PageFrame(g?.name ?: "", if (upright()) null else p.title, backOn, onBack, hints, tabs = { FireTabs(tabs, active, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, animate = anim, tabModifier = tab, onL1 = { step(-1) }, onR1 = { step(1) }, scrolls = true) }) {
-            ListAndAside(state, about, rows)
+            ListAndAside(state, about, rows = rows)
         }
     }
 }
@@ -432,10 +456,10 @@ internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modif
 
 /** The list in its glass panel, whose ends fade where more of it lies, and the panel beside it. */
 @Composable
-internal fun ColumnScope.ListAndAside(state: ScrollState?, aside: (@Composable () -> Unit)?, rows: @Composable ColumnScope.() -> Unit) {
+internal fun ColumnScope.ListAndAside(state: ScrollState?, aside: (@Composable () -> Unit)?, frame: Modifier = Modifier, rows: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 6.dp, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
         Column(
-            Modifier.weight(1f).fillMaxHeight().fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).then(if (state != null) Modifier.fireListFade(state).verticalScroll(state) else Modifier),
+            Modifier.weight(1f).fillMaxHeight().then(frame).fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).then(if (state != null) Modifier.fireListFade(state).verticalScroll(state) else Modifier),
             verticalArrangement = Arrangement.spacedBy(2.dp), content = rows,
         )
         aside?.invoke()
@@ -451,10 +475,9 @@ internal fun ColumnScope.ListPanel(state: ScrollState, rows: @Composable ColumnS
 
 /** The panel beside a deeper page's list: a drawing, a serif title, texts, buttons. */
 @Composable
-internal fun Aside(modifier: Modifier = Modifier.width(280.dp), middle: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val state = rememberScrollState()
+internal fun Aside(modifier: Modifier = Modifier.width(280.dp), middle: Boolean = false, state: ScrollState = rememberScrollState(), frame: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxHeight().fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).fireListFade(state).verticalScroll(state).padding(22.dp),
+        modifier.fillMaxHeight().then(frame).fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).fireListFade(state).verticalScroll(state).padding(22.dp),
         verticalArrangement = if (middle) Arrangement.spacedBy(10.dp, Alignment.CenterVertically) else Arrangement.spacedBy(10.dp), horizontalAlignment = if (middle) Alignment.CenterHorizontally else Alignment.Start, content = content,
     )
 }
@@ -512,13 +535,15 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
     val wide = !upright() && LocalConfiguration.current.screenWidthDp >= 700
     val n = s.now
     val picture = l.picture
+    val told = p.key == FIGURE   // a text that is read: no line of it takes the focus
+    if (told) StickScrolls(state)
     val about = n?.about?.takeIf { it.length > 24 && it != n.sub }
     val beside = wide && !l.grid && (picture != null || l.aside.isNotEmpty() || l.asideText != null || about != null || l.icon != null || l.big || l.sideRows.isNotEmpty())
     val tabRow: (@Composable () -> Unit)? = if (l.tabs.isEmpty() || !l.tabRow) null else ({
         FireTabs(l.tabs.map { FireTab(it.title) }, lit, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, animate = anim, tabModifier = { i -> Modifier.tapOnly { FireSounds.play(FireSound.Tab); l.tabs[i].item.press(); s.again() } }, onL1 = { step?.invoke(-1) }, onR1 = { step?.invoke(1) }, scrolls = true)
     })
     Ground {
-        PageFrame(l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(s, back, step), barLeft = { if (wide && !l.barBeside && l.dots.isEmpty()) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
+        PageFrame(l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(s, back, step), barLeft = { if ((wide || told) && !l.barBeside && l.dots.isEmpty()) l.bar.forEach { b -> if (told && !b.item.enabled) FireButton(b.title, pal, false, Modifier.alpha(0.45f), animate = anim) else Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
             if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, wide)
             else if (l.grid) {
                 Column(Modifier.weight(1f).fillMaxWidth().fireListFade(state).verticalScroll(state).padding(horizontal = side(), vertical = 10.dp)) {
@@ -532,16 +557,17 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                     if (s.p.key == FIGURE) FigurePicture(s.items.firstOrNull { it.title.startsWith("figure:") }?.title?.substring(7).orEmpty(), 150.dp)
                     else if (s.p.key == TVS) TvPicture(s.items.any { it.title == "TV connected" })
                     else if (l.icon != null) FireIcon(l.icon, pal.accent, size = 44.dp)
-                    val title = l.asideTitle ?: n?.name?.takeIf { about != null && picture == null }
+                    val title = l.asideTitle ?: n?.name?.takeIf { about != null && picture == null && p.key != VERSIONS }
                     if (title != null) BasicText(title, style = fireTitle(if (l.big) 32.sp else 24.sp, pal.text).copy(textAlign = if (middle) TextAlign.Center else TextAlign.Start), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     l.sideRows.forEach { r -> SideRow(r, s, if (r === n) s.start else null) }
                     val say = if (picture != null && !dev.peanuts.controllers.SkewerPads.`is`(picture.view)) listOfNotNull(l.asideText) else if (picture != null) (l.aside.filter { it.title.startsWith("Connect a controller") }.map { it.title }.ifEmpty { listOf("What you press lights up") }) else listOfNotNull(about).plus(l.aside.map { it.title }).plus(if (about != null && l.icon != null) emptyList() else listOfNotNull(l.asideText))
                     say.flatMap { it.split("\n") }.filter { it.isNotBlank() }.forEach { t -> BasicText(t, style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = if (middle) TextAlign.Center else TextAlign.Start)) }
                     if (l.barBeside) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
+                    n?.item?.beside?.let { b -> Beside(b, s) }
                 }
-            })) {
+            }), frame = if (told) Modifier.reads(state, s.start) { on -> if (on) s.laid.lines.firstOrNull { it.kind == PageItem.TEXT }?.let { s.on(it) } } else Modifier) {
                 if (!wide && picture != null) Drawing(picture, Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.8f).heightIn(max = 240.dp))
-                if (l.lines.size > LONG) LongList(s, if (wide) l.lines else l.sideRows + l.bar + l.lines) else RowList(s, if (wide) l.lines else l.lines + l.sideRows + l.bar + if (picture != null) emptyList() else l.aside, state, "")
+                if (l.lines.size > LONG) LongList(s, if (wide) l.lines else l.sideRows + l.bar + l.lines) else RowList(s, if (wide) l.lines else l.lines + l.sideRows + (if (told) emptyList() else l.bar) + if (picture != null) emptyList() else l.aside, state, "", plain = told)
             }
         }
     }
@@ -583,6 +609,14 @@ private fun ColumnScope.PicturePage(l: Laid, s: RowsState, n: Line?, state: Scro
     }
     if (wide) Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 6.dp, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { grid(Modifier.weight(1f).fillMaxHeight()); panel() }
     else Column(Modifier.weight(1f).padding(horizontal = side(), vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { grid(Modifier.weight(1f).fillMaxWidth()); Box(Modifier.height(330.dp)) { panel() } }
+}
+
+/** The button beside the list that belongs to the row with the focus: the row stays the chosen one. */
+@Composable
+private fun Beside(b: PageItem, s: RowsState) {
+    var on by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { s.besideOn = false } }
+    Box(Modifier.pressed({ b.press() }) { on = it; s.besideOn = it; if (it) { RowsState.focused = b.title; RowsState.held = true } }) { FireButton(b.title, LocalFire.current, on, animate = LocalAnim.current) }
 }
 
 /** A row in the panel beside a list: its name, and its value under it. */

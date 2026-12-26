@@ -87,6 +87,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
             if (down) { FireSounds.play(FireSound.Move); s(if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1) }
             return true
         }
+        if (down && (e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) && Focused.read?.invoke(if (e.keyCode == KeyEvent.KEYCODE_DPAD_UP) -1 else 1) == true) return true
         if (e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) return walk(e)
         GameKeys.letters?.let { type ->   // a real keyboard writes too
             val c = e.unicodeChar
@@ -166,7 +167,7 @@ object Layers {
     /** A trigger or a D-pad that comes as axes, for a popup that waits for a button. */
     internal fun waited(a: Activity, e: android.view.MotionEvent): Boolean { val p = Popups.top(a) ?: return false; if (!p.waits) return false; p.rawMove?.test(e); return true }
     internal class Moves(val was: Window.Callback, val a: Activity) : Window.Callback by was {
-        override fun dispatchGenericMotionEvent(e: android.view.MotionEvent): Boolean = waited(a, e) || was.dispatchGenericMotionEvent(e)
+        override fun dispatchGenericMotionEvent(e: android.view.MotionEvent): Boolean = waited(a, e) || Stick.moves(e) || was.dispatchGenericMotionEvent(e)
     }
 
     /** The buttons go to the layer first; everything else stays the activity's. */
@@ -178,7 +179,7 @@ object Layers {
         }
         private var hatX = 0; private var hatY = 0
         override fun dispatchGenericMotionEvent(e: android.view.MotionEvent): Boolean {
-            if (waited(l.a, e)) return true
+            if (waited(l.a, e) || Stick.moves(e)) return true
             if (!pads || dev.peanuts.controllers.SkewerPads.takes(l.a)) return was.dispatchGenericMotionEvent(e)
             // the sticks only light the drawing here; a D-pad that comes as axes still moves the focus
             dev.peanuts.controllers.SkewerPads.moves(l.a, e)

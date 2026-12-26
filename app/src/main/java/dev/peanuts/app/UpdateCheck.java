@@ -59,6 +59,7 @@ final class UpdateCheck {
     /** One release: tag_name, draft, prerelease, body and its assets, and the source that listed it */
     static final class Release {
         final String tag, body; final boolean draft, prerelease; final List<Asset> assets; final Source source;
+        String day = "";   // Skewer: when it was published
         Release(String tag, boolean draft, boolean prerelease, String body, List<Asset> assets, Source source) {
             this.tag = tag; this.draft = draft; this.prerelease = prerelease; this.body = body; this.assets = assets; this.source = source;
         }
@@ -97,7 +98,10 @@ final class UpdateCheck {
                 assets.add(new Asset(n == null ? "" : n, u == null ? "" : u, Json.num(a, "size"), Json.str(a, "digest")));
             }
             String tag = Json.str(r, "tag_name"), body = Json.str(r, "body");
-            out.add(new Release(tag == null ? "" : tag, Json.bool(r, "draft"), Json.bool(r, "prerelease"), body == null ? "" : body, assets, s));
+            Release x = new Release(tag == null ? "" : tag, Json.bool(r, "draft"), Json.bool(r, "prerelease"), body == null ? "" : body, assets, s);
+            String day = Json.str(r, "published_at");
+            x.day = day == null ? "" : day;
+            out.add(x);
         }
         return out;
     }

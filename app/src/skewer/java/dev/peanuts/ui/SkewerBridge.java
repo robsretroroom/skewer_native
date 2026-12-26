@@ -332,12 +332,25 @@ public final class SkewerBridge {
             acts.setOrientation(LinearLayout.VERTICAL);
             BuildsPage.stopActions(a, acts, why, GameSheet.titleOf(why.titleId), true);
             List<kotlin.Pair<String, Runnable>> buttons = new ArrayList<>();
-            for (app.hearth.skewer.ui.PageItem i : SkewerMirror.read(acts, 0)) if (i.kind == app.hearth.skewer.ui.PageItem.BUTTON) buttons.add(new kotlin.Pair<>(i.title.equals("Retry") ? "Try again" : i.title.equals("Share build log") ? "Share the log" : i.title, i::press));
-            buttons.add(Math.min(buttons.size(), 2), new kotlin.Pair<>("Game page", () -> GameSheet.open(a, why.titleId)));
+            LibraryScanner.Title of = GameSheet.titleOf(why.titleId);
+            boolean update = needsUpdate(why, of);
+            if (update) {   // the update is added on the game's page, where its files are; tried again, the build takes what was added since
+                buttons.add(new kotlin.Pair<>("Add the update\u2026", () -> addUpdate(a, why.titleId)));
+                buttons.add(new kotlin.Pair<>("Try again", () -> { if (Library.now() != null) Library.now().resumeBuild(of); }));
+            }
+            boolean page = false;
+            for (app.hearth.skewer.ui.PageItem i : SkewerMirror.read(acts, 0)) if (i.kind == app.hearth.skewer.ui.PageItem.BUTTON) {
+                String n = i.title.equals("Retry") ? "Try again" : i.title.equals("Share build log") ? "Share the log" : i.title.equals("Open the game page") ? "Game page" : i.title;
+                if (n.equals("Dismiss")) continue;   // X
+                if (n.equals("Game page")) { if (update || page) continue; page = true; }
+                if (update && n.equals("Try again")) continue;
+                buttons.add(new kotlin.Pair<>(n, i::press));
+            }
+            if (!update && !page) buttons.add(Math.min(buttons.size(), 2), new kotlin.Pair<>("Game page", () -> GameSheet.open(a, why.titleId)));
             int s = why.stage;
             final BuildHistory.Record r = why;
             Model.INSTANCE.setStopped(new app.hearth.skewer.ui.StoppedFacts(why.name(), BuildSteps.cause(why.code, why.message), s < 0 ? -1 : s <= BuildHistory.IMPORT ? 0 : s == 1 ? 1 : 2, buttons,
-                    () -> { BuildPipeline.dismiss(a, r); show.accept(null); }, () -> show.accept(null), () -> SkewerPages.back(a)));
+                    () -> { BuildPipeline.dismiss(a, r); show.accept(null); }, () -> show.accept(null), () -> SkewerPages.back(a), update));
             SkewerPages.show(a, "stopped");
             return;
         }
@@ -350,6 +363,40 @@ public final class SkewerBridge {
         }
         Model.INSTANCE.setHistory(new app.hearth.skewer.ui.HistoryFacts(out, now));
         SkewerPages.show(a, "history");
+    }
+
+    /** It stopped because the game needs an update that is not there */
+    private static boolean needsUpdate(BuildHistory.Record r, LibraryScanner.Title t) {
+        if (r.code == null || t == null || r.mods) return false;
+        switch (r.code) {
+            case dev.peanuts.build.BuildListener.VERSION_UNPLAYABLE: return true;
+            case dev.peanuts.build.BuildListener.FILE_MISSING: return r.message != null && r.message.toLowerCase(java.util.Locale.ROOT).contains("update file");
+            case dev.peanuts.build.BuildListener.WRONG_VERSION: return t.recommendedVersion > t.version();
+            default: return false;
+        }
+    }
+
+    /** The game's page, and on it Peanuts' own choice of the update: the ones found, or a file */
+    private static void addUpdate(Activity a, String titleId) {
+        GameSheet.open(a, titleId);
+        View v = a.getWindow().getDecorView();
+        int[] tries = {0};
+        v.postDelayed(new Runnable() {
+            @Override public void run() {
+                GameSheet s = GameSheet.current;
+                if (s != null && s.titleId.equalsIgnoreCase(titleId) && s.scanned()) s.chooseUpdate();
+                else if (tries[0]++ < 15) v.postDelayed(this, 200);
+            }
+        }, 300);
+    }
+
+    /** Add a folder, its Saves while there is a saves folder already (Peanuts then leaves it out, there is only one): the folder, to pick another or turn it off. Null without one */
+    public static app.hearth.skewer.ui.PageItem savesFolder(Activity a) {
+        List<String> l = dev.peanuts.folders.FolderKinds.SAVES.list(a);
+        if (l.isEmpty()) return null;
+        app.hearth.skewer.ui.PageItem x = new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.ROW, "Saves", l.get(0), a.getWindow().getDecorView());
+        x.act = () -> LibraryFolders.folderSheet(a, dev.peanuts.folders.FolderKinds.SAVES, l.get(0));
+        return x;
     }
 
     private static String place(BuildQueue q, BuildQueue.Item i) { String p = q.placeText(i); return p.isEmpty() ? null : "Build " + p; }

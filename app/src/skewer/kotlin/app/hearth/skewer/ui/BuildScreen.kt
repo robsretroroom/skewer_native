@@ -236,7 +236,9 @@ private fun NothingOn(b: BuildFacts, can: Int, first: FocusRequester, choose: ()
 class Finished(@JvmField val id: String, @JvmField val day: String, @JvmField val name: String, @JvmField val line: String, @JvmField val right: String, @JvmField val ready: Boolean, @JvmField val open: Runnable, @JvmField val remove: Runnable)
 class HistoryFacts(@JvmField val list: List<Finished>, @JvmField val back: Runnable)
 /** A build that stopped: [stage] the piece it was at, [buttons] what helps, from Peanuts. */
-class StoppedFacts(@JvmField val name: String, @JvmField val why: String, @JvmField val stage: Int, @JvmField val buttons: List<Pair<String, Runnable>>, @JvmField val dismiss: Runnable, @JvmField val history: Runnable, @JvmField val back: Runnable)
+class StoppedFacts @JvmOverloads constructor(@JvmField val name: String, @JvmField val why: String, @JvmField val stage: Int, @JvmField val buttons: List<Pair<String, Runnable>>, @JvmField val dismiss: Runnable, @JvmField val history: Runnable, @JvmField val back: Runnable,
+    /** The game needs an update that is not there. */
+    @JvmField val update: Boolean = false)
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -260,9 +262,9 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
         val names = listOf("Your copy", "Code", "Shaders")
         Beside(false, "Build stopped", s.name, s.why, {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                s.buttons.forEachIndexed { i, (n, run) -> Press({ run.run() }, focus = if (i == 0) first else null) { f -> FireButton(n, pal, f, style = if (i == 0) FireButtonStyle.Primary else FireButtonStyle.Glass, animate = anim) } }
+                s.buttons.forEachIndexed { i, (n, run) -> Press({ run.run() }, focus = if (i == 0) first else null) { f -> FireButton(n, pal, f, icon = if (n.startsWith("Add the update")) FireIcons.plus else null, style = if (i == 0) FireButtonStyle.Primary else FireButtonStyle.Glass, animate = anim) } }
             }
-        }, names.mapIndexed { i, n -> Triple(n, if (s.stage < 0) "Not finished" else if (i < s.stage) "Done" else if (i == s.stage) "It stopped here" else "Waits", if (i == s.stage) false else if (i < s.stage) true else null) })
+        }, names.mapIndexed { i, n -> if (s.update) Triple(n, if (i == 0) "Read, without the update" else "Waits", if (i == 0) false else null) else Triple(n, if (s.stage < 0) "Not finished" else if (i < s.stage) "Done" else if (i == s.stage) "It stopped here" else "Waits", if (i == s.stage) false else if (i < s.stage) true else null) })
     }
 }
 

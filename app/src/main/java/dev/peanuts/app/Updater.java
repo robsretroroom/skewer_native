@@ -391,6 +391,23 @@ final class Updater {
                 return null;
             }
 
+            @Override public List<String[]> all() throws IOException {   // Skewer: What changed
+                int[] own = UpdateCheck.appVersion(dev.peanuts.app.BuildConfig.VERSION_NAME);
+                List<UpdateCheck.Release> l = new ArrayList<>();
+                for (UpdateCheck.Source s : sources(app)) {
+                    String test = dev.peanuts.update.TestRelease.list(override(app));
+                    for (UpdateCheck.Release r : test != null ? UpdateCheck.parse(test, s) : releases(s)) if (!r.draft && UpdateCheck.tagVersion(r.tag) != null) l.add(r);
+                }
+                l.sort((x, y) -> UpdateCheck.compare(UpdateCheck.tagVersion(y.tag), UpdateCheck.tagVersion(x.tag)));
+                List<String[]> out = new ArrayList<>();
+                for (UpdateCheck.Release r : l) {
+                    int[] v = UpdateCheck.tagVersion(r.tag);
+                    int k = own == null ? -1 : UpdateCheck.compare(v, own);
+                    out.add(new String[] {UpdateCheck.text(v), r.day, r.body, k == 0 ? "now" : k > 0 ? "new" : ""});
+                }
+                return out;
+            }
+
             @Override public void picture(Context x, String url, int maxEdge, java.util.function.Consumer<android.graphics.Bitmap> got) {
                 List<UpdateCheck.Source> l = sources(app);
                 UpdateCheck.Source s = from != null ? from : l.isEmpty() ? null : l.get(0);

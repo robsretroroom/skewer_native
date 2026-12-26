@@ -36,7 +36,7 @@ import dev.peanuts.update.Updates;
  */
 public final class UpdatePage extends Activity {
     private static final String TAG = "nxupdate", NOTES = "notes";
-    private static Updates.Source source;
+    static Updates.Source source;
 
     // ---- Ways in (the hooks in upstream's Updater)
 

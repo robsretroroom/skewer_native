@@ -142,10 +142,16 @@ class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField v
     /** Of [acts] one is on: A lists them; [value] is its name. */
     @JvmField var pick = false
     @JvmField var value = ""
+    /** A does nothing on it, though it has buttons of its own. */
+    @JvmField var idle = false
+    /** Its value has a lit ember in front ("In use"). */
+    @JvmField var mark = false
+    /** Its button in the panel beside the list. */
+    @JvmField var beside: PageItem? = null
     /** Whether the same thing says the same as before: then nothing is drawn anew. */
-    fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture && picked == o.picked && does == o.does && value == o.value && acts.size == o.acts.size
+    fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture && picked == o.picked && does == o.does && value == o.value && idle == o.idle && mark == o.mark && acts.size == o.acts.size
 
-    fun copy() = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act; it.tint = tint; it.acts = acts; it.pick = pick; it.value = value }
+    fun copy() = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act; it.tint = tint; it.acts = acts; it.pick = pick; it.value = value; it.idle = idle; it.mark = mark; it.beside = beside }
 
     fun press() {
         act?.let { it.run(); return }

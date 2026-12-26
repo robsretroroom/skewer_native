@@ -2,7 +2,6 @@ package dev.peanuts.ui;
 
 import android.app.Activity;
 import android.app.Application;
-import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -11,7 +10,7 @@ import android.view.WindowInsetsController;
 
 /**
  * Android's status and navigation bars on the launcher's windows: hidden in landscape as a game hides them (GameActivity.immersive), a swipe from the
- * screen's edge shows them for a moment; kept in portrait. A window is fitted when it is made, again when it gets the focus back (a dialog, the keyboard
+ * screen's edge shows them for a moment; Skewer: in portrait too. A window is fitted when it is made, again when it gets the focus back (a dialog, the keyboard
  * or the notification shade may have shown them) and when it turns or is resized. The pages keep clear of a display cutout themselves (PUi.page and the
  * pages' own insets listeners take displayCutout with systemBars), so without the bars only the status bar's room goes.
  */
@@ -46,11 +45,8 @@ public final class SystemBars {
     static void fit(Window w) {
         WindowInsetsController c = w.getInsetsController();
         if (c == null) return;
-        if (w.getContext().getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            c.hide(WindowInsets.Type.systemBars());
-        } else {
-            c.show(WindowInsets.Type.systemBars());
-        }
+        // Skewer: also held upright, its header has the clock and the battery
+        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        c.hide(WindowInsets.Type.systemBars());
     }
 }

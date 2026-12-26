@@ -14,6 +14,8 @@ internal object OwnPages {
             "TV and monitors" -> show(a, TVS) { SkewerBridge.tv(a) }
             "Folders" -> show(a, FOLDERS) { SkewerBridge.folders(a) }
             "Played" -> show(a, PLAYED) { played(a) }
+            "Free up space" -> { val s = dev.peanuts.ui.SkewerSpace(a); show(a, SPACE) { s.items() } }
+            "Changelog" -> show(a, CHANGES) { emptyList() }
             else -> return false
         }
         return true

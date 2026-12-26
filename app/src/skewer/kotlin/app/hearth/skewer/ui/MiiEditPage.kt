@@ -51,7 +51,6 @@ import app.hearth.skewer.firelight.FireFocusKind
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireHintKey
 import app.hearth.skewer.firelight.FireScrollEnds
-import app.hearth.skewer.firelight.FireSettingBar
 import app.hearth.skewer.firelight.FireSettingGroup
 import app.hearth.skewer.firelight.FireSettingRow
 import app.hearth.skewer.firelight.FireSettingValue
@@ -236,10 +235,11 @@ private fun ColumnScope.Rows(m: MiiDo, stamp: Int, name: String, at: Bit, beside
                     b is Back -> "Size and place as on a first Mii"
                     else -> null
                 }
-                FireSettingRow(b.title, pal, f, sub = sub, animate = anim) {
+                if (b is Much) { val lo = m.least(b.field); val hi = m.most(b.field); val v = if (b.turned) hi - m.get(b.field) else m.get(b.field) - lo; BarRow(b.title, "${v + 1}", v / (hi - lo).toFloat(), f) }
+                else FireSettingRow(b.title, pal, f, sub = sub, animate = anim) {
                     when (b) {
                         is Look -> FireSettingValue(if (b.none && m.get(b.field) == 0) "None" else "Style ${m.get(b.field) + if (b.none) 0 else 1}", pal, f, animate = anim)
-                        is Much -> { val lo = m.least(b.field); val hi = m.most(b.field); val v = if (b.turned) hi - m.get(b.field) else m.get(b.field) - lo; FireSettingBar(v / (hi - lo).toFloat(), "${v + 1}", pal, f, anim) }
+                        is Much -> {}
                         is Back -> {}
                         is Other -> when (b.title) {
                             "Name" -> FireSettingValue(name, pal, f, animate = anim)

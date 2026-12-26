@@ -57,6 +57,7 @@ key BUTTON_B; sleep 1; key BUTTON_B BUTTON_B BUTTON_B; shot emu-touch-back
 # a long page row by row: the row with the focus stays in sight, also back from a page of its own
 key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done
 key BUTTON_R1 BUTTON_R1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-system; key BUTTON_A; sleep 1; shot emu-about; key BUTTON_B BUTTON_A; sleep 1; shot emu-system-back
+key BUTTON_B; for i in 1 2 3 4 5 6 7; do key DPAD_UP; done; for i in 1 2 3 4 5 6; do key DPAD_DOWN; done; shot emu-system-rows
 key BUTTON_B BUTTON_B BUTTON_B
 "$adb" shell cmd window user-rotation lock 1; sleep 4; shot emu-up-home   # held upright
 key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1; shot emu-up-card
@@ -76,7 +77,6 @@ page check dev.peanuts.app.ReadinessActivity; sleep 6; shot dev-check-done; key 
 page miis dev.peanuts.mii.MiiActivity; sleep 4; shot dev-miis; key BUTTON_A; sleep 4; shot dev-mii-edit; key BACK; key BUTTON_B
 page picture dev.peanuts.users.PictureActivity; key BUTTON_B
 page who dev.peanuts.users.WhoPlaysActivity; key BUTTON_B
-page update dev.peanuts.ui.UpdatePage --ez notes true; key BUTTON_B
 page catalog dev.peanuts.ui.GameCatalogPage --es title_id 01003FC01670C000; key BUTTON_B
 page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 3

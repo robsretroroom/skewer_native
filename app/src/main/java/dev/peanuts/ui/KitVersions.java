@@ -27,7 +27,7 @@ import dev.peanuts.build.PnkStore;
  */
 final class KitVersions {
     /** A version as the sheet shows it */
-    private static final class Entry {
+    static final class Entry {
         String version, date = "", app, state = "", action;
         boolean usable = true, primary;
         int ink = R.color.pn_leaf;
@@ -41,11 +41,12 @@ final class KitVersions {
         Runnable run;
     }
 
-    private final Activity a;
+    final Activity a;
     private final Runnable again, onListen = this::steps;
     private final LinearLayout list;
     private final List<View[]> bars = new ArrayList<>();   // each version's own {bar, words}, with its number as the tag
-    private KitShelf.Item item;
+    KitShelf.Item item;
+    List<Entry> entries;   // as shown last, null before they are read (SkewerKitVersions)
     private AlertDialog dialog;
     private boolean worked;
     private final boolean pad;   // opened with a controller
@@ -60,6 +61,7 @@ final class KitVersions {
         list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         Sheet.Body box = new Sheet.Body(a);
+        box.setTag(this);   // Skewer: a page of its own (SkewerKitVersions)
         box.group(PUi.small(a, i.name));
         box.add(list, 4);
         dialog = new Sheet(a).icon(i.companion ? "companion" : "kit").closes().setTitle(i.companion ? "Companion" : "Build kit").setView(box).create();
@@ -73,7 +75,7 @@ final class KitVersions {
     }
 
     /** Reads the versions off the main thread and shows them; focus: a controller starts on the version there is something to do with */
-    private void load(boolean focus) {
+    void load(boolean focus) {
         Context c = a.getApplicationContext();
         KitShelf.Item was = item;
         new Thread(() -> {
@@ -206,6 +208,7 @@ final class KitVersions {
     // ---- The sheet ----
 
     private void show(List<Entry> l, boolean focus) {
+        entries = l;
         int at = -1;
         for (int k = 0; k < list.getChildCount(); k++) if (list.getChildAt(k).isFocused()) at = k;
         list.removeAllViews();
