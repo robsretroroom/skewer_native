@@ -160,10 +160,10 @@ internal fun rememberRows(p: RowsFacts): RowsState {
         // rows that come a moment later push in front of the first: the focus goes with the top until the player moves it
         var mine = Focused.answers
         // a list from the internet can take its time
-        if (first) for (n in 0..400) { if (s.laid.lines.any { it.stops } || Focused.answers != mine) break; delay(80) }
+        if (first) for (n in 0..400) { if (s.laid.lines.any { it.stops }) { mine = Focused.answers; break }; delay(80) }
         if (first) repeat(20) {
             delay(80)
-            if (Focused.answers != mine) return@LaunchedEffect
+            if (Focused.answers != mine && RowsState.held) return@LaunchedEffect   // the back button is where Android puts it when there is nothing else yet
             val top = s.laid.lines.firstOrNull { it.stops } ?: return@repeat
             if (id(top) != s.at || Focused.who !== s.start) { s.at = id(top); androidx.compose.runtime.withFrameNanos { }; s.start.take(); mine = Focused.answers }
         }
