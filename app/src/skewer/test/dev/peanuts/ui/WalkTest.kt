@@ -30,6 +30,7 @@ abstract class WalkBase {
         shadowOf(app).setComponentNameAndServiceForBindService(android.content.ComponentName("a", "b"), android.os.Binder())
         app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
         SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
+        org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(20))   // as on a device: a frame, then a layout
         SkewerPages.app(app)
         Walk.keys()
     }
