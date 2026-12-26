@@ -12,7 +12,10 @@ import org.robolectric.Shadows.shadowOf
 class Walk(private val page: String, private val pictures: MutableSet<String>) {
     val wrong = ArrayList<String>()
     companion object {
-        fun idle(ms: Long) { repeat((ms / 20).toInt().coerceAtLeast(1)) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(15) } }   // coroutines wait in real time
+        /** The view whose frames are drawn: Compose lays out as it draws, and no window draws here. */
+        var view: android.view.View? = null
+        private val paper = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888))
+        fun idle(ms: Long) { repeat((ms / 20).toInt().coerceAtLeast(1)) { if (it % 2 == 0) view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } };  androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(15) } }   // coroutines wait in real time
         fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(28)
         fun keys() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
     }
@@ -28,6 +31,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
     /** [again]: opens the page anew when a press led away from it. */
     fun go(a: Activity, skip: Regex? = null, again: () -> Unit = {}) {
         val l = Layers.of(a) ?: run { wrong += "$page: no screen of Skewer's"; return }
+        view = l.view
         idle(400)
         val here = l.place()
         picture("page-" + slug(page), l)
@@ -50,7 +54,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
             val title = RowsState.focused
             println("STATE STOP $page | $title")
             if (skip == null || !skip.containsMatchIn(title)) {
-                if (page.endsWith(" app")) println("STATE AT $title | ${RowsState.debug()}")
+                if (!RowsState.inSight()) wrong += "$page, $title: the row with the focus is not in sight"
                 l.send(KeyEvent.KEYCODE_BUTTON_A)
                 idle(500)
                 var deep = 0
@@ -76,7 +80,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                     if (l.place() == here) { if (!RowsState.held || RowsState.focused != title) wrong += "$page, $title: back from its page the focus is on ${RowsState.focused}, shown ${RowsState.held}" }
                     else {
                         println("STATE BACKTO ${l.place()} from $title")
-                        again(); repeat(6) { idle(300); println("STATE FOCUS $title | view ${l.view.hasFocus()} of ${a.window.decorView.findFocus()?.javaClass?.simpleName} touch ${l.view.isInTouchMode} who ${Focused.who?.hashCode()} wanted ${Focused.wanted?.hashCode()} last ${Focused.last?.hashCode()} held ${RowsState.held} vis ${l.view.visibility} shown ${l.place()} ${RowsState.debug()}") }; if (l.place() != here) return }
+                        again(); idle(700); if (l.place() != here) return }
                 }
                 if (GameKeys.letters != null) { picture("type-" + slug(title), l); l.send(KeyEvent.KEYCODE_BUTTON_B); idle(300) }
             }
