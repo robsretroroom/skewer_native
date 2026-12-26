@@ -184,7 +184,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val stops = body.filter { it.stops || it.kind == PageItem.TEXT }
     val first = say.chosen ?: body.firstOrNull { it.item.picked == true } ?: body.firstOrNull { it.stops && (it.item.does || f.buttons.none { b -> b.careful }) }
     val main = f.buttons.lastOrNull { it.main }
-    val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main
+    val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main   // careful: Cancel first
     SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
     Box(Modifier.fillMaxSize()) {
         FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null, onClick = cancel))
@@ -202,7 +202,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                         when (x.kind) {
                             PageItem.HEAD -> FireSettingGroup(x.title, pal)
                             PageItem.TEXT -> Press({}, sound = null, onFocus = { p.at = x.title }, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
-                            PageItem.PROGRESS -> FireLoadingLine(pal, Modifier.padding(horizontal = 18.dp, vertical = 14.dp), progress = x.item.at.takeIf { it >= 0 }, animate = anim)
+                            PageItem.PROGRESS -> Progress(x.item)
                             PageItem.PICTURE -> Drawing(x.item, Modifier.fillMaxWidth().heightIn(max = 220.dp))
                             else -> ItemRow(x, if (x === first && button == null) start else null, { if (x.kind == PageItem.FIELD) typing = x.item else { x.item.press(); f = p.read.get() } }, { f = p.read.get() }, ends) { p.at = x.title }
                         }
@@ -212,7 +212,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
         ) {
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
-                    FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && !b.careful) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
+                    FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
                 }
             }
         }

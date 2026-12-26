@@ -99,6 +99,8 @@ internal fun Modifier.pressed(
     val press = { Focused.answers++; if (sound != null) { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(sound) }; onClick() }
     val hold: (() -> Unit)? = onHold?.let { h -> { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(FireSound.Select); h() } }
     SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep } }
+    // the same button on the next page of a setup or a tour: it keeps the focus, but under a new requester. Without this [take] would ask for it on and on, and pull it back from where the player went
+    SideEffect { if (on && focus != null && Focused.who !== focus && Focused.last === own) Focused.who = focus }
     DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; if (Focused.who === own || Focused.who === focus) Focused.who = null; RowsState.held = false; onFocus(false) } } }
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own)
         .onGloballyPositioned { spot[0] = it; if (on) Focused.bounds = it.boundsInRoot() }

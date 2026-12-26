@@ -92,6 +92,7 @@ final class SkewerKitVersions {
         PageItem r = item(PageItem.ROW, KitShelf.number(e.version), line, v);
         r.mark = e.state.equals("In use") && !(mine && s.runs());
         r.value = mine && s.runs() ? s.waiting ? "Waits" : s.permille() / 10 + "%" : r.mark ? "In use" : e.action == null ? "" : e.action.startsWith("Go back") ? "Go back" : e.action.startsWith("Update") ? "Update" : e.action.startsWith("Switch") ? "Switch" : "Get";
+        if (mine && s.runs() && !s.waiting && !s.checking) r.loads = s.total > 0 ? s.permille() / 1000f : -1f;
         r.opens = e.run != null;
         r.idle = e.run == null || busy;
         r.act = () -> { if (e.run != null && (KitWork.of(k.item.key()) == null || !KitWork.of(k.item.key()).runs())) e.run.run(); };

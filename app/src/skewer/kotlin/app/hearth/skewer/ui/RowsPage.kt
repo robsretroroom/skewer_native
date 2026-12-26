@@ -81,7 +81,6 @@ import app.hearth.skewer.firelight.FireSettingsPage
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
-import app.hearth.skewer.firelight.FireSwatches
 import app.hearth.skewer.firelight.FireSwitch
 import app.hearth.skewer.firelight.FireTab
 import app.hearth.skewer.firelight.FireTabs
@@ -219,7 +218,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
             PageItem.HEAD -> FireSettingGroup(l.title, pal)
             PageItem.TEXT -> if (none) Press({}, sound = null, focus = if (l === stops.first()) s.start else null) { on -> ends(on); Paragraph(l.title, on) }
                 else BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(if (plain) 15.sp else 13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = if (plain) 21.sp else 19.sp))
-            PageItem.PROGRESS -> FireLoadingLine(pal, Modifier.padding(horizontal = 18.dp, vertical = 12.dp), progress = l.item.at.takeIf { it >= 0 }, animate = anim)
+            PageItem.PROGRESS -> Progress(l.item)
             PageItem.PICTURE -> Drawing(l.item, Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = 220.dp))
             PageItem.BUTTON -> {
                 var end = i
@@ -230,7 +229,8 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
                 }
                 i = end
             }
-            else -> Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { ItemRow(l, if (l === now) s.start else null, { s.press(l) }, { s.again() }, { on -> ends(on) }, { s.on(l) }) }
+            else -> if (l.item.title == "Accent" && s.p.key == "look") Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { Accents(l, if (l === now) s.start else null, { on -> ends(on) }) { s.on(l) } }
+            else Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { ItemRow(l, if (l === now) s.start else null, { s.press(l) }, { s.again() }, { on -> ends(on) }, { s.on(l) }) }
         }
         }
         i++
@@ -284,7 +284,6 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
         val end: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             when {
                 x.kind == PageItem.FIELD -> FireSettingValue(x.line.ifEmpty { "Write" }, pal, f, animate = anim)
-                x.title == "Accent" -> FireSwatches(swatches(), 0, pal)
                 x.title == "Sound volume" && l.value.endsWith("%") -> FireSettingBar((l.value.dropLast(1).toIntOrNull() ?: 0) / 100f, l.value, pal, f, anim)
                 x.on != null && l.ember != null -> FireSettingValue(l.value, pal, f, opens = false, animate = anim)
                 x.on != null -> FireSwitch(x.on == true, pal, onFocusFill = f)
@@ -294,7 +293,7 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
         val m = Modifier.alpha(if (x.enabled || l.locked) 1f else 0.45f)
         if (x.kind == PageItem.SLIDER) BarRow(l.title, l.value.ifEmpty { "${(x.at * 100).toInt()}%" }, x.at, f, m)
         else if (l.icon != null) FireRow(l.title, pal, f, m, sub = l.sub, icon = l.icon, animate = anim)
-        else if (b == null) FireSettingRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked, right = end)
+        else if (b == null) FireSettingRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked, download = x.loads?.let { d -> app.hearth.skewer.firelight.FireDownload(d.takeIf { it >= 0 }) }, right = end)
         else FireRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, leading = { Image(b.asImageBitmap(), null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop) }, trailing = end)
     }
 }
@@ -318,14 +317,6 @@ internal fun BarRow(title: String, value: String, at: Float, f: Boolean, modifie
             Box(Modifier.padding(start = (maxWidth - 16.dp) * at.coerceIn(0f, 1f)).size(16.dp).background(if (f) pal.onFocus else pal.accent, RoundedCornerShape(50)))
         }
     }
-}
-
-/** The accent in use, ringed, and a few of the others. */
-@Composable
-private fun swatches(): List<androidx.compose.ui.graphics.Color> {
-    val name = SkewerLook.accentName(LocalContext.current)
-    val all = SkewerLook.ACCENTS
-    return listOf(all.firstOrNull { it.first == name } ?: all[1]).plus(all.filter { it.first != name }.take(if (upright()) 2 else 4)).map { it.second }
 }
 
 /** A drawing of one of Peanuts' own views (a controller, a Mii), drawn again while it shows. */

@@ -100,6 +100,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         activeInstance = this;
+        SkewerSwitch.runs(this);   // Skewer: which game runs
         dev.peanuts.ui.GameControls.host(controlsHost = peanutsControls());   // the stats page's console mode and frame rate cap pop-ups
         peanutsCtl = dev.peanuts.ctl.GameLink.register(this);   // the same controls for the adb control's game command, from the launcher's process
         fitOrientation();
@@ -1424,6 +1425,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         super.onNewIntent(i);
         String want = i.getStringExtra("title_id"), have = getIntent().getStringExtra("title_id");
         if (want == null || want.equals(have)) return;
+        boolean ran = started && !paused;   // Skewer: the question stands over the paused game
+        if (SkewerSwitch.asked(this, i, this::pause, () -> { if (ran) unpause(); })) return;
         new dev.peanuts.ui.Sheet(this).setTitle(getIntent().getStringExtra("name") + " is running")
                 .setMessage("Stop it first (the in-game panel › Stop the game), then start " + i.getStringExtra("name") + ". One game runs at a time.")
                 .setPositiveButton("OK", null).show();

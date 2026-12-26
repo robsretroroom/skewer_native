@@ -24,7 +24,7 @@ object SkewerMenuLook {
     private val map = HashMap<Int, Int>()
     @JvmField var fill = 0; @JvmField var onFill = 0; @JvmField var onFillSub = 0; @JvmField var onFillAccent = 0
     @JvmField var line = 0; @JvmField var key = 0; @JvmField var onKey = 0; @JvmField var onAccent = 0; @JvmField var ring = 0
-    @JvmField var chosen = 0; @JvmField var chosenLine = 0; @JvmField var knobOff = 0; @JvmField var solid = 0; @JvmField var danger = 0; @JvmField var scrim = 0x9E0E0603.toInt()
+    @JvmField var chosen = 0; @JvmField var chosenLine = 0; @JvmField var knobOff = 0; @JvmField var solid = 0; @JvmField var danger = 0; @JvmField var dangerFocus = 0; @JvmField var onDanger = 0; @JvmField var scrim = 0x9E0E0603.toInt()
 
     /** Peanuts' colour in the look; one it does not know stays (a picture's, a game's). */
     @JvmStatic fun c(old: Int): Int = map[old] ?: old
@@ -59,7 +59,7 @@ object SkewerMenuLook {
         fill = p.focusFill.toArgb(); onFill = p.onFocus.toArgb(); onFillSub = p.onFocusSub.toArgb(); onFillAccent = p.onFocusAccent.toArgb()
         line = p.line.toArgb(); key = p.hintKey.toArgb(); onKey = p.onHintKey.toArgb(); onAccent = p.onAccent.toArgb(); ring = p.ring.toArgb()
         chosen = p.accent.copy(alpha = 0.22f).toArgb(); chosenLine = p.accent.copy(alpha = 0.45f).toArgb(); knobOff = mix(p.text, 0.85f)
-        solid = base.toArgb(); danger = p.danger.toArgb(); scrim = p.scrim.toArgb()
+        solid = base.toArgb(); danger = p.danger.toArgb(); dangerFocus = p.dangerFocus.toArgb(); onDanger = p.onDanger.toArgb(); scrim = p.scrim.toArgb()
     }
 
     private fun paths(name: String): List<String>? = when (name) {

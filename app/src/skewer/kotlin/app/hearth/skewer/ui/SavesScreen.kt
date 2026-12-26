@@ -178,8 +178,8 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                                     }
                                     if (open) {
                                         BasicText(why ?: "The game closes and starts again from this save. Your save of now stays here too.", style = fireText(12.sp, fireInk(f, if (why != null) pal.onFocusAccent else pal.onFocusSub, pal.sub, anim), FontWeight.Normal).copy(lineHeight = 17.sp))
-                                        Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50)).background(if (f) pal.onFocus else pal.focusFill), contentAlignment = Alignment.Center) {
-                                            BasicText(if (sure == i) "Yes, start again" else "Go back to this save", style = fireText(14.sp, if (f) pal.focusFill else pal.onFocus, FontWeight.Bold), maxLines = 1)
+                                        Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50)).background(if (f) pal.onFocus else pal.accent), contentAlignment = Alignment.Center) {
+                                            BasicText(if (sure == i) "Yes, start again" else "Go back to this save", style = fireText(14.sp, if (f) pal.focusFill else pal.onAccent, FontWeight.Bold), maxLines = 1)
                                         }
                                     }
                                 }

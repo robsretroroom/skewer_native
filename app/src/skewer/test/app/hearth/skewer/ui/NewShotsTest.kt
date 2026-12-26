@@ -103,6 +103,20 @@ class RowsShotsTest : Shots() {
         shot("rows-look-matched") { RowsPage(RowsFacts("settings", "look", "Look and sound", "Colors, animations, sounds and vibration.", tabs, {}, {}, { l })) {} }
         p.edit().clear().commit()
     }
+    /** The accent as in Hearth: all colours on the page, and one locked block while Skewer matches Hearth. */
+    @Test fun accents() {
+        val v = View(activity); val p = app.hearth.skewer.SkewerLook.prefs(activity)
+        fun row(t: String, l: String) = PageItem(PageItem.ROW, t, l, v).apply { opens = true }
+        val l = listOf(PageItem(PageItem.HEAD, "Look", "", v), row("Look", "Dark"), row("Accent", "Blue"), PageItem(PageItem.ROW, "Animations", "", v).apply { on = true })
+        p.edit().clear().putBoolean("follow_hearth", false).putString("accent", "Fire").commit()
+        org.junit.Assert.assertEquals("Orange", app.hearth.skewer.SkewerLook.accentName(activity)); org.junit.Assert.assertEquals(11, app.hearth.skewer.SkewerLook.ACCENTS.size)
+        p.edit().putString("accent", "Blue").commit(); jumpTo = "Accent"
+        shot("rows-accent") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
+        jumpTo = "Accent"; shot("up-rows-accent", w = 616, h = 1245) { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
+        p.edit().clear().putBoolean("follow_hearth", true).putString("hearth_mode", "dark").putString("hearth_accent", "Amber").commit(); jumpTo = "Accent"
+        shot("rows-accent-locked") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
+        p.edit().clear().commit()
+    }
     @Test fun settings() = shot("rows-settings") { RowsPage(page("settings", "graphics", "Graphics", tabs)) {} }
     @Test fun light() = shot("rows-light", app.hearth.skewer.firelight.FireMode.Light) { RowsPage(page("settings", "look", "Look and sound", tabs)) {} }
     @Test fun area() { fill(); Model.game = GameShotsTest.facts("Lanternfall"); shot("rows-area") { RowsPage(page("area", "options", "Game options", listOf("graphics" to "Picture and speed", "mods" to "Mods and cheats", "options" to "Game options", "controls" to "Controls", "help" to "Help"))) {} } }

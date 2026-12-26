@@ -41,11 +41,13 @@ final class SkewerWindow {
             b.setTextSize(15);
             b.setLetterSpacing(0);
             b.setTypeface(PUi.face(600));
-            b.setTextColor(ColorStateList.valueOf(text));
+            // the main action beside another one is in the accent, as in the kit's dialogs; one to think about stays quiet
+            boolean main = which == AlertDialog.BUTTON_POSITIVE && d.getButton(AlertDialog.BUTTON_NEGATIVE) != null && d.getButton(AlertDialog.BUTTON_NEGATIVE).getText().length() > 0 && !SkewerSheets.careful(String.valueOf(b.getText()));
+            b.setTextColor(ColorStateList.valueOf(main ? SkewerMenuLook.onAccent : text));
             GradientDrawable pill = new GradientDrawable();
-            pill.setColor(text & 0x00FFFFFF | 0x14000000);
+            pill.setColor(main ? SkewerMenuLook.c(0xFFFFD54F) : text & 0x00FFFFFF | 0x14000000);
             pill.setCornerRadius(PUi.dp(a, 999));
-            pill.setStroke(Math.max(1, PUi.dp(a, 1)), SkewerMenuLook.line);
+            if (!main) pill.setStroke(Math.max(1, PUi.dp(a, 1)), SkewerMenuLook.line);
             b.setBackground(pill);
             b.setStateListAnimator(null);
             b.setMinHeight(PUi.dp(a, 44));

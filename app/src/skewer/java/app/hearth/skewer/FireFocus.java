@@ -29,6 +29,25 @@ public final class FireFocus {
     /** A view that draws something of its own on the focus */
     public interface Lit { void lit(boolean on); }
 
+    private static final java.util.Set<View> RED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** "Stop the game" and the button that does it, red as Hearth's Power off (Paul's decision, for Skewer only): red with white words, on the focus a little brighter with a cream ring */
+    public static void red(View v, float radiusPx) {
+        RED.add(v);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(SkewerMenuLook.danger);
+        g.setCornerRadius(radiusPx);
+        int l = v.getPaddingLeft(), t = v.getPaddingTop(), e = v.getPaddingRight(), b = v.getPaddingBottom();
+        v.setBackground(g);
+        v.setPadding(l, t, e, b);
+        white(v);
+    }
+    private static void white(View v) {
+        if (v instanceof TextView) ((TextView) v).setTextColor(SkewerMenuLook.onDanger);
+        else if (v instanceof ImageView) ((ImageView) v).setColorFilter(SkewerMenuLook.onDanger, android.graphics.PorterDuff.Mode.SRC_IN);
+        else if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) white(((ViewGroup) v).getChildAt(i));
+    }
+
     private View lit;
     private Drawable background, foreground, mine;
     private final List<Runnable> back = new ArrayList<>();
@@ -59,6 +78,7 @@ public final class FireFocus {
 
     private void set(View now, float radius, int fill, int on, int ring) {
         off();
+        if (RED.contains(now)) { ring = fill; fill = SkewerMenuLook.dangerFocus; on = SkewerMenuLook.onDanger; }
         float dp = now.getContext().getResources().getDisplayMetrics().density;
         lit = now;
         background = now.getBackground();
@@ -170,6 +190,7 @@ public final class FireFocus {
 
     /** What the page's colour becomes on the focus: quiet words stay quieter, the accent's stay the accent's */
     private int on(View v, int plain) {
+        if (lit != null && RED.contains(lit)) return on;
         int soft = quietInk != 0 ? quietInk : on & 0x00FFFFFF | 0xB8000000;
         if (quietInk != 0) return plain == dev.peanuts.ingame.Look.QUIET ? soft : plain == dev.peanuts.ingame.Look.YELLOW ? accentInk : on;
         return plain == v.getContext().getColor(R.color.pn_text_2) ? soft : on;

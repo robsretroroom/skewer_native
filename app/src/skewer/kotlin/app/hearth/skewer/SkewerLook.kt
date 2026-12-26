@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import app.hearth.skewer.firelight.FireEmber
 import app.hearth.skewer.firelight.FireMode
 import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.FireSounds
@@ -37,9 +36,9 @@ import kotlin.math.abs
  */
 object SkewerLook {
     const val KEY = "firelight"
-    /** Hearth's accents, by its names; the first is Firelight's own orange. */
+    /** Hearth's accents, by its names and in its order; the first is the default. */
     val ACCENTS = listOf(
-        "Fire" to FireEmber, "Amber" to Color(0xFFFFB454), "Mint" to Color(0xFF7CE0C3), "Blue" to Color(0xFF6AA9FF), "Violet" to Color(0xFFA58BFF),
+        "Amber" to Color(0xFFFFB454), "Mint" to Color(0xFF7CE0C3), "Blue" to Color(0xFF6AA9FF), "Violet" to Color(0xFFA58BFF),
         "Pink" to Color(0xFFFF7EB6), "Red" to Color(0xFFFF6B6B), "Orange" to Color(0xFFFFA24D), "Yellow" to Color(0xFFF2D14B), "Lime" to Color(0xFFA6E05A),
         "Cyan" to Color(0xFF4DD6E8), "Grey" to Color(0xFFC8CDD6),
     )
@@ -60,7 +59,7 @@ object SkewerLook {
     private fun follows(c: Context) = followsHearth(c) && hearthThere(c)
 
     @JvmStatic fun modeName(c: Context): String = prefs(c).run { if (follows(c)) getString("hearth_mode", null) else getString("mode", null) } ?: "dark"
-    @JvmStatic fun accentName(c: Context): String = prefs(c).run { if (follows(c)) getString("hearth_accent", null) else getString("accent", null) } ?: "Amber"
+    @JvmStatic fun accentName(c: Context): String = prefs(c).run { if (follows(c)) getString("hearth_accent", null) else getString("accent", null) }.let { if (it == "Fire") "Orange" else it } ?: "Amber"   // Skewer's own orange was in the list up to 0.3.0-rc1
     fun mode(c: Context): FireMode = fireModeOf(modeName(c), if (follows(c)) prefs(c).getBoolean("hearth_dark", true) else nightNow(c))
     private fun accentIndex(c: Context): Int = ACCENTS.indexOfFirst { it.first == accentName(c) }.coerceAtLeast(0)
 
@@ -159,7 +158,7 @@ object SkewerLook {
     @JvmStatic fun path(d: String): android.graphics.Path = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath().asAndroidPath()
     /** Whether Skewer's logo stands where Peanuts drew its peanut (PeanutArt). */
     @JvmField var MARK = true
-    @JvmStatic fun mark(c: Canvas, alpha: Int) = SkewerMark.draw(c, pal.mark.toArgb(), pal.markDim.toArgb(), pal.markCut.toArgb(), alpha)
+    @JvmStatic fun mark(c: Canvas, alpha: Int) = SkewerMark.draw(c, pal.mark.toArgb(), pal.markDim.toArgb(), alpha)
 
     private val fill = Paint()
     private var glowFor = ""

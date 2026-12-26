@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.PathParser
 import app.hearth.skewer.firelight.FirePal
+import app.hearth.skewer.firelight.fireFlame
 import app.hearth.skewer.firelight.fireSeg
 import kotlin.math.PI
 import kotlin.math.abs
@@ -24,13 +24,6 @@ import kotlin.math.sin
 
 // Skewer's logo on a 48 x 48 grid: three pieces on a skewer over the flame of the Hearth family. In the splash the flame
 // catches, the skewer slides in from the left and turns over the fire, and rests as the logo.
-
-private val FLAME: Path = PathParser().parsePathString(
-    "M24,37c-4.4,0 -7,-2.8 -7,-6.4c0,-3 2,-5 3.7,-7c0.6,1.6 1.5,2.4 2.5,3c0,-3.2 1.6,-6.4 4,-8.6c0.4,4 4.8,6.2 4.8,12.2c0,3.8 -3,6.8 -8,6.8z",
-).toPath()
-private val FLAME_CUT: Path = PathParser().parsePathString(
-    "M24,37c-2.2,0 -3.6,-1.4 -3.6,-3.2c0,-1.9 1.4,-3 2.2,-4.2c0.5,0.9 1.2,1.3 1.7,1.7c0.4,-1.4 1.3,-2.4 2,-3.3c0.9,2 1.3,3.2 1.3,4.8c0,2.4 -1.8,4.2 -3.6,4.2z",
-).toPath()
 
 private const val ROD_Y = 12.5f
 private const val BALL = 5.9f
@@ -56,8 +49,7 @@ internal fun DrawScope.skewerLogo(pal: FirePal, t: Float, turns: Int) {
             scale(1.15f, 1.15f, Offset.Zero)
             scale(grow * (1f - beat * 0.6f), grow * (1f + beat), Offset(24f, 37f))
         }) {
-            drawPath(FLAME, pal.mark)
-            drawPath(FLAME_CUT, pal.markCut)
+            drawPath(fireFlame, pal.mark)   // the family's flame, its heart a real hole
         }
         val shown = fireSeg(t, 10f, 17f)
         if (shown > 0f) withTransform({

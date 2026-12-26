@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class MenuInGameShotsTest : Shots() {
-    private fun menu(name: String, onGame: Boolean) {
+    private fun menu(name: String, onGame: Boolean, last: Boolean? = null) {
         keysOnly()
         val a = activity
         dev.peanuts.ui.Themes.apply(a)
@@ -55,8 +55,24 @@ class MenuInGameShotsTest : Shots() {
         val fire = app.hearth.skewer.FireFocus()
         root.measure(View.MeasureSpec.makeMeasureSpec(1245, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY)); root.layout(0, 0, 1245, 700)
         fire.menu(if (onGame) rail.firstGameRow() else first, Look.dp(a, 16f).toFloat())
+        if (last != null) {
+            scroll.scrollTo(0, 100000); val stop = g.findViewWithText("Stop the game")!!
+            fire.menu(if (last) stop else (stop.parent.parent as android.view.ViewGroup).let { p -> p.getChildAt(p.childCount - 2) }, Look.dp(a, 16f).toFloat())
+            val c = ((stop.background as android.graphics.drawable.GradientDrawable).color!!.defaultColor)
+            org.junit.Assert.assertEquals(if (last) SkewerMenuLook.dangerFocus else SkewerMenuLook.danger, c)
+            org.junit.Assert.assertEquals(SkewerMenuLook.onDanger, words(stop)!!.currentTextColor)
+            fire.off(); fire.menu(stop, 0f); fire.off()
+            org.junit.Assert.assertEquals("red again without the focus", SkewerMenuLook.danger, (stop.background as android.graphics.drawable.GradientDrawable).color!!.defaultColor)
+            org.junit.Assert.assertEquals(SkewerMenuLook.onDanger, words(stop)!!.currentTextColor)
+            if (last) fire.menu(stop, Look.dp(a, 16f).toFloat()) else fire.menu((stop.parent.parent as android.view.ViewGroup).let { p -> p.getChildAt(p.childCount - 2) }, Look.dp(a, 16f).toFloat())
+        }
         print(name, root, 1245, 700)
     }
+    private fun words(v: View): android.widget.TextView? = v as? android.widget.TextView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { words(g.getChildAt(it)) } }
+    /** The row of these words */
+    private fun View.findViewWithText(t: String): View? = if (this is android.view.ViewGroup) { if (contentDescription == t && isFocusable) this else (0 until childCount).firstNotNullOfOrNull { getChildAt(it).findViewWithText(t) } } else null
+    @Test fun stop() = menu("menu-stop", true, false)
+    @Test fun stopOn() = menu("menu-stop-focus", true, true)
 
     @Test fun game() = menu("menu-game", true)
     @Test fun performance() = menu("menu-performance", false)

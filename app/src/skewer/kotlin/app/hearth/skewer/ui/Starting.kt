@@ -35,8 +35,7 @@ import androidx.compose.ui.unit.IntSize
 import app.hearth.skewer.firelight.FireApp
 import app.hearth.skewer.firelight.FireLoadingLine
 import app.hearth.skewer.firelight.FireMark
-import app.hearth.skewer.firelight.fireFlameInner
-import app.hearth.skewer.firelight.fireFlameOuter
+import app.hearth.skewer.firelight.fireFlame
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -223,13 +222,13 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
         val fire = Offset(rest.x, top.dp.toPx() + FLAME_END * u)
         if (lit > 0f) {
             if (warm > 0f) { val c = fire - Offset(0f, 30 * u); drawRect(Brush.radialGradient(0f to pal.ember.copy(alpha = (0.40f * lit * breath).coerceAtMost(1f)), 0.45f to pal.ember.copy(alpha = 0.12f * lit), 1f to Color.Transparent, center = c, radius = 220 * u * breath)) }
-            if (!hand) withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
+            if (!hand) withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(fireFlame, pal.mark) }
         }
         // Hearth's own flame never goes out: it leaves its arch and grows into this fire
         val dp = s.mark.width / 48   // one step of the logo's grid
         if (hand && t >= HEARTH) withTransform({
             translate(mix(s.mark.left + 24 * dp, fire.x, lit), mix(s.mark.top + 37 * dp, fire.y, lit)); scale(mix(dp, 4.2f * u, lit) * (2 - breath), mix(dp, 4.2f * u, lit) * breath, Offset.Zero); translate(-mix(24f, 24.6f, lit), -37f)
-        }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
+        }) { drawPath(fireFlame, pal.mark) }
         if (hand && t < 0.6f) return@Canvas
         val glow = pal.ember.copy(alpha = 0.42f * lit * warm)
         rotate(tilt, at) {

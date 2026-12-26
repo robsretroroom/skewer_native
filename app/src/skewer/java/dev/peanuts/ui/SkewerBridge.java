@@ -174,6 +174,11 @@ public final class SkewerBridge {
         return min <= 0 ? null : min < 90 ? "about " + min + " minutes" : "about " + Math.round(min / 60.0) + " hours";
     }
 
+    /** "Version 0.3.0 is available": the newer version of Skewer there is, null without one */
+    public static String update() { dev.peanuts.update.Offer o = dev.peanuts.update.Updates.offer(); return o == null ? null : "Version " + UpdatePage.offered(o.version) + " is available"; }
+    /** How far its download is, null while none runs */
+    public static Float updateAt() { return dev.peanuts.update.Updates.phase() != dev.peanuts.update.Updates.Phase.RUNNING ? null : dev.peanuts.update.Updates.total() <= 0 ? -1f : dev.peanuts.update.Updates.done() / (float) dev.peanuts.update.Updates.total(); }
+
     /** SetupPage.fill: the setup, drawn by Skewer; every choice is Peanuts' own (Settings › Library's pickers) */
     static void setup(Activity a) {
         dev.peanuts.setup.SetupSteps.State st = SetupPage.state(a);
@@ -575,7 +580,7 @@ public final class SkewerBridge {
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
                 i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "Follow system" : up(mode))).view);
         String[] names = new String[SkewerLook.INSTANCE.getACCENTS().size()];
-        int at = 1;
+        int at = 0;
         for (int i = 0; i < names.length; i++) { names[i] = SkewerLook.INSTANCE.getACCENTS().get(i).getFirst(); if (names[i].equals(accent)) at = i; }
         c.addView(new PUi.Setting(a, "", "Accent", v -> choose(a, "Accent", names, java.util.Arrays.asList(names).indexOf(accent), i -> SkewerLook.choose(a, "accent", names[i]))).chevron(a).value(asHearth + names[at]).view);
         c.addView(new PUi.Setting(a, "", "Animations", null).value("Screens and focus move softly, and the splash plays").toggle(a, SkewerLook.prefs(a).getBoolean("animations", true), (b, on) -> SkewerLook.put(a, "animations", on)).view);

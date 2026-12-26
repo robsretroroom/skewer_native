@@ -118,6 +118,7 @@ public final class GameRows extends LinearLayout {
         }
         stop = stopItem;
         stopRow = row(stopItem, this::askStop);
+        app.hearth.skewer.FireFocus.red(stopRow, Look.dp(getContext(), 16));   // Skewer: as Hearth's Power off
         bottom.addView(stopRow);
         addView(bottom, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));   // Skewer: the last row; the question is a dialog
     }
@@ -172,6 +173,7 @@ public final class GameRows extends LinearLayout {
             s.setTitle("Stop the game?").setMessage("What you did since the last save in the game is lost.");
             s.setPositiveButton("Stop", (d, w) -> stop.run()).setNegativeButton("Keep playing", null);
             android.app.AlertDialog d = Pop.show(a, s, 520, null);
+            if (d.getButton(android.app.AlertDialog.BUTTON_POSITIVE) != null) app.hearth.skewer.FireFocus.red(d.getButton(android.app.AlertDialog.BUTTON_POSITIVE), Look.dp(c, 999));
             View keep = d.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
             if (keep != null) keep.post(() -> { if (Pop.padUsed(a)) keep.requestFocusFromTouch(); else keep.requestFocus(); });
             return;

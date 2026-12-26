@@ -1,0 +1,83 @@
+package app.hearth.skewer.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.hearth.skewer.SkewerLook
+import app.hearth.skewer.firelight.FireFocusKind
+import app.hearth.skewer.firelight.FireIcon
+import app.hearth.skewer.firelight.FireIcons
+import app.hearth.skewer.firelight.FireSettingGroup
+import app.hearth.skewer.firelight.FireSpec
+import app.hearth.skewer.firelight.FireType
+import app.hearth.skewer.firelight.fireFocus
+import app.hearth.skewer.firelight.fireFocusFill
+import app.hearth.skewer.firelight.fireInk
+import app.hearth.skewer.firelight.fireText
+
+/**
+ * The accent as in Hearth's settings: every colour stands on the page, a circle of 38 with 7 around it, the chosen one with a check and by its name in the heading; A takes one at once.
+ * While Skewer matches Hearth the block is one locked stop.
+ */
+@Composable
+internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean) -> Unit, onFocus: () -> Unit) {
+    val c = LocalContext.current
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val name = SkewerLook.accentName(c)
+    if (l.locked) {
+        Press({}, onFocus = onFocus, focus = focus, sound = null) { f ->
+            ends(f)
+            val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
+            Column(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim).padding(vertical = 9.dp).alpha(FireSpec.LOCKED_ALPHA)) {
+                BasicText(l.title, Modifier.padding(horizontal = 18.dp), style = fireText(FireType.ROW, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1)
+                BasicText(l.sub.orEmpty(), Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 4.dp), style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
+                Circles { i, color -> Circle(color, SkewerLook.ACCENTS[i].first == name, pal.onAccent) }
+            }
+        }
+        return
+    }
+    FireSettingGroup(l.title + " \u00B7 " + name, pal)
+    Circles { i, color ->
+        val own = SkewerLook.ACCENTS[i].first
+        Press({ SkewerLook.choose(c, "accent", own) }, onFocus = onFocus, focus = if (own == name) focus else null) { f ->
+            ends(f)
+            Box(Modifier.fireFocus(f, FireFocusKind.Dense, 26.dp, pal, anim).clip(CircleShape).fireFocusFill(f, pal, CircleShape, anim)) { Circle(color, own == name, pal.onAccent) }
+        }
+    }
+}
+
+/** Six in a row, as many as fit on a narrow screen. */
+@Composable
+private fun Circles(one: @Composable (Int, Color) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+    val per = ((maxWidth + 8.dp) / 60.dp).toInt().coerceIn(3, 6)
+    Column {
+        SkewerLook.ACCENTS.indices.chunked(per).forEach { row ->
+            Row(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { i -> one(i, SkewerLook.ACCENTS[i].second) } }
+        }
+    }
+}
+
+@Composable
+private fun Circle(color: Color, chosen: Boolean, ink: Color) = Box(Modifier.padding(7.dp).size(38.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+    if (chosen) FireIcon(FireIcons.check, ink, size = 20.dp, stroke = 3f)
+}

@@ -213,7 +213,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("Frontend folder", "Show built games in Hearth", { if (it.line.startsWith("/")) place(it.line) else "Each built game gets a small file that starts it" }, t(""), "Each game that is ready gets a small file in a folder Hearth can read. Pressed there, it starts the game here."), R("Open Hearth")),
     ),
     "look" to listOf(
-        G("Look", R("Look", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Accent", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Animations", sub = t("The splash and moving focus"))),
+        G("Look", R("Look", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Accent", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null), about = "Colors the whole look: the focus, the embers and the warm light."), R("Animations", sub = t("The splash and moving focus"))),
         G("Sound", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration of the menus", t(null), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") })),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
     ),
@@ -353,6 +353,7 @@ internal fun key(p: RowsFacts) = p.kind + "/" + p.key
 private fun line(r: R?, x: PageItem): Line {
     if (x.kind == PageItem.HEAD || x.kind == PageItem.TEXT) return Line(x, say(x.title))
     val help = x.help?.let(::say)
+    if (x.title == "App update" && x.loads != null) return Line(x, dev.peanuts.ui.SkewerBridge.update() ?: "Update", "Downloading from GitHub", "", help, "Update")
     val acts = x.acts.map { b -> Line(b, ACTS[b.title] ?: say(b.title)) }
     if (r == null) {
         val (sub, value) = if (x.on != null || x.picked != null) x.line.ifBlank { null } to "" else splitLine(x.line)
@@ -542,10 +543,13 @@ internal fun isPage(title: String) = title in PAGES || title == MAPPING || title
 internal class PopupWords(val title: String, val rows: List<Line>, val chosen: Line?, /** Its Cancel only closes it. */ val shuts: Boolean = false)
 
 /** A popup in Skewer's words. */
+/** The end of the question a second game asks (SkewerSwitch): its yes is the main button, though the focus starts on Cancel. */
+internal const val RUNS = " is still running"
+
 internal fun sayPopup(f: PopupFacts): PopupWords {
     if (f.title == "Delete the app's data?") clearing(f)?.let { return it }
     if (f.items.any { it.title == "What is in the folder?" }) return folders(f)
-    val rows = f.items.filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
+    val rows = downloads(f.items).filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
     return PopupWords(POPUPS[f.title] ?: say(f.title), rows, f.chosen.takeIf { it >= 0 }?.let { c -> rows.firstOrNull { it.item === f.items.getOrNull(c) } })
 }
 

@@ -113,8 +113,8 @@ private fun SecondFrame(title: String, line: String, end: @Composable RowScope.(
 private fun Wide(name: String, icon: List<String>?, main: Boolean) {
     val pal = LocalFire.current
     val shape = RoundedCornerShape(50)
-    val ink = if (main) pal.onFocus else pal.text
-    Row(Modifier.fillMaxWidth().height(48.dp).clip(shape).then(if (main) Modifier.background(pal.focusFill) else Modifier.fireGlass(pal, shape)), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+    val ink = if (main) pal.onAccent else pal.text
+    Row(Modifier.fillMaxWidth().height(48.dp).clip(shape).then(if (main) Modifier.background(pal.accent) else Modifier.fireGlass(pal, shape)), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) FireIcon(icon, ink, size = 18.dp)
         BasicText(name, style = fireText(15.sp, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

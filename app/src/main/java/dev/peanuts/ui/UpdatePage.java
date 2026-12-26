@@ -447,7 +447,7 @@ public final class UpdatePage extends Activity {
                 break;
             case RUNNING:
                 e.title = "Downloading " + offered(o.version);
-                e.value = Updates.done() * 100 / Math.max(1, Updates.total()) + " %";
+                e.value = Updates.done() * 100 / Math.max(1, Updates.total()) + "%";
                 e.text = "If the app or the network closes, the download goes on from here next time. The file is checked before Android gets it.";
                 break;
             case READY: e.title = "Install " + offered(o.version); e.text = "Games, builds, saves, mods and settings stay. The app closes, and the next start is the new version."; break;

@@ -145,6 +145,7 @@ public final class FrontendLaunch extends Activity {
     }
 
     private void play(Game g) {
+        if (SkewerSwitch.asks(this, g, () -> play(g))) return;   // Skewer: another game still runs
         // use Home's launch warning and per-game driver picker when a choice is needed.
         if (GpuDriver.launchesSystem(this, g.titleId)) { home(new File(g.gameDir)); return; }
         // a shortcut or a frontend plays the build with mods too, as Home's Play does (MainActivity.launch): it started the normal pack, so a game

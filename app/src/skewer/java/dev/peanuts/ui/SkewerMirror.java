@@ -109,6 +109,8 @@ final class SkewerMirror {
         say.remove(title);
         PageItem p = new PageItem(PageItem.ROW, title, TextUtils.join(" \u00B7 ", say), g);
         p.picture = f.picture;
+        if (title.equals("App update")) p.loads = SkewerBridge.updateAt();
+        else if (f.loads != null && p.line.startsWith("Downloading ")) p.loads = f.loads;   // a kit that comes; kits that are counted are no download
         List<PageItem> mii = dev.peanuts.mii.SkewerMiis.acts(g);
         if (!mii.isEmpty()) p.acts = mii;
         p.enabled = g.isEnabled();
@@ -131,12 +133,13 @@ final class SkewerMirror {
         out.add(p);
     }
 
-    private static final class Found { Bitmap picture; CompoundButton toggle; SeekBar bar; final List<View> buttons = new ArrayList<>(); }
+    private static final class Found { Bitmap picture; CompoundButton toggle; SeekBar bar; Float loads; final List<View> buttons = new ArrayList<>(); }
 
     private static boolean hidden;
     private static void look(View v, List<String> say, Found f, View top) {
         if (v.getVisibility() != View.VISIBLE && !hidden) return;
         if (v instanceof SeekBar) { f.bar = (SeekBar) v; return; }
+        if (v instanceof android.widget.ProgressBar) { android.widget.ProgressBar b = (android.widget.ProgressBar) v; f.loads = b.isIndeterminate() || b.getMax() <= 0 ? -1f : b.getProgress() / (float) b.getMax(); return; }
         if (v instanceof android.widget.CheckedTextView) { String s = words(((TextView) v).getText()); if (!s.isEmpty()) say.add(s); return; }
         if (v instanceof CompoundButton && !(v instanceof CheckBox && !words(((CheckBox) v).getText()).isEmpty())) { f.toggle = (CompoundButton) v; return; }
         if (v != top && v.hasOnClickListeners() && v.isFocusable()) { f.buttons.add(v); return; }   // a button inside a row stands under it
