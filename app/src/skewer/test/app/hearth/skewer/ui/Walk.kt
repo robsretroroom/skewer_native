@@ -70,7 +70,11 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                     else if (Popups.top(a) == null && l.place() == here && Focused.last !== opener && RowsState.focused != title) wrong += "$page, $title: after ${p.title} the focus is on ${RowsState.focused}"
                     deep++
                 }
-                if (l.place() != here || !l.shows) { println("STATE WENT $page | $title | ${l.place()}"); if (l.shows) picture("page-" + slug(page + " " + title), l); again(); idle(500); if (l.place() != here) return }
+                if (l.place() != here || !l.shows) { println("STATE WENT $page | $title | ${l.place()}"); if (l.shows) picture("page-" + slug(page + " " + title), l); 
+                    if (l.shows) { l.send(KeyEvent.KEYCODE_BUTTON_B); idle(700) }   // back as the player goes back: to the same row
+                    if (l.place() == here) { if (!RowsState.held || RowsState.focused != title) wrong += "$page, $title: back from its page the focus is on ${RowsState.focused}, shown ${RowsState.held}" }
+                    else { again(); idle(700); if (l.place() != here) return }
+                }
                 if (GameKeys.letters != null) { picture("type-" + slug(title), l); l.send(KeyEvent.KEYCODE_BUTTON_B); idle(300) }
             }
             last = Focused.last

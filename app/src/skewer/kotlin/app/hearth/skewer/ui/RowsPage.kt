@@ -121,9 +121,9 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     val all get() = laid.lines + laid.bar + laid.sideRows + laid.dots
     val now: Line? get() = all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull()
 
-    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = "" }
+    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false }
     fun on(l: Line) {
-        focused = l.title; at = id(l)
+        focused = l.title; held = true; at = id(l)
         if (!inside) lastRow[key(p)] = id(l)
         if (p.kind == "settings" && l.card && l.title != "Add" && chosen != l.item.title) { chosen = l.item.title; l.item.press(); looked = -1; again() }   // Peanuts shows this player's buttons then
     }

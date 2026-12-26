@@ -67,7 +67,7 @@ class WalkDeepTest : WalkBase() {
         page("dev.peanuts.ui.ClearDataPage")
         GameCatalog.all(org.robolectric.RuntimeEnvironment.getApplication()).firstOrNull()?.let { page("dev.peanuts.ui.GameCatalogPage", Intent().putExtra("title_id", it.titleId).putExtra("id", it.titleId)) }
         page("dev.peanuts.mii.MiiActivity"); page("dev.peanuts.users.PictureActivity")
-        page("dev.peanuts.app.ReadinessActivity"); page("dev.peanuts.mods.ModShareActivity")   // the pages with the on-screen controls' preview open only on a device
+        page("dev.peanuts.app.ReadinessActivity");   // sharing a mod needs one, and the pages with the on-screen controls' preview open only on a device
         tell()
     }
 }

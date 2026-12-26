@@ -95,7 +95,7 @@ internal fun Modifier.pressed(
     val press = { Focused.answers++; if (sound != null) { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(sound) }; onClick() }
     val hold: (() -> Unit)? = onHold?.let { h -> { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(FireSound.Select); h() } }
     SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep } }
-    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; onFocus(false) } } }
+    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; if (Focused.who === own || Focused.who === focus) Focused.who = null; RowsState.held = false; onFocus(false) } } }
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own)
         .onGloballyPositioned { spot[0] = it; if (on) Focused.bounds = it.boundsInRoot() }
         .onFocusChanged {
@@ -108,7 +108,7 @@ internal fun Modifier.pressed(
                 if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
                 on = true
                 onFocus(true)
-            } else if (!it.isFocused && on) { on = false; onFocus(false) }
+            } else if (!it.isFocused && on) { on = false; RowsState.held = false; onFocus(false) }
         }
         .combinedClickable(remember { MutableInteractionSource() }, indication = null, onLongClick = hold, onClick = { Focused.last = own; press() })
 }
