@@ -84,7 +84,7 @@ object Popups {
     private val main = Handler(Looper.getMainLooper())
 
     /** Whether popups of this activity are drawn here: one of Skewer's screens covers it. */
-    @JvmStatic fun hosts(a: Activity): Boolean = Layers.of(a)?.shows == true
+    @JvmStatic fun hosts(a: Activity): Boolean { if (a.javaClass.simpleName == "ClearDataPage") Layers.cover(a); return Layers.of(a)?.let { it.shows || it.a.javaClass.simpleName == "ClearDataPage" } == true }   // that screen is only its question
 
     fun top(a: Activity?): Popup? = open.lastOrNull { it.owner === a }
 

@@ -145,11 +145,11 @@ object Layers {
         val name = a.javaClass.simpleName
         if (name !in COVERED || all[a] != null || a.isFinishing) return
         val frame = a.findViewById<FrameLayout>(android.R.id.content) ?: return
-        val under = frame.getChildAt(0) as? ViewGroup ?: return
+        val under = frame.getChildAt(0) as? ViewGroup ?: if (name == "ClearDataPage") FrameLayout(a).also { frame.addView(it) } else return
         SkewerLook.changed(a)
         FireSounds.init(a.applicationContext)
         val facts = DeepPages.facts(a, name, under)
-        val l = Layer(a, { name }) { set -> DeepPage(facts, set) }
+        val l = Layer(a, { name }) { set -> if (name == "ClearDataPage") Ground {} else DeepPage(facts, set) }
         l.attach(frame.childCount)
         under.visibility = View.INVISIBLE
         val w = a.window

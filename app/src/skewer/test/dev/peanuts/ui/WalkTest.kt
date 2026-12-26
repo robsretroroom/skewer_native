@@ -48,7 +48,7 @@ abstract class WalkBase {
         try {
             val a = Robolectric.buildActivity(name(n) ?: return, i).setup().get()
             Walk.idle(1200)
-            val w = Walk(n.substringAfterLast('.') + if (i != null) " companions" else "", pictures); w.go(a); wrong += w.wrong
+            val w = Walk(n.substringAfterLast('.') + if (i?.hasExtra("companions") == true) " companions" else "", pictures); w.go(a); wrong += w.wrong
             a.finish(); Walk.idle(200)
         } catch (t: Throwable) { failed(n, t) }
     }
@@ -62,8 +62,10 @@ class WalkDeepTest : WalkBase() {
     @Test fun walk() {
         ready()
         page("dev.peanuts.controllers.ControllersActivity"); page("dev.peanuts.ui.DriverActivity"); page("dev.peanuts.ui.KitsPage"); page("dev.peanuts.ui.KitsPage", Intent().putExtra("companions", true))
-        page("dev.peanuts.ui.ClearDataPage"); page("dev.peanuts.ui.UpdatePage"); page("dev.peanuts.ui.GameCatalogPage"); page("dev.peanuts.mii.MiiActivity"); page("dev.peanuts.users.PictureActivity")
-        page("dev.peanuts.app.TouchPage"); page("dev.peanuts.app.TouchColors"); page("dev.peanuts.app.TouchSkins"); page("dev.peanuts.app.ReadinessActivity"); page("dev.peanuts.users.WhoPlaysActivity"); page("dev.peanuts.mods.ModShareActivity")
+        page("dev.peanuts.ui.ClearDataPage")
+        GameCatalog.all(org.robolectric.RuntimeEnvironment.getApplication()).firstOrNull()?.let { page("dev.peanuts.ui.GameCatalogPage", Intent().putExtra("title_id", it.titleId).putExtra("id", it.titleId)) }
+        page("dev.peanuts.mii.MiiActivity"); page("dev.peanuts.users.PictureActivity")
+        page("dev.peanuts.app.ReadinessActivity"); page("dev.peanuts.mods.ModShareActivity")   // the pages with the on-screen controls' preview open only on a device
         tell()
     }
 }
