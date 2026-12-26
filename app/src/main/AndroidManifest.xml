@@ -204,7 +204,7 @@
             android:name=".ReadinessActivity"
             android:exported="false"
             android:process=":readiness"
-            android:theme="@style/Theme.Peanuts"
+            android:theme="@style/Theme.Skewer"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <provider
             android:name=".LogProvider"

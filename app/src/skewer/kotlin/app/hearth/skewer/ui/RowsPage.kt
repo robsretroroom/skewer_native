@@ -91,7 +91,6 @@ import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** The row a found setting is on: its page opens there. */
 internal var jumpTo: String? = null
@@ -168,13 +167,15 @@ internal fun rememberRows(p: RowsFacts): RowsState {
             if (Focused.keys != keys) return@LaunchedEffect
             s.bare = s.laid.lines.none { it.stops }
             delay(100)
+            if (Focused.keys != keys) return@LaunchedEffect   // the player moved meanwhile
             if (view.isInTouchMode || !view.hasWindowFocus() || p.kind != "popup" && Popups.top(view.context as? android.app.Activity) != null) return@repeat
             val to = (if (first) s.laid.lines.firstOrNull { it.stops } else null) ?: s.now ?: return@repeat
             if (RowsState.held && RowsState.focused == to.title) return@repeat
             if (id(to) != s.at) s.at = id(to)
             if (Focused.who === s.start && !RowsState.held) Focused.who = null   // it was another row's a moment ago
             androidx.compose.runtime.withFrameNanos { }
-            withTimeoutOrNull(1000) { s.start.take() }
+            var tries = 0
+            while (tries++ < 60 && Focused.keys == keys && Focused.who !== s.start) { runCatching { s.start.requestFocus() }; androidx.compose.runtime.withFrameNanos { } }
         }
     }
     return s
