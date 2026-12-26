@@ -125,11 +125,21 @@ private class Handheld(pitch: Float, private val pal: FirePal) {
 internal fun HandheldPicture(modifier: Modifier, lit: Set<String> = emptySet(), pulse: String? = null, lean: Float = PAD_LEAN, sticks: FloatArray = FloatArray(4)) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    val wave = if (pulse != null && anim) rememberInfiniteTransition(label = "pad").animateFloat(0.55f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "wave").let { w -> remember(w) { androidx.compose.runtime.derivedStateOf { (w.value * 16).toInt() / 16f } } }.value else 1f   // in steps: the device is many shapes to draw
+    val wave = if (pulse != null && anim) rememberInfiniteTransition(label = "pad").animateFloat(0.55f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "wave").let { w -> remember(w) { androidx.compose.runtime.derivedStateOf { (w.value * 12).toInt() / 12f } } }.value else 1f   // in steps: the device is many shapes to draw
     val shown by androidx.compose.animation.core.animateFloatAsState(lean, tween(if (anim) 260 else 0), label = "lean")
+    // some hundred shapes: each picture is drawn once and kept, so the breathing light costs nothing
+    val drawn = remember(pal, lit, pulse, shown, sticks.toList()) { HashMap<Float, androidx.compose.ui.graphics.ImageBitmap>() }
     Canvas(modifier.aspectRatio(470f / 216f).semantics { contentDescription = "A handheld; what is lit is pressed" }) {
-        val k = size.width / 470f
-        scale(k, k, Offset.Zero) { Handheld(shown, pal).draw(this, { p -> if (p in lit) 1f else if (p == pulse) wave else 0f }, sticks, pulse?.takeIf { '-' in it }) }
+        if (size.width < 2f || size.height < 2f) return@Canvas
+        val image = drawn.getOrPut(wave) {
+            val b = androidx.compose.ui.graphics.ImageBitmap(size.width.toInt(), size.height.toInt())
+            androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(b), size) {
+                val k = size.width / 470f
+                scale(k, k, Offset.Zero) { Handheld(shown, pal).draw(this, { p -> if (p in lit) 1f else if (p == pulse) wave else 0f }, sticks, pulse?.takeIf { '-' in it }) }
+            }
+            b
+        }
+        drawImage(image)
     }
 }
 

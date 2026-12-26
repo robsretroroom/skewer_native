@@ -87,6 +87,7 @@ import app.hearth.skewer.firelight.FireTab
 import app.hearth.skewer.firelight.FireTabs
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireListFade
+import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import kotlinx.coroutines.delay
@@ -151,7 +152,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
 internal fun rememberRows(p: RowsFacts): RowsState {
     val c = LocalContext.current
     val s = remember(p) { RowsState(p) { SkewerLook.followsHearth(c) && SkewerLook.hearthThere(c) } }
-    LaunchedEffect(s) { while (true) { delay(250); s.again() } }   // Peanuts' page writes its values when they are known, some a moment after a press
+    LaunchedEffect(s) { while (true) { delay(250L + s.items.size * 4); s.again() } }   // Peanuts' page writes its values when they are known, some a moment after a press
     LaunchedEffect(p, s.inside, s.laid.title) {
         val first = s.at == null
         jumpTo = null; s.start.take(); repeat(3) { androidx.compose.runtime.withFrameNanos { } }; runCatching { s.near.bringIntoView() }
@@ -221,6 +222,31 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
         i++
     }
 }
+
+/** A list too long to be there all at once (every build kit there is): only the rows in sight are made. */
+@Composable
+private fun ColumnScope.LongList(s: RowsState, lines: List<Line>) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    val first = lines.firstOrNull { it.stops }
+    val last = lines.lastOrNull { it.stops }
+    RowsState.inSight = { true }
+    LaunchedEffect(s, s.laid.title) { val i = lines.indexOfFirst { it === s.now }; if (i > 3) state.scrollToItem(i - 1) }
+    androidx.compose.foundation.lazy.LazyColumn(
+        Modifier.weight(1f).fillMaxWidth().fireEdgeFade({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }, 24.dp), state, verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items(lines.size) { i ->
+            val l = lines[i]
+            when {
+                l.kind == PageItem.HEAD -> FireSettingGroup(l.title, pal)
+                !l.stops -> BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(13.sp, pal.sub, FontWeight.Normal))
+                else -> { val now = l === s.now; ItemRow(l, if (now) s.start else null, { s.press(l) }, { s.again() }, { on -> FireScrollEnds(on, l === first, l === last, state, anim) }, { s.on(l) }) }
+            }
+        }
+    }
+}
+private const val LONG = 60
 
 /** A loose button of a page. */
 @Composable
@@ -386,10 +412,10 @@ internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modif
 
 /** The list in its glass panel, whose ends fade where more of it lies, and the panel beside it. */
 @Composable
-internal fun ColumnScope.ListAndAside(state: ScrollState, aside: (@Composable () -> Unit)?, rows: @Composable ColumnScope.() -> Unit) {
+internal fun ColumnScope.ListAndAside(state: ScrollState?, aside: (@Composable () -> Unit)?, rows: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 6.dp, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
         Column(
-            Modifier.weight(1f).fillMaxHeight().fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).fireListFade(state).verticalScroll(state),
+            Modifier.weight(1f).fillMaxHeight().fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).then(if (state != null) Modifier.fireListFade(state).verticalScroll(state) else Modifier),
             verticalArrangement = Arrangement.spacedBy(2.dp), content = rows,
         )
         aside?.invoke()
@@ -471,7 +497,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                     RowList(s, l.lines.map { if (it.kind == PageItem.ROW) Line(it.item, it.title, it.sub ?: it.value.ifEmpty { null }, "", it.about, it.name, it.ember, it.locked, it.acts, card = true) else it }, state, "")
                     if (picture != null || l.sideRows.isNotEmpty()) RowList(s, l.sideRows, state, "")
                 }
-            } else ListAndAside(state, if (!beside) null else ({
+            } else ListAndAside(if (l.lines.size > LONG) null else state, if (!beside) null else ({
                 val middle = l.icon != null || l.big || picture != null
                 Aside(middle = middle) {
                     if (picture != null) Drawing(picture, Modifier.fillMaxWidth())
@@ -485,7 +511,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                 }
             })) {
                 if (!wide && picture != null) Drawing(picture, Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.8f).heightIn(max = 240.dp))
-                RowList(s, if (wide) l.lines else l.lines + l.sideRows + l.bar + if (picture != null) emptyList() else l.aside, state, "")
+                if (l.lines.size > LONG) LongList(s, if (wide) l.lines else l.sideRows + l.bar + l.lines) else RowList(s, if (wide) l.lines else l.lines + l.sideRows + l.bar + if (picture != null) emptyList() else l.aside, state, "")
             }
         }
     }

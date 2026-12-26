@@ -54,7 +54,7 @@ object SkewerPages {
             "stopped" -> Model.stopped?.let { StoppedScreen(it, set) }
             "setup" -> Model.setup?.let { SetupScreen(it, set) }
             "rows" -> Model.rows?.let { androidx.compose.runtime.key(it.kind + it.key) { RowsPage(it, set) } }
-            "about" -> AboutScreen(a, set) { back(a) }
+            "about" -> AboutScreen(a, set) { SkewerBridge.section(a, "app") }
             "answers" -> AnswersScreen(set, { SkewerBridge.answersOnline(a) }) { show(a, "rows") }
             "settings" -> SettingsScreen(Model.cards, SettingsDo(a), set)
             else -> LaunchedEffect(Unit) { set(Keys()) }

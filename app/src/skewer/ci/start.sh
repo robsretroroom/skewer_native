@@ -75,12 +75,11 @@ page check dev.peanuts.app.ReadinessActivity; sleep 6; shot dev-check-done; key 
 page miis dev.peanuts.mii.MiiActivity; key BUTTON_A; sleep 4; shot dev-mii-edit; key BACK; key BUTTON_B
 page picture dev.peanuts.users.PictureActivity; key BUTTON_B
 page who dev.peanuts.users.WhoPlaysActivity; key BUTTON_B
-page selftest dev.peanuts.app.SelftestActivity; key BACK
 page update dev.peanuts.ui.UpdatePage --ez notes true; key BUTTON_B
 page catalog dev.peanuts.ui.GameCatalogPage --es title_id 01003FC01670C000; key BUTTON_B
 page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 3
-for f in $("$adb" shell ls /data/anr); do "$adb" shell "sed -n '/\"main\" prio/,/^$/p' /data/anr/$f" | head -45 | sed "s/^/STATE ANR /"; done   # where the main thread stood when it did not answer
+for f in $("$adb" shell ls /data/anr); do "$adb" shell "sed -n '/\"main\" prio/,/^$/p' /data/anr/$f" | grep -v native: | head -45 | sed "s/^/STATE ANR /"; done   # where the main thread stood when it did not answer
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
 if "$adb" logcat -d -b crash | grep -q "$p"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi
