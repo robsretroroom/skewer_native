@@ -109,7 +109,7 @@ internal fun say(s: String): String {
     return x
 }
 private val SWAPS = listOf(
-    Regex("\\bPhone's language\\b") to "The device's language", Regex("\\bThe phone's clock\\b") to "The device's own", Regex("\\b[Tt]his phone\\b") to "this device", Regex("\\bphone's\\b") to "device's", Regex("\\bphones\\b") to "devices", Regex("\\bPhone\\b") to "Device", Regex("\\bphone\\b") to "device",
+    Regex("\\bPhone's language\\b") to "The device's language", Regex("\\bThe phone's clock\\b") to "The device's own", Regex("\\bThis phone\\b") to "This device", Regex("\\bthis phone\\b") to "this device", Regex("\\bphone's\\b") to "device's", Regex("\\bphones\\b") to "devices", Regex("\\bPhone\\b") to "Device", Regex("\\bphone\\b") to "device",
     Regex("\\bBottom screen\\b") to "Second screen", Regex("\\bbottom screen\\b") to "second screen", Regex("\\bin-game menu\\b") to "quick menu", Regex("\\bIn-game menu\\b") to "Quick menu", Regex("\\bOn Home\\b") to "In the library", Regex("\\bon Home\\b") to "in the library", Regex("\\bHome shows\\b") to "the library shows",
     Regex("\\bTap to\\b") to "Press to", Regex("\\bTap the\\b") to "Press the", Regex("\\btap its tile\\b") to "open its page",
     Regex("([Cc])olour") to "$1olor", Regex("\\bUsers\\b") to "Players", Regex("\\busers\\b") to "players", Regex("\\bUser\\b") to "Player", Regex("\\buser\\b") to "player", Regex("\\bpop-ups\\b") to "messages", Regex("\\bPop-ups\\b") to "Messages", Regex("\\bpop-up\\b") to "message", Regex("\\bPop-up\\b") to "Message",
@@ -181,7 +181,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
     "screens" to listOf(
         G("Second screen",
             R("Bottom screen", "While you are in the app", t("The game you are on, with Play"), about = "The second screen shows the chosen game with Play and its page. Off leaves it to Android."),
-            R("Games without a companion", value = { it.line.replace("Stats", "Frame rate") }, sub = t(null), about = "What the second screen shows while you play a game that has no companion: the frame rate and a few buttons, the game's cover, or Android's own screen."), R("Swap screens", "Swap the screens", t(null)), R("Match main screen brightness", "Same brightness", t("Follows the main screen while a companion shows"))),
+            R("Games without a companion", value = { it.line.let { l -> if (l.startsWith("Stats")) "Frame rate" else if (l.startsWith("Android")) "Android's own" else if (l.startsWith("Needs")) "" else "The cover" } }, sub = { if (it.line.startsWith("Needs")) "Needs the row above" else null }, about = "What the second screen shows while you play a game that has no companion: the frame rate and a few buttons, the game's cover, or Android's own screen."), R("Swap screens", "Swap the screens", t(null)), R("Match main screen brightness", "Same brightness", t("Follows the main screen while a companion shows"))),
         G("While you play",
             R("Second screen brightness", "Brightness", t(null), about = "How bright the page with the frame rate is. The main screen stays as it is. From the next game start."),
             R("Black background", sub = t("Spares an OLED screen"), about = "The page with the frame rate stands on pure black, whatever Skewer's look is. From the next game start."),

@@ -62,6 +62,9 @@ class WalkLookTest : WalkBase() { @Test fun walk() = settings("hearth", "look", 
 class WalkPlayTest : WalkBase() { @Test fun walk() = settings("graphics", "screens", "controls", "mods") }
 /** A device with a second screen of its own: Settings has the rows for it. */
 class WalkTwoTest : WalkBase() { @Test fun walk() { ready(); runCatching { org.robolectric.shadows.ShadowDisplayManager.addDisplay("w640dp-h560dp-land-hdpi") }.onFailure { println("STATE NOSECOND $it") }
+    // a screen built into the device: Android tells it by a type that is not in its public API
+    runCatching { val dm = org.robolectric.RuntimeEnvironment.getApplication().getSystemService(android.hardware.display.DisplayManager::class.java); val g = Class.forName("android.hardware.display.DisplayManagerGlobal").getMethod("getInstance").invoke(null)
+        for (d in dm.displays) if (d.displayId != 0) { val i = g.javaClass.getMethod("getDisplayInfo", Int::class.javaPrimitiveType).invoke(g, d.displayId); i.javaClass.getField("type").setInt(i, 1); println("STATE DISPLAY ${d.displayId} type " + d.javaClass.getMethod("getType").invoke(d)) } }.onFailure { println("STATE NOTYPE $it") }
     println("STATE SECOND " + dev.peanuts.companion.Companion.hasSecondDisplay(Robolectric.buildActivity(Activity::class.java).setup().get())); settings("screens") } }
 class WalkAppTest : WalkBase() { @Test fun walk() = settings("users", "app", "about") }
 class WalkDeepTest : WalkBase() {

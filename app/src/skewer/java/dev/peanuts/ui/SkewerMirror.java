@@ -116,6 +116,7 @@ final class SkewerMirror {
         p.does = g.hasOnClickListeners() || f.toggle != null;
         p.lit = marked ? mark.equals("\u2713") || mark.equals("i") : g.isSelected();
         if (f.toggle != null) { p.on = f.toggle.isChecked(); p.flip = f.toggle.isClickable() ? f.toggle : null; p.enabled = p.enabled && f.toggle.isEnabled(); }
+        if (f.toggle == null && (title.equals("Bottom screen") || title.equals("Swap screens"))) { p.on = p.line.startsWith("On"); p.opens = false; }   // Peanuts' rows that say On or Off and turn with a press: switches here
         SettingsHelp.Help h = SettingsHelp.of(title);
         String game = GameHelp.of(title);
         p.help = game != null && GamePage.again() != null ? game : h != null ? h.text : game;

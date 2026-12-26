@@ -15,6 +15,7 @@ internal object OwnPages {
             "Folders" -> show(a, FOLDERS) { SkewerBridge.folders(a) }
             "Played" -> show(a, PLAYED) { played(a) }
             "Free up space" -> { val s = dev.peanuts.ui.SkewerSpace(a); show(a, SPACE) { s.items() } }
+            "Games without a companion" -> return SkewerBridge.secondPage(a)
             "Changelog" -> show(a, CHANGES) { emptyList() }
             else -> return false
         }

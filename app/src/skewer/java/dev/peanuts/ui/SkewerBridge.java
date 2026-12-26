@@ -518,6 +518,18 @@ public final class SkewerBridge {
         c.addView(new PUi.Setting(a, "", "About, licences and credits", v -> SettingsPage.openKey("about")).chevron(a).value("Skewer is based on Peanuts Native").view);
     }
 
+    /** What the second screen shows in a game without a companion: Peanuts' row goes round its three with each press, here they are a choice. False: nothing to choose while the screen is left to Android */
+    public static boolean secondPage(Activity a) {
+        if (!PeanutsPrefs.bottomScreen(a)) return false;
+        int now = !PeanutsPrefs.bottomScreenInGames(a) ? 2 : PeanutsPrefs.bottomScreenGamesPage(a).equals(PeanutsPrefs.GAMES_STATS) ? 0 : 1;
+        choose(a, "Games without a companion", new String[] {"Frame rate\nWith a few buttons for the game", "The cover\nOnly the game's picture", "Android's own\nSkewer leaves that screen alone"}, now, i -> {
+            PeanutsPrefs.bottomScreenInGames(a, i < 2);
+            if (i < 2) PeanutsPrefs.bottomScreenGamesPage(a, i == 0 ? PeanutsPrefs.GAMES_STATS : PeanutsPrefs.GAMES_COVER);
+            LibrarySettings.refreshRows();
+        });
+        return true;
+    }
+
     /** The second screen's page while a game without a companion runs (StatsView): its brightness, what spares the screen, its graph. Peanuts has these behind a button on that page */
     private static void second(Activity a, LinearLayout c) {
         PUi.Setting light = new PUi.Setting(a, "", "Second screen brightness", null).value(PeanutsPrefs.statsBrightness(a) + " %");

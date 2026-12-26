@@ -65,7 +65,7 @@ key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1;
 key BUTTON_B BUTTON_B BUTTON_B
 "$adb" emu multidisplay add 1 960 840 240 0; sleep 3   # a second screen: Settings gets the rows for it
 "$adb" shell am force-stop $p; "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 6
-key BUTTON_START BUTTON_A BUTTON_A BUTTON_R1 BUTTON_R1 BUTTON_R1; shot emu-second-1; for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 4)) = 0 ] && shot "emu-second-$i"; done
+key BUTTON_START BUTTON_A BUTTON_A BUTTON_R1 BUTTON_R1 BUTTON_R1; shot emu-second-1; key DPAD_DOWN BUTTON_A; sleep 1; shot emu-second-choice; key BUTTON_B DPAD_UP; for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 4)) = 0 ] && shot "emu-second-$i"; done
 key BUTTON_B BUTTON_B; "$adb" emu multidisplay del 1; sleep 2
 # Peanuts' deeper screens, which only the app itself opens: as root
 "$adb" shell settings put global animator_duration_scale 0   # drawn by the processor here: a breathing picture would keep it busy
