@@ -138,9 +138,11 @@ class FocusInkTest : Shots() {
             root.addView(p, FrameLayout.LayoutParams(-1, -1))
             InGamePanel.attach(a, root, p)
             InGamePanel.openRight(a, true, true)
-            p
+            settle(1200)
+            (0 until root.childCount).map { root.getChildAt(it) }.filterIsInstance<SidePanel>().last()   // the menu has a panel of its own
         } catch (e: Throwable) { say("open", e); return }
         settle(1200)
+        println("STATE ink open=${panel.isOpen} panels=${root.childCount} tabs=${SidePanel.TAB_NAMES.joinToString()}")
         val fire = FireFocus()
         for (t in SidePanel.TAB_NAMES) try {
             val rail = (InGamePanel::class.java.getDeclaredField("rails").apply { isAccessible = true }.get(null) as Map<*, *>)[panel] as dev.peanuts.ingame.Rail
