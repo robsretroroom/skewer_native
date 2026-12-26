@@ -306,8 +306,8 @@ internal fun BarRow(title: String, value: String, at: Float, f: Boolean, modifie
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
     Column(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim).padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterVertically),
+        modifier.fillMaxWidth().heightIn(min = 54.dp).fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim).padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BasicText(title, Modifier.weight(1f), style = fireText(app.hearth.skewer.firelight.FireType.ROW, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)

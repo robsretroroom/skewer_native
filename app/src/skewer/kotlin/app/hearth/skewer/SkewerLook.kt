@@ -48,7 +48,13 @@ object SkewerLook {
     @JvmStatic fun prefs(c: Context): SharedPreferences = c.applicationContext.getSharedPreferences("skewer", Context.MODE_PRIVATE)
     private fun nightNow(c: Context) = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    @JvmStatic fun followsHearth(c: Context) = prefs(c).getBoolean("follow_hearth", true)
+    /** Match Hearth: off at first on a new install. Whoever had Skewer before this and never chose keeps it on, as it was then; [settle] writes that down once. */
+    @JvmStatic fun followsHearth(c: Context): Boolean { settle(c); return prefs(c).getBoolean("follow_hearth", false) }
+    private fun settle(c: Context) {
+        if (prefs(c).contains("follow_hearth")) return
+        val updated = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).run { lastUpdateTime > firstInstallTime } }.getOrDefault(false)
+        prefs(c).edit().putBoolean("follow_hearth", updated).commit()
+    }
     /** Whether Hearth answered the last time it was asked. */
     @JvmStatic fun hearthThere(c: Context) = prefs(c).contains("hearth_mode")
     private fun follows(c: Context) = followsHearth(c) && hearthThere(c)
@@ -89,10 +95,19 @@ object SkewerLook {
     /** The first time in a process, and after every choice or answer from Hearth. */
     @JvmStatic fun changed(c: Context) {
         pal = palOf(c)
+        startScreen(c)
         SkewerMenuLook.load(c)
         version++
         FireSounds.enabled = sounds(c)
         FireSounds.volume = volume(c) / 100f
+    }
+
+    /** Android's own start screen in the look chosen here, without a logo. Android keeps it for the next start of this app; only an activity can tell it. */
+    private var startIs = 0
+    private fun startScreen(c: Context) {
+        val a = c as? android.app.Activity ?: return
+        val t = if (modeName(c) == "system") R.style.Theme_Skewer_Start_System else when (mode(c)) { FireMode.Light -> R.style.Theme_Skewer_Start_Light; FireMode.Amoled -> R.style.Theme_Skewer_Start_Amoled; else -> R.style.Theme_Skewer }
+        if (t != startIs) { startIs = t; runCatching { a.splashScreen.setSplashScreenTheme(t) } }
     }
 
     fun set(c: Context, what: SharedPreferences.Editor.() -> Unit) {
@@ -106,7 +121,8 @@ object SkewerLook {
     @JvmStatic fun put(c: Context, key: String, on: Boolean) = set(c) { putBoolean(key, on) }
     /** An own look chosen while Skewer follows Hearth ends the following. */
     @JvmStatic fun choose(c: Context, key: String, value: String) = set(c) { putString(key, value); if (follows(c)) keepHearths(c, this, key); putBoolean("follow_hearth", false) }
-    @JvmStatic fun keepVolume(c: Context, v: Int) = set(c) { if (follows(c)) keepHearths(c, this, "sound_volume"); putInt("sound_volume", v); putBoolean("follow_hearth", false) }
+    /** Skewer's own volume; while it follows Hearth the row is locked, and this changes nothing else. */
+    @JvmStatic fun keepVolume(c: Context, v: Int) = set(c) { putInt("sound_volume", v) }
     @JvmStatic fun hear(v: Int) { FireSounds.volume = v / 100f; FireSounds.play(app.hearth.skewer.firelight.FireSound.Move) }
     /** One of Peanuts' feedback words (UiTones) in Firelight's sounds; it skips the same sound in quick succession. */
     @JvmStatic fun word(name: String) {

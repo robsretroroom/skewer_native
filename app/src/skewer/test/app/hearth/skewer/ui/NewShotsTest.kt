@@ -85,5 +85,8 @@ class RowsShotsTest : Shots() {
         val v = object : View(activity) { override fun onDraw(c: android.graphics.Canvas) { c.drawColor(0xFF24485A.toInt()); app.hearth.skewer.SkewerChips.draw(c, activity, 622f, 40f, 1.5f, 1180f, true, arrayOf("D-pad", "Move"), arrayOf("L1", "R1", "Next"), arrayOf("L2", "R2", "Size"), arrayOf("X", "Hide"), arrayOf("Y", "Tools"), arrayOf("Start", "Done")) } }
         print("chips", v, 1245, 160)
     }
+    @Test fun licencesBack() = shot("licences-back") {   // the focus on the back button: the shown licence is only a quiet pill
+        app.hearth.skewer.firelight.FireLicences(app.hearth.skewer.firelight.FireApp.Skewer, listOf("Peanuts Native" to "GPL-3.0", "Fraunces" to "OFL-1.1").map { app.hearth.skewer.firelight.FireLicence(it.first, it.second, "Its authors", "The text of the licence.") }, 0, LocalFire.current, animate = false, onBack = {}, backFocused = true, hints = listOf(app.hearth.skewer.firelight.FireHint("A", "Select"), app.hearth.skewer.firelight.FireHint("B", "Back")))
+    }
     @Test fun text() = shot("text-entry") { TextEntry("Name of the backup", "Before the lighthouse", {}, {}, {}) }
 }

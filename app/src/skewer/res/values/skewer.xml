@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="skewer_bg">#FF140B08</color>
-    <!-- Home's theme: Android's start window is Firelight's dark background without an icon, so Skewer's own splash follows without a jump -->
+    <!-- Home's theme: Android's start window is Firelight's background without an icon, so Skewer's own splash follows without a jump. Dark here;
+         SkewerLook.startScreen tells Android the one of the look chosen in Skewer for the next start -->
     <style name="Theme.Skewer" parent="Theme.Peanuts">
         <item name="android:windowSplashScreenBackground">@color/skewer_bg</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/skewer_blank</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/skewer_bg</item>
+    </style>
+    <color name="skewer_start_amoled">#FF000000</color>
+    <color name="skewer_start_light">#FFF4EBE1</color>
+    <color name="skewer_start_system">#FFF4EBE1</color>
+    <style name="Theme.Skewer.Start.Amoled" parent="Theme.Skewer">
+        <item name="android:windowSplashScreenBackground">@color/skewer_start_amoled</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/skewer_start_amoled</item>
+    </style>
+    <style name="Theme.Skewer.Start.Light" parent="Theme.Skewer">
+        <item name="android:windowSplashScreenBackground">@color/skewer_start_light</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/skewer_start_light</item>
+    </style>
+    <!-- "Follow system": light by day here, dark in values-night -->
+    <style name="Theme.Skewer.Start.System" parent="Theme.Skewer">
+        <item name="android:windowSplashScreenBackground">@color/skewer_start_system</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/skewer_start_system</item>
     </style>
 </resources>

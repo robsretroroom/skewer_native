@@ -46,7 +46,7 @@ import app.hearth.skewer.firelight.fireCaps
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
-import app.hearth.skewer.firelightextra.FireSkewerMark
+import app.hearth.skewer.firelight.FireMark
 import dev.peanuts.app.R
 import kotlinx.coroutines.launch
 
@@ -95,7 +95,7 @@ fun AboutScreen(a: Activity, setKeys: (Keys) -> Unit, back: () -> Unit) {
         PageFrame("About Skewer", null, backOn, Modifier.pressed({ leave() }, sound = null) { backOn = it }, listOf(FireHint("A", "Open"), FireHint("B", "Back", onClick = leave))) {
             Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (!upright()) Column(Modifier.width(270.dp).fillMaxHeight().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-                    FireSkewerMark(pal, 96.dp)
+                    FireMark(FireApp.Skewer, pal, 96.dp)
                     BasicText("Skewer", style = fireTitle(28.sp, pal.text))
                     BasicText(remember { dev.peanuts.update.Shown.version(dev.peanuts.app.BuildConfig.VERSION_NAME) }, style = fireText(14.sp, pal.sub))
                 }
@@ -125,6 +125,7 @@ private fun LicencesPage(all: List<FireLicence>, at: Int, setKeys: (Keys) -> Uni
     fun turn(by: Int) { Focused.answers++; scope.launch { if (anim) scroll.animateScrollBy(by * 700f, tween(260)) else scroll.scrollTo(scroll.value + by * 700) } }
     SideEffect { setKeys(Keys(b = leave, l1 = { turn(-1) }, r1 = { turn(1) })) }
     val spots = remember { all.map { FocusRequester() } }
+    var backOn by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { spots.getOrNull(at)?.take() }
     var reads by remember { mutableStateOf(false) }
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 760
@@ -140,9 +141,10 @@ private fun LicencesPage(all: List<FireLicence>, at: Int, setKeys: (Keys) -> Uni
     }
     Ground {
         FireLicences(
-            FireApp.Hearth, if (narrow) all.map { it.copy(text = "") } else all, if (narrow) -1 else on, pal, side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = leave,
+            FireApp.Skewer, if (narrow) all.map { it.copy(text = "") } else all, if (narrow) -1 else on, pal, side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = leave,
+            backFocused = backOn, backModifier = Modifier.pressed({ leave() }, sound = null) { backOn = it },
             rowModifier = { i -> Modifier.pressed({ if (narrow) { on = i; reads = true } else turn(1) }, focus = spots[i], sound = if (narrow) FireSound.Select else null) { f -> if (f) on = i } },
-            hints = listOf(FireHint("A", if (narrow) "Open" else "Read on"), FireHint("L1/R1", "Scroll", onClick = { turn(1) }), FireHint("B", "Back", onClick = leave)),
+            hints = listOfNotNull(if (backOn) FireHint("A", "Select") else if (narrow) FireHint("A", "Open") else null, if (!narrow && scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = leave)),
         )
     }
 }

@@ -39,7 +39,6 @@ import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.fireSetupFlame
 import app.hearth.skewer.firelight.fireSetupNext
-import app.hearth.skewer.firelightextra.fireSkewerMarkWithFlame
 
 /** What the first start still needs; Peanuts' setup knows it and does the choosing (SkewerBridge.setup). */
 class SetupFacts(
@@ -84,15 +83,15 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
         ))
         2 -> Triple("How it feels", "You can change all of this later in Settings.", listOf(
             Choice("Game page first", onOff(remember(v) { SkewerLook.gamePageFirst(c) }, "A on a game opens its page", "A on a game starts it")) { SkewerLook.put(c, "game_page_first", !SkewerLook.gamePageFirst(c)) },
-            Choice("Menu sounds", if (remember(v) { SkewerLook.sounds(c) }) "On" else "Off") { SkewerLook.put(c, "sounds", !SkewerLook.sounds(c)) },
+            Choice("Interface sounds", if (remember(v) { SkewerLook.sounds(c) }) "On" else "Off") { SkewerLook.put(c, "sounds", !SkewerLook.sounds(c)) },
             Choice("New build kits", onOff(kits, "Looked for once a day, each one signed", "Only when you look for them")) { kits = !kits },
             Choice("Only while charging", onOff(remember(v) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c) }, "Builds wait for the charger", "Builds run on battery too")) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c, !dev.peanuts.PeanutsPrefs.buildOnlyCharging(c)); SkewerLook.changed(c) },
         ))
         3 -> if (remember(v) { SkewerLook.hearthThere(c) }) Triple("Together with Hearth", "Hearth is installed. Skewer can look and sound like it.", listOfNotNull(
             Choice("Match Hearth", onOff(remember(v) { SkewerLook.followsHearth(c) }, "Colors, accent and sound volume", "Skewer has its own look")) { SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) },
             if (s.hearthFolder != null) Choice("Hearth\u2019s game folder", if (usesHearth) "On. $count" else "Off. ${place(s.hearthFolder)}") { if (usesHearth) FireSounds.play(FireSound.Edge) else s.useHearth.run() } else null,
-        )) else Triple("The look of Skewer", "Hearth is not installed, so Skewer uses its own look. If you add Hearth later, Skewer follows it.", listOf(
-            Choice("Look", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "As in Android" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
+        )) else Triple("The look of Skewer", "Hearth is not installed, so Skewer uses its own look. If you add Hearth later, Skewer can match it. That is in Settings, Hearth.", listOf(
+            Choice("Look", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "Follow system" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
         ))
         else -> if (s.found > 0) Triple("The fire is lit", "${s.found} ${if (s.found == 1) "game is" else "games are"} waiting to be built." + (s.time?.let { " That takes $it in all, and you" } ?: " You") + " can play each one as soon as it is ready.",
             listOf(Choice("Build all now", "Best while charging") { s.finish.accept(kits); s.buildAll.run() }, Choice("Choose later", "A game\u2019s own page builds it") { s.finish.accept(kits) }))
@@ -109,7 +108,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
     Ground {
         FireSetupFrame(
-            FireApp.Hearth, pal, STEPS, step, title, text = text, compact = narrow, flame = flame, mark = { size -> Canvas(Modifier.fillMaxSize()) { fireSkewerMarkWithFlame(pal, size) } },
+            FireApp.Skewer, pal, STEPS, step, title, text = text, compact = narrow, flame = flame,
             hints = listOfNotNull(FireHint("A", "Select"), if (step > 0) FireHint("B", "Back", onClick = back) else null),
             content = {
                 val per = if (upright()) 1 else 2

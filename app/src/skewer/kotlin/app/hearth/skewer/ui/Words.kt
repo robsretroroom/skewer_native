@@ -210,7 +210,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
     ),
     "look" to listOf(
         G("Look", R("Look", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Accent", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Animations", sub = t("The splash and moving focus"))),
-        G("Sound", R("Menu sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration of the menus", t(null), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") })),
+        G("Sound", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration of the menus", t(null), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") })),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
     ),
     "controls" to listOf(

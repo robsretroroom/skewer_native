@@ -52,7 +52,6 @@ import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import app.hearth.skewer.firelight.markOnFocus
-import app.hearth.skewer.firelightextra.FireSkewerMark
 
 interface SettingsActions { fun open(key: String); fun search(words: String): List<PageItem>; fun back() }
 
@@ -70,9 +69,9 @@ private fun iconOf(key: String): List<String> = when (key) {
     else -> FireIcons.system
 }
 
-/** The logo on its own Building card (one of Paul's three exceptions from the kit) and Hearth's on Hearth's; the shared three keep the kit's names with Skewer's lines. */
+/** The logo on its own Building card (Paul's decision, in the guide) and Hearth's on Hearth's; the shared three keep the kit's names with Skewer's lines. */
 private fun specOf(s: SettingsCard): FireCardSpec = when (s.key) {
-    "building" -> FireCardSpec(SkewerIcons.kit, s.title, s.sub, logo = { FireSkewerMark(it, 28.dp, label = null) })
+    "building" -> FireCardSpec(SkewerIcons.kit, s.title, s.sub, mark = FireApp.Skewer)
     "hearth" -> FireCardSpec(FireIcons.home, s.title, s.sub, mark = FireApp.Hearth)
     else -> FireCardSpec(iconOf(s.key), s.title, s.sub)
 }
@@ -95,19 +94,15 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 800) 3 else 2
     FireScrollEnds(on in 0 until columns, true, false, state, anim)
     FireScrollEnds(on >= (cards.size - 1) / columns * columns && on >= 0, false, true, state, anim)
-    val specs = cards.map(::specOf).let { l -> if (!upright()) l else l.map { it.copy(title = if (it.title == "Mods and cheats") "Mods, cheats" else it.title, sub = it.sub.split(", ").let { w -> if (w.size > 2) w.take(2).joinToString(", ") else it.sub }) } }
-    val d = androidx.compose.ui.platform.LocalDensity.current
-    // held upright two cards stand in a row: their names are whole only in a smaller letter
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides if (upright()) androidx.compose.ui.unit.Density(d.density, d.fontScale * 0.84f) else d) {
+    val specs = cards.map(::specOf).let { l -> if (!upright()) l else l.map { it.copy(sub = it.sub.split(", ").let { w -> if (w.size > 2) w.take(2).joinToString(", ") else it.sub }) } }
     Ground {
         FireSettingsHome(
-            FireApp.Hearth, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
+            FireApp.Skewer, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
             hints = listOfNotNull(FireHint("A", "Open"), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onClick = turn)),
             barLeft = { Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
             cardModifier = { i -> Modifier.pressed({ SettingsState.at = i; actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) { on = i; SettingsState.at = i } else if (on == i) on = -1 } },
             onBack = {}, backFocused = backOn, backModifier = Modifier.pressed({ back() }, sound = null) { backOn = it },
         )
-    }
     }
 }
 
@@ -124,15 +119,16 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val leave = { FireSounds.play(FireSound.Back); close() }
     val toResults: () -> Unit = { if (rows > 0) { FireSounds.play(FireSound.Move); scope.launch { result.take() } } }
-    val phone = upright() && androidx.compose.ui.platform.LocalView.current.isInTouchMode && !dev.peanuts.ingame.Pop.padAttached()
+    var finger by remember { androidx.compose.runtime.mutableStateOf(Hand.touch) }
+    val phone = upright() && finger
     SideEffect { setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, l1 = { keys.type("Shift") }, r1 = toResults, select = { keys.type("Clear") })) }
     Screen(
         head = {
-            FireSkewerMark(pal, 30.dp, label = null)
+            FireMark(FireApp.Skewer, pal, 30.dp, label = null)
             if (phone) PhoneField(q, "Search every setting", { q = it }, Modifier.weight(1f))
-            else app.hearth.skewer.firelight.FireField(q, "Search every setting", pal, false, Modifier.weight(1f, fill = false).widthIn(max = 640.dp).fillMaxWidth(), height = 42.dp, animate = anim)
+            else app.hearth.skewer.firelight.FireField(q, "Search every setting", pal, false, Modifier.weight(1f, fill = false).widthIn(max = 640.dp).fillMaxWidth().touchedUpright { finger = true }, height = 42.dp, animate = anim)
         },
-        hints = listOf(FireHint("A", "Select"), FireHint("X", "Delete", onClick = { keys.type("Delete") }), FireHint("Y", "Space", onClick = { keys.type("Space") }), FireHint("R1", "Results", onClick = toResults), FireHint("B", "Back", onClick = leave)),
+        hints = listOfNotNull(if (keys.on != null) FireHint("A", "Type") else if (rows > 0) FireHint("A", "Open") else null, *keys.hints(q), if (rows > 0) FireHint("R1", "Results", onClick = toResults) else null, FireHint("B", "Back", onClick = leave)),
     ) {
         val list = @Composable { m: Modifier ->
             androidx.compose.foundation.lazy.LazyColumn(m.fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentPadding = PaddingValues(8.dp)) {

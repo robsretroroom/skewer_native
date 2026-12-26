@@ -265,7 +265,7 @@ suspend fun FocusRequester.take() {
 }
 
 /** The focus and the press of one key of the search's grid, which draws itself. */
-internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: FocusRequester?, at: (Pair<Int, Int>) -> Unit, type: (String) -> Unit): Modifier = composed {
+internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: FocusRequester?, at: (Pair<Int, Int>) -> Unit, type: (String) -> Unit, left: (Pair<Int, Int>) -> Unit = {}): Modifier = composed {
     val label = rows.getOrNull(row)?.getOrNull(col)?.toString() ?: listOf("Shift", "Space", "Delete", "Clear").getOrElse(col) { "" }
     val now by rememberUpdatedState { type(label) }
     val press = remember { { now() } }
@@ -276,7 +276,7 @@ internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: F
                 Focused.who = focus
                 at(row to col); Focused.click = press; Focused.hold = null
                 if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }
-            }
+            } else left(row to col)
         }
         .clickable(remember { MutableInteractionSource() }, null, onClick = press)
 }

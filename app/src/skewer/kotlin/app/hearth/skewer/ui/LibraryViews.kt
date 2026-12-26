@@ -96,7 +96,8 @@ import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireLongName
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
-import app.hearth.skewer.firelightextra.FireSkewerMark
+import app.hearth.skewer.firelight.FireApp
+import app.hearth.skewer.firelight.FireMark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -428,7 +429,7 @@ internal fun ColumnScope.Empty(actions: HomeActions, focus: FocusRequester) {
         else -> "Everything is built" to "New games show up here"
     }
     Box(Modifier.weight(1f).fillMaxWidth()) {
-        FireStateScreen(title, text, pal, mark = { FireSkewerMark(pal.copy(mark = pal.markDim), 72.dp, label = null) }) {
+        FireStateScreen(title, text, pal, mark = { FireMark(FireApp.Skewer, pal.copy(mark = pal.markDim), 72.dp, label = null) }) {
             if (none && !Model.scanning) {
                 Press({ actions.addGames() }, focus = focus) { f -> FireButton("Choose a folder", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.folder, animate = anim) }
                 Press({ actions.rescan() }) { f -> FireButton("Look again", pal, f, icon = FireIcons.restart, animate = anim) }

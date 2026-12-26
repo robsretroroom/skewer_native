@@ -118,7 +118,8 @@ import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
-import app.hearth.skewer.firelightextra.FireSkewerMark
+import app.hearth.skewer.firelight.FireApp
+import app.hearth.skewer.firelight.FireMark
 import kotlinx.coroutines.launch
 
 /** What the library does that is not a game's: Peanuts' screens behind it. */
@@ -275,7 +276,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val many = shown.size > 9 && !(upright() && view != 0)
     Screen(
         head = {
-            FireSkewerMark(pal, 34.dp)
+            FireMark(FireApp.Skewer, pal, 34.dp)
             Box(Modifier.tourSpot("tabs")) { FireScrollTabs(
                 TABS, HomeState.tab, pal, animate = anim, keys = !upright(), onL1 = { step(-1) }, onR1 = { step(1) },
                 item = { _, t, isOn ->
@@ -305,7 +306,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         hints = if (SkewerTour.on) emptyList() else buildList {
             if (many) add(FireHint("L2/R2", "Letter", onClick = { letter(1) }))
             if (shown.isEmpty() && games.isEmpty()) add(FireHint("A", "Choose", onClick = { actions.addGames() }))
-            else add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
+            else if (game != null || focused == "continue") add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
             if (game != null) add(FireHint("X", "Options", onClick = { game?.let { HomeState.options = it } }))
             if (game != null && !upright()) add(FireHint("Y", "Favorite", onClick = { game?.let { favorite(it) } }))
             add(FireHint("Start", "Menu", onClick = { HomeState.start = true }))
@@ -516,8 +517,9 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     var on by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val result = remember { FocusRequester() }
     val toResults = { if (hits.isNotEmpty()) { FireSounds.play(FireSound.Move); scope.launch { result.take() } } }
-    // without a controller on a narrow screen the phone's own keyboard opens, as in Hearth
-    val phone = upright() && androidx.compose.ui.platform.LocalView.current.isInTouchMode && !dev.peanuts.ingame.Pop.padAttached()
+    // held upright a finger gets Android's keyboard, a controller's button these keys (the guide, "Search")
+    var finger by remember { mutableStateOf(Hand.touch) }
+    val phone = upright() && finger
     val keys = @Composable {
         // the keys draw themselves; a press on one goes through its own focus
         FireKeyGrid(rows, pal, on, key = if (upright()) FireKeys.KEY else FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = anim, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) })
@@ -540,11 +542,11 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     SideEffect { setKeys(Keys(x = { type("Delete") }, y = { type("Space") }, b = leave, l1 = { type("Shift") }, r1 = toResults, select = { type("Clear") })) }
     Screen(
         head = {
-            FireSkewerMark(pal, 30.dp, label = null)
+            FireMark(FireApp.Skewer, pal, 30.dp, label = null)
             if (phone) PhoneField(q, "Search your games", { q = it }, Modifier.weight(1f))
-            else FireField(q, "Search your games", pal, false, Modifier.weight(1f, fill = false).width(640.dp), height = 42.dp, animate = anim)
+            else FireField(q, "Search your games", pal, false, Modifier.weight(1f, fill = false).width(640.dp).touchedUpright { finger = true }, height = 42.dp, animate = anim)
         },
-        hints = listOf(FireHint("A", if (on == null) "Open" else "Type"), FireHint("X", "Delete", onClick = { type("Delete") }), FireHint("Y", "Space", onClick = { type("Space") }), FireHint("R1", "Results", onClick = toResults), FireHint("B", "Back", onClick = leave)),
+        hints = listOfNotNull(if (on != null) FireHint("A", "Type") else if (hits.isNotEmpty()) FireHint("A", "Open") else null, *typeHints(q, ::type), if (hits.isNotEmpty()) FireHint("R1", "Results", onClick = toResults) else null, FireHint("B", "Back", onClick = leave)),
     ) {
         if (upright()) Column(Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { if (!phone) keys(); results(Modifier.weight(1f).fillMaxWidth()) }
         else Row(Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(28.dp)) { keys(); results(Modifier.weight(1f).fillMaxHeight()) }

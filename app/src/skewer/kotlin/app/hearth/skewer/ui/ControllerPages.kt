@@ -183,7 +183,7 @@ internal fun MappingPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup?) {
     val picture = l.firstOrNull { it.kind == PageItem.PICTURE }
     val wide = !upright()
     Ground {
-        PageFrame(MAPPING, if (!wide) null else if (says.startsWith("This game")) "For this game" else "For every game", backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOf(FireHint("A", "Change"), FireHint("X", "Default", onClick = { reset?.press() }), FireHint("B", "Back", onClick = back)),
+        PageFrame(MAPPING, if (!wide) null else if (says.startsWith("This game")) "For this game" else "For every game", backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOfNotNull(FireHint("A", if (backOn) "Select" else "Change"), reset?.let { FireHint("X", "Default", onClick = { it.press() }) }, FireHint("B", "Back", onClick = back)),
             barLeft = { if (reset != null) Press({ reset.press() }) { f -> FireButton("Reset all", pal, f, animate = anim) } }) {
             ListAndAside(state, if (!wide) null else ({ Aside(middle = true) { if (picture != null) Drawing(picture, Modifier.fillMaxWidth()); BasicText(line, style = fireText(14.sp, if (waiting) pal.text else pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 20.sp)) } })) {
                 FireSettingGroup("Button of the game \u00B7 on your controller", pal)

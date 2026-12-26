@@ -109,9 +109,9 @@ final class TextInput {
         if (r == null || r.done || r.dialog != null || r.keys != null || a == null || a.isFinishing() || a.isDestroyed()) return;
         int min = r.max > 0 ? Math.min(r.min, r.max) : r.min;
 
-        if (app.hearth.skewer.ui.GameKeys.wanted(a)) {   // Hearth's keys; a finger on a narrow screen has the phone's keyboard below
+        if (app.hearth.skewer.ui.GameKeys.wanted(a)) {   // Hearth's keys; a finger on a screen held upright has Android's keyboard below
             String say = r.sub + (r.guide.isEmpty() ? "" : (r.sub.isEmpty() ? "" : "\n") + r.guide);
-            r.keys = app.hearth.skewer.ui.GameKeys.open(a, r.title, say, r.typed != null ? r.typed : r.initial, min, r.max, x -> r.typed = x, x -> finish(r, x));
+            r.keys = app.hearth.skewer.ui.GameKeys.open(a, r.title, say, r.typed != null ? r.typed : r.initial, min, r.max, x -> r.typed = x, x -> finish(r, x), () -> { if (r.keys != null) { r.keys.dismiss(); r.keys = null; show(); } });
             return;
         }
         EditText field = new EditText(a);

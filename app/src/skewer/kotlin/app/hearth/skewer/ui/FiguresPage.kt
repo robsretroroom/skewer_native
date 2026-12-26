@@ -120,7 +120,7 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
     val search = { FireSounds.play(FireSound.Select); typing = true }
     SideEffect { setKeys(Keys(x = if (at?.own == true) gone else null, y = search, b = back, l1 = { step(-1) }, r1 = { step(1) })) }
     var backOn by remember { mutableStateOf(false) }
-    val hints = listOfNotNull(FireHint("A", "Open"), if (at?.own == true) FireHint("X", "Remove", onClick = gone) else null, FireHint("Y", "Search", onClick = search), FireHint("B", "Back", onClick = back), FireHint("L1/R1", "Page", onClick = { step(1) }))
+    val hints = listOfNotNull(if (at != null || backOn) FireHint("A", if (backOn) "Select" else "Open") else null, if (at?.own == true) FireHint("X", "Remove", onClick = gone) else null, FireHint("Y", "Search", onClick = search), FireHint("B", "Back", onClick = back), FireHint("L1/R1", "Page", onClick = { step(1) }))
     val start = remember { FocusRequester() }
     val list = rememberLazyListState()
     Ground {

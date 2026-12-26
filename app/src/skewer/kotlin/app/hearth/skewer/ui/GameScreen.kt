@@ -72,7 +72,8 @@ import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import app.hearth.skewer.firelight.onArt
-import app.hearth.skewer.firelightextra.FireSkewerMark
+import app.hearth.skewer.firelight.FireApp
+import app.hearth.skewer.firelight.FireMark
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -172,7 +173,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", art, f, animate = anim) }
             if (picture != null) FireArtLabel(art) { BasicText("Library", style = fireText(14.sp, art.sub, FontWeight.SemiBold)) }
-            else { FireSkewerMark(pal, 30.dp, label = null); BasicText("Library", style = fireText(14.sp, pal.sub, FontWeight.SemiBold)) }
+            else { FireMark(FireApp.Skewer, pal, 30.dp, label = null); BasicText("Library", style = fireText(14.sp, pal.sub, FontWeight.SemiBold)) }
         },
         hints = listOfNotNull(g.action?.let { FireHint("A", it, onClick = { run() }) }, options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
         barLeft = { if (!phone) status() },

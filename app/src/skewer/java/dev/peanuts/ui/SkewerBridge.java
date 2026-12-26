@@ -479,14 +479,14 @@ public final class SkewerBridge {
         c.addView(new PUi.Setting(a, "", "Match Hearth", null).value(there ? "Colors, accent and sound volume" : "Hearth is not installed. Skewer uses its own look")
                 .toggle(a, follows, (b, on) -> SkewerLook.put(a, "follow_hearth", on)).view);
         String asHearth = there && follows ? "As in Hearth. " : "";
-        c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "As in Android"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
-                i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "As in Android" : up(mode))).view);
+        c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
+                i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "Follow system" : up(mode))).view);
         String[] names = new String[SkewerLook.INSTANCE.getACCENTS().size()];
         int at = 1;
         for (int i = 0; i < names.length; i++) { names[i] = SkewerLook.INSTANCE.getACCENTS().get(i).getFirst(); if (names[i].equals(accent)) at = i; }
         c.addView(new PUi.Setting(a, "", "Accent", v -> choose(a, "Accent", names, java.util.Arrays.asList(names).indexOf(accent), i -> SkewerLook.choose(a, "accent", names[i]))).chevron(a).value(asHearth + names[at]).view);
         c.addView(new PUi.Setting(a, "", "Animations", null).value("Screens and focus move softly, and the splash plays").toggle(a, SkewerLook.prefs(a).getBoolean("animations", true), (b, on) -> SkewerLook.put(a, "animations", on)).view);
-        c.addView(new PUi.Setting(a, "", "Menu sounds", null).value("Small sounds for the controller, and the splash's").toggle(a, SkewerLook.sounds(a), (b, on) -> SkewerLook.put(a, "sounds", on)).view);
+        c.addView(new PUi.Setting(a, "", "Interface sounds", null).value("Small sounds for the controller, and the splash's").toggle(a, SkewerLook.sounds(a), (b, on) -> SkewerLook.put(a, "sounds", on)).view);
         PUi.Setting vol = new PUi.Setting(a, "", "Sound volume", null).chevron(a).value(asHearth + SkewerLook.volume(a) + "%");
         vol.view.setOnClickListener(v -> volume(a, vol));
         c.addView(vol.view);

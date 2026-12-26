@@ -58,8 +58,9 @@ import app.hearth.skewer.firelight.FireStatus
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
-import app.hearth.skewer.firelightextra.FireSkewerMark
-import app.hearth.skewer.firelightextra.FireSkewerProgress
+import app.hearth.skewer.firelight.FireApp
+import app.hearth.skewer.firelight.FireMark
+import app.hearth.skewer.firelight.FireSkewerProgress
 
 // The second screen takes no controller focus: everything on it is for a finger, so nothing shows a ring.
 
@@ -90,7 +91,7 @@ private fun SecondFrame(title: String, line: String, end: @Composable RowScope.(
         FireBackdrop(pal, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().offset { moved() }.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                FireSkewerMark(pal, 34.dp, label = null)
+                FireMark(FireApp.Skewer, pal, 34.dp, label = null)
                 Column(Modifier.weight(1f)) {
                     BasicText(title, style = fireTitle(24.sp, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (line.isNotBlank()) BasicText(line, style = fireText(13.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -134,7 +135,7 @@ fun SecondCardScreen(k: SecondCard, icon: Bitmap?) {
                 k.note?.let { BasicText(it, style = fireText(14.sp, pal.sub, FontWeight.Normal), maxLines = 4, overflow = TextOverflow.Ellipsis) }
             }
         }
-        val art = @Composable { m: Modifier -> if (icon != null) Image(icon.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop) else Box(m.fireGlass(pal, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { FireSkewerMark(pal, 72.dp, label = null) } }
+        val art = @Composable { m: Modifier -> if (icon != null) Image(icon.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop) else Box(m.fireGlass(pal, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { FireMark(FireApp.Skewer, pal, 72.dp, label = null) } }
         if (upright()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) { art(Modifier.size(220.dp)); rows(Modifier.fillMaxWidth()) }
         else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) { art(Modifier.weight(0.8f, fill = false).widthIn(max = 280.dp).aspectRatio(0.75f)); rows(Modifier.weight(1f).fillMaxHeight()) }
     }

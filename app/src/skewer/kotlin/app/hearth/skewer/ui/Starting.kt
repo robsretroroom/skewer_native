@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.hearth.skewer.firelight.FireLoadingLine
-import app.hearth.skewer.firelightextra.SKEWER_FLAME
-import app.hearth.skewer.firelightextra.SKEWER_FLAME_CUT
+import app.hearth.skewer.firelight.fireFlameInner
+import app.hearth.skewer.firelight.fireFlameOuter
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -188,7 +188,7 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
         val fire = Offset(rest.x, top.dp.toPx() + FLAME_END * u)
         if (lit > 0f) {
             if (warm > 0f) { val c = fire - Offset(0f, 30 * u); drawRect(Brush.radialGradient(0f to pal.ember.copy(alpha = (0.40f * lit * breath).coerceAtMost(1f)), 0.45f to pal.ember.copy(alpha = 0.12f * lit), 1f to Color.Transparent, center = c, radius = 220 * u * breath)) }
-            withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(SKEWER_FLAME, pal.mark); drawPath(SKEWER_FLAME_CUT, pal.markCut) }
+            withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
         }
         val glow = pal.ember.copy(alpha = 0.42f * lit * warm)
         rotate(tilt, at) {

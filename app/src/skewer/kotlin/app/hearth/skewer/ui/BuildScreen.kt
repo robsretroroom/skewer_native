@@ -61,9 +61,10 @@ import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
-import app.hearth.skewer.firelightextra.FireSkewerMark
-import app.hearth.skewer.firelightextra.FireSkewerPiece
-import app.hearth.skewer.firelightextra.FireSkewerProgress
+import app.hearth.skewer.firelight.FireApp
+import app.hearth.skewer.firelight.FireMark
+import app.hearth.skewer.firelight.FireSkewerPiece
+import app.hearth.skewer.firelight.FireSkewerProgress
 
 @Composable
 fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
@@ -83,7 +84,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
     Screen(
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
-            FireSkewerMark(pal, 30.dp, label = null)
+            FireMark(FireApp.Skewer, pal, 30.dp, label = null)
             BasicText("Builds", style = fireText(14.sp, pal.sub, FontWeight.SemiBold))
         },
         right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
@@ -254,7 +255,7 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
     Screen(
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
-            FireSkewerMark(pal, 30.dp, label = null)
+            FireMark(FireApp.Skewer, pal, 30.dp, label = null)
             BasicText("Builds", style = fireText(14.sp, pal.sub, FontWeight.SemiBold))
         },
         right = { Press({ s.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
@@ -290,7 +291,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
     Screen(
         head = {
             Press({ back() }, sound = null, focus = if (h.list.isEmpty()) first else null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
-            if (!upright()) FireSkewerMark(pal, 34.dp, label = null)
+            if (!upright()) FireMark(FireApp.Skewer, pal, 34.dp, label = null)
             BasicText("Finished builds", style = fireTitle(24.sp, pal.text), maxLines = 1)
         },
         hints = listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),

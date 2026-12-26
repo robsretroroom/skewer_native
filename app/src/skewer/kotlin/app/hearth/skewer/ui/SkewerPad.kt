@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.hearth.skewer.firelight.FirePal
-import app.hearth.skewer.firelightextra.skewerMark
+import app.hearth.skewer.firelight.fireSkewerMark
 import dev.peanuts.controllers.SkewerPads
 import kotlin.math.PI
 import kotlin.math.cos
@@ -83,7 +83,7 @@ private class Handheld(pitch: Float, private val pal: FirePal) {
         fill(round(-128f, -78f, 128f, 78f, 9f), Color(0xFF040201))
         fill(round(-122f, -72f, 122f, 72f, 4f), pal.bg)
         val m = at(0f, 0f)
-        withTransform({ translate(m.x, m.y); scale(1f, 0.35f + 0.65f * c, Offset.Zero); translate(-32f, -32f); scale(64f / size.minDimension, 64f / size.minDimension, Offset.Zero) }) { skewerMark(pal) }
+        withTransform({ translate(m.x, m.y); scale(1f, 0.35f + 0.65f * c, Offset.Zero); translate(-32f, -32f); scale(64f / size.minDimension, 64f / size.minDimension, Offset.Zero) }) { fireSkewerMark(pal) }
         // the D-pad: one piece, of which each arm lights for itself
         val cross = listOf(-7 to -22, 7 to -22, 7 to -7, 22 to -7, 22 to 7, 7 to 7, 7 to 22, -7 to 22, -7 to 7, -22 to 7, -22 to -7, -7 to -7)
         raised(6, 0f) { z -> cross.map { (x, y) -> P3(-174f + x, -38f + y, z) } }

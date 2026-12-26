@@ -36,24 +36,52 @@ import app.hearth.skewer.firelight.fireText
 /** It can be tapped, but the controller never stops on it. */
 internal fun Modifier.notFocusable(): Modifier = this.focusProperties { canFocus = false }
 
-/** A line of text with Hearth's own keys (the phone's keyboard without a controller on a narrow screen). */
+/**
+ * What was used last, a finger or a controller. Held upright, a text field that a finger opened or touches gets Android's keyboard, one opened with a button
+ * the app's own keys, whatever is connected or built in (the guide, "Search"). Every window of the app tells it ([Layers.watch]), a game's too.
+ */
+internal object Hand {
+    var touch = false
+        private set
+    fun touched() { touch = true }
+    fun pressed(e: android.view.KeyEvent) { if (e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) || e.keyCode in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_CENTER) touch = false }
+
+    /** The window's callback with an ear on it: nothing is changed or used up. */
+    class Ear(private val was: android.view.Window.Callback) : android.view.Window.Callback by was {
+        override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) touched(); return was.dispatchTouchEvent(e) }
+        override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean { if (e.action == android.view.KeyEvent.ACTION_DOWN) pressed(e); return was.dispatchKeyEvent(e) }
+        // what Kotlin's "by" leaves out: methods with a body of their own
+        override fun onProvideKeyboardShortcuts(l: MutableList<android.view.KeyboardShortcutGroup>?, m: android.view.Menu?, id: Int) = was.onProvideKeyboardShortcuts(l, m, id)
+        override fun onPointerCaptureChanged(has: Boolean) = was.onPointerCaptureChanged(has)
+    }
+}
+
+/** The text field was touched: held upright that asks for Android's keyboard. */
+@Composable
+internal fun Modifier.touchedUpright(run: () -> Unit): Modifier = if (upright()) this.tapOnly(run) else this
+
+/** X and Y only while they do something: nothing to delete, and no space before the first letter, in an empty field. */
+internal fun typeHints(text: String, type: (String) -> Unit): Array<FireHint> = if (text.isEmpty()) emptyArray() else arrayOf(FireHint("X", "Delete", onClick = { type("Delete") }), FireHint("Y", "Space", onClick = { type("Space") }))
+
+/** A line of text with Hearth's own keys, or Android's keyboard for a finger on a screen held upright. */
 @Composable
 fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String) -> Unit, close: () -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     var t by remember { mutableStateOf(was) }
-    val phone = upright() && LocalView.current.isInTouchMode && !dev.peanuts.ingame.Pop.padAttached()
+    var finger by remember { mutableStateOf(Hand.touch) }
+    val phone = upright() && finger
     val keys = rememberTyping({ t }) { t = it }
     val save = { FireSounds.play(FireSound.Select); done(t.trim()) }
     val leave = { FireSounds.play(FireSound.Back); close() }
     SideEffect { setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, start = save, l1 = { keys.type("Shift") }, select = { keys.type("Clear") })) }
     Screen(
         head = { BasicText(title, style = fireTitle(24.sp, pal.text), maxLines = 1) },
-        hints = listOf(FireHint("A", "Type"), FireHint("X", "Delete", onClick = { keys.type("Delete") }), FireHint("Y", "Space", onClick = { keys.type("Space") }), FireHint("Start", "Done", onClick = save), FireHint("B", "Cancel", onClick = leave)),
+        hints = listOf(FireHint("A", if (keys.on != null) "Type" else "Select"), *keys.hints(t), FireHint("Start", "Done", onClick = save), FireHint("B", "Cancel", onClick = leave)),
     ) {
         val right = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (phone) PhoneField(t, title, { t = it }, Modifier.fillMaxWidth()) else FireField(t, title, pal, false, Modifier.fillMaxWidth(), icon = null, height = 42.dp, animate = anim)
+                if (phone) PhoneField(t, title, { t = it }, Modifier.fillMaxWidth()) else FireField(t, title, pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, icon = null, height = 42.dp, animate = anim)
                 Press(save, sound = null) { f -> FireButton("Done", pal, f, style = FireButtonStyle.Primary, animate = anim) }
             }
         }
@@ -65,7 +93,10 @@ fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String
 /** Hearth's keys with their shift and their sounds, on any text. */
 class Typing(private val text: () -> String, private val set: (String) -> Unit) {
     var shift by mutableStateOf(false)
-    private var on by mutableStateOf<Pair<Int, Int>?>(null)
+    /** The key with the focus. */
+    var on by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
+    fun hints(t: String) = typeHints(t, ::type)
     fun type(k: String) {
         val q = text()
         when (k) {
@@ -82,21 +113,22 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit) 
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { first.take() }
         androidx.compose.runtime.DisposableEffect(Unit) { val mine = ::type; GameKeys.letters = mine; onDispose { GameKeys.letters = null } }
-        FireKeyGrid(rows, LocalFire.current, on, key = FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = LocalAnim.current, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) })
+        FireKeyGrid(rows, LocalFire.current, on, key = FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = LocalAnim.current, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) { if (on == it) on = null } })
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { on = null } }
     }
 }
 
 @Composable
 fun rememberTyping(text: () -> String, set: (String) -> Unit): Typing = remember { Typing(text, set) }
 
-/** A game asks for a name: Hearth's keys in a sheet from below, the game still in sight. Peanuts' own box stays for a finger on a narrow screen (the phone's keyboard). */
+/** A game asks for a name: Hearth's keys in a sheet from below, the game still in sight. Held upright, a finger gets Peanuts' own box with Android's keyboard. */
 object GameKeys {
-    @JvmStatic fun wanted(a: android.app.Activity): Boolean = dev.peanuts.ingame.Pop.padAttached() || a.resources.configuration.run { screenWidthDp > screenHeightDp }
+    @JvmStatic fun wanted(a: android.app.Activity): Boolean = !Hand.touch || a.resources.configuration.run { screenWidthDp > screenHeightDp }
 
     /** [typed] hears every change, so the text is there again when the screen is made anew. */
-    @JvmStatic fun open(a: android.app.Activity, title: String, sub: String, was: String, min: Int, max: Int, typed: java.util.function.Consumer<String>, done: java.util.function.Consumer<String?>): android.app.Dialog {
+    @JvmStatic fun open(a: android.app.Activity, title: String, sub: String, was: String, min: Int, max: Int, typed: java.util.function.Consumer<String>, done: java.util.function.Consumer<String?>, box: Runnable): android.app.Dialog {
         var keys = Keys()
-        val v = skewerView(a) { KeySheet(title, sub, was, min, max, { typed.accept(it) }, { done.accept(it) }, { keys = it }) }
+        val v = skewerView(a) { KeySheet(title, sub, was, min, max, { typed.accept(it) }, { done.accept(it) }, { keys = it }) { Hand.touched(); box.run() } }
         val d = dev.peanuts.ingame.Pop.full(a, v) { _, code, e ->
             val down = e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0
             val cb = dev.peanuts.ingame.Pop.keys.apply(e.deviceId)
@@ -118,7 +150,7 @@ object GameKeys {
 }
 
 @Composable
-internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: Int, typed: (String) -> Unit, done: (String?) -> Unit, setKeys: (Keys) -> Unit) {
+internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: Int, typed: (String) -> Unit, done: (String?) -> Unit, setKeys: (Keys) -> Unit, box: () -> Unit = {}) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     var t by remember { mutableStateOf(if (max > 0) was.take(max) else was) }
@@ -133,13 +165,13 @@ internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: In
                 Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BasicText(title.ifEmpty { "Enter text" }, style = fireTitle(24.sp, pal.text), maxLines = 2)
                     if (sub.isNotBlank()) BasicText(sub, style = fireText(14.sp, pal.sub), maxLines = 3)
-                    FireField(t, "", pal, false, Modifier.fillMaxWidth(), icon = null, height = 42.dp, animate = anim)
+                    FireField(t, "", pal, false, Modifier.fillMaxWidth().touchedUpright(box), icon = null, height = 42.dp, animate = anim)
                     BasicText(when { t.length < min -> "At least $min letters"; max > 0 -> "${t.length} of $max letters"; else -> "${t.length} letters" }, style = fireText(13.sp, pal.sub))
                 }
             }
             if (upright()) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { side(Modifier.fillMaxWidth()); keys.Grid() }
             else Row(Modifier.padding(start = side(), end = side(), top = 14.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) { keys.Grid(); side(Modifier.weight(1f)) }
-            app.hearth.skewer.firelight.FireBottomBar(pal, listOf(FireHint("A", "Type"), FireHint("X", "Delete", onClick = { keys.type("Delete") }), FireHint("Y", "Space", onClick = { keys.type("Space") }), FireHint("Start", "Done", onClick = save), FireHint("B", "Cancel", onClick = leave)), side = app.hearth.skewer.ui.side())
+            app.hearth.skewer.firelight.FireBottomBar(pal, listOfNotNull(FireHint("A", "Type"), *keys.hints(t), if (t.length >= min) FireHint("Start", "Done", onClick = save) else null, FireHint("B", "Cancel", onClick = leave)), side = app.hearth.skewer.ui.side())
         }
     }
 }

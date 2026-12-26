@@ -68,8 +68,8 @@ import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
-import app.hearth.skewer.firelightextra.FireSkewerRailSpec
-import app.hearth.skewer.firelightextra.fireSkewerRail
+import app.hearth.skewer.firelight.FireSkewerRailSpec
+import app.hearth.skewer.firelight.fireSkewerRail
 import dev.peanuts.ingame.Pop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
