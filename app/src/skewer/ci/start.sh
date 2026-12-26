@@ -92,6 +92,12 @@ page who dev.peanuts.users.WhoPlaysActivity; key BUTTON_B
 page catalog dev.peanuts.ui.GameCatalogPage --es title_id 01003FC01670C000; key BUTTON_B
 page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 3
+page selftest dev.peanuts.app.SelftestActivity; sleep 14; shot dev-selftest-done; key DPAD_RIGHT BUTTON_A; sleep 4; shot dev-selftest-again; key BUTTON_B; sleep 2; shot dev-selftest-left
+# B on the library: a message first, which goes by itself; twice closes Skewer
+front() { echo "STATE FRONT $1 $("$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120)"; }
+"$adb" shell input gamepad keyevent KEYCODE_BUTTON_B; sleep 0.4; shot emu-close; sleep 4; shot emu-close-over; front asked
+"$adb" shell "input gamepad keyevent KEYCODE_BUTTON_B; sleep 0.5; input gamepad keyevent KEYCODE_BUTTON_B"; sleep 2; shot emu-closed; front closed
+"$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 4; shot emu-open-again
 for f in $("$adb" shell ls /data/anr); do "$adb" shell "sed -n '/\"main\" prio/,/^$/p' /data/anr/$f" | grep -v native: | head -45 | sed "s/^/STATE ANR /"; done   # where the main thread stood when it did not answer
 "$adb" shell dumpsys activity exit-info $p | grep -E "timestamp|reason|description" | head -40 | sed "s/^/STATE EXIT /"   # when and why it ended, also without a crash
 for f in $("$adb" shell ls /data/anr); do "$adb" shell "grep -m1 Subject /data/anr/$f; sed -n '/\"RenderThread\"/,/^$/p' /data/anr/$f" | head -40 | sed "s/^/STATE DRAWS /"; done

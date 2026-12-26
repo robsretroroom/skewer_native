@@ -94,6 +94,7 @@ internal object Selftest {
         LaunchedEffect("running" in say) { if ("running" in say) { val t = android.os.SystemClock.uptimeMillis(); while (true) { delay(100); at = (start + (android.os.SystemClock.uptimeMillis() - t) / (SECONDS * 1000f)).coerceAtMost(1f) } } }
         val back = { FireSounds.play(FireSound.Back); leave() }
         val first = remember { FocusRequester() }
+        var does by remember { mutableStateOf("Share the log") }
         var backOn by remember { mutableStateOf(false) }
         var hole by remember { mutableStateOf<Rect?>(null) }
         SideEffect { setKeys(Keys(b = back)) }
@@ -107,20 +108,20 @@ internal object Selftest {
                 if (!ended) FireLoadingLine(pal, Modifier.fillMaxWidth(), progress = at, animate = anim)
                 BasicText(
                     if (passed) "Your chip and its driver draw as Skewer needs. If a game still looks wrong, share the log of this test."
-                    else if (ended) "Your chip or its driver did not draw as Skewer needs. Another GPU driver can help: Settings, Playing. " + (Regex("return code (-?[0-9]+)").find(say)?.groupValues?.get(1)?.let { "It said $it." } ?: say.removePrefix("FAIL:").trim())
+                    else if (ended) "Your chip or its driver did not draw as Skewer needs. Another GPU driver can help: Settings, Playing. " + (Regex("return code (-?[0-9]+)").find(say)?.groupValues?.get(1)?.let { "Its code was $it." } ?: say.removePrefix("FAIL:").trim())
                     else "Skewer draws a small picture and checks what your chip makes of it. Afterwards you can share the log.",
                     style = fireText(15.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 22.sp),
                 )
                 if (ended) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Press(share, focus = first) { f -> FireButton("Share the log", pal, f, animate = anim) }
-                    Press(anew) { f -> FireButton("Again", pal, f, animate = anim) }
+                    Press(share, focus = first, onFocus = { does = "Share the log" }) { f -> FireButton("Share the log", pal, f, animate = anim) }
+                    Press(anew, onFocus = { does = "Start again" }) { f -> FireButton("Again", pal, f, animate = anim) }
                 }
             }
         }
         // the page is drawn as one picture with a hole in it: the test's own surface lies under the window
         Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             Ground {
-                PageFrame("Graphics self-test", null, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOfNotNull(if (ended) FireHint("A", "Select") else null, FireHint("B", if (ended) "Back" else "Stop", onClick = back))) {
+                PageFrame("Graphics self-test", null, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOfNotNull(if (ended) FireHint("A", if (backOn) "Back" else does) else null, FireHint("B", if (ended) "Back" else "Stop", onClick = back))) {
                     val pane = @Composable { m: Modifier -> Box(m.aspectRatio(5f / 3f).onGloballyPositioned { val r = it.boundsInRoot(); if (r != hole) { hole = r; place(r) } }) }
                     if (upright()) Column(Modifier.weight(1f).padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)) { pane(Modifier.fillMaxWidth()); words(Modifier.fillMaxWidth()) }
                     else Row(Modifier.weight(1f).padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(26.dp), verticalAlignment = Alignment.CenterVertically) { pane(Modifier.width(400.dp)); words(Modifier.weight(1f)) }

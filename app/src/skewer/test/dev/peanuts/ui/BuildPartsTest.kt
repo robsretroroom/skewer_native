@@ -30,7 +30,7 @@ class BuildPartsTest : Shots() {
         val dir = File(activity.filesDir, "games").apply { mkdirs() }
         fun file(n: String, v: Long, of: String) = LibraryScanner.Source(File(dir, n).apply { writeBytes(ByteArray(2000)) }, 0, of, id, v, "Echo Harbor", "Cinder Lane")
         base = file("Echo Harbor.nsp", 0, id)
-        updates += file("Echo Harbor 1.1.0.nsp", 1L shl 16, "0100ABCD00010800"); updates += file("Echo Harbor 1.2.1.nsp", 2L shl 16, "0100ABCD00010800")
+        updates += file("Echo Harbor 1.2.1.nsp", 2L shl 16, "0100ABCD00010800"); updates += file("Echo Harbor 1.1.0.nsp", 1L shl 16, "0100ABCD00010800")
         dlcs += file("Echo Harbor DLC 1.nsp", 0, "0100ABCD00011001")
         profileBuilds = mapOf(0L to "1.0.0", (1L shl 16) to "1.1.0", (2L shl 16) to "1.2.1"); supportedBuilds = profileBuilds; recommendedVersion = 2L shl 16
         status = if (ready) LibraryScanner.Status.READY else LibraryScanner.Status.BUILD
@@ -56,7 +56,6 @@ class BuildPartsTest : Shots() {
         val g = GameFacts("Echo Harbor", "Echo Harbor", false, "Build", { }, null, "Not built", false, null, null, null, null, listOf(GameTile("saves", "Saves", "No saves yet"), GameTile("files", "Storage", "Import a build, shortcut")), { }, { })
         g.parts = p
         shot("game-unbuilt") { GameScreen(g) {} }
-        shot("up-game-unbuilt", w = 616, h = 1245) { GameScreen(g) {} }
     }
     @Test fun built() { fill(); Model.game = app.hearth.skewer.ui.GameShotsTest.facts("Echo Harbor"); val p = parts(true); shot("rows-build") { RowsPage(p) {} } }
 
@@ -75,7 +74,7 @@ class BuildPartsTest : Shots() {
     }
 
     @Test fun card() {
-        keysOnly()
+        keysOnly(); activity.setTheme(dev.peanuts.app.R.style.Theme_Skewer_Game); Themes.apply(activity)
         val d = Sheet(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Cannot start the game").setMessage("Its file is no longer where Hearth found it. Open Skewer to look for it again.").setPositiveButton("OK", null).show()
         settle()
         print("card-start", d.window!!.decorView, 840, 330); d.dismiss()

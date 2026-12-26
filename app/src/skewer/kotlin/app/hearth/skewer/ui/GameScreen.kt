@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.FireScrollEnds
 import androidx.compose.foundation.border
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -107,11 +108,11 @@ private fun iconOf(area: String): List<String> = when (area) {
     "files" -> SkewerIcons.disk
     "help" -> FireIcons.activity
     "advanced" -> FireIcons.chip
-    "@kit" -> FireIcons.up
+    "@kit" -> SkewerIcons.newer
     "@local" -> FireIcons.wifi
     "@news" -> SkewerIcons.clock
     "online" -> FireIcons.globe
-    "amiibo" -> FireIcons.star
+    "amiibo" -> SkewerIcons.figure
     else -> FireIcons.settings
 }
 
@@ -181,9 +182,10 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     val build = parts?.laid?.lines.orEmpty()
     fun part(name: String) = build.firstOrNull { it.item.title == name }
     val note = g.note ?: if (parts == null) null else listOfNotNull(part("Time")?.item?.line?.substringBefore(", ")?.takeIf { it.isNotBlank() }?.let { "Building takes " + it.replaceFirstChar { c -> c.lowercase() } + "." }, part("Space")?.item?.line?.let(::say)).joinToString(" ").ifEmpty { null }
+    var onTile by remember { mutableStateOf(false) }
     val tiles = @Composable { m: Modifier ->
         val list = rememberScrollState()
-        Column(m.fireListFade(list).verticalScroll(list).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(m.onFocusChanged { onTile = it.hasFocus }.fireListFade(list).verticalScroll(list).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             notice?.let { t -> Press({ g.open.accept(t.key) }) { f -> FireScrollEnds(f, true, false, list, anim); AreaTile(t, f, true) } }
             if (parts != null) Column(Modifier.fillMaxWidth().fireGlass(art, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp)) {
                 val now = build.dropWhile { it.title != "Right now" }.drop(1).takeWhile { it.kind != PageItem.HEAD }
@@ -202,7 +204,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             if (picture != null) FireArtLabel(art) { BasicText("Library", style = fireText(14.sp, art.sub, FontWeight.SemiBold)) }
             else { FireMark(FireApp.Skewer, pal, 30.dp, label = null); BasicText("Library", style = fireText(14.sp, pal.sub, FontWeight.SemiBold)) }
         },
-        hints = listOfNotNull(g.action?.let { FireHint("A", it, onClick = { run() }) }, options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
+        hints = listOfNotNull(if (onTile) FireHint("A", "Open") else g.action?.let { FireHint("A", it, onClick = { run() }) }, options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
         barLeft = { if (!phone) status() },
         background = if (phone) ({ SoftArt(cover) }) else if (picture == null && glow == null) null else ({
             FireBanner(nameTop = { FireBannerSpec.NAME }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
@@ -213,6 +215,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             if (menu && home != null) { androidx.compose.runtime.SideEffect { HomeState.bounds.remove("@page") }; OptionsMenu(home, "@page", 1, ::closeMenu, { favorite() }) }
         },
     ) {
+        val said = @Composable { (note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis) } ?: Unit }
         val square = @Composable { m: Modifier -> if (cover != null) Image(cover.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
         if (phone) FireGameUpright(
             g.name, facts, note ?: g.publisher?.let { "By $it" }, listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" \u00B7 "), pal, Modifier.weight(1f), lit = g.lit, bottom = 10.dp, aspect = 1f,
@@ -222,9 +225,9 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         )
         else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
-                if (picture == null) square(Modifier.size(120.dp))
-                name(); g.marks?.let { BasicText(it, style = fireText(FireType.SMALL, art.sub, FontWeight.SemiBold), maxLines = 1) }; buttons(); factsRow()
-                (note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                if (picture == null) square(Modifier.size(if (parts == null) 120.dp else 108.dp))
+                name(); if (parts != null) said(); g.marks?.let { BasicText(it, style = fireText(FireType.SMALL, art.sub, FontWeight.SemiBold), maxLines = 1) }; buttons()
+                if (parts == null) { factsRow(); said() }
             }
             tiles(Modifier.width(if (parts == null) 288.dp else 330.dp).fillMaxHeight())
         }

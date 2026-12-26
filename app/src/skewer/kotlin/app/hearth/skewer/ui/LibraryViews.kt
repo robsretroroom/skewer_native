@@ -267,7 +267,7 @@ private fun GameRow(g: HomeGame, f: Boolean, phone: Boolean) {
         if (phone) Box(Modifier.size(42.dp).clip(RoundedCornerShape(6.dp))) { Art(g) }
         Column(Modifier.weight(1f).alpha(if (g.kind == 3) 0.6f else 1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             BasicText(g.name, Modifier.fireLongName(f, anim), style = if (f) fireTitle(if (phone) 19.sp else 20.sp, ink) else fireText(16.sp, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (phone && state != null) chip() else if (phone || f) BasicText((if (g.kind == 0) "Ready" else state.orEmpty()) + if (!phone && g.used > 0) " \u00B7 " + ago(g.used) else "", style = fireText(13.sp, sub), maxLines = 1)
+            if (phone && state != null) chip() else if (phone || f && state == null) BasicText((if (g.kind == 0) "Ready" else state.orEmpty()) + if (!phone && g.used > 0) " \u00B7 " + ago(g.used) else "", style = fireText(13.sp, sub), maxLines = 1)
         }
         if (!phone && state != null) chip()
         if (g.id in Model.favorites) Star(size = 15f, onCream = f && pal.isDark)

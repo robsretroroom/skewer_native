@@ -251,7 +251,7 @@ private val AREAS: Map<String, List<G>> = mapOf(
         G("Your save", R("Back up saves", "Back up the save", { it.line }), R("Restore saves", "Bring one back", t("The save of now is backed up first")), R("Import save", "Import a save", t("From a folder or a zip")), R("Copy to another user", "Copy to another player", t(null)), R("Delete save data", "Delete the save\u2026", t("Backed up first"))),
     ),
     "build" to listOf(
-        G(NOW, R("*found"), R("Building"), R("Queued*"), R("The last build*"), R("The companion did not*"), R("Keys *"), R("Firmware *")),
+        G(NOW, R("*found"), R("Building"), R("Queued*"), R("The last build*"), R("The companion did not*"), R("Keys *", "Keys and firmware first", { it.line }), R("Firmware *", "Firmware first", { it.line })),
         G("Goes into the build",
             R("Update", sub = { it.parts().drop(1).joinToString(" \u00B7 ").replace("The newest found", "The newest one found").ifEmpty { if (it.parts().firstOrNull() == "None found") "Or pick a file" else null } }, value = { it.parts().firstOrNull() }, about = "The newest one found goes in by itself. Choose another one, or none. In a built game it changes when you build again."),
             R("DLC", sub = { it.parts().drop(1).joinToString(" \u00B7 ").ifEmpty { if (it.parts().firstOrNull() == "None found") "Or pick a file" else null } }, value = { it.parts().firstOrNull() }, about = "Which of the DLC found go in. In a built game they change when you build again."),

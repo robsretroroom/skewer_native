@@ -65,6 +65,7 @@ class UprightShotsTest : Shots() {
     @Test fun showcase() { fill(); view(2); shot("up-showcase", w = 616, h = 1245) { HomeScreen(home) {} } }
     @Test fun options() { fill(); view(2); shot("up-options", w = 616, h = 1245, before = { HomeState.options = Model.games.first { it.id == "Lanternfall" } }) { HomeScreen(home) {} } }
     @Test fun setup() { shot("up-setup-1", w = 616, h = 1245) { SetupScreen(SetupShotsTest.facts(false), {}, 0) }; shot("up-setup-2", w = 616, h = 1245) { SetupScreen(SetupShotsTest.facts(true), {}, 1) } }
+    @Test fun selftest() = shot("up-selftest", w = 616, h = 1245) { Selftest.Page("PASS (return code 0)\nBack", {}, {}, {}, {}, {}) }
     @Test fun game() { fill(); shot("up-game", w = 616, h = 1245) { GameScreen(GameShotsTest.facts("Lanternfall")) {} } }
     @Test fun build() { fill(); shot("up-build", w = 616, h = 1245) { BuildScreen(GameShotsTest.build()) {} } }
 }
