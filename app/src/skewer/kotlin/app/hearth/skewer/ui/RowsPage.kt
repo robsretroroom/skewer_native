@@ -12,6 +12,7 @@ import app.hearth.skewer.firelight.FireBarTrack
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -107,6 +108,8 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     var at by mutableStateOf(jumpTo?.let { t -> PageItem.ROW.toString() + t } ?: lastRow[key(p)])
     var typing by mutableStateOf<PageItem?>(null)
     val start = FocusRequester()
+    /** The row the page opens on: it is scrolled to once the list knows its height. */
+    val near = androidx.compose.foundation.relocation.BringIntoViewRequester()
     private var looked = -1
 
     fun again() {
@@ -121,7 +124,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     val all get() = laid.lines + laid.bar + laid.sideRows + laid.dots
     val now: Line? get() = all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull()
 
-    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false; /** Whether the row with the focus is where one can see it. */ internal var inSight: () -> Boolean = { true } }
+    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false; /** Whether the row with the focus is where one can see it. */ internal var inSight: () -> Boolean = { true }; internal var where: () -> String = { "" } }
     fun on(l: Line) {
         focused = l.title; held = true; at = id(l)
         if (!inside) lastRow[key(p)] = id(l)
@@ -146,7 +149,7 @@ internal fun rememberRows(p: RowsFacts): RowsState {
     val c = LocalContext.current
     val s = remember(p) { RowsState(p) { SkewerLook.followsHearth(c) && SkewerLook.hearthThere(c) } }
     LaunchedEffect(s) { while (true) { delay(250); s.again() } }   // Peanuts' page writes its values when they are known, some a moment after a press
-    LaunchedEffect(p, s.inside) { jumpTo = null; s.start.take() }
+    LaunchedEffect(p, s.inside) { jumpTo = null; s.start.take(); repeat(3) { androidx.compose.runtime.withFrameNanos { } }; runCatching { s.near.bringIntoView() } }
     return s
 }
 
@@ -163,6 +166,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val now = s.now
+    RowsState.where = { "${lines.indexOf(now)} of ${lines.size}, scroll ${state.value} of ${state.maxValue}, ${state.viewportSize} high, ${Focused.bounds}" }
     RowsState.inSight = { val b = Focused.bounds; state.viewportSize > 0 && b != null && b.height > 30f && state.value <= state.maxValue }
     val none = lines.none { it.stops }
     val stops = lines.filter { it.stops || none && it.kind == PageItem.TEXT }
@@ -196,7 +200,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
                 }
                 i = end
             }
-            else -> ItemRow(l, if (l === now) s.start else null, { s.press(l) }, { s.again() }, { on -> ends(on) }, { s.on(l) })
+            else -> Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { ItemRow(l, if (l === now) s.start else null, { s.press(l) }, { s.again() }, { on -> ends(on) }, { s.on(l) }) }
         }
         i++
     }

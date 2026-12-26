@@ -54,7 +54,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
             val title = RowsState.focused
             println("STATE STOP $page | $title")
             if (skip == null || !skip.containsMatchIn(title)) {
-                if (!RowsState.inSight()) wrong += "$page, $title: the row with the focus is not in sight"
+                if (!RowsState.inSight()) wrong += "$page, $title: the row with the focus is not in sight: ${RowsState.where()}"
                 l.send(KeyEvent.KEYCODE_BUTTON_A)
                 idle(500)
                 var deep = 0

@@ -58,7 +58,6 @@ import app.hearth.skewer.firelight.FireStatus
 import app.hearth.skewer.firelight.LocalFireBand
 import app.hearth.skewer.firelight.LocalFireSerif
 import app.hearth.skewer.firelight.fireClearOfCamera
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 
 /** What Skewer's screens draw with. */
 val LocalFire = staticCompositionLocalOf { SkewerLook.pal }
@@ -95,12 +94,9 @@ internal fun Modifier.pressed(
     val spot = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val press = { Focused.answers++; if (sound != null) { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(sound) }; onClick() }
     val hold: (() -> Unit)? = onHold?.let { h -> { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(FireSound.Select); h() } }
-    // a page that opens on a row further down, or comes back to it, scrolls there: the list knows its height only after the first frames
-    val near = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    androidx.compose.runtime.LaunchedEffect(on) { if (on) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }; runCatching { near.bringIntoView() } } }
     SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep } }
     DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; if (Focused.who === own || Focused.who === focus) Focused.who = null; RowsState.held = false; onFocus(false) } } }
-    this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own).bringIntoViewRequester(near)
+    this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own)
         .onGloballyPositioned { spot[0] = it; if (on) Focused.bounds = it.boundsInRoot() }
         .onFocusChanged {
             if (it.isFocused && !on) {
