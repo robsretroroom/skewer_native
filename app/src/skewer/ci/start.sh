@@ -53,9 +53,32 @@ key DPAD_DOWN DPAD_DOWN BUTTON_A; sleep 3; shot emu-touch-open
 key DPAD_RIGHT DPAD_RIGHT BUTTON_R1 BUTTON_R2 BUTTON_R2 DPAD_UP; shot emu-touch
 key BUTTON_Y DPAD_RIGHT DPAD_RIGHT; shot emu-touch-tools; key BUTTON_B BUTTON_START; sleep 1; shot emu-touch-done
 key BUTTON_B; sleep 1; key BUTTON_B BUTTON_B; shot emu-touch-back
+# a long page row by row: the row with the focus stays in sight, also back from a page of its own
+key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done
+key BUTTON_R1 BUTTON_R1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-system; key BUTTON_A; sleep 1; shot emu-about; key BUTTON_B BUTTON_A; sleep 1; shot emu-system-back
+key BUTTON_B BUTTON_B BUTTON_B
 "$adb" shell cmd window user-rotation lock 1; sleep 4; shot emu-up-home   # held upright
 key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1; shot emu-up-card
 "$adb" shell cmd window user-rotation lock 0; sleep 2
+# Peanuts' deeper screens, which only the app itself opens: as root
+"$adb" root > /dev/null; sleep 4; "$adb" wait-for-device
+page() { local n="$1" c="$2"; shift 2; "$adb" shell am start -W -n "$p/$c" "$@" > /dev/null 2>&1; sleep 4; shot "dev-$n"; }
+page kits dev.peanuts.ui.KitsPage; key BUTTON_L1; sleep 6; shot dev-kits-all; key DPAD_DOWN DPAD_DOWN; shot dev-kits-row; key BUTTON_A; sleep 4; shot dev-kits-versions; key BUTTON_B; key BUTTON_B
+page companions dev.peanuts.ui.KitsPage --ez companions true; key BUTTON_L1; sleep 6; shot dev-companions-all; key BUTTON_B
+page drivers dev.peanuts.ui.DriverActivity; key DPAD_DOWN BUTTON_A; sleep 1; shot dev-driver-get; key BUTTON_A; sleep 8; shot dev-driver-files; key BUTTON_B; shot dev-driver-back; key BUTTON_B BUTTON_B
+page controllers dev.peanuts.controllers.ControllersActivity; key BUTTON_A; sleep 1; shot dev-mapping; key BUTTON_A; shot dev-mapping-waits; key BUTTON_X; shot dev-mapping-set; key BUTTON_B BUTTON_B
+page touch dev.peanuts.app.TouchPage; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot dev-touch-down; key BUTTON_B
+page touch-colors dev.peanuts.app.TouchColors; key BUTTON_B
+page touch-skins dev.peanuts.app.TouchSkins; key BUTTON_B
+page check dev.peanuts.app.ReadinessActivity; sleep 6; shot dev-check-done; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot dev-check-down; key BUTTON_B
+page miis dev.peanuts.mii.MiiActivity; key BUTTON_A; sleep 4; shot dev-mii-edit; key BACK; key BUTTON_B
+page picture dev.peanuts.users.PictureActivity; key BUTTON_B
+page who dev.peanuts.users.WhoPlaysActivity; key BUTTON_B
+page selftest dev.peanuts.app.SelftestActivity; key BACK
+page update dev.peanuts.ui.UpdatePage --ez notes true; key BUTTON_B
+page catalog dev.peanuts.ui.GameCatalogPage --es title_id 01003FC01670C000; key BUTTON_B
+page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
+"$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 3
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
 if "$adb" logcat -d -b crash | grep -q "$p"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi
