@@ -57,7 +57,7 @@ class SkewerShotsTest {
         val v = ComposeView(activity)
         v.setViewTreeLifecycleOwner(owner)
         v.setViewTreeSavedStateRegistryOwner(owner)
-        v.setContent { SkewerSplashPicture(firePal(FireMode.Dark), t, 2) }
+        v.setContent { SkewerSplashPicture(app.hearth.skewer.SkewerLook.pal, t, 2) }
         activity.setContentView(v, FrameLayout.LayoutParams(1245, 700))
         for (at in listOf(9f, 17f, 43.5f, 57.2f, 80f)) {
             t = at

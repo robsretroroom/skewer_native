@@ -11,6 +11,8 @@ import android.view.View.MeasureSpec
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -25,6 +27,9 @@ import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+
+/** The colours the app has on its own, without Hearth: its first accent. */
+internal fun amber(mode: FireMode) = Color(0xFFFFB454).let { firePal(mode, if (mode == FireMode.Light) lerp(it, Color.Black, 0.22f) else it) }
 
 /** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
 abstract class Shots {
@@ -56,7 +61,7 @@ abstract class Shots {
         val recomposer = androidx.compose.runtime.Recomposer(on)
         val running = CoroutineScope(on).launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
         v.setParentCompositionContext(recomposer)
-        v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(firePal(mode), animate = false, content = content) } }
+        v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(amber(mode), animate = false, content = content) } }
         activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
         settle(); before(); settle(16)

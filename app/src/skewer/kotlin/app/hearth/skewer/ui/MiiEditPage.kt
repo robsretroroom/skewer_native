@@ -171,8 +171,8 @@ internal fun MiiEditPage(m: MiiDo, setKeys: (Keys) -> Unit) {
     val tabs = o != null && o !== COLORS && o.color != null
     val turn = { if (tabs) { FireSounds.play(FireSound.Tab); colors = !colors } }
     SideEffect { setKeys(Keys(x = undo, y = random, b = back, start = save, l1 = if (tabs) turn else null, r1 = if (tabs) turn else null, l2 = { next(-1) }, r2 = { next(1) })) }
-    val hints = if (o != null) listOfNotNull(FireHint("A", "Choose"), if (wide) FireHint("X", "Undo", onClick = undo) else null, if (wide) FireHint("Y", "Random", onClick = random) else null, FireHint("B", "Back", onClick = back), if (tabs) FireHint("L1/R1", "Page", onClick = turn) else null)
-    else listOfNotNull(if (at is Much || !wide) null else FireHint("A", "Change"), if (at is Much && wide) FireHint("D-pad", "Change") else null, if (wide) FireHint("X", "Undo", onClick = undo) else null, if (wide) FireHint("Y", "Random", onClick = random) else null, FireHint("Start", "Save", onClick = save), FireHint("B", "Back", onClick = back))
+    val hints = if (o != null) listOfNotNull(FireHint("A", "Choose"), if (wide && m.canUndo()) FireHint("X", "Undo", onClick = undo) else null, if (wide) FireHint("Y", "Random", onClick = random) else null, FireHint("B", "Back", onClick = back), if (tabs) FireHint("L1/R1", "Page", onClick = turn) else null)
+    else listOfNotNull(if (at is Much || !wide) null else FireHint("A", "Change"), if (at is Much && wide) FireHint("D-pad", "Change") else null, if (wide && m.canUndo()) FireHint("X", "Undo", onClick = undo) else null, if (wide) FireHint("Y", "Random", onClick = random) else null, FireHint("Start", "Save", onClick = save), FireHint("B", "Back", onClick = back))
     // for a finger
     val touch: @Composable () -> Unit = {
         Press({ undo() }, sound = null) { f -> FireButton("Undo", pal, f, Modifier.alpha(if (m.canUndo()) 1f else 0.45f), animate = anim) }
