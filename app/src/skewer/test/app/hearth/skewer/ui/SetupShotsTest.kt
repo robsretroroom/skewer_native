@@ -22,9 +22,11 @@ class SetupShotsTest : Shots() {
     }
     /** After Next the same button has the focus on the new page: the first press of the D-pad goes on from there, and the focus stays where it went. */
     @Test fun firstPress() {
+        org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(20))   // as on a device: frame after frame
         Walk.keys(); activity.setContentView(android.widget.FrameLayout(activity))
         val l = Layer(activity, { "setup" }) { set -> SetupScreen(facts(true), set, 2) }
-        l.attach(1); Walk.view = l.view; Walk.idle(600); l.view.requestFocusFromTouch(); Walk.idle(300)
+        l.attach(1); Walk.view = l.view; Walk.idle(1200)
+        println("STATE SETUP first ${Focused.bounds} touch=${l.view.isInTouchMode} has=${l.view.hasFocus()}"); put("setup-before", l.view)
         fun key(c: Int) { l.key(android.view.KeyEvent(0, c)); Walk.idle(20); l.key(android.view.KeyEvent(1, c)); Walk.idle(60) }
         key(96); Walk.idle(200)
         val next = Focused.bounds!!
