@@ -1665,20 +1665,13 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         float hintY;
         if (editor.barOpen()) hintY = drawBar(c, u);
         else {
-            float m = 14 * u, gap = 8 * u, bh = 34 * u;
-            int first = gameKey != null || !host ? T_SCOPE : T_UNDO, count = TOOL.length - first, per = count;   // This game / All games in a game, Try in Settings' editor
+            // Skewer: the tools stand in one slim bar, each as wide as its word; in rows on a narrow screen
+            int first = gameKey != null || !host ? T_SCOPE : T_UNDO;   // This game / All games in a game, Try in Settings' editor
             if (first > T_SCOPE) tool[T_SCOPE] = null;
-            while (per > 1 && per * 64 * u + (per - 1) * gap > w - 2 * m) per = (per + 1) / 2;   // in rows on a narrow screen
-            float bw = Math.min(74 * u, (w - 2 * m - (per - 1) * gap) / per), x0 = (w - (per * bw + (per - 1) * gap)) / 2;
-            for (int k = first; k < TOOL.length; k++) {
-                if (tool[k] == null) tool[k] = new RectF();
-                int at = k - first;
-                float x = x0 + (at % per) * (bw + gap), y = m + (at / per) * (bh + gap);
-                tool[k].set(x, y, x + bw, y + bh);
-                boolean cur = k == T_GRID && editor.grid || k == T_SCOPE && (host ? forGame : trying);
-                String label = k != T_SCOPE ? TOOL[k] : !host ? "Try" : forGame ? "This game" : "All games";
-                if (dragI < 0 || !moved) drawButton(c, tool[k], label, pad && k == toolAt ? 2 : cur ? 1 : k == T_UNDO && !editor.canUndo() ? 3 : 0, u);
-            }
+            String[] words = new String[TOOL.length];
+            for (int k = first; k < TOOL.length; k++) words[k] = k != T_SCOPE ? TOOL[k] : !host ? "Try" : forGame ? "This game" : "All games";
+            app.hearth.skewer.SkewerTools.place(tool, words, first, w, dp);
+            if (dragI < 0 || !moved) app.hearth.skewer.SkewerTools.draw(c, getContext(), tool, words, first, dp, pad ? toolAt : -1, editor.grid ? T_GRID : -1, (host ? forGame : trying) ? T_SCOPE : -1, editor.canUndo() ? -1 : T_UNDO);
             hintY = tool[TOOL.length - 1].bottom + 22 * u;
             if (pad && !trying) {   // Skewer: what the controller's buttons do
                 float top = tool[TOOL.length - 1].bottom + 8 * u;
@@ -1721,8 +1714,8 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         float m = 14 * u, pad = 8 * u, rowH = 34 * u, gap = 8 * u;
         float bw = Math.min(w - 2 * m, 460 * u), bh = 3 * pad + 2 * rowH, left = (w - bw) / 2, top = ctl.y * h > h / 2f ? m : h - m - bh;
         bar.set(left, top, left + bw, top + bh);
-        fill.setColor(Color.argb(225, 30, 30, 30));
-        c.drawRoundRect(bar, 10 * u, 10 * u, fill);
+        fill.setColor(app.hearth.skewer.SkewerTools.solid());   // Skewer: Firelight's solid panel
+        c.drawRoundRect(bar, 22 * u, 22 * u, fill);
         float y1 = top + pad, nameW = 72 * u, valW = 52 * u, btnW = rowH;
         text.setTextSize(15 * u); text.setColor(Color.WHITE);
         text.setTextAlign(Paint.Align.LEFT);
@@ -1740,7 +1733,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         slider.set(barBtn[0].right + 14 * u, y1 + rowH / 2 - 3 * u, barBtn[1].left - 14 * u, y1 + rowH / 2 + 3 * u);
         float t = (ctl.size - ControlsDoc.SIZE_MIN) / (ControlsDoc.SIZE_MAX - ControlsDoc.SIZE_MIN), tx0 = slider.left + t * slider.width();
         fill.setColor(Color.argb(120, 255, 255, 255)); c.drawRoundRect(slider, 3 * u, 3 * u, fill);
-        fill.setColor(Color.rgb(255, 210, 60)); rect.set(slider.left, slider.top, tx0, slider.bottom); c.drawRoundRect(rect, 3 * u, 3 * u, fill);
+        fill.setColor(dev.peanuts.ingame.Look.YELLOW); rect.set(slider.left, slider.top, tx0, slider.bottom); c.drawRoundRect(rect, 3 * u, 3 * u, fill);
         c.drawCircle(tx0, slider.centerY(), 10 * u, fill);
         boolean st = ControlsDoc.STICK.equals(ctl.kind), bt = ControlsDoc.BUTTON.equals(ctl.kind), dp = ControlsDoc.DPAD.equals(ctl.kind);   // a stick's bar has
         boolean cross = dp && ControlsDoc.CROSS.equals(ctl.style);
