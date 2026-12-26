@@ -1435,6 +1435,7 @@ public final class Library {
                 @Override public void start() { k.tap.run(); }
                 @Override public void builds() { BuildsPage.open(a, r.id()); }
                 @Override public void focused() { bottom(r, k.tap, k.hold); }
+                @Override public void remove() { dev.peanuts.app.SkewerPort.remove(a, r.game); }
                 @Override public void details(java.util.function.Consumer<app.hearth.skewer.ui.GameDetails> to) { SkewerBridge.details(a, r.game, r.id(), r.title == null ? null : r.title.packDir, r.title == null ? "" : r.title.versionText(), to); }
             }, added(r), st == BUILD ? SkewerBridge.minutes(a, r.id()) : 0));
         }

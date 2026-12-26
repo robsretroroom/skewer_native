@@ -423,7 +423,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
                     val rows = buildList<Triple<String, String?, () -> Unit>> {
                         when (g.kind) {
                             0 -> add(Triple("Play", null) { start(g) })
-                            1 -> add(Triple("Build", null) { g.actions.page("build") })
+                            1 -> if (at != "@page") add(Triple("Build", null) { g.actions.page(null) })   // the page, on its Build
                             2 -> add(Triple("Show the build", null) { g.actions.builds() })
                         }
                         add(Triple("Favorite", if (fav) "On" else "Off", favorite))
@@ -434,7 +434,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
                         }
                         if (g.kind == 0) add(Triple("Build again", null) { g.actions.page("build") })
                         add(Triple("Help", null) { g.actions.page("help") })
-                        add(Triple("Remove\u2026", null) { g.actions.page("files") })
+                        if (g.listed) add(Triple("Remove from list\u2026", null) { g.actions.remove() })
                     }
                     rows.forEachIndexed { i, (label, value, run) ->
                         Press({ if (label == "Favorite") run() else { close(); run() } }, focus = if (i == 0) first else null, sound = if (label == "Favorite" || label == "Play") null else FireSound.Select) { f ->

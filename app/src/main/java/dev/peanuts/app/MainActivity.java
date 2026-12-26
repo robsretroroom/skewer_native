@@ -1494,7 +1494,7 @@ public final class MainActivity extends Activity {
     }
 
     /** Remove from the list (the Manage sheet): says exactly what goes (the list entry) and what stays (the folders and the saves) */
-    private void confirmRemove(Game g) {
+    void confirmRemove(Game g) {   // (Skewer's library asks it too: SkewerPort)
         File save = Folders.save(this, g);
         if (CopyPlan.isCopy(AppStorage.root(this), g.gameDir)) { confirmRemoveCopy(g, save); return; }
         Ui.confirmDanger(this, "Remove " + g.name + "?",

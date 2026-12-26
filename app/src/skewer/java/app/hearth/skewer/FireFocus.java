@@ -23,6 +23,7 @@ import dev.peanuts.app.R;
 /**
  * Firelight's focus on Peanuts' own views (PadFocus.watch): a row, a button or a tab is filled with the focus colour, its words and line icons turn to the
  * colour that reads on it, and a ring in the accent stands inside its edge. Large things (cards, covers, pictures) keep their look and get only the ring.
+ * What a page writes in its own colours while the focus stands there (a value that changes) turns too, before it is drawn.
  */
 public final class FireFocus {
     /** A view that draws something of its own on the focus */
@@ -31,6 +32,11 @@ public final class FireFocus {
     private View lit;
     private Drawable background, foreground, mine;
     private final List<Runnable> back = new ArrayList<>();
+    private int on;   // the colour that reads on the fill
+    private final java.util.Map<TextView, ColorStateList[]> inks = new java.util.HashMap<>(), hints = new java.util.HashMap<>();   // the page's own colour and the one on the focus
+    private final java.util.Map<Object, ColorFilter[]> icons = new java.util.HashMap<>();   // of a picture view, or of the icon beside a field's words
+    private android.view.ViewTreeObserver watched;
+    private final android.view.ViewTreeObserver.OnPreDrawListener keep = () -> { keep(); return true; };
     private static final FireFocus MAIN = new FireFocus();
     private int quietInk, accentInk;   // the in-game menus' own colours on the focus, 0: the pages'
 
@@ -68,7 +74,10 @@ public final class FireFocus {
             int l = now.getPaddingLeft(), t = now.getPaddingTop(), e = now.getPaddingRight(), b = now.getPaddingBottom();
             now.setBackground(mine = g);
             now.setPadding(l, t, e, b);
-            ink(now, on);
+            this.on = on;
+            ink(now);
+            watched = now.getViewTreeObserver();
+            watched.addOnPreDrawListener(keep);
             title(now);
             if (now instanceof Lit) ((Lit) now).lit(true);
         }
@@ -79,6 +88,9 @@ public final class FireFocus {
         View v = lit;
         if (v == null) return;
         lit = null;
+        if (watched != null && watched.isAlive()) watched.removeOnPreDrawListener(keep);
+        if (v.getViewTreeObserver() != watched) v.getViewTreeObserver().removeOnPreDrawListener(keep);   // merged into its window's own since
+        watched = null;
         v.setForeground(foreground);
         if (mine != null && v.getBackground() == mine) {
             int l = v.getPaddingLeft(), t = v.getPaddingTop(), e = v.getPaddingRight(), b = v.getPaddingBottom();
@@ -87,6 +99,10 @@ public final class FireFocus {
         }
         for (Runnable x : back) x.run();
         back.clear();
+        inks.forEach((t, c) -> { if (t.getTextColors() == c[1]) t.setTextColor(c[0]); });
+        hints.forEach((t, c) -> { if (t.getHintTextColors() == c[1]) t.setHintTextColor(c[0]); });
+        icons.forEach((i, f) -> { if (i instanceof ImageView) ((ImageView) i).setColorFilter(f[0]); else ((Drawable) i).setColorFilter(f[0]); });
+        inks.clear(); hints.clear(); icons.clear();
         background = null; foreground = null; mine = null;
         if (v instanceof Lit) ((Lit) v).lit(false);
     }
@@ -119,28 +135,63 @@ public final class FireFocus {
         return false;
     }
 
-    /** Words and line icons take the colour that reads on the focus; each gets its own back unless the page changed it meanwhile */
-    private void ink(View v, int on) {
+    /** Before each frame: words, hints and icons the page wrote, or added, while the focus stands here */
+    private void keep() { if (lit != null && mine != null) ink(lit); }
+
+    /** Words, hints and line icons take the colour that reads on the focus; each gets its own back unless the page changed it meanwhile */
+    private void ink(View v) {
         if (v instanceof Switch) return;
+        if (v != lit && ground(v)) return;   // it stands on a colour of its own, not on the focus
         if (v instanceof TextView) {
             TextView t = (TextView) v;
-            ColorStateList was = t.getTextColors();
-            if (android.graphics.Color.alpha(was.getDefaultColor()) == 0) return;   // a letter hidden under a picture
-            int plain = was.getDefaultColor();
-            int quiet = quietInk != 0 ? plain == dev.peanuts.ingame.Look.QUIET ? quietInk : plain == dev.peanuts.ingame.Look.YELLOW ? accentInk : on : was.getDefaultColor() == v.getContext().getColor(R.color.pn_text_2) ? on & 0x00FFFFFF | 0xB8000000 : on;
-            t.setTextColor(quiet);
-            ColorStateList mine = t.getTextColors();
-            back.add(() -> { if (t.getTextColors() == mine) t.setTextColor(was); });
+            ColorStateList now = t.getTextColors();
+            ColorStateList[] was = inks.get(t);
+            if (android.graphics.Color.alpha(now.getDefaultColor()) != 0 && (was == null || was[1] != now)) {   // (clear: a letter hidden under a picture)
+                t.setTextColor(on(v, now.getDefaultColor()));
+                inks.put(t, new ColorStateList[] {now, t.getTextColors()});
+            }
+            if (t instanceof android.widget.EditText) field((android.widget.EditText) t);
         } else if (v instanceof ImageView) {
             ImageView i = (ImageView) v;
             if (i.getDrawable() == null || i.getDrawable() instanceof BitmapDrawable) return;
-            ColorFilter was = i.getColorFilter();
+            ColorFilter[] was = icons.get(i);
+            if (was != null && i.getColorFilter() == was[1]) return;
+            ColorFilter now = i.getColorFilter();
             i.setColorFilter(on, android.graphics.PorterDuff.Mode.SRC_IN);
-            back.add(() -> i.setColorFilter(was));
+            icons.put(i, new ColorFilter[] {now, i.getColorFilter()});
         } else if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) ink(g.getChildAt(i), on);
+            for (int i = 0; i < g.getChildCount(); i++) ink(g.getChildAt(i));
         }
+    }
+
+    /** What the page's colour becomes on the focus: quiet words stay quieter, the accent's stay the accent's */
+    private int on(View v, int plain) {
+        int soft = quietInk != 0 ? quietInk : on & 0x00FFFFFF | 0xB8000000;
+        if (quietInk != 0) return plain == dev.peanuts.ingame.Look.QUIET ? soft : plain == dev.peanuts.ingame.Look.YELLOW ? accentInk : on;
+        return plain == v.getContext().getColor(R.color.pn_text_2) ? soft : on;
+    }
+
+    /** A field: its hint, and the icon that stands beside its words */
+    private void field(android.widget.EditText t) {
+        ColorStateList now = t.getHintTextColors();
+        ColorStateList[] was = hints.get(t);
+        if (now != null && (was == null || was[1] != now)) {
+            t.setHintTextColor(quietInk != 0 ? quietInk : on & 0x00FFFFFF | 0xB8000000);
+            hints.put(t, new ColorStateList[] {now, t.getHintTextColors()});
+        }
+        for (Drawable d : t.getCompoundDrawables()) if (d != null && !(d instanceof BitmapDrawable) && !icons.containsKey(d)) {
+            d.mutate();
+            icons.put(d, new ColorFilter[] {d.getColorFilter()});
+            d.setColorFilter(new android.graphics.PorterDuffColorFilter(quietInk != 0 ? quietInk : on, android.graphics.PorterDuff.Mode.SRC_IN));
+        }
+    }
+
+    /** Whether a part has a ground of its own its words stand on (a chip), not glass or none */
+    private static boolean ground(View v) {
+        if (!(v.getBackground() instanceof GradientDrawable)) return false;
+        ColorStateList c = ((GradientDrawable) v.getBackground()).getColor();
+        return c != null && android.graphics.Color.alpha(c.getDefaultColor()) > 200 && v.getBackground().getAlpha() > 200;
     }
 
     /** Drawn where the view shows: a one-line button's words scroll far (dev.peanuts.ui.FocusFrame) */

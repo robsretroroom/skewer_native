@@ -68,6 +68,12 @@ public final class SkewerPort {
         }, "skewer-old-builds").start();
     }
 
+    /** Remove from list, asked first; from the game's own page back in the library, as Peanuts' button there does */
+    public static void remove(Activity a, Object g) {
+        if (!(a instanceof MainActivity) || !(g instanceof Game)) return;
+        if ("game".equals(app.hearth.skewer.ui.Model.INSTANCE.getPage())) home(a);
+        ((MainActivity) a).confirmRemove((Game) g);
+    }
     public static void home(Activity a) { if (a instanceof MainActivity) ((MainActivity) a).page(false); }
     /** A game that stopped, from its beginning */
     public static void restart(Activity a) { ModsPanel.restart(a); }

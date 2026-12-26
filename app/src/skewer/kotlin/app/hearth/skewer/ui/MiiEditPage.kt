@@ -179,7 +179,7 @@ internal fun MiiEditPage(m: MiiDo, setKeys: (Keys) -> Unit) {
     }
     val live: @Composable ColumnScope.() -> Unit = {
         if (m.parts()) AndroidView({ m.look() ?: View(it) }, Modifier.size(if (wide) 176.dp else 150.dp), update = { v -> stamp; runCatching { m.show(v) } })
-        else BasicText("Your firmware's Mii parts are missing, so there is no picture. Add your firmware in Settings, System.", style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = TextAlign.Center))
+        else BasicText("Your firmware's Mii parts are missing, so there is no picture. Add your firmware in Settings, Library.", style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = TextAlign.Center))
         val b = at
         if (o == null && b is Look && b !== COLORS) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             FireHintKey("L2", pal, onTap = { next(-1) }); FireHintKey("R2", pal, onTap = { next(1) }); BasicText("Next style", Modifier.padding(start = 4.dp), style = fireText(14.sp, pal.sub))

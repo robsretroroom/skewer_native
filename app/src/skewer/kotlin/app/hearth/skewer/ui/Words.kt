@@ -109,6 +109,7 @@ internal fun say(s: String): String {
     return x
 }
 private val SWAPS = listOf(
+    Regex("Settings \u203A Console\\b") to "Settings \u203A Library",   // Skewer keeps the keys and the firmware there
     Regex("\\bPhone's language\\b") to "The device's language", Regex("\\bThe phone's clock\\b") to "The device's own", Regex("\\bThis phone\\b") to "This device", Regex("\\bthis phone\\b") to "this device", Regex("\\bphone's\\b") to "device's", Regex("\\bphones\\b") to "devices", Regex("\\bPhone\\b") to "Device", Regex("\\bphone\\b") to "device",
     Regex("\\bBottom screen\\b") to "Second screen", Regex("\\bbottom screen\\b") to "second screen", Regex("\\bin-game menu\\b") to "quick menu", Regex("\\bIn-game menu\\b") to "Quick menu", Regex("\\bOn Home\\b") to "In the library", Regex("\\bon Home\\b") to "in the library", Regex("\\bHome shows\\b") to "the library shows",
     Regex("\\bTap to\\b") to "Press to", Regex("\\bTap the\\b") to "Press the", Regex("\\btap its tile\\b") to "open its page",
@@ -143,6 +144,9 @@ private const val IN_HEARTH = "Skewer matches Hearth, so this is set there. To c
 /** The settings pages, by the key of Peanuts' section. */
 private val SETTINGS: Map<String, List<G>> = mapOf(
     "library" to listOf(
+        G("From your console",
+            R("Keys", sub = { if (it.line.startsWith("Needed")) "From your own console" else "Set, from your own console" }, value = { if (it.line.startsWith("Needed")) "Not set" else "" }, about = "The prod.keys of your own console. Skewer needs them to read your games. They never leave this device."),
+            R("Firmware", sub = { if (it.line.startsWith("Used by")) "From your own console" else it.line.substringBefore(". ") }, value = { if (it.line.startsWith("Used by")) "Not added" else "" })),
         G("Folders",
             R("Game folder", sub = { place(it.line).ifEmpty { "Not chosen yet" } }, value = { Model.games.size.let { n -> if (n == 1) "1 game" else "$n games" } }, about = "Where Skewer looks for the games you dumped yourself. As many folders as you like, also on an SD card."),
             R("Add folder", "Add a folder", t("Games, updates, builds or saves")), R("Rescan", "Look for new games", t(null), t("")),
@@ -150,7 +154,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
         G("Home",
             R("View", sub = t("Showcase, a grid or a list"), value = plain, about = "How the library shows your games. The button at the bottom left of the library switches it too."),
             R("Sort by", sub = t("Recent always goes by last played"), value = plain, about = "The order of your games in the library. What cannot be played yet stands at the end.")),
-        G("Games", R("Open game page first", sub = t("A opens the page, not the game"), about = "On, A on a game opens its page. Off, the game starts at once, and its page is in its options."), R("Played", "Play time", value = plain, sub = t(null)), R("Load NSP / XCI directly", sub = t("Off: a copy is imported first"))),
+        G("Games", R("Open game page first", sub = t("A opens the page, not the game"), about = "On, A on a game opens its page. Off, the game starts at once, and its page is in its options."), R("Played", "Play time", value = plain, sub = t(null))),
         G("Pictures", R("Frontend pictures", "Pictures from Hearth", sub = { it.line.takeIf { l -> l.startsWith("/") }?.let(::place) ?: it.line })),
     ),
     "building" to listOf(
@@ -158,7 +162,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("Only while charging", sub = t("A new build waits for the charger"), about = "Building uses the whole chip. With this on, a build that is running goes on, but the next one waits until you plug in."),
             R("Overnight", sub = t("From 23:00 to 7:00"), about = "New builds start only at night. A build that runs at 7:00 goes on; the next one waits for the next night."),
             R("Build kits", sub = t("What builds your games"), value = { it.line.substringAfterLast(", ", "").replaceFirstChar { c -> c.uppercase() } }),
-            R("Keep the screen on while preparing", "Keep the screen on", t("While the library shows a build"))),
+            R("Keep the screen on while preparing", "Keep the screen on", t("While the library shows a build")), R("Load NSP / XCI directly", sub = t("Off: a copy is imported first"))),
         G("Space",
             R("Build folder", sub = t(null), value = { place(it.line) }), R("Free up space", sub = t("Copies of games already built"), value = { Regex("[0-9.,]+ [GM]B").find(it.line)?.value ?: "" }),
             R("Storage", "Leftovers and old files", t("Never your saves"))),
@@ -221,9 +225,6 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
         G("In a game", R("Quick menu button", "Button for the quick menu", t("For controllers without Back"), { it.line.substringBefore(". ") })),
     ),
     "app" to listOf(
-        G("From your console",
-            R("Keys", sub = { if (it.line.startsWith("Needed")) "From your own console" else "Set, from your own console" }, value = { if (it.line.startsWith("Needed")) "Not set" else "" }, about = "The prod.keys of your own console. Skewer needs them to read your games. They never leave this device."),
-            R("Firmware", sub = { if (it.line.startsWith("Used by")) "From your own console" else it.line.substringBefore(". ") }, value = { if (it.line.startsWith("Used by")) "Not added" else "" })),
         G("Skewer",
             R("Tour of Skewer", sub = t("The cards from the first start"), value = t("See again")), R("App update", "Update"), R("Check for updates", sub = { it.line.substringBefore(" \u00B7 ") }, value = { it.line.substringAfter(" \u00B7 ", "").replaceFirstChar { c -> c.uppercase() } }), R("Beta updates", sub = t("Get new versions early")), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub."),
             R("Readiness check", "Check this device", t("Can it run your games?"), t("")), R("About, licences and credits", "About and licences", t(null), t(""))),
@@ -251,7 +252,7 @@ private val AREAS: Map<String, List<G>> = mapOf(
     ),
     "build" to listOf(G("Build kit", R("Version*", sub = t("What builds this game")), R("What changed*")), G("Build", R("Prepare again", "Build again", t("Makes only what does not fit")))),
     "files" to listOf(
-        G("On this device", R("Folders", "Move to another folder", t("The game, its build and its saves")), R("Add to home screen", "Add to the home screen", t("A shortcut that starts it")), R("Export pack\u2026", "Export the build\u2026", t("One zip, into a folder you pick")), R("Import pack\u2026", "Import a build\u2026", t("A zip or a folder"))),
+        G("On this device", R("Folders", "Folders of this game", t("Its files, its build and its saves")), R("Add to home screen", "Add to the home screen", t("A shortcut that starts it")), R("Export pack\u2026", "Export the build\u2026", t("One zip, into a folder you pick")), R("Import pack\u2026", "Import a build\u2026", t("A zip or a folder"))),
     ),
     "help" to listOf(
         G("Help", R("Share log\u2026", "Share the log", t("Of the newest run"), about = "One file with what the game wrote while it ran. It holds no saves and no keys."), R("Share build log", "Share the build log", t(null)), R("Report how it runs\u2026", "Report how it runs", t("On the Peanuts build kits' GitHub page")), R("Played", "Play time", t(null), plain)),

@@ -19,6 +19,8 @@ interface GameActions {
     fun focused()
     /** What its files say, read once and told on the main thread. */
     fun details(to: java.util.function.Consumer<GameDetails>) {}
+    /** Off the list, after a question; its files, its build and its saves stay. */
+    fun remove() {}
 }
 
 /** Version, publisher and size of a game, and how many of its mods are on. */

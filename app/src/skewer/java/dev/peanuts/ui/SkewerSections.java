@@ -20,14 +20,15 @@ final class SkewerSections {
     private static SettingsSections.Row r(String title, String icon) { return new SettingsSections.Row(title, icon); }
 
     static final List<Section> ALL = Collections.unmodifiableList(Arrays.asList(
-            new Section("library", "Library", "library", "Where Skewer finds your games, and the time you played.",
+            new Section("library", "Library", "library", "Your console's keys and firmware, where Skewer finds your games, and the time you played.",
+                    new Group("From your console", r("Keys", "key"), r("Firmware", "firmware")),
                     new Group("Folders", r("Game folder", "folder-games"), r("Add folder", "add"), r("Update and DLC folder", "addons"), r("Folders", "folder"), r("Rescan", "search")),
                     new Group("Home", r("View", "library"), r("Sort by", "library")),
-                    new Group("Games", r("Open game page first", "game"), r("Load NSP / XCI directly", "storage")),
+                    new Group("Games", r("Open game page first", "game")),
                     new Group("Pictures", r("Frontend pictures", "picture")),
                     new Group("Play time", r("Played", "clock"))),
             new Section("building", "Building", "build", "How games are built, where they go and the space they take.",
-                    new Group("Builds", r("Only while charging", "battery"), r("Overnight", "sleep"), r("Keep the screen on while preparing", "awake"), r("Build kits", "kit")),
+                    new Group("Builds", r("Only while charging", "battery"), r("Overnight", "sleep"), r("Keep the screen on while preparing", "awake"), r("Build kits", "kit"), r("Load NSP / XCI directly", "storage")),
                     new Group("Space", r("Build folder", "folder-build"), r("Free up space", "trash"), r("Storage", "storage")),
                     new Group("PC", r("Ignore PCs", "link"))),
             new Section("graphics", "Playing", "driver", "For every game. A game's own page changes them for that game only.",
@@ -45,7 +46,7 @@ final class SkewerSections {
                     new Group("Display", r("Screen rotation", "screen-landscape"), r("Arrange screens", "picture"))),
             new Section("mods", "Mods and cheats", "mods", "Mods and cheats of a game are on its page. Here is what holds for all of them.",
                     new Group("Mods and cheats", r("Mods tab", "mods"), r("Mod kits", "kit"))),
-            new Section("users", "Saves", "saves", "Who plays, where the saves are kept, and Miis and amiibo.",
+            new Section("users", "Players and saves", "saves", "Who plays, where the saves are kept, and Miis and amiibo.",
                     new Group("Users", r("Users", "user")), new Group("Miis", r("Miis", "mii")),
                     new Group("Saves", r("Saves folder", "folder-saves")),
                     new Group("amiibo", r("amiibo", "amiibo"), r("amiibo pictures", "amiibo"))),
@@ -59,8 +60,7 @@ final class SkewerSections {
                     new Group("Controllers", r("Controllers", "controller"), r("Button mapping", "buttons")),
                     new Group("Touch", r("On-screen controller", "touch-controls")),
                     new Group("In a game", r("Quick menu button", "menu"))),
-            new Section("app", "System", "settings", "Your console's keys and firmware, updates, help and testing.",
-                    new Group("From your console", r("Keys", "key"), r("Firmware", "firmware")),
+            new Section("app", "System", "settings", "Updates, help and testing.",
                     new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Beta updates", "update"), r("Changelog", "log")),
                     new Group("Help", r("Tour of Skewer", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Answers", "question"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info")),
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
@@ -68,9 +68,9 @@ final class SkewerSections {
 
     /** The cards' second lines (the board's words) */
     static final String[][] CARDS = {
-            {"library", "Folders, covers, sorting"}, {"building", "Queue, charging, folder"}, {"graphics", "Resolution, speed, driver"},
-            {"screens", "Companions, stats, swap"}, {"mods", "Import, order, updates"}, {"users", "Backup, users, folder"}, {"hearth", "Folder, Match Hearth"},
-            {"look", "Theme, accent, sounds"}, {"controls", "Buttons, touch layout"}, {"app", "Updates, keys, about"}};
+            {"library", "Keys, folders, sorting"}, {"building", "Queue, charging, folder"}, {"graphics", "Resolution, speed, driver"},
+            {"screens", "Companions, stats, swap"}, {"mods", "Import, order, updates"}, {"users", "Players, folder, amiibo"}, {"hearth", "Folder, Match Hearth"},
+            {"look", "Theme, accent, sounds"}, {"controls", "Buttons, touch layout"}, {"app", "Updates, help, about"}};
 
     /** Rows of Peanuts' own looks and views, which Skewer does not have */
     static final Set<String> HIDDEN = new HashSet<>(Arrays.asList("Home view", "Theme", "Sounds", "Controller: in-game panel"));
