@@ -70,6 +70,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
     /** The activity's dispatchKeyEvent: true when Skewer's page used the button. */
     fun key(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
+        if (down) Focused.keys++
         // a popup that waits for a button takes the next press; the release of the press that asked for it is not one
         Popups.top(a)?.let { p -> if (p.waits && !(e.action == KeyEvent.ACTION_UP && held == e.keyCode)) { p.rawKey?.test(e); return true } }
         if (through && popup == null) return false

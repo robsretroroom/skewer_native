@@ -91,6 +91,7 @@ import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The row a found setting is on: its page opens there. */
 internal var jumpTo: String? = null
@@ -114,6 +115,8 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     /** The row the page opens on: it is scrolled to once the list knows its height. */
     val near = androidx.compose.foundation.relocation.BringIntoViewRequester()
     private var looked = -1
+    /** No rows yet: the focus waits on a button of the bar. */
+    internal var bare = false
 
     fun again() {
         val now = p.read.get()
@@ -154,18 +157,24 @@ internal fun rememberRows(p: RowsFacts): RowsState {
     val c = LocalContext.current
     val s = remember(p) { RowsState(p) { SkewerLook.followsHearth(c) && SkewerLook.hearthThere(c) } }
     LaunchedEffect(s) { while (true) { delay(250L + s.items.size * 4); s.again() } }   // Peanuts' page writes its values when they are known, some a moment after a press
-    LaunchedEffect(p, s.inside, s.laid.title) {
-        val first = s.at == null
-        jumpTo = null; s.start.take(); repeat(3) { androidx.compose.runtime.withFrameNanos { } }; runCatching { s.near.bringIntoView() }
-        // rows that come a moment later push in front of the first: the focus goes with the top until the player moves it
-        var mine = Focused.answers
-        // a list from the internet can take its time
-        if (first) for (n in 0..400) { if (s.laid.lines.any { it.stops }) { mine = Focused.answers; break }; delay(80) }
-        if (first) repeat(20) {
-            delay(80)
-            if (Focused.answers != mine && RowsState.held) return@LaunchedEffect   // the back button is where Android puts it when there is nothing else yet
-            val top = s.laid.lines.firstOrNull { it.stops } ?: return@repeat
-            if (id(top) != s.at || Focused.who !== s.start) { s.at = id(top); androidx.compose.runtime.withFrameNanos { }; s.start.take(); mine = Focused.answers }
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(p, s.inside, s.laid.title, s.laid.tabs.firstOrNull { it.item.lit }?.title) {
+        val first = s.at == null || s.bare || s.all.none { id(it) == s.at }
+        s.bare = false; jumpTo = null
+        val keys = Focused.keys
+        s.start.take(); repeat(3) { androidx.compose.runtime.withFrameNanos { } }; runCatching { s.near.bringIntoView() }
+        // rows can come late (from the internet) or push in front of the first: until a button is pressed the focus belongs to the top row, or to the one the page was left on
+        repeat(600) {
+            if (Focused.keys != keys) return@LaunchedEffect
+            s.bare = s.laid.lines.none { it.stops }
+            delay(100)
+            if (view.isInTouchMode || !view.hasWindowFocus() || p.kind != "popup" && Popups.top(view.context as? android.app.Activity) != null) return@repeat
+            val to = (if (first) s.laid.lines.firstOrNull { it.stops } else null) ?: s.now ?: return@repeat
+            if (RowsState.held && RowsState.focused == to.title) return@repeat
+            if (id(to) != s.at) s.at = id(to)
+            if (Focused.who === s.start && !RowsState.held) Focused.who = null   // it was another row's a moment ago
+            androidx.compose.runtime.withFrameNanos { }
+            withTimeoutOrNull(1000) { s.start.take() }
         }
     }
     return s

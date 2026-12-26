@@ -80,6 +80,8 @@ internal object Focused {
     var bounds: androidx.compose.ui.geometry.Rect? = null
     /** Counts what answered a button: a press of the D-pad after which it stands still led nowhere, and sounds like the end. */
     var answers = 0
+    /** The buttons pressed so far, whatever they did. */
+    var keys = 0
     /** When something was pressed last: a popup that the press opens or closes needs no sound of its own. */
     var pressed = 0L
 }
