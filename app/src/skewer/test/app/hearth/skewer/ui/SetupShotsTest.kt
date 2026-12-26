@@ -29,7 +29,9 @@ class SetupShotsTest : Shots() {
         key(96); Walk.idle(200)
         val next = Focused.bounds!!
         org.junit.Assert.assertSame("the button is known under the new page's name", Focused.wanted, Focused.who)
+        println("STATE SETUP next=$next touch=${l.view.isInTouchMode} has=${l.view.hasFocus()}")
         key(19); val up = Focused.bounds!!
+        println("STATE SETUP up=$up same=${Focused.wanted === Focused.who} keys=${Focused.keys}"); put("setup-press", l.view); repeat(4) { key(19); println("STATE SETUP then ${Focused.bounds}") }
         org.junit.Assert.assertTrue("one press leaves Next: $next $up", up.bottom < next.top)
         Walk.idle(800)
         org.junit.Assert.assertEquals("and the focus stays there", up, Focused.bounds)
