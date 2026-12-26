@@ -45,18 +45,18 @@ public final class PadView extends View {
     private static boolean artFailed;
     private static final Map<String, Prep> PREPS = new HashMap<>();
 
-    private final PadArt.Live live = new PadArt.Live();
+    final PadArt.Live live = new PadArt.Live();
     private final Map<Integer, String> parts = new HashMap<>();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix matrix = new Matrix();
     private final float[] m9 = new float[9];
     private final int theme;
     private final int[] pal;          // this theme's colours: the asset's controller, the app theme's yellow
-    private String kind = "xbox";
+    String kind = "xbox";
     private int layout = PadSetup.XBOX;
     private String[] labels;
     private Prep prep;
-    private float tilt = PAGE_TILT, shown = PAGE_TILT;
+    float tilt = PAGE_TILT, shown = PAGE_TILT;
     private boolean shoulderTilt;
     private long holdUntil, lastFrame;
 
@@ -293,7 +293,7 @@ public final class PadView extends View {
     private static void load(Context c) {
         if (art != null || artFailed) return;
         try (Reader r = new InputStreamReader(c.getAssets().open("controller-art.txt"), StandardCharsets.UTF_8)) {
-            art = PadArt.read(r).ready();
+            art = SkewerPads.warm(PadArt.read(r).ready());   // Skewer: in Firelight's browns
         } catch (IOException | RuntimeException e) {
             artFailed = true;   // the page still works, only without its drawing
             Log.w("PadView", "controller-art.txt", e);

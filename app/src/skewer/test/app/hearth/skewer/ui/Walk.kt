@@ -20,12 +20,24 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
     private fun Layer.send(code: Int) { key(KeyEvent(KeyEvent.ACTION_DOWN, code)); idle(20); key(KeyEvent(KeyEvent.ACTION_UP, code)); idle(80) }
     private fun picture(name: String, l: Layer) { if (pictures.add(name)) runCatching { Shots.put(name, l.view) }.onFailure { println("STATE NOPIC $name $it") } }
 
+    private val dumped = HashSet<String>()
+    /** Peanuts' own rows of a page or a popup, as Skewer reads them. */
+    private fun say(name: String, l: List<PageItem>) { if (dumped.add(name)) for (i in l) println("STATE ROW $name | ${listOf("HEAD", "ROW", "TEXT", "BUTTON", "SLIDER", "FIELD", "PROGRESS", "PICTURE").getOrElse(i.kind) { "?" }} | ${i.title.replace("<", "(").take(160)} | ${i.line.replace("<", "(").take(120)} | on=${i.on} lit=${i.lit} picked=${i.picked} pic=${i.picture != null} ${i.view.javaClass.simpleName}") }
+    private fun dump(name: String, a: Activity) { (a.findViewById<android.view.ViewGroup>(android.R.id.content)?.getChildAt(0) as? android.view.ViewGroup)?.let { if (a.javaClass.simpleName != "MainActivity") say(name, dev.peanuts.ui.SkewerBridge.page(it)) } }
+
     /** [again]: opens the page anew when a press led away from it. */
     fun go(a: Activity, skip: Regex? = null, again: () -> Unit = {}) {
         val l = Layers.of(a) ?: run { wrong += "$page: no screen of Skewer's"; return }
         idle(400)
         val here = l.place()
         picture("page-" + slug(page), l)
+        Popups.top(a)?.let { p ->   // a page that is only a question
+            println("STATE POPUP $page | | ${p.title} | wants ${p.first} | has ${p.at} | ${if (p.at == p.first) "ok" else "WRONG"}")
+            if (p.at != p.first) wrong += "$page: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
+            picture("pop-" + slug(p.title), l); return
+        }
+        RowsState.focused = ""
+        dump(page, a)
         var stops = 0
         var last: Any? = null
         // to the top first
@@ -36,6 +48,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
             stops++
             val opener = Focused.last
             val title = RowsState.focused
+            println("STATE STOP $page | $title")
             if (skip == null || !skip.containsMatchIn(title)) {
                 l.send(KeyEvent.KEYCODE_BUTTON_A)
                 idle(500)
@@ -47,6 +60,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                     println("STATE POPUP $page | $title | ${p.title} | wants ${p.first} | has ${p.at} | ${if (ok) "ok" else "WRONG"}")
                     if (!ok) wrong += "$page, $title: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
                     picture("pop-" + slug(p.title.ifEmpty { title }), l)
+                    p.read.get().let { f -> say("pop " + p.title, f.items); println("STATE BUTTONS ${p.title} | " + f.buttons.joinToString { it.label }) }
                     repeat(3) { l.send(KeyEvent.KEYCODE_DPAD_UP) }; repeat(12) { l.send(KeyEvent.KEYCODE_DPAD_DOWN) }
                     if (Popups.top(a) === p && Focused.last === opener) wrong += "$page, $title: the focus left the popup ${p.title}"
                     l.send(KeyEvent.KEYCODE_BACK)
@@ -64,6 +78,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
         }
         idle(400)
         picture("end-" + slug(page), l)
+        dump("$page end", a)
         println("STATE WALKED $page | $stops stops | last ${RowsState.focused}")
         if (stops <= 1) println("STATE SHORT $page")
     }

@@ -206,6 +206,12 @@ private fun swatches(): List<androidx.compose.ui.graphics.Color> {
 @Composable
 internal fun Drawing(x: PageItem, modifier: Modifier = Modifier) {
     val v = x.view
+    if (dev.peanuts.controllers.SkewerPads.`is`(v)) PadPicture(v, modifier) { ViewPicture(x, modifier) } else ViewPicture(x, modifier)
+}
+
+@Composable
+private fun ViewPicture(x: PageItem, modifier: Modifier) {
+    val v = x.view
     if (v.width <= 0 || v.height <= 0) return
     var frame by remember(v) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(v) {

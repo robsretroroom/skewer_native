@@ -86,18 +86,18 @@ public final class ControllersActivity extends Activity implements InputManager.
     private final List<InputDevice> spare = new ArrayList<>();   // connected, not a player (over a game)
     private int[] gamePlayers;     // over a game: each player's device id (-1 none), else null
     private int player;            // 0..7
-    private int mode = PAGE;
+    int mode = PAGE;
     private final List<PadView> views = new ArrayList<>();   // the drawings of the shown controller (top and bottom screen)
     private final List<TextView> hints = new ArrayList<>();
     private StickView[] stickViews;
     private TextView[] stickNotes;
 
     // the Buttons list
-    private String capture;        // the Switch button waiting for a press, null for none
+    String capture;        // the Switch button waiting for a press, null for none
     private String focusedRow;
 
     // the set-up
-    private SetupSteps wizard;
+    SetupSteps wizard;
     private String wizardKey;      // the controller being set up (its descriptor): it keeps the set-up even if it moves to another player
     private String wizardName, wizardDrawing;   // its name and drawing, still shown while it is away
     private TextView wizardPrompt, wizardCount, wizardNote;
