@@ -165,7 +165,7 @@ public final class SkewerBridge {
     }
 
     /** MainActivity.buildHome: the library, or the first start's setup */
-    public static void home(Activity a) { if (SetupPage.needed(a)) setup(a); else SkewerPages.show(a, "home"); }
+    public static void home(Activity a) { idle = null; if (SetupPage.needed(a)) setup(a); else SkewerPages.show(a, "home"); }
 
     /** "about 4 hours" for every game that can be built, null when nobody can say */
     private static String time(Activity a) {
@@ -184,7 +184,8 @@ public final class SkewerBridge {
         } catch (RuntimeException ignored) { /* no Hearth folder */ }
         final java.io.File h = hearth;
         String fw = LibrarySettings.firmwareState();
-        Model.INSTANCE.setSetup(new app.hearth.skewer.ui.SetupFacts(st.access, st.keys, SetupPage.keysRejected, st.firmware, fw, new ArrayList<>(games), Library.titlesNow().size(),
+        SkewerLook.prefs(a).edit().putBoolean("setup_runs", true).apply();   // it goes on until it is finished (SetupPage.needed)
+        app.hearth.skewer.ui.SetupFacts setup = new app.hearth.skewer.ui.SetupFacts(st.access, st.keys, SetupPage.keysRejected, st.firmware, fw, new ArrayList<>(games), Library.titlesNow().size(),
                 builds.isEmpty() ? null : builds.get(0), st.kits,
                 () -> LibrarySettings.openAccessSettings(a), () -> LibrarySettings.pickKeys(a), () -> LibrarySettings.pickFirmwareSource(a),
                 () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.GAMES, false), () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.BUILDS, false),
@@ -195,7 +196,11 @@ public final class SkewerBridge {
                     dev.peanuts.build.KitsAhead.schedule(a);
                     dev.peanuts.build.PnkFeedClient.markFeedPromptSeen(a);
                     SetupPage.finish(a);
-                }, time(a), () -> a.getWindow().getDecorView().postDelayed(() -> buildAll(a), 1500)));
+                }, time(a), () -> a.getWindow().getDecorView().postDelayed(() -> buildAll(a), 1500));
+        int open = 0;
+        for (LibraryScanner.Title t : Library.titlesNow()) if (t.status == LibraryScanner.Status.BUILD) open++;
+        setup.open = open;
+        Model.INSTANCE.setSetup(setup);
         SkewerPages.show(a, "setup");
     }
 
@@ -208,14 +213,20 @@ public final class SkewerBridge {
 
     /** GamePage.lay: a game's page was made; area null: its tiles, which Skewer draws. play: Peanuts' own button (Play, Build, Add keys), label: its words */
     static void game(Activity a, GamePage.Facts f, String area, List<String> shown, Function<String, CharSequence> line, View play, String label, View shader, View news, Consumer<String> open, LinearLayout pane) {
+        if (started(a, f.titleId)) return;   // Build was pressed here: the build screen
         if (area != null) { area(a, f, area, shown, open, pane); return; }
+        boolean toBuild = !f.built && f.sheet != null && f.missing == null && GameSheet.titleOf(f.titleId) != null;
         List<GameTile> tiles = new ArrayList<>();
         if (shader != null) tiles.add(new GameTile("@shader", "Shader update", "Optional"));
-        if (news != null) tiles.add(new GameTile("@news", "What's new", "In the build kit"));
+        Boolean local = f.play == null || f.gameDir == null || f.packDir == null ? null : dev.peanuts.local.PlayTogether.offered(f.titleId, f.packDir, () -> { });   // the page comes again once that is read
         for (String k : inOrder(shown)) {
-            if (!TILES.contains(k)) continue;   // the others are tabs behind the page
+            if (toBuild && k.equals(GameAreas.BUILD)) continue;   // its rows stand beside Build
             GameAreas.Area ar = GameAreas.area(k);
-            CharSequence l = line.apply(k);
+            CharSequence l = k.equals(GameAreas.BUILD) && f.built ? parts(a, f, line.apply(k)) : k.equals(GameAreas.FILES) ? f.built ? "Folders, shortcut, remove from list" : "Import a build, shortcut" : k.equals(GameAreas.HELP) ? f.built ? "Log, report, play time" : "Build log" : line.apply(k);
+            if (k.equals(GameAreas.HELP)) {   // before Help, the last but one: what the game can do besides
+                if (Boolean.TRUE.equals(local)) tiles.add(new GameTile("@local", "Play together", "With others on this Wi-Fi"));
+                if (news != null) tiles.add(new GameTile("@news", "What's new", said(news)));
+            }
             tiles.add(new GameTile(k, name(ar), l == null ? null : l.toString(), l != null && (k.equals(GameAreas.SAVES) || k.equals(GameAreas.COMPANION) || k.equals(GameAreas.BUILD) || k.equals(GameAreas.MODS)) && !l.toString().startsWith("No") && !l.toString().startsWith("Off")));
         }
         boolean builds = f.sheet != null && Library.now() != null && Library.now().building(f.titleId);
@@ -231,11 +242,22 @@ public final class SkewerBridge {
                 builds ? "Building" : state != null ? state : f.missing != null ? "Not supported yet" : f.built ? "Ready" : "Not built", plays || builds,
                 e == null ? null : SkewerPages.hours(e.ms), e == null || e.last <= 0 ? null : SkewerPages.ago(e.last), null, built, tiles,
                 k -> {
-                    if (k.equals("@shader")) shader.performClick();
+                    if (k.equals("@local")) dev.peanuts.local.PlayTogether.open(a, f.titleId, f.name, f.gameDir, f.packDir, f.play);
+                    else if (k.equals("@kit")) { android.widget.Button b = kit(pane.getParent()); if (b != null) b.performClick(); }
+                    else if (k.equals("@shader")) shader.performClick();
                     else if (k.equals("@news")) news.performClick();
                     else open.accept(k);
                 }, () -> SkewerPages.back(a));
         for (String k : inOrder(shown)) if (!TILES.contains(k)) { g.more = k; break; }
+        g.marks = marks(a, f, pack);
+        g.notice = () -> { android.widget.Button b = kit(pane.getParent()); return b == null ? null : new GameTile("@kit", SkewerMirror.words(b.getText()), SkewerMirror.words(b.getContentDescription()), true); };
+        if (toBuild) {   // Peanuts' Build area out of sight on the same page: its rows are the ones beside Build, and a choice there comes back as a page made again
+            LinearLayout body = new LinearLayout(a);
+            body.setOrientation(LinearLayout.VERTICAL);
+            pane.addView(body);
+            f.sheet.area(body, f.again);
+            g.parts = new app.hearth.skewer.ui.RowsFacts("area", GameAreas.BUILD, "Build", "", new ArrayList<>(), open, () -> { }, () -> build(body, 0));
+        }
         GameFacts was = Model.INSTANCE.getGame();
         if (was != null && was.id.equals(g.id)) { g.setVersion(was.getVersion()); g.setPublisher(was.getPublisher()); }
         if (f.meta != null) f.meta.accept((icon, version, publisher) -> a.runOnUiThread(() -> {
@@ -262,8 +284,78 @@ public final class SkewerBridge {
         for (String k : inOrder(shown)) tabs.add(new kotlin.Pair<>(k, name(GameAreas.area(k))));
         GameAreas.Area ar = GameAreas.area(area);
         if (GameAreas.AMIIBO.equals(area)) dev.peanuts.amiibo.SkewerAmiibo.open(a);
-        Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("area", area, name(ar), ar.line, tabs, open, () -> SkewerPages.back(a), () -> SkewerMirror.read(pane, 1)));
+        Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("area", area, name(ar), ar.line, tabs, open, () -> SkewerPages.back(a), GameAreas.BUILD.equals(area) ? () -> build(pane, 1) : () -> SkewerMirror.read(pane, 1)));
         SkewerPages.show(a, "rows");
+    }
+
+    /** Peanuts' Build area as rows: on a narrow page a file's version stands in its name, on a wide one beside it, as here */
+    static List<app.hearth.skewer.ui.PageItem> build(android.view.ViewGroup body, int skip) {
+        List<app.hearth.skewer.ui.PageItem> l = SkewerMirror.read(body, skip);
+        for (int i = 0; i < l.size(); i++) {
+            app.hearth.skewer.ui.PageItem p = l.get(i);
+            if (p.kind != app.hearth.skewer.ui.PageItem.ROW) continue;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(Update|Base) ([0-9][^ ]*)").matcher(p.title);
+            if (m.matches()) l.set(i, p.named(m.group(1), m.group(2) + (p.line.isEmpty() ? "" : " \u00B7 " + p.line)));
+        }
+        return l;
+    }
+
+    private static String idle;   // the game whose page showed while it was not building
+
+    /** Whether this game began to build, or went into the queue, since its page showed: then the build screen takes the page's place */
+    private static boolean started(Activity a, String id) {
+        Library l = Library.now();
+        boolean busy = l != null && l.building(id) || Library.queued(id) != null;
+        boolean now = busy && id.equalsIgnoreCase(idle);
+        idle = busy ? null : id;
+        if (now) a.getWindow().getDecorView().post(() -> { if (!a.isFinishing()) BuildsPage.open(a, id); });
+        return now;
+    }
+
+    /** What is in the game's build: "Update 1.2.1, 1 DLC, kit 1.3" */
+    private static CharSequence parts(Activity a, GamePage.Facts f, CharSequence line) {
+        LibraryScanner.Title t = GameSheet.titleOf(f.titleId);
+        if (t == null || line == null || !line.toString().equals("Built")) return line;   // something waits to be said: an update found, a build that stopped
+        dev.peanuts.build.FileChoice c = GameSheet.choice(a, t);
+        List<String> l = new ArrayList<>();
+        for (LibraryScanner.Source u : t.updates) if (c.update(u.version)) { String v = t.profileBuilds.get(u.version); if (v == null || v.isEmpty()) v = t.versionText(); if (!v.isEmpty()) l.add("Update " + v); break; }
+        int n = 0;
+        for (LibraryScanner.Source d : t.dlcs) if (c.dlc(d.titleId)) n++;
+        if (n > 0) l.add(n + " DLC");
+        String kit = dev.peanuts.build.Kits.version(a, f.titleId);
+        if (!kit.isEmpty()) l.add((l.isEmpty() ? "Kit " : "kit ") + kit);
+        return l.isEmpty() ? "Update, DLC, build kit" : String.join(", ", l);
+    }
+
+    /** Peanuts' own button for a newer kit, which it shows once it has looked; null while there is none */
+    private static android.widget.Button kit(android.view.ViewParent at) {
+        return at instanceof android.view.ViewGroup ? kit((android.view.ViewGroup) at) : null;
+    }
+    private static android.widget.Button kit(android.view.ViewGroup g) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof android.widget.Button && String.valueOf(((android.widget.Button) v).getText()).matches("Update kit.*|Get kit|Signed kit")) return (android.widget.Button) v;
+            if (v instanceof android.view.ViewGroup) { android.widget.Button b = kit((android.view.ViewGroup) v); if (b != null) return b; }
+        }
+        return null;
+    }
+
+    /** The kit's news, as its line says it: the version, its day, its first sentence */
+    private static String said(View news) {
+        List<String> l = SkewerMirror.texts(news);
+        return l.size() > 1 ? l.get(1) : "In the build kit";
+    }
+
+    /** What sets the game apart: the Switch 2 Edition, a kit nobody signed */
+    private static String marks(Activity a, GamePage.Facts f, java.io.File pack) {
+        String kit = f.built ? dev.peanuts.build.Kits.mark(a, f.titleId, pack) : dev.peanuts.build.Kits.mark(a, f.titleId, null);
+        return f.edition ? kit == null ? "Switch 2 Edition" : "Switch 2 Edition \u00B7 " + kit : kit;
+    }
+
+    /** Whether a game's page has this area, for the menu of the library: amiibo and the testers' switches are not for every game */
+    public static boolean has(Activity a, String id, String area) {
+        return GameAreas.AMIIBO.equals(area) ? dev.peanuts.amiibo.AmiiboStand.usesAmiibo(a, id) : true;
     }
 
     private static String name(GameAreas.Area ar) {
@@ -271,7 +363,7 @@ public final class SkewerBridge {
             case GameAreas.GRAPHICS: return "Picture and speed";
             case GameAreas.MODS: return "Mods and cheats";
             case GameAreas.FILES: return "Storage";
-            case GameAreas.BUILD: return "Build kit";
+            case GameAreas.BUILD: return "Build";
             default: return ar.label;
         }
     }
@@ -280,6 +372,7 @@ public final class SkewerBridge {
 
     /** BuildsPage.render and live: what builds now and what waits; the hidden page keeps the buttons (History, the queue's menus) */
     static void builds(Activity a, boolean now, BiConsumer<BuildQueue, BuildQueue.Item> menu, Consumer<BuildSteps.Now> stop, Runnable stopAll, Runnable history) {
+        idle = null;
         if (!now) { SkewerPages.show(a, ""); return; }
         BuildSteps.Now n = BuildSteps.now(a);
         BuildQueue q = BuildPipeline.queue(a);

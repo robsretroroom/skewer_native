@@ -196,13 +196,13 @@ internal fun ColumnScope.CoverGrid(list: List<HomeGame>, grid: LazyGridState, he
 
 /** Over To build: everything at once, and what builds now. */
 @Composable
-internal fun BuildBar(list: List<HomeGame>, actions: HomeActions) {
+internal fun BuildBar(list: List<HomeGame>, actions: HomeActions, modifier: Modifier = Modifier.padding(start = side(), end = side(), top = 8.dp, bottom = 2.dp)) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val open = list.filter { it.kind == 1 }
     if (open.isEmpty()) return
     val min = open.sumOf { it.minutes }
-    Row(Modifier.padding(start = side(), end = side(), top = 8.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Press({ actions.buildAll() }) { f -> FireButton("Build all" + if (min > 0) ", about " + (if (min < 60) "$min min" else "${min / 60} h ${min % 60}") else "", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
         Press({ actions.builds() }) { f -> FireButton("Builds", pal, f, icon = FireIcons.layers, animate = anim) }
     }
@@ -210,7 +210,7 @@ internal fun BuildBar(list: List<HomeGame>, actions: HomeActions) {
 
 /** The names, one under the other, with their play time; beside them the cover and the facts of the one with the focus. */
 @Composable
-internal fun ColumnScope.GameList(list: List<HomeGame>, now: HomeGame?, state: LazyListState, spot: (String) -> FocusRequester, on: (HomeGame) -> Unit, tap: (HomeGame) -> Unit, options: (HomeGame) -> Unit) {
+internal fun ColumnScope.GameList(list: List<HomeGame>, chosen: () -> HomeGame?, state: LazyListState, spot: (String) -> FocusRequester, on: (HomeGame) -> Unit, tap: (HomeGame) -> Unit, options: (HomeGame) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val phone = upright()
@@ -224,17 +224,25 @@ internal fun ColumnScope.GameList(list: List<HomeGame>, now: HomeGame?, state: L
                 }
             }
         }
-        if (!phone && now != null) Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(240.dp).clip(RoundedCornerShape(18.dp))) { Art(now, true); if (now.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp)) }
-            Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                FireEmberDot(litOf(now), pal)
-                BasicText((if (now.kind == 0) "Ready" else stateOf(now)) + if (now.used > 0) " \u00B7 Played " + ago(now.used) else "", style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            val d = Model.details[now.id]
-            Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                for ((a, b) in listOf("Version" to d?.version, "Played" to hours(now.playedMs), "Size" to d?.size)) if (b != null) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    BasicText(a, style = fireText(FireType.CAPS, pal.sub), maxLines = 1); BasicText(b, style = fireText(FireType.ROW, pal.text, FontWeight.SemiBold), maxLines = 1)
-                }
+        if (!phone) ListAside(chosen)
+    }
+}
+
+/** Beside the list: the cover and the facts of the game with the focus. It alone follows the focus, the list does not. */
+@Composable
+private fun ListAside(chosen: () -> HomeGame?) {
+    val pal = LocalFire.current
+    val now = chosen() ?: return
+    Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(240.dp).clip(RoundedCornerShape(18.dp))) { Art(now, true); if (now.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp)) }
+        Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            FireEmberDot(litOf(now), pal)
+            BasicText((if (now.kind == 0) "Ready" else stateOf(now)) + if (now.used > 0) " \u00B7 Played " + ago(now.used) else "", style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        val d = Model.details[now.id]
+        Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+            for ((a, b) in listOf("Version" to d?.version, "Played" to hours(now.playedMs), "Size" to d?.size)) if (b != null) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                BasicText(a, style = fireText(FireType.CAPS, pal.sub), maxLines = 1); BasicText(b, style = fireText(FireType.ROW, pal.text, FontWeight.SemiBold), maxLines = 1)
             }
         }
     }
@@ -253,12 +261,12 @@ private fun GameRow(g: HomeGame, f: Boolean, phone: Boolean) {
     val state = stateOf(g)
     val chip = @Composable { Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { FireEmberDot(litOf(g), pal, size = 8.dp); BasicText(state.orEmpty(), style = fireText(13.sp, sub), maxLines = 1) } }
     Row(
-        Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(if (phone) 58.dp else if (f) 62.dp else 46.dp).clip(shape).fireFocusFill(f, pal, shape, anim).padding(start = if (phone) 8.dp else 18.dp, end = 18.dp),
+        Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(if (phone) 58.dp else 54.dp).clip(shape).fireFocusFill(f, pal, shape, anim).padding(start = if (phone) 8.dp else 18.dp, end = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (phone) Box(Modifier.size(42.dp).clip(RoundedCornerShape(6.dp))) { Art(g) }
-        Column(Modifier.weight(1f).alpha(if (g.kind == 3) 0.6f else 1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            BasicText(g.name, Modifier.fireLongName(f, anim), style = if (f) fireTitle(if (phone) 19.sp else 22.sp, ink) else fireText(16.sp, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).alpha(if (g.kind == 3) 0.6f else 1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            BasicText(g.name, Modifier.fireLongName(f, anim), style = if (f) fireTitle(if (phone) 19.sp else 20.sp, ink) else fireText(16.sp, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (phone && state != null) chip() else if (phone || f) BasicText((if (g.kind == 0) "Ready" else state.orEmpty()) + if (!phone && g.used > 0) " \u00B7 " + ago(g.used) else "", style = fireText(13.sp, sub), maxLines = 1)
         }
         if (!phone && state != null) chip()
@@ -269,7 +277,7 @@ private fun GameRow(g: HomeGame, f: Boolean, phone: Boolean) {
 
 /** One row of covers with all about the one with the focus above it; the game played last stands first, wide, with its label beside it. */
 @Composable
-internal fun ColumnScope.Showcase(list: List<HomeGame>, now: HomeGame, last: HomeGame?, state: LazyListState, spot: (String) -> FocusRequester, on: (HomeGame) -> Unit, tap: (HomeGame) -> Unit, options: (HomeGame) -> Unit) {
+internal fun ColumnScope.Showcase(list: List<HomeGame>, now: HomeGame, last: HomeGame?, state: LazyListState, spot: (String) -> FocusRequester, on: (HomeGame) -> Unit, tap: (HomeGame) -> Unit, beside: (@Composable () -> Unit)? = null, options: (HomeGame) -> Unit) {
     val pal = LocalFire.current
     val gap = with(LocalDensity.current) { 156.dp.roundToPx() }
     val i = list.indexOfFirst { it.id == now.id }.coerceAtLeast(0)
@@ -278,11 +286,17 @@ internal fun ColumnScope.Showcase(list: List<HomeGame>, now: HomeGame, last: Hom
     Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.Bottom) {
         Column(Modifier.padding(horizontal = side())) {
             BasicText(now.name, Modifier.padding(bottom = 8.dp), style = fireTitle(36.sp, pal.text).copy(lineHeight = 38.sp, letterSpacing = (-0.03).em), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.padding(bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                FireEmberDot(litOf(now), pal)
-                BasicText("${i + 1} / ${list.size} \u00B7 " + playedOf(now), style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // buttons of the tab stand beside the two lines: a row of their own would take the covers' room
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(Modifier.padding(bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FireEmberDot(litOf(now), pal)
+                        BasicText("${i + 1} / ${list.size} \u00B7 " + playedOf(now), style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    BasicText(factsOf(now, false), Modifier.height(24.dp), style = fireText(14.sp, pal.text, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                beside?.invoke()
             }
-            BasicText(factsOf(now, false), Modifier.height(24.dp), style = fireText(14.sp, pal.text, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         LazyRow(state = state, contentPadding = PaddingValues(horizontal = side(), vertical = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             itemsIndexed(list, key = { _, g -> g.id }) { n, g ->

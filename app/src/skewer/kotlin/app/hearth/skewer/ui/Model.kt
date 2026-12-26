@@ -82,7 +82,7 @@ object Model {
 }
 
 /** A tile of the game page: an area of Peanuts' page ([key]), its name and what is set in it. */
-class GameTile @JvmOverloads constructor(@JvmField val key: String, @JvmField val label: String, @JvmField val line: String?, @JvmField val lit: Boolean = false)
+data class GameTile @JvmOverloads constructor(@JvmField val key: String, @JvmField val label: String, @JvmField val line: String?, @JvmField val lit: Boolean = false)
 
 /** What the page of one game shows. */
 class GameFacts(
@@ -98,6 +98,12 @@ class GameFacts(
 ) {
     /** The first of its tabs that is no tile (Game options, else Controls or Help): what Options and X open. */
     @JvmField var more: String? = null
+    /** The rows of what goes into its build, beside Build; null for a game that is built. */
+    @JvmField var parts: RowsFacts? = null
+    /** "Switch 2 Edition", "Unsigned kit"; null for most games. */
+    @JvmField var marks: String? = null
+    /** A newer kit, once Peanuts has looked for one: the tile over the others. */
+    @JvmField var notice: java.util.function.Supplier<GameTile?>? = null
     var version by mutableStateOf<String?>(null)
     var publisher by mutableStateOf<String?>(null)
 }
@@ -152,6 +158,9 @@ class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField v
     @JvmField var beside: PageItem? = null
     /** Whether the same thing says the same as before: then nothing is drawn anew. */
     fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture && picked == o.picked && does == o.does && value == o.value && idle == o.idle && mark == o.mark && acts.size == o.acts.size
+
+    /** The same thing under another name. */
+    fun named(title: String, line: String) = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.help = help; it.act = act; it.acts = acts; it.picture = picture }
 
     fun copy() = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act; it.tint = tint; it.acts = acts; it.pick = pick; it.value = value; it.idle = idle; it.mark = mark; it.beside = beside }
 

@@ -118,6 +118,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                         if (runs) listOf(b.copy, b.code, b.shaders) else listOf(0f, 0f, 0f), pal, Modifier.size(230.dp), flicker,
                         if (runs) "${b.name}: ${b.percent} percent built" else null,
                     )
+                    if (runs) (Model.icons[b.id] ?: Model.icons[b.id!!.uppercase()])?.let { BallCover(it, b.code, Modifier.size(230.dp)) }
                 }
             }
             val steps = @Composable { m: Modifier ->

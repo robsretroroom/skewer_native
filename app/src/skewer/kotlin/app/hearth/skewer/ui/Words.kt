@@ -51,7 +51,7 @@ internal class Laid(
 internal class R(
     val from: String, val title: String? = null, val sub: ((PageItem) -> String?)? = null, val value: ((PageItem) -> String?)? = null, val about: String? = null, val name: String? = null, val ember: ((PageItem) -> Boolean?)? = null,
 ) {
-    fun fits(t: String) = if (from == "*") true else if (from.endsWith("*")) t.startsWith(from.dropLast(1)) else t == from
+    fun fits(t: String) = if (from == "*") true else if (from.startsWith("*")) t.endsWith(from.drop(1)) else if (from.endsWith("*")) t.startsWith(from.dropLast(1)) else t == from
 }
 
 internal class G(val name: String, vararg val rows: R)
@@ -229,7 +229,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("Tour of Skewer", sub = t("The cards from the first start"), value = t("See again")), R("App update", "Update"), R("Check for updates", sub = { it.line.substringBefore(" \u00B7 ") }, value = { it.line.substringAfter(" \u00B7 ", "").replaceFirstChar { c -> c.uppercase() } }), R("Beta updates", sub = t("Get new versions early")), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub."),
             R("Readiness check", "Check this device", t("Can it run your games?"), t("")), R("About, licences and credits", "About and licences", t(null), t(""))),
         G("Help", R("Answers", "Questions and answers", { it.line }), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
-        G("For finding faults", R("Graphics self-test", sub = t("About 20 seconds"), value = t("Start")), R("Tester settings", sub = t("More rows in a game's settings")), R("Developer view", sub = t("Messages for testers over the game")), R("ADB control (debug)", "Control over USB", t("For tools on a computer")), R("Advanced", sub = t("Every switch, with a search"), value = { if ("set" in it.line) it.line else "" })),
+        G("For finding faults", R("Graphics self-test", sub = t("About 10 seconds"), value = t("Start")), R("Tester settings", sub = t("More rows in a game's settings")), R("Developer view", sub = t("Messages for testers over the game")), R("ADB control (debug)", "Control over USB", t("For tools on a computer")), R("Advanced", sub = t("Every switch, with a search"), value = { if ("set" in it.line) it.line else "" })),
     ),
 )
 
@@ -250,7 +250,15 @@ private val AREAS: Map<String, List<G>> = mapOf(
         G("The save timeline"),
         G("Your save", R("Back up saves", "Back up the save", { it.line }), R("Restore saves", "Bring one back", t("The save of now is backed up first")), R("Import save", "Import a save", t("From a folder or a zip")), R("Copy to another user", "Copy to another player", t(null)), R("Delete save data", "Delete the save\u2026", t("Backed up first"))),
     ),
-    "build" to listOf(G("Build kit", R("Version*", sub = t("What builds this game")), R("What changed*")), G("Build", R("Prepare again", "Build again", t("Makes only what does not fit")))),
+    "build" to listOf(
+        G(NOW, R("*found"), R("Building"), R("Queued*"), R("The last build*"), R("The companion did not*"), R("Keys *"), R("Firmware *")),
+        G("Goes into the build",
+            R("Update", sub = { it.parts().drop(1).joinToString(" \u00B7 ").replace("The newest found", "The newest one found").ifEmpty { if (it.parts().firstOrNull() == "None found") "Or pick a file" else null } }, value = { it.parts().firstOrNull() }, about = "The newest one found goes in by itself. Choose another one, or none. In a built game it changes when you build again."),
+            R("DLC", sub = { it.parts().drop(1).joinToString(" \u00B7 ").ifEmpty { if (it.parts().firstOrNull() == "None found") "Or pick a file" else null } }, value = { it.parts().firstOrNull() }, about = "Which of the DLC found go in. In a built game they change when you build again."),
+            R("Build kit", sub = { x -> x.parts().filter { !it.first().isDigit() }.take(2).joinToString(" \u00B7 ").ifEmpty { null } }, value = { x -> x.parts().lastOrNull { it.first().isDigit() }?.removePrefix("Version ") }, about = "What Skewer needs to know of this game to build it, never the game. A newer kit can fix a game without an update of Skewer."),
+            R("Install the companion too", "Companion", { if (it.on == true) "Installs after the build" else "Not installed" }, about = "A page made for this game, on the second screen or beside the game. It comes after the build.")),
+        G("Build", R("Rebuild", "Build again", t("Makes only what does not fit"), t("")), R("Destination", "Where it goes", { place(it.line.removePrefix("Default: ")) }, t("")), R("Time", sub = { it.line }, value = t("")), R("Space", sub = { it.line }, value = t("")), R("Prepare again", "Build again from the dump", t("Makes only what does not fit"))),
+    ),
     "files" to listOf(
         G("On this device", R("Folders", "Folders of this game", t("Its files, its build and its saves")), R("Add to home screen", "Add to the home screen", t("A shortcut that starts it")), R("Export pack\u2026", "Export the build\u2026", t("One zip, into a folder you pick")), R("Import pack\u2026", "Import a build\u2026", t("A zip or a folder"))),
     ),
@@ -260,9 +268,15 @@ private val AREAS: Map<String, List<G>> = mapOf(
     "advanced" to listOf(G("Advanced", R("Pause on return", "Pause when you come back", t(null)), R("RAM saver", "Save memory", t("For devices with little of it")), R("Advanced switches", "More switches\u2026", t("For testers"), t("")))),
 )
 
+/** What a game's build has to say first: an update that was found, a build that stopped, the keys it needs. */
+private const val NOW = "Right now"
+
+/** A file card of Peanuts' says its value, its line and its mark, and the word of its button, which the row itself is here. */
+private fun PageItem.parts(): List<String> = line.split(" \u00B7 ").filter { it.isNotBlank() && !it.startsWith("Choose") && it != "Add" && it != "Change" }
+
 /** The groups of Peanuts whose name says it another way. */
 private val HEADS = mapOf(
-    "PC" to "Computer", "Updates" to "Skewer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Users" to "Who plays", "Saves" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More",
+    "PC" to "Computer", "Updates" to "Skewer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Users" to "Who plays", "Saves" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More", "Game files" to "More", "Kit and companion" to "More", "Where and how" to "Build", "More ways" to "More",
 )
 
 /** The deeper pages, by the class of Peanuts' screen. */
@@ -295,7 +309,6 @@ private val PAGES: Map<String, PageWords> = mapOf(
     "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use", groups = listOf(G("", R("*", sub = { it.line.removePrefix("In use").trim(' ', '\u00B7').ifEmpty { null } }, value = { if (it.line.startsWith("In use")) "In use" else "" }, ember = { it.line.startsWith("In use") }))), aside = "A pressed button always lights up."),
     "TouchSkins" to PageWords("Skin of the buttons", { "For all games" }, verb = "Open", groups = listOf(G("", R("*", sub = { it.line.removePrefix("In use").trim(' ', '\u00B7').ifEmpty { null } }, value = { if (it.line.startsWith("In use")) "In use" else "" }, ember = { if (it.title.startsWith("Import")) null else it.line.startsWith("In use") }))), aside = "A skin only changes how the buttons look. Where they are, their size and what they press stay."),
     "ReadinessActivity" to PageWords("Check this device", verb = "Open", bigRow = true, groups = listOf(G("", R("*", sub = { it.line }, value = { it.acts.firstOrNull()?.title.orEmpty() }, ember = { it.lit }))), bar = listOf("Run again" to "Check again", "Share" to "Share it"), drop = setOf("Copy report", "\u2713", "!", "\u2715", "\u2026")),
-    "SelftestActivity" to PageWords("Graphics self-test", aside = "Skewer draws a small scene and checks the picture your chip makes. Afterwards you can share the log."),
     "GameCatalogPage" to PageWords(verb = "Open", couples = true),
     "UpdatePage" to PageWords("Update"),
     "WhoPlaysActivity" to PageWords("Who is playing?", verb = "Play"),
@@ -358,7 +371,7 @@ private val ACTS = mapOf("Change picture" to "Change the picture", "Show saves" 
 private val OWN = setOf("Get", "Update", "Remove", "Retry", "Cancel", "Get it", "Build")
 
 /** Buttons join the row they belong to. */
-private fun join(items: List<PageItem>, pairs: Boolean, after: Boolean = false): List<PageItem> {
+private fun join(items: List<PageItem>, pairs: Boolean, after: Boolean = false, most: Int = 2): List<PageItem> {
     val out = ArrayList<PageItem>()
     for (x in items) {
         val last = out.lastOrNull()
@@ -368,7 +381,7 @@ private fun join(items: List<PageItem>, pairs: Boolean, after: Boolean = false):
         if (pairs && x.kind == PageItem.BUTTON) {
             if (last?.kind == PageItem.ROW && last.act == null && !last.does) { val with = last.copy(); with.acts = last.acts + x; out[out.size - 1] = with; continue }
             var from = out.size
-            while (from > 0 && out.size - from < 2 && out[from - 1].kind == PageItem.TEXT) from--
+            while (from > 0 && out.size - from < most && out[from - 1].kind == PageItem.TEXT) from--
             if (from < out.size) {
                 val texts = out.subList(from, out.size).toList()
                 while (out.size > from) out.removeAt(out.size - 1)
@@ -441,7 +454,7 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
     val every = groups.singleOrNull()?.rows?.singleOrNull()?.takeIf { groups[0].name.isEmpty() && (it.from == "*" || it.from == "/storage*") }
     if (every != null) return items.mapNotNull { x -> if (x.kind == PageItem.ROW && every.fits(x.title)) line(every, x) else line(null, x) }.let { l -> l.filterIndexed { i, x -> x.kind != PageItem.HEAD || i < l.lastIndex && l[i + 1].kind != PageItem.HEAD } }
     val can = items.filter { it.kind != PageItem.HEAD && it.kind != PageItem.TEXT }
-    for (g in groups) for (r in g.rows) for (x in can) if (x !in used && r.fits(x.title)) { used += x; out.getOrPut(g.name) { ArrayList() } += line(r, x); if (!r.from.endsWith("*")) break }
+    for (g in groups) for (r in g.rows) for (x in can) if (x !in used && r.fits(x.title)) { used += x; out.getOrPut(g.name) { ArrayList() } += line(r, x); if ('*' !in r.from) break }
     var head = ""
     val heads = HashMap<String, PageItem>()
     for (x in items) {
@@ -459,7 +472,7 @@ private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
 
 internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: Boolean = false, chosen: String? = null): Laid = when (p.kind) {
     "settings" -> Laid(p.title, "Settings", cardsFirst(order(SETTINGS[p.key].orEmpty(), if (p.key == "users") players(join(items, false), chosen) else join(items, false)).map { if (p.key == "users") card(it, items) else if (follows && p.key == "look" && it.item.title in FOLLOWED) Line(it.item, it.title, "Set in Hearth", it.value, IN_HEARTH, locked = true) else it }))
-    "area" -> Laid(p.title, null, order(AREAS[p.key].orEmpty(), join(items, false)))
+    "area" -> Laid(p.title, null, order(AREAS[p.key].orEmpty(), if (p.key == "build") join(items, true, true, 4) else join(items, false)))
     else -> page(p, items, inside)
 }
 

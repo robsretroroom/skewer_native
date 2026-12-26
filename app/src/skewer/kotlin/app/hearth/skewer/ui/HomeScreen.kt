@@ -166,6 +166,9 @@ internal fun hours(ms: Long): String? = when { ms < 60_000 -> null; ms < 3_600_0
 /** Starts a game: its sound is the launch, not the press. */
 private fun start(g: HomeGame) { FireSounds.play(FireSound.Launch); g.actions.start() }
 
+/** What a list of games does, the same objects for as long as the library shows. */
+internal class Stay(val spot: (String) -> FocusRequester, val on: (HomeGame) -> Unit, val tap: (HomeGame) -> Unit, val options: (HomeGame) -> Unit, val now: () -> HomeGame?)
+
 @Composable
 fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val c = LocalContext.current
@@ -189,7 +192,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val goOn = last.takeIf { view == 0 }
     val update = if (HomeState.tab == "all" && view == 0) games.firstOrNull { it.found != null } else null
     val queue = if (HomeState.tab == "all" && view == 0) Model.queue else null
-    val shown = if (showcase && last != null) listOf(last) + list.filter { it.id != last.id } else list
+    val shown = remember(list, showcase, last) { if (showcase && last != null) listOf(last) + list.filter { it.id != last.id } else list }
 
     fun favorite(g: HomeGame) {
         val on = g.id !in Model.favorites
@@ -248,7 +251,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         if (!HomeState.search && !SkewerTour.on) setKeys(
             if (menus) Keys(b = { FireSounds.play(FireSound.Back); closeMenus() }, start = { FireSounds.play(FireSound.Back); closeMenus() })
             else Keys(
-                x = { game?.let { FireSounds.play(FireSound.Select); HomeState.options = it } }, y = { game?.let { favorite(it) } }, b = {},
+                x = { game?.let { FireSounds.play(FireSound.Select); HomeState.options = it } }, y = { game?.let { favorite(it) } }, b = { Closing.back(SkewerPages.activity()) },
                 start = { FireSounds.play(FireSound.Select); HomeState.start = true },
                 l1 = { step(-1) }, r1 = { step(1) }, l2 = { letter(-1) }, r2 = { letter(1) },
             ),
@@ -272,7 +275,13 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val primary = when { focused == "continue" -> "Play"; game != null && game.kind == 0 && (!pageFirst || upShow) -> "Play"; else -> "Open" }
-    val on: (HomeGame) -> Unit = { g -> focused = g.id; HomeState.at = g.id; g.actions.focused() }
+    val on: (HomeGame) -> Unit = { g -> focused = g.id; HomeState.at = g.id }
+    // the second screen follows once the focus rests: its card is made anew for each game
+    LaunchedEffect(game?.id) { game?.let { g -> kotlinx.coroutines.delay(90); g.actions.focused() } }
+    // the list's rows are given the same functions at every step, so only the two rows that change are drawn anew
+    val tapNow by androidx.compose.runtime.rememberUpdatedState<(HomeGame) -> Unit>(::tap)
+    val gameNow by androidx.compose.runtime.rememberUpdatedState(game)
+    val stay = remember { Stay({ id -> spots.getOrPut(id) { FocusRequester() } }, { g -> focused = g.id; HomeState.at = g.id }, { g -> tapNow(g) }, { g -> HomeState.options = g }, { gameNow }) }
     val many = shown.size > 9 && !(upright() && view != 0)
     Screen(
         head = {
@@ -313,6 +322,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         },
         background = if (showcase && game != null) ({ SoftArt(Model.icons[game.id]) }) else null,
         over = {
+            if (!menus) Closing.Note(this)
             HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, { favorite(g) }) }
             if (HomeState.start) StartMenu(actions, { closeMenus() }, view, chooseView, sort, chooseSort)
             if (SkewerTour.on) {
@@ -324,14 +334,14 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         if (Model.scanning) FireLoadingLine(pal, animate = anim) else Spacer(Modifier.height(3.dp))
         if (shown.isEmpty() && !Model.accessNeeded) { Empty(actions, spot("empty")); return@Screen }
         val build = HomeState.tab == "build"
-        if (build && !upright()) BuildBar(list, actions)
+        if (build && !upright() && !showcase) BuildBar(list, actions)
         when {
             Model.accessNeeded && shown.isEmpty() -> Press({ actions.access() }, Modifier.padding(horizontal = side(), vertical = FireSpec.EDGE), focus = spot("access")) { f ->
                 Box(Modifier.fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS))) { FireRow("Allow file access", pal, f, sub = "Skewer needs it to read your game folder", icon = FireIcons.folder, animate = anim) }
             }
-            view == 1 -> GameList(shown, game, lazy, ::spot, on, ::tap) { HomeState.options = it }
+            view == 1 -> GameList(shown, stay.now, lazy, stay.spot, stay.on, stay.tap, stay.options)
             upShow -> UprightShowcase(shown, shown.indexOfFirst { it.id == game?.id }.coerceAtLeast(0), last?.id, spot("showcase"), { i -> on(shown[i]) }, { tap(it) }, { favorite(it) }) { HomeState.options = it }
-            showcase -> Showcase(shown, game ?: shown.first(), last, row, ::spot, on, ::tap) { HomeState.options = it }
+            showcase -> Showcase(shown, game ?: shown.first(), last, row, ::spot, on, ::tap, if (build) ({ BuildBar(list, actions, Modifier) }) else null) { HomeState.options = it }
             else -> CoverGrid(list, grid, header = if (goOn != null || update != null || queue != null) ({ TopCards(goOn, update, queue, { focused = it; HomeState.at = it }, ::spot, { start(it) }, { HomeState.options = it }) }) else null, ::spot, on, ::tap) { HomeState.options = it }
         }
     }
@@ -424,6 +434,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
                         when (g.kind) {
                             0 -> add(Triple("Play", null) { start(g) })
                             1 -> if (at != "@page") add(Triple("Build", null) { g.actions.page(null) })   // the page, on its Build
+                                else if (upright()) add(Triple("What goes into the build", null) { g.actions.page("build") })
                             2 -> add(Triple("Show the build", null) { g.actions.builds() })
                         }
                         add(Triple("Favorite", if (fav) "On" else "Off", favorite))
@@ -431,8 +442,10 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
                             add(Triple("Mods and cheats", if (mods > 0) "$mods on" else null) { g.actions.page("mods") }); add(Triple("Saves", Model.details[g.id]?.saves?.takeIf { it > 0 }?.toString()) { g.actions.page("saves") })
                             add(Triple("Picture and speed", null) { g.actions.page("graphics") }); add(Triple("Game options", null) { g.actions.page("options") })
                             add(Triple("Controls", null) { g.actions.page("controls") }); add(Triple("Companion", null) { g.actions.page("companion") })
+                            if (SkewerPages.activity()?.let { dev.peanuts.ui.SkewerBridge.has(it, g.id, "amiibo") } == true) add(Triple("amiibo", null) { g.actions.page("amiibo") })
                         }
                         if (g.kind == 0) add(Triple("Build again", null) { g.actions.page("build") })
+                        if (g.kind != 3 && g.listed) add(Triple("Advanced", null) { g.actions.page("advanced") })
                         add(Triple("Help", null) { g.actions.page("help") })
                         if (g.listed) add(Triple("Remove from list\u2026", null) { g.actions.remove() })
                     }

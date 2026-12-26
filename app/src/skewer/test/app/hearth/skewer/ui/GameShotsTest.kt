@@ -20,16 +20,24 @@ class GameShotsTest : Shots() {
     }
     @Test fun game() { fill(); banner("Lanternfall"); shot("game", before = { Thread.sleep(400) }) { GameScreen(facts("Lanternfall")) {} } }
     @Test fun plain() { fill(); shot("game-plain") { GameScreen(facts("Ashen Crown")) {} } }
+    /** All its areas as tiles, and a newer kit over them. */
+    @Test fun all() { fill(); banner("Lanternfall"); val g = facts("Lanternfall", tiles = listOf(GameTile("graphics", "Picture and speed", "Docked, 1x, 60 fps"), GameTile("mods", "Mods and cheats", "2 on, 1 off", true), GameTile("companion", "Companion", "Map, on the bottom screen", true), GameTile("saves", "Saves", "10 in the timeline", true),
+        GameTile("build", "Build", "Update 1.2.1, 1 DLC, kit 1.3", true), GameTile("files", "Storage", "Folders, shortcut, remove from list"), GameTile("options", "Game options", "Nothing set for this game"), GameTile("controls", "Controls", "As for all games"), GameTile("amiibo", "amiibo", "3 in your shelf"), GameTile("@local", "Play together", "With others on this Wi-Fi"),
+        GameTile("@news", "What's new", "Kit 1.3: the harbor no longer flickers"), GameTile("help", "Help", "Log, report, play time"), GameTile("advanced", "Advanced", "For testers")))
+        g.marks = "Switch 2 Edition"; g.notice = java.util.function.Supplier { GameTile("@kit", "Update kit", "1.4 is ready for this game", true) }
+        shot("game-all", before = { Thread.sleep(400) }) { GameScreen(g) {} }
+        shot("game-all-down", before = { Thread.sleep(400); repeat(12) { activity.dispatchKeyEvent(android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_DPAD_DOWN)); settle(80) } }) { GameScreen(g) {} }
+    }
     @Test fun light() { fill(); shot("game-light", FireMode.Light) { GameScreen(facts("Echo Harbor", "Build", "The base file, update 1.2.1 and 1 DLC were found. About 18 min.")) {} } }
 
     companion object {
-        fun facts(name: String, action: String = "Play", note: String? = null) = GameFacts(
+        fun facts(name: String, action: String = "Play", note: String? = null, tiles: List<GameTile>? = null) = GameFacts(
             name, name, action == "Play", action, {}, note, if (action == "Play") "Ready" else "Not built", action == "Play", if (action == "Play") "31 h" else null, if (action == "Play") "2 h ago" else null, null, if (action == "Play") "12 Dec" else null,
-            listOf(GameTile("graphics", "Picture and speed", "Docked, 1x, 60 fps"), GameTile("mods", "Mods and cheats", "2 on, 1 off", true), GameTile("companion", "Companion", "Map, on the bottom screen", true), GameTile("saves", "Saves", "10 in the timeline", true), GameTile("build", "Build kit", "1.3, tested on your chip", true), GameTile("files", "Storage", "Build again, move, remove")),
+            tiles ?: listOf(GameTile("graphics", "Picture and speed", "Docked, 1x, 60 fps"), GameTile("mods", "Mods and cheats", "2 on, 1 off", true), GameTile("companion", "Companion", "Map, on the bottom screen", true), GameTile("saves", "Saves", "10 in the timeline", true), GameTile("build", "Build kit", "1.3, tested on your chip", true), GameTile("files", "Storage", "Build again, move, remove")),
             {}, {},
         ).apply { version = "1.2.1" }
-        fun build(run: Boolean = true) = BuildFacts(
-            if (run) "Saltmarsh" else null, if (run) "Saltmarsh" else "", 62, if (run) "About 7 min left" else "", if (run) 1f else 0f, if (run) 1f else 0f, if (run) 0.4f else 0f, "5,880 of 14,700", "Then it finishes up and adds the companion", null,
+        fun build(run: Boolean = true, copy: Float = 1f, code: Float = 1f, shaders: Float = 0.4f) = BuildFacts(
+            if (run) "Saltmarsh" else null, if (run) "Saltmarsh" else "", 62, if (run) "About 7 min left" else "", if (run) copy else 0f, if (run) code else 0f, if (run) shaders else 0f, "5,880 of 14,700", "Then it finishes up and adds the companion", null,
             if (run) listOf(Waiting("Echo Harbor", "Echo Harbor", "18 min") {}, Waiting("Moth Parade", "Moth Parade", "26 min") {}, Waiting("Tin Pilgrims", "Tin Pilgrims", "11 min") {}) else emptyList(),
             if (run) Runnable {} else null, null, if (run) Runnable {} else null, null, {}, {}, {}, true, false, {}, {},
         )
@@ -41,6 +49,8 @@ class GameShotsTest : Shots() {
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class BuildShotsTest : Shots() {
     @Test fun build() { fill(); shot("build") { BuildScreen(GameShotsTest.build()) {} } }
+    /** The cover in the ball: grey, coloured from below, done. */
+    @Test fun ball() { fill(); shot("build-ball-1") { BuildScreen(GameShotsTest.build(copy = 0.5f, code = 0f, shaders = 0f)) {} }; shot("build-ball-2") { BuildScreen(GameShotsTest.build(code = 0.4f, shaders = 0f)) {} } }
     @Test fun nothing() { fill(); shot("build-none") { BuildScreen(GameShotsTest.build(false)) {} } }
     @Test fun settings() {
         val cards = listOf(SettingsCard("library", "Library", "Game folders, pictures, play time"), SettingsCard("building", "Building", "Queue, charging, build folder"), SettingsCard("graphics", "Playing", "Console mode, resolution, driver"), SettingsCard("screens", "Second screen", "Companions, stats, swap screens"), SettingsCard("mods", "Mods and cheats", "Mods tab, updates"), SettingsCard("users", "Saves", "Players, saves folder, amiibo"), SettingsCard("hearth", "Hearth", "Look, volume and game list"), SettingsCard("look", "Look and sound", "Theme, accent, sounds, animations"), SettingsCard("controls", "Controls", "Buttons, controllers, touch layout"), SettingsCard("app", "System", "Updates, keys, licences, about"))

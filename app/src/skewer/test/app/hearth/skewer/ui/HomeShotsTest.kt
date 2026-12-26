@@ -15,6 +15,17 @@ class HomeShotsTest : Shots() {
     @Test fun light() { fill(); shot("home-light", FireMode.Light) { HomeScreen(home) {} } }
     @Test fun amoled() { fill(); HomeState.tab = "build"; shot("home-build-amoled", FireMode.Amoled) { HomeScreen(home) {} } }
     @Test fun list() { fill(); view(1); shot("home-list") { HomeScreen(home) {} } }
+    @Test fun build() { fill(); HomeState.tab = "build"; shot("home-build") { HomeScreen(home) {} }; fill(); HomeState.tab = "build"; view(2); shot("home-showcase-build") { HomeScreen(home) {} }; fill(); HomeState.tab = "build"; view(1); shot("home-list-build") { HomeScreen(home) {} } }
+    /** B on the library asks for a second press; the second one closes, a late one asks again. */
+    @Test fun close() {
+        fill(); shot("home-close", before = { Hand.pressed(android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_BUTTON_B)); Closing.back(activity) }) { HomeScreen(home) {} }
+        org.junit.Assert.assertFalse(activity.isFinishing)
+        fill(); shot("home-close-touch", before = { Hand.touched(); Closing.back(activity) }) { HomeScreen(home) {} }
+        Closing.asked = 0L
+        Closing.back(activity); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(3500)); Closing.back(activity)
+        org.junit.Assert.assertFalse(activity.isFinishing)
+        Closing.back(activity); org.junit.Assert.assertTrue(activity.isFinishing)
+    }
     @Test fun showcase() { fill(); view(2); shot("home-showcase") { HomeScreen(home) {} } }
     @Test fun next() { fill(); view(2); HomeState.at = "Dustline Rally: Championship Edition"; shot("home-showcase-next") { HomeScreen(home) {} } }
     @Test fun showLight() { fill(); view(2); shot("home-showcase-light", FireMode.Light) { HomeScreen(home) {} } }

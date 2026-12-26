@@ -50,7 +50,10 @@ class SetupFacts(
     @JvmField val finish: java.util.function.Consumer<Boolean>,
     /** "about 4 hours" for all that can be built, null when nobody can say; and Build all. */
     @JvmField val time: String?, @JvmField val buildAll: Runnable,
-)
+) {
+    /** How many of [found] still need a build. */
+    @JvmField var open = found
+}
 
 private val STEPS = listOf("Welcome", "From your console", "Controls", "Hearth", "Done")
 
@@ -93,20 +96,21 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
         )) else Triple("The look of Skewer", "Hearth is not installed, so Skewer uses its own look. If you add Hearth later, Skewer can match it. That is in Settings, Hearth.", listOf(
             Choice("Look", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "Follow system" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
         ))
-        else -> if (s.found > 0) Triple("The fire is lit", "${s.found} ${if (s.found == 1) "game is" else "games are"} waiting to be built." + (s.time?.let { " That takes $it in all, and you" } ?: " You") + " can play each one as soon as it is ready.",
+        else -> if (s.open > 0) Triple("The fire is lit", "${s.open} ${if (s.open == 1) "game is" else "games are"} waiting to be built." + (s.time?.let { " That takes $it in all, and you" } ?: " You") + " can play each one as soon as it is ready.",
             listOf(Choice("Build all now", "Best while charging") { s.finish.accept(kits); s.buildAll.run() }, Choice("Choose later", "A game\u2019s own page builds it") { s.finish.accept(kits) }))
+        else if (s.found > 0) Triple("The fire is lit", if (s.found == 1) "Your game is built already and ready to play." else "Your ${s.found} games are built already and ready to play.", emptyList())
         else Triple("The fire is lit", "Put your games into the folder you chose, and they show up in the library.", emptyList())
     }
     val tasks = cards.filter { it.done != null }
     val open = tasks.firstOrNull { it.done == false }
     val word = if (step == STEPS.lastIndex) "Show my games" else fireSetupNext(step == 1, open == null)
     val next: () -> Unit = { if (can) { FireSounds.play(FireSound.Select); if (step == STEPS.lastIndex) s.finish.accept(kits) else step++ } else FireSounds.play(FireSound.Edge) }
-    val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } }
+    val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } else Closing.back(SkewerPages.activity()) }
     SideEffect { setKeys(Keys(b = back)) }
     LaunchedEffect(step, s.access) { (if (open != null) first else nextSpot).take() }
     val flame by animateFloatAsState(fireSetupFlame(step, STEPS.size), tween(if (anim) 500 else 0), label = "setupFlame")
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
-    Ground {
+    Ground(over = { if (step == 0) Closing.Note(this) }) {
         FireSetupFrame(
             FireApp.Skewer, pal, STEPS, step, title, text = text, compact = narrow, flame = flame,
             hints = listOfNotNull(FireHint("A", "Select"), if (step > 0) FireHint("B", "Back", onClick = back) else null),

@@ -23,6 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import app.hearth.skewer.firelight.fireListFade
+import app.hearth.skewer.firelight.FireScrollEnds
+import androidx.compose.foundation.border
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -89,6 +92,9 @@ private fun banner(c: Context, id: String): Bitmap? = runCatching {
     }
 }.getOrNull()
 
+/** Any view, for a row of Skewer's own. */
+private fun a0(c: android.content.Context) = android.view.View(c)
+
 /** The icon of each area's tile, from the kit's set. */
 private fun iconOf(area: String): List<String> = when (area) {
     "graphics" -> FireIcons.display
@@ -100,6 +106,10 @@ private fun iconOf(area: String): List<String> = when (area) {
     "build" -> SkewerIcons.kit
     "files" -> SkewerIcons.disk
     "help" -> FireIcons.activity
+    "advanced" -> FireIcons.chip
+    "@kit" -> FireIcons.up
+    "@local" -> FireIcons.wifi
+    "@news" -> SkewerIcons.clock
     "online" -> FireIcons.globe
     "amiibo" -> FireIcons.star
     else -> FireIcons.settings
@@ -164,9 +174,26 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             BasicText(listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" · "), style = fireText(FireType.SMALL, pal.sub), maxLines = 1)
         }
     }
+    // a newer kit: Peanuts looks for one while the page shows
+    val notice by produceState(g.notice?.get(), g) { while (true) { kotlinx.coroutines.delay(1000); value = g.notice?.get() } }
+    val parts = g.parts?.let { p -> remember(p) { RowsState(p) { false } } }
+    if (parts != null) LaunchedEffect(parts) { while (true) { kotlinx.coroutines.delay(300); parts.again() } }
+    val build = parts?.laid?.lines.orEmpty()
+    fun part(name: String) = build.firstOrNull { it.item.title == name }
+    val note = g.note ?: if (parts == null) null else listOfNotNull(part("Time")?.item?.line?.substringBefore(", ")?.takeIf { it.isNotBlank() }?.let { "Building takes " + it.replaceFirstChar { c -> c.lowercase() } + "." }, part("Space")?.item?.line?.let(::say)).joinToString(" ").ifEmpty { null }
     val tiles = @Composable { m: Modifier ->
-        Column(m.verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            g.tiles.forEach { t -> Press({ g.open.accept(t.key) }) { f -> AreaTile(t, f) } }
+        val list = rememberScrollState()
+        Column(m.fireListFade(list).verticalScroll(list).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            notice?.let { t -> Press({ g.open.accept(t.key) }) { f -> FireScrollEnds(f, true, false, list, anim); AreaTile(t, f, true) } }
+            if (parts != null) Column(Modifier.fillMaxWidth().fireGlass(art, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp)) {
+                val now = build.dropWhile { it.title != "Right now" }.drop(1).takeWhile { it.kind != PageItem.HEAD }
+                app.hearth.skewer.firelight.FireSettingGroup("Goes into the build", pal)
+                val rows = now + listOf("Update", "DLC", "Build kit", "Install the companion too", "Destination").mapNotNull(::part)
+                rows.forEach { l -> androidx.compose.runtime.key(l.item.title) { ItemRow(l, null, { parts.press(l) }, { parts.again() }) } }
+                val more = remember(parts) { Line(PageItem(PageItem.ROW, "@more", "", a0(c)).also { it.opens = true }, "More about this build", "Time, space, a build from elsewhere") }
+                ItemRow(more, null, { g.open.accept("build") }, {})
+            }
+            g.tiles.forEachIndexed { i, t -> Press({ g.open.accept(t.key) }) { f -> FireScrollEnds(f, i == 0 && notice == null && parts == null, i == g.tiles.lastIndex, list, anim); AreaTile(t, f) } }
         }
     }
     Screen(
@@ -188,7 +215,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     ) {
         val square = @Composable { m: Modifier -> if (cover != null) Image(cover.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
         if (phone) FireGameUpright(
-            g.name, facts, g.note ?: g.publisher?.let { "By $it" }, listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" \u00B7 "), pal, Modifier.weight(1f), lit = g.lit, bottom = 10.dp, aspect = 1f,
+            g.name, facts, note ?: g.publisher?.let { "By $it" }, listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" \u00B7 "), pal, Modifier.weight(1f), lit = g.lit, bottom = 10.dp, aspect = 1f,
             cover = cover?.let { b -> { m -> Image(b.asImageBitmap(), null, m.clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) } },
             logoBox = { w, h -> FireLogoBox(g.name, pal, w, h, center = true) },
             buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first) },
@@ -196,10 +223,10 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
                 if (picture == null) square(Modifier.size(120.dp))
-                name(); buttons(); factsRow()
-                (g.note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                name(); g.marks?.let { BasicText(it, style = fireText(FireType.SMALL, art.sub, FontWeight.SemiBold), maxLines = 1) }; buttons(); factsRow()
+                (note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
-            tiles(Modifier.width(288.dp).fillMaxHeight())
+            tiles(Modifier.width(if (parts == null) 288.dp else 330.dp).fillMaxHeight())
         }
     }
 }
@@ -217,12 +244,12 @@ internal fun StarButton(on: Boolean, focused: Boolean, size: androidx.compose.ui
 
 /** An area of the game: its icon, its name and what is set in it. */
 @Composable
-private fun AreaTile(t: GameTile, focused: Boolean) {
+private fun AreaTile(t: GameTile, focused: Boolean, notice: Boolean = false) {
     val pal = LocalFire.current.onArt()
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
     Row(
-        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(50.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(50.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape).then(if (notice) Modifier.border(1.dp, pal.accent.copy(alpha = 0.6f), shape) else Modifier)).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         FireIcon(iconOf(t.key), fireInk(focused, pal.onFocusAccent, pal.accent, anim), size = 18.dp)

@@ -125,7 +125,7 @@ object Layers {
 
     /** Peanuts' screens Skewer draws anew, by their classes; the others (the editors on the game's picture, the game itself) keep their own drawing. */
     internal val COVERED = setOf(
-        "DriverActivity", "KitsPage", "ControllersActivity", "MiiActivity", "MiiEditor", "PictureActivity", "TouchPage", "TouchColors", "TouchSkins", "ReadinessActivity", "GameCatalogPage", "UpdatePage", "WhoPlaysActivity", "ClearDataPage", "ModShareActivity",
+        "DriverActivity", "KitsPage", "ControllersActivity", "MiiActivity", "MiiEditor", "PictureActivity", "TouchPage", "TouchColors", "TouchSkins", "ReadinessActivity", "GameCatalogPage", "UpdatePage", "WhoPlaysActivity", "ClearDataPage", "ModShareActivity", "SelftestActivity",
     )
 
     private var watching = false
@@ -137,7 +137,7 @@ object Layers {
             override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it) } } }
             override fun onActivityCreated(a: Activity, s: Bundle?) {}
             override fun onActivityStarted(a: Activity) {}
-            override fun onActivityResumed(a: Activity) { cover(a) }
+            override fun onActivityResumed(a: Activity) { cover(a); Selftest.resumed(a) }
             override fun onActivityPaused(a: Activity) {}
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}
@@ -153,10 +153,11 @@ object Layers {
         SkewerLook.changed(a)
         FireSounds.init(a.applicationContext)
         val facts = DeepPages.facts(a, name, under)
-        val l = Layer(a, { if (name == "MiiEditor") name + miiPlace else name }) { set -> if (name == "ClearDataPage") Ground {} else if (name == "MiiEditor") MiiEditPage(androidx.compose.runtime.remember { dev.peanuts.mii.SkewerMiiEdit(a) }, set) else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
+        val l = Layer(a, { if (name == "MiiEditor") name + miiPlace else name }) { set -> if (name == "SelftestActivity") Selftest.Page(a, under, set) else if (name == "ClearDataPage") Ground {} else if (name == "MiiEditor") MiiEditPage(androidx.compose.runtime.remember { dev.peanuts.mii.SkewerMiiEdit(a) }, set) else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
         l.attach(frame.childCount)
         // a list of hundreds is read, never shown: Android need not measure it. The others draw pictures, which need their size
-        under.visibility = if (name == "KitsPage" || name == "ReadinessActivity") View.GONE else View.INVISIBLE
+        if (name == "SelftestActivity") Selftest.prepare(under)
+        else under.visibility = if (name == "KitsPage" || name == "ReadinessActivity") View.GONE else View.INVISIBLE
         val w = a.window
         if (w.callback !is Taps) w.callback = Taps(w.callback, l)
         l.view.post { if (!l.view.isInTouchMode) l.view.requestFocus() }

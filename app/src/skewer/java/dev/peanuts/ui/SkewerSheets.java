@@ -35,7 +35,8 @@ final class SkewerSheets {
     static void made(Context c, AlertDialog d, TextView title, TextView message, View content) {
         android.app.Activity a = activity(c);
         Window w = d.getWindow();
-        if (a == null || w == null || !Popups.hosts(a)) return;
+        if (a == null || w == null) return;
+        if (!Popups.hosts(a)) { SkewerWindow.dress(a, d, title, message); return; }
         w.addFlags(NEVER);
         w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND | WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
         w.setWindowAnimations(0);

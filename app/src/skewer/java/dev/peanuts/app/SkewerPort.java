@@ -74,6 +74,16 @@ public final class SkewerPort {
         if ("game".equals(app.hearth.skewer.ui.Model.INSTANCE.getPage())) home(a);
         ((MainActivity) a).confirmRemove((Game) g);
     }
+    /** The newest log, sent as Peanuts sends one (the self-test's own screen has nothing for it) */
+    public static void shareNewest(Activity a) {
+        java.io.File log = LogProvider.newest(a, null);
+        if (log == null) return;
+        android.net.Uri uri = LogProvider.uri(log);
+        android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                .putExtra(android.content.Intent.EXTRA_SUBJECT, "Skewer log " + log.getName()).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(android.content.ClipData.newRawUri(log.getName(), uri));
+        a.startActivity(android.content.Intent.createChooser(send, "Share " + log.getName()));
+    }
     public static void home(Activity a) { if (a instanceof MainActivity) ((MainActivity) a).page(false); }
     /** A game that stopped, from its beginning */
     public static void restart(Activity a) { ModsPanel.restart(a); }

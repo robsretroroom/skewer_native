@@ -1,0 +1,60 @@
+package dev.peanuts.ui;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.view.Window;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import app.hearth.skewer.SkewerLook;
+import app.hearth.skewer.SkewerMenuLook;
+
+/**
+ * A dialog that keeps its own window (over a game, and where no screen of Skewer's shows) as the kit's dialogs look: the solid card with its fine edge, the
+ * dimming, the serif title, and buttons as pills. The focus is FireFocus' as everywhere.
+ */
+final class SkewerWindow {
+    private SkewerWindow() {}
+
+    static void dress(Activity a, AlertDialog d, TextView title, TextView message) {
+        Window w = d.getWindow();
+        if (w == null) return;
+        SkewerMenuLook.load(a);
+        int text = SkewerMenuLook.c(0xFFE8EAED), sub = SkewerMenuLook.c(0xFFB0B3B8);
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(SkewerMenuLook.solid);
+        card.setCornerRadius(PUi.dp(a, 20));
+        card.setStroke(Math.max(1, PUi.dp(a, 1)), SkewerMenuLook.line);
+        w.setBackgroundDrawable(new InsetDrawable(card, PUi.dp(a, 16)));
+        w.setDimAmount((SkewerMenuLook.scrim >>> 24) / 255f);
+        if (title != null) { title.setTextColor(text); title.setTypeface(SkewerLook.serif(a)); }
+        if (message != null) message.setTextColor(sub);
+        for (int which : new int[] {AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
+            Button b = d.getButton(which);
+            if (b == null) continue;
+            b.setAllCaps(false);
+            b.setTextSize(15);
+            b.setLetterSpacing(0);
+            b.setTypeface(PUi.face(600));
+            b.setTextColor(ColorStateList.valueOf(text));
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(text & 0x00FFFFFF | 0x14000000);
+            pill.setCornerRadius(PUi.dp(a, 999));
+            pill.setStroke(Math.max(1, PUi.dp(a, 1)), SkewerMenuLook.line);
+            b.setBackground(pill);
+            b.setStateListAnimator(null);
+            b.setMinHeight(PUi.dp(a, 44));
+            b.setMinimumHeight(PUi.dp(a, 44));
+            b.setPadding(PUi.dp(a, 22), 0, PUi.dp(a, 22), 0);
+            if (b.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams l = (LinearLayout.LayoutParams) b.getLayoutParams();
+                l.setMarginStart(which == AlertDialog.BUTTON_NEUTRAL ? 0 : PUi.dp(a, 12));
+                b.setLayoutParams(l);
+            }
+        }
+    }
+}

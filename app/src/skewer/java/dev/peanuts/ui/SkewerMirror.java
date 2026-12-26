@@ -149,5 +149,8 @@ final class SkewerMirror {
         } else if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) look(((ViewGroup) v).getChildAt(i), say, f, top);
     }
 
+    /** The words a view shows, in their order */
+    static List<String> texts(View v) { List<String> l = new ArrayList<>(); look(v, l, new Found(), v); return l; }
+
     static String words(CharSequence s) { return s == null ? "" : s.toString().replace('\n', ' ').trim(); }
 }
