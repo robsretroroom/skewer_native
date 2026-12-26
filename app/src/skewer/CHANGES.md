@@ -16,6 +16,7 @@ Skewer now counts its versions like Hearth: 0.3.0-rc1, rc2 and so on, then 0.3.0
 - Held upright, a finger gets Android's keyboard, a controller the app's own keys.
 - Android's start screen has the colors of the look chosen in Skewer.
 - A button's hint is only shown while the button does something.
+- A message over a game opens with the focus on its button, so A closes it at once.
 
 ## Known
 - Not tried yet: the whole handover from Hearth on a real device, and a second screen with a running game.

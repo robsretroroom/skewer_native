@@ -163,7 +163,7 @@ public class Sheet extends AlertDialog.Builder {
         Window w = d.getWindow();
         if (w != null) {
             dev.peanuts.app.PadFocus.watch(w);
-            if (Feel.pad(c)) w.getDecorView().post(() -> focus(d));   // once it shows
+            w.getDecorView().post(() -> { if (Feel.pad(c) || !w.getDecorView().isInTouchMode()) focus(d); });   // once it shows; Skewer: also when only this window is a controller's
         }
         ListView l = d.getListView();
         if (l != null) l.setSelector(dev.peanuts.app.PadFocus.frame(d.getContext()));
@@ -176,10 +176,14 @@ public class Sheet extends AlertDialog.Builder {
      * until the next key: out of it, onto the view the caller chose (setFocusedByDefault), else the first; a text that does not scroll leaves it to the buttons
      */
     private static void focus(AlertDialog d) {
-        if (d.getWindow() == null || d.getCurrentFocus() != null) return;
+        if (d.getWindow() == null) return;
+        View had = d.getCurrentFocus();
+        if (had != null && (!(had instanceof ScrollView) || had.canScrollVertically(1))) return;   // Skewer: a short text that Android focused by itself leaves it to the buttons too
         View root = d.getWindow().getDecorView();
-        root.requestFocusFromTouch();
-        root.restoreDefaultFocus();
+        if (had == null) {
+            root.requestFocusFromTouch();
+            root.restoreDefaultFocus();
+        }
         View f = d.getCurrentFocus();
         if (!(f instanceof ScrollView) || f.canScrollVertically(1)) return;
         Button yes = d.getButton(AlertDialog.BUTTON_POSITIVE);
