@@ -27,6 +27,7 @@ import app.hearth.skewer.ui.Popups;
  */
 final class SkewerSheets {
     private SkewerSheets() {}
+    private static final int NEVER = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
 
     /** Words that make a yes something to think about: the focus starts on Cancel */
     static boolean careful(String yes) { return yes.matches("(?i)(delete|remove|reset|clear|stop|forget|erase|replace|restore|overwrite|build anyway|try anyway|get it anyway|play anyway|turn on|yes|leave|sign out|disconnect).*"); }
@@ -35,7 +36,7 @@ final class SkewerSheets {
         android.app.Activity a = activity(c);
         Window w = d.getWindow();
         if (a == null || w == null || !Popups.hosts(a)) return;
-        w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        w.addFlags(NEVER);
         w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND | WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
         w.setWindowAnimations(0);
         WindowManager.LayoutParams lp = w.getAttributes();
@@ -48,7 +49,7 @@ final class SkewerSheets {
         p.setMoves(d::dispatchGenericMotionEvent);
         p.setWaits(() -> { String t = title == null ? "" : String.valueOf(title.getText()); return t.equals("Press a button") || t.equals("Button mapping") && waits(content); });
         w.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) { v.post(() -> { if (d.isShowing()) Popups.open(p); }); }   // after what the caller still sets on it
+            @Override public void onViewAttachedToWindow(View v) { v.post(() -> { w.addFlags(NEVER); if (d.isShowing()) Popups.open(p); }); }   // after what the caller still sets on it: some ask for the focus back, and an unseen window that has it swallows every button
             @Override public void onViewDetachedFromWindow(View v) { Popups.closed(p); }
         });
     }

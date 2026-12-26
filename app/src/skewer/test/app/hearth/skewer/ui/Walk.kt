@@ -71,6 +71,10 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                     picture("pop-" + slug(p.title.ifEmpty { title }), l)
                     p.read.get().let { f -> say("pop " + p.title, f.items); println("STATE BUTTONS ${p.title} | " + f.buttons.joinToString { it.label }) }
                     repeat(3) { l.send(KeyEvent.KEYCODE_DPAD_UP) }; repeat(12) { l.send(KeyEvent.KEYCODE_DPAD_DOWN) }
+                    // Peanuts' own window stays unseen under the popup: with the focus it would swallow every button
+                    org.robolectric.shadows.ShadowDialog.getShownDialogs().filter { it.isShowing && it.window?.attributes?.alpha == 0f }.forEach { d ->
+                        if (d.window!!.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0) wrong += "$page, $title: the unseen window of ${p.title} can take the focus"
+                    }
                     if (Popups.top(a) === p && Focused.last === opener) wrong += "$page, $title: the focus left the popup ${p.title}"
                     l.send(KeyEvent.KEYCODE_BACK)
                     idle(400)
