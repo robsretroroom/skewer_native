@@ -41,6 +41,14 @@ class UprightShotsTest : Shots() {
         shot("up-changes", w = 616, h = 1245) { ChangesPage(host, {}, listOf(one("0.2.3.11", "now", "", "Every screen follows the new boards.", "Starting a game shows the skewer in the fire, also while shaders are prepared."), one("0.2.3.10", "", "24 December", "Smaller fixes."), one("0.2.3.9", "", "23 December", "Smaller fixes."))) }; println("STATE UPFOCUS ${RowsState.focused} held ${RowsState.held} who ${Focused.who} touch ${activity.window.decorView.isInTouchMode}") }
     @Test fun figure() { val l = listOf(item(PageItem.TEXT, "name:Lamplighter"), item(PageItem.TEXT, "kind:Lanternfall series"), item(PageItem.TEXT, "figure:0"), item(PageItem.HEAD, "In Lanternfall"), item(PageItem.TEXT, "Lights a second lamp in the harbor."), item(PageItem.HEAD, "Yours"), item(PageItem.TEXT, "Imported from lamplighter.bin. Placed 3 times in this game."), item(PageItem.BUTTON, "Reset game data"), item(PageItem.BUTTON, "Remove from yours"))
         shot("up-amiibo-one", w = 616, h = 1245) { DeepPage(RowsFacts("popup", FIGURE, FIGURE, "", emptyList(), {}, {}, { l }), {}) } }
+    /** Held upright: a finger gets Android's keyboard, a button the app's own keys. */
+    @Test fun search() {
+        fill(); HomeState.search = true
+        Hand.touched(); shot("up-search-finger", w = 616, h = 1245) { HomeScreen(home) {} }
+        Hand.pressed(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_DOWN)); org.junit.Assert.assertFalse(Hand.touch)
+        shot("up-search-pad", w = 616, h = 1245) { HomeScreen(home) {} }
+        HomeState.search = false
+    }
     @Test fun home() { fill(); shot("up-home", w = 616, h = 1245) { HomeScreen(home) {} } }
     @Test fun list() { fill(); view(1); shot("up-list", w = 616, h = 1245) { HomeScreen(home) {} } }
     @Test fun showcase() { fill(); view(2); shot("up-showcase", w = 616, h = 1245) { HomeScreen(home) {} } }

@@ -77,6 +77,21 @@ class RowsShotsTest : Shots() {
     }
     private val tabs = listOf("library" to "Library", "building" to "Building", "graphics" to "Graphics", "screens" to "Screens", "mods" to "Mods", "users" to "Players", "hearth" to "Hearth", "" to "", "look" to "Look and sound", "controls" to "Controls", "app" to "System")
     private fun page(kind: String, key: String, title: String, t: List<Pair<String, String>>) = RowsFacts(kind, key, title, "What games look like and how fast they run.", t, {}, {}, { rows() })
+    /** While Skewer matches Hearth: Look, Accent and Sound volume are locked. And a new install starts without matching. */
+    @Test fun matched() {
+        val p = app.hearth.skewer.SkewerLook.prefs(activity)
+        p.edit().clear().commit()
+        org.junit.Assert.assertFalse(app.hearth.skewer.SkewerLook.followsHearth(activity)); org.junit.Assert.assertTrue(p.contains("follow_hearth"))
+        p.edit().putBoolean("follow_hearth", true).putString("hearth_mode", "dark").putString("hearth_accent", "Amber").putInt("hearth_volume", 45).putInt("sound_volume", 80).commit()
+        org.junit.Assert.assertEquals(45, app.hearth.skewer.SkewerLook.volume(activity))
+        app.hearth.skewer.SkewerLook.keepVolume(activity, 70)
+        org.junit.Assert.assertTrue(app.hearth.skewer.SkewerLook.followsHearth(activity)); org.junit.Assert.assertEquals(45, app.hearth.skewer.SkewerLook.volume(activity))
+        val v = View(activity)
+        fun row(t: String, l: String) = PageItem(PageItem.ROW, t, l, v).apply { opens = true }
+        val l = listOf(PageItem(PageItem.HEAD, "Sound", "", v), row("Sound volume", "As in Hearth. 45%"), PageItem(PageItem.ROW, "Interface sounds", "", v).apply { on = true }, PageItem(PageItem.HEAD, "Look", "", v), row("Look", "As in Hearth. Dark"), row("Accent", "As in Hearth. Amber"))
+        shot("rows-look-matched") { RowsPage(RowsFacts("settings", "look", "Look and sound", "Colors, animations, sounds and vibration.", tabs, {}, {}, { l })) {} }
+        p.edit().clear().commit()
+    }
     @Test fun settings() = shot("rows-settings") { RowsPage(page("settings", "graphics", "Graphics", tabs)) {} }
     @Test fun light() = shot("rows-light", app.hearth.skewer.firelight.FireMode.Light) { RowsPage(page("settings", "look", "Look and sound", tabs)) {} }
     @Test fun area() { fill(); Model.game = GameShotsTest.facts("Lanternfall"); shot("rows-area") { RowsPage(page("area", "options", "Game options", listOf("graphics" to "Picture and speed", "mods" to "Mods and cheats", "options" to "Game options", "controls" to "Controls", "help" to "Help"))) {} } }

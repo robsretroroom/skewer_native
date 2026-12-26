@@ -46,5 +46,6 @@ class BuildShotsTest : Shots() {
         val cards = listOf(SettingsCard("library", "Library", "Game folders, pictures, play time"), SettingsCard("building", "Building", "Queue, charging, build folder"), SettingsCard("graphics", "Playing", "Console mode, resolution, driver"), SettingsCard("screens", "Second screen", "Companions, stats, swap screens"), SettingsCard("mods", "Mods and cheats", "Mods tab, updates"), SettingsCard("users", "Saves", "Players, saves folder, amiibo"), SettingsCard("hearth", "Hearth", "Look, volume and game list"), SettingsCard("look", "Look and sound", "Theme, accent, sounds, animations"), SettingsCard("controls", "Controls", "Buttons, controllers, touch layout"), SettingsCard("app", "System", "Updates, keys, licences, about"))
         val none = object : SettingsActions { override fun open(key: String) {}; override fun search(words: String) = emptyList<PageItem>(); override fun back() {} }
         shot("settings") { SettingsScreen(cards, none) {} }
+        shot("up-settings", w = 616, h = 1245) { SettingsScreen(cards, none) {} }
     }
 }
