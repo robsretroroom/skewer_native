@@ -87,7 +87,7 @@ public final class ControllersActivity extends Activity implements InputManager.
     private int[] gamePlayers;     // over a game: each player's device id (-1 none), else null
     private int player;            // 0..7
     int mode = PAGE;
-    private final List<PadView> views = new ArrayList<>();   // the drawings of the shown controller (top and bottom screen)
+    final List<PadView> views = new ArrayList<>();   // the drawings of the shown controller (top and bottom screen)
     private final List<TextView> hints = new ArrayList<>();
     private StickView[] stickViews;
     private TextView[] stickNotes;

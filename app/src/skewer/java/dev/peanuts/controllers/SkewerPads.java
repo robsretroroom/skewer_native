@@ -50,6 +50,10 @@ public final class SkewerPads {
         return c.mode == WIZARD || c.mode == DONE || c.mode == TEST || c.mode == BUTTONS && c.capture != null;
     }
 
+    /** A press or a stick of the shown controller lights its drawing, while Skewer's own focus uses the buttons */
+    public static void lights(Activity a, android.view.KeyEvent e) { if (a instanceof ControllersActivity) for (PadView v : ((ControllersActivity) a).views) v.key(e); }
+    public static void moves(Activity a, android.view.MotionEvent e) { if (a instanceof ControllersActivity) for (PadView v : ((ControllersActivity) a).views) v.motion(e); }
+
     /** The set-up's groups: the name, and 2 behind it, 1 there now, 0 to come */
     public static java.util.List<kotlin.Pair<String, Integer>> groups(Activity a) {
         java.util.List<kotlin.Pair<String, Integer>> out = new java.util.ArrayList<>();

@@ -286,7 +286,7 @@ final class LibraryFolders {
     }
 
     /** What the library found in a folder, in a few words ("9 games", "4 updates and 2 DLC", "Builds of 3 games"); null before the first scan or for none */
-    private static String holds(FolderKind k, String path) {
+    static String holds(FolderKind k, String path) {
         List<LibraryScanner.Title> titles = Library.titlesNow();
         if (titles == null || titles.isEmpty() || !Library.scannedOnce()) return null;
         List<String> one = java.util.Collections.singletonList(path);

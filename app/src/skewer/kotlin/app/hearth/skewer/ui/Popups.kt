@@ -68,6 +68,14 @@ class PopupFacts(@JvmField val title: String, @JvmField val items: List<PageItem
 
 /** One popup over a screen: what it says, asked again while it shows, and what B or a tap beside it does. */
 class Popup(@JvmField val owner: Activity, @JvmField val read: java.util.function.Supplier<PopupFacts>, @JvmField val cancel: Runnable) {
+    /** While it [waits] for a button of the controller (a mapping), every press and push is its own. */
+    @JvmField internal var rawKey: java.util.function.Predicate<android.view.KeyEvent>? = null
+    fun setRaw(p: java.util.function.Predicate<android.view.KeyEvent>) { rawKey = p }
+    internal var rawMove: java.util.function.Predicate<android.view.MotionEvent>? = null
+    fun setMoves(p: java.util.function.Predicate<android.view.MotionEvent>) { rawMove = p }
+    private var asks: java.util.function.BooleanSupplier? = null
+    fun setWaits(p: java.util.function.BooleanSupplier) { asks = p }
+    internal val waits get() = asks?.asBoolean == true
     internal var opener: FocusRequester? = null
     internal var screen: String = ""
     /** Where its focus belongs at first, and where it is: the walk test reads both. */
@@ -118,7 +126,18 @@ object Popups {
 internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
     val p = Popups.top(a)
     if (p == null) { LaunchedEffect(Unit) { setKeys(null) }; return }
-    key(p) { PopupCard(p, setKeys) }
+    key(p) { if (isPage(p.read.get().title)) PopupPage(p, setKeys) else PopupCard(p, setKeys) }
+}
+
+/** One of Peanuts' popups that is a whole page here: the same rows and buttons, on the page's own ground. */
+@Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private fun PopupPage(p: Popup, setKeys: (Keys?) -> Unit) {
+    val title = remember(p) { p.read.get().title }
+    val facts = remember(p) { RowsFacts("popup", title, title, "", emptyList(), {}, { p.cancel.run() }) { p.read.get().let { f -> f.items + f.buttons.filter { it.label != "Cancel" && it.label != "Close" }.map { b -> PageItem(PageItem.BUTTON, b.label, "", p.owner.window.decorView).also { it.act = b.run; it.enabled = b.enabled } } } } }
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.focusGroup()) {
+        if (title == MAPPING) MappingPage(facts, { setKeys(it) }, p) else DeepPage(facts, { setKeys(it) }, p)
+    }
 }
 
 @Composable
@@ -163,7 +182,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
             say.title.ifEmpty { "Skewer" }, pal,
             Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
                 .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
-            text = head, maxWidth = if (long || body.any { (it.sub?.length ?: 0) > 40 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
+            text = head, maxWidth = if (long || body.any { (it.sub?.length ?: 0) > 40 || it.title.length > 34 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
             content = if (body.isEmpty()) null else ({
                 val state = rememberScrollState()
                 val high = (LocalConfiguration.current.screenHeightDp - 190 - if (head != null) 60 else 0).coerceAtLeast(120).dp

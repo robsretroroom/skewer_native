@@ -45,17 +45,25 @@ final class SkewerMirror {
         if (v instanceof android.widget.ProgressBar) { android.widget.ProgressBar b = (android.widget.ProgressBar) v; PageItem p = new PageItem(PageItem.PROGRESS, "", "", v); p.at = b.isIndeterminate() || b.getMax() <= 0 ? -1 : b.getProgress() / (float) b.getMax(); p.does = false; out.add(p); return; }
         if (drawing(v)) { if (v.getWidth() > 0 && v.getHeight() > 0) { PageItem p = new PageItem(PageItem.PICTURE, words(v.getContentDescription()), "", v); p.does = false; out.add(p); } return; }
         if (v instanceof EditText) { EditText e = (EditText) v; out.add(new PageItem(PageItem.FIELD, words(e.getHint()).isEmpty() ? "Text" : words(e.getHint()), words(e.getText()), v)); return; }
-        if (v instanceof CompoundButton) { CompoundButton b = (CompoundButton) v; if (!words(b.getText()).isEmpty()) { PageItem p = new PageItem(PageItem.ROW, words(b.getText()), "", v); p.on = b.isChecked(); out.add(p); } return; }
+        if (v instanceof CompoundButton) { CompoundButton b = (CompoundButton) v; if (!words(b.getText()).isEmpty()) {
+                String[] two = b.getText().toString().split("\n", 2);   // a choice and its line
+                PageItem p = new PageItem(PageItem.ROW, words(two[0]), two.length > 1 ? words(two[1]) : "", v);
+                if (b instanceof android.widget.RadioButton) p.picked = b.isChecked(); else p.on = b.isChecked();
+                out.add(p);
+            } return; }
         if (v instanceof TextView) {
             String s = words(((TextView) v).getText());
             if (s.isEmpty()) return;
             if (((TextView) v).isAccessibilityHeading()) out.add(new PageItem(PageItem.HEAD, s, "", v));
-            else if (v.hasOnClickListeners() && v.isFocusable()) out.add(new PageItem(PageItem.BUTTON, s, "", v));
+            else if (v.hasOnClickListeners() && v.isFocusable()) { PageItem p = new PageItem(PageItem.BUTTON, s, "", v); p.lit = v.isSelected(); p.enabled = v.isEnabled(); out.add(p); }
             else out.add(new PageItem(PageItem.TEXT, s, "", v));
             return;
         }
         if (v instanceof ImageView) { if (v.hasOnClickListeners() && v.getContentDescription() != null) out.add(new PageItem(PageItem.BUTTON, words(v.getContentDescription()), "", v)); return; }
-        if (!(v instanceof ViewGroup)) return;
+        if (!(v instanceof ViewGroup)) {
+            if (v.hasOnClickListeners() && v.getContentDescription() != null) { PageItem p = new PageItem(PageItem.BUTTON, words(v.getContentDescription()), "", v); p.lit = v.isSelected(); p.tint = v.getBackground() instanceof android.graphics.drawable.GradientDrawable && ((android.graphics.drawable.GradientDrawable) v.getBackground()).getColor() != null ? ((android.graphics.drawable.GradientDrawable) v.getBackground()).getColor().getDefaultColor() | 0xFF000000 : 0; out.add(p); }
+            return;
+        }
         ViewGroup g = (ViewGroup) v;
         if (g.hasOnClickListeners() || SettingsPage.title(g) != null) { row(g, out); return; }
         for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), out);

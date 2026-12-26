@@ -37,6 +37,7 @@ object SkewerPages {
         l.gone = { if (layer === l) layer = null }
         l.attach(1)
         layer = l
+        if (a.window.callback !is Layers.Moves) a.window.callback = Layers.Moves(a.window.callback, a)
         // the time and the battery of Android's own bar read on Skewer's ground, whatever Android's own look is
         val bars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         l.view.post { a.window.insetsController?.setSystemBarsAppearance(if (SkewerLook.light(a)) bars else 0, bars) }
@@ -74,6 +75,9 @@ object SkewerPages {
         override fun search(words: String) = SkewerBridge.search(a, words)
         override fun back() = SkewerPages.back(a)
     }
+
+    /** The activity of the library and Settings. */
+    internal fun activity(): Activity? = layer?.a
 
     /** The view of Skewer's page while one shows in [a]. */
     internal fun shown(a: Activity): View? = layer?.takeIf { it.a === a && Model.page.isNotEmpty() }?.view

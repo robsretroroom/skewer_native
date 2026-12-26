@@ -70,6 +70,8 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
     /** The activity's dispatchKeyEvent: true when Skewer's page used the button. */
     fun key(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
+        // a popup that waits for a button takes the next press; the release of the press that asked for it is not one
+        Popups.top(a)?.let { p -> if (p.waits && !(e.action == KeyEvent.ACTION_UP && held == e.keyCode)) { p.rawKey?.test(e); return true } }
         if (through && popup == null) return false
         // the first A after a touch only shows where the focus is, as Android's own first D-pad press does
         if (down && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_BUTTON_A && view.isInTouchMode) { view.requestFocusFromTouch(); return true }
@@ -149,7 +151,7 @@ object Layers {
         SkewerLook.changed(a)
         FireSounds.init(a.applicationContext)
         val facts = DeepPages.facts(a, name, under)
-        val l = Layer(a, { name }) { set -> if (name == "ClearDataPage") Ground {} else DeepPage(facts, set) }
+        val l = Layer(a, { name }) { set -> if (name == "ClearDataPage") Ground {} else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
         l.attach(frame.childCount)
         under.visibility = View.INVISIBLE
         val w = a.window
@@ -159,9 +161,30 @@ object Layers {
         l.view.post { w.insetsController?.setSystemBarsAppearance(if (SkewerLook.light(a)) bars else 0, bars) }
     }
 
+    /** A trigger or a D-pad that comes as axes, for a popup that waits for a button. */
+    internal fun waited(a: Activity, e: android.view.MotionEvent): Boolean { val p = Popups.top(a) ?: return false; if (!p.waits) return false; p.rawMove?.test(e); return true }
+    internal class Moves(val was: Window.Callback, val a: Activity) : Window.Callback by was {
+        override fun dispatchGenericMotionEvent(e: android.view.MotionEvent): Boolean = waited(a, e) || was.dispatchGenericMotionEvent(e)
+    }
+
     /** The buttons go to the layer first; everything else stays the activity's. */
     private class Taps(val was: Window.Callback, val l: Layer) : Window.Callback by was {
-        override fun dispatchKeyEvent(e: KeyEvent): Boolean = (l.front() && l.key(e)) || was.dispatchKeyEvent(e)
-        override fun dispatchGenericMotionEvent(e: android.view.MotionEvent): Boolean = was.dispatchGenericMotionEvent(e)
+        private val pads = l.a.javaClass.simpleName == "ControllersActivity"
+        override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+            if (pads) { if (Popups.top(l.a) == null && dev.peanuts.controllers.SkewerPads.takes(l.a)) return was.dispatchKeyEvent(e); dev.peanuts.controllers.SkewerPads.lights(l.a, e) }
+            return (l.front() && l.key(e)) || was.dispatchKeyEvent(e)
+        }
+        private var hatX = 0; private var hatY = 0
+        override fun dispatchGenericMotionEvent(e: android.view.MotionEvent): Boolean {
+            if (waited(l.a, e)) return true
+            if (!pads || dev.peanuts.controllers.SkewerPads.takes(l.a)) return was.dispatchGenericMotionEvent(e)
+            // the sticks only light the drawing here; a D-pad that comes as axes still moves the focus
+            dev.peanuts.controllers.SkewerPads.moves(l.a, e)
+            val x = Math.round(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_X)); val y = Math.round(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_Y))
+            if (x != hatX) { if (hatX != 0) press(KeyEvent.ACTION_UP, if (hatX < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT); hatX = x; if (x != 0) press(KeyEvent.ACTION_DOWN, if (x < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT) }
+            if (y != hatY) { if (hatY != 0) press(KeyEvent.ACTION_UP, if (hatY < 0) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN); hatY = y; if (y != 0) press(KeyEvent.ACTION_DOWN, if (y < 0) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN) }
+            return true
+        }
+        private fun press(action: Int, code: Int) { l.key(KeyEvent(action, code)) }
     }
 }

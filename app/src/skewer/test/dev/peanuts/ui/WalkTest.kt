@@ -28,6 +28,7 @@ abstract class WalkBase {
         runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }
         shadowOf(app).setComponentNameAndServiceForBindService(android.content.ComponentName("a", "b"), android.os.Binder())
         app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
+        app.hearth.skewer.SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
         SkewerPages.app(app)
         Walk.keys()
     }

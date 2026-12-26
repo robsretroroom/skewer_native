@@ -47,6 +47,52 @@ public final class SkewerBridge {
     }
 
     private static final java.util.Map<String, Long> MINUTES = new java.util.HashMap<>();
+    // ---- Pages Peanuts has only as a row or a question ----
+
+    /** Every folder Skewer uses, by what it is for */
+    public static List<app.hearth.skewer.ui.PageItem> folders(Activity a) {
+        List<app.hearth.skewer.ui.PageItem> out = new ArrayList<>();
+        android.view.View v = a.getWindow().getDecorView();
+        for (dev.peanuts.folders.FolderKind k : dev.peanuts.folders.FolderKinds.ALL) {
+            List<String> dirs = k.list(a);
+            if (dirs.isEmpty()) continue;
+            out.add(new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.HEAD, k.label, "", v));
+            for (int i = 0; i < dirs.size(); i++) {
+                String p = dirs.get(i), held = LibraryFolders.holds(k, p);
+                boolean there = new java.io.File(p).isDirectory();
+                app.hearth.skewer.ui.PageItem x = new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.ROW, p, !there ? "Not there now" : held == null ? "" : held, v);
+                x.lit = there; x.opens = true;
+                x.help = k.about + (k.firstIsDefault && dirs.size() > 1 && i == 0 ? " This one is the default." : "");
+                x.act = () -> LibraryFolders.folderSheet(a, k, p);
+                out.add(x);
+            }
+        }
+        app.hearth.skewer.ui.PageItem add = new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.BUTTON, "Add a folder", "", v);
+        add.act = () -> LibraryFolders.addSheet(a);
+        out.add(add);
+        return out;
+    }
+
+    /** What a TV or monitor shows: Peanuts' one row that switches, as the choice it is */
+    public static List<app.hearth.skewer.ui.PageItem> tv(Activity a) {
+        List<app.hearth.skewer.ui.PageItem> out = new ArrayList<>();
+        android.view.View v = a.getWindow().getDecorView();
+        boolean play = PeanutsPrefs.tvPlay(a);
+        out.add(new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.HEAD, "What a TV shows", "", v));
+        for (boolean on : new boolean[] {false, true}) {
+            app.hearth.skewer.ui.PageItem x = new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.ROW, on ? "Play on the TV" : "As Android does it", on ? "The game is there, this screen goes black" : "The TV shows what Android sends it", v);
+            x.picked = play == on;
+            x.act = () -> { PeanutsPrefs.tvPlay(a, on); LibrarySettings.refreshRows(); };
+            out.add(x);
+        }
+        out.add(new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.HEAD, "The companion", "", v));
+        app.hearth.skewer.ui.PageItem c = new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.ROW, "Companion on a TV", "While you play on this device", v);
+        c.on = PeanutsPrefs.tvCompanion(a); c.enabled = !play;
+        c.act = () -> { PeanutsPrefs.tvCompanion(a, !PeanutsPrefs.tvCompanion(a)); LibrarySettings.refreshRows(); };
+        out.add(c);
+        return out;
+    }
+
     /** About how long a game's build takes here, 0 when nobody can say; asked once a run */
     static long minutes(Activity a, String id) {
         Long m = MINUTES.get(id);

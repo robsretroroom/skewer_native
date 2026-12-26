@@ -44,10 +44,20 @@ final class SkewerSheets {
         List<PageItem>[] rows = new List[1];
         int[] count = {-1};
         Popup p = new Popup(a, () -> read(d, title, content, rows, count), () -> cancel(d));
+        p.setRaw(d::dispatchKeyEvent);
+        p.setMoves(d::dispatchGenericMotionEvent);
+        p.setWaits(() -> { String t = title == null ? "" : String.valueOf(title.getText()); return t.equals("Press a button") || t.equals("Button mapping") && waits(content); });
         w.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { v.post(() -> { if (d.isShowing()) Popups.open(p); }); }   // after what the caller still sets on it
             @Override public void onViewDetachedFromWindow(View v) { Popups.closed(p); }
         });
+    }
+
+    /** The button mapping waits for the button to put there */
+    private static boolean waits(View v) {
+        if (v instanceof TextView) return String.valueOf(((TextView) v).getText()).startsWith("Press the button for ");
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (waits(((ViewGroup) v).getChildAt(i))) return true;
+        return false;
     }
 
     private static void cancel(AlertDialog d) {
