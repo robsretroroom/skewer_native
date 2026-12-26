@@ -170,7 +170,7 @@ internal fun rememberRows(p: RowsFacts): RowsState {
             s.bare = s.laid.lines.none { it.stops }
             delay(100)
             if (Focused.keys != keys) return@LaunchedEffect   // the player moved meanwhile
-            if (view.isInTouchMode || !view.hasWindowFocus() || p.kind != "popup" && Popups.top(view.context as? android.app.Activity) != null) return@repeat
+            if (view.isInTouchMode || !view.hasWindowFocus() || Popups.top(view.context as? android.app.Activity).let { if (p.kind == "popup") it?.whole == false else it != null }) return@repeat
             val to = (if (first) s.laid.lines.firstOrNull { it.stops } else null) ?: s.now ?: return@repeat
             if (RowsState.held && RowsState.focused == to.title) return@repeat
             if (id(to) != s.at) s.at = id(to)

@@ -97,7 +97,7 @@ final class SkewerKitVersions {
         r.act = () -> { if (e.run != null && (KitWork.of(k.item.key()) == null || !KitWork.of(k.item.key()).runs())) e.run.run(); };
         int all = KitTests.count(e.runs), here = 0;
         if (e.me != null) for (List<KitRun> l : e.runs.values()) for (KitRun x : l) if (x.gpu.equals(e.me.gpu)) here++;
-        r.help = all == 0 ? k.item.companion ? null : "Nobody has told of a run of " + (k.item.companion ? "this version" : "kit " + KitShelf.number(e.version)) + " yet."
+        r.help = all == 0 ? k.item.companion ? null : "Nobody has reported a run of kit " + KitShelf.number(e.version) + " yet."
                 : "Kit " + KitShelf.number(e.version) + " was tried " + (all == 1 ? "once" : all + " times") + (here == 0 ? ", not yet with your chip." : all == here ? ", with your chip." : ", " + here + (here == 1 ? " time" : " times") + " with your chip.");
         PageItem news = item(PageItem.BUTTON, "What's new", KitShelf.number(e.version), v);
         news.act = () -> news(k, e);

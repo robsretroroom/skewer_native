@@ -35,6 +35,12 @@ class MenuShotsTest : Shots() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h830dp-port-hdpi")
 class UprightShotsTest : Shots() {
+    private fun item(k: Int, t: String, l: String = "", more: PageItem.() -> Unit = {}) = PageItem(k, t, l, android.view.View(activity)).apply(more)
+    @Test fun changes() { val host = Popup(activity, { PopupFacts(CHANGES, emptyList(), emptyList(), -1) }) {}
+        fun one(v: String, s: String, d: String, vararg n: String) = dev.peanuts.ui.SkewerChanges.One(v, s, d, n.map { arrayOf("point", it) })
+        shot("up-changes", w = 616, h = 1245) { ChangesPage(host, {}, listOf(one("0.2.3.11", "now", "", "Every screen follows the new boards.", "Starting a game shows the skewer in the fire, also while shaders are prepared."), one("0.2.3.10", "", "24 December", "Smaller fixes."), one("0.2.3.9", "", "23 December", "Smaller fixes."))) } }
+    @Test fun figure() { val l = listOf(item(PageItem.TEXT, "name:Lamplighter"), item(PageItem.TEXT, "kind:Lanternfall series"), item(PageItem.TEXT, "figure:0"), item(PageItem.HEAD, "In Lanternfall"), item(PageItem.TEXT, "Lights a second lamp in the harbor."), item(PageItem.HEAD, "Yours"), item(PageItem.TEXT, "Imported from lamplighter.bin. Placed 3 times in this game."), item(PageItem.BUTTON, "Reset game data"), item(PageItem.BUTTON, "Remove from yours"))
+        shot("up-amiibo-one", w = 616, h = 1245) { DeepPage(RowsFacts("popup", FIGURE, FIGURE, "", emptyList(), {}, {}, { l }), {}) } }
     @Test fun home() { fill(); shot("up-home", w = 616, h = 1245) { HomeScreen(home) {} } }
     @Test fun list() { fill(); view(1); shot("up-list", w = 616, h = 1245) { HomeScreen(home) {} } }
     @Test fun showcase() { fill(); view(2); shot("up-showcase", w = 616, h = 1245) { HomeScreen(home) {} } }

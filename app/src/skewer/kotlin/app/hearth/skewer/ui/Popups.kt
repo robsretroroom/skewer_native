@@ -82,6 +82,8 @@ class Popup(@JvmField val owner: Activity, @JvmField val read: java.util.functio
     internal var first: String? = null
     internal var at: String? = null
     internal var title: String = ""
+    /** Drawn as a whole page, not as a card. */
+    internal val whole by lazy { isPage(read.get().title) }
 }
 
 /** The one host of Skewer's popups, with Hearth's focus rules: a popup takes the focus until it has it, keeps it inside, and gives it back to what opened it. */
@@ -126,7 +128,15 @@ object Popups {
 internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
     val p = Popups.top(a)
     if (p == null) { LaunchedEffect(Unit) { setKeys(null) }; return }
-    key(p) { if (isPage(p.read.get().title)) PopupPage(p, setKeys) else PopupCard(p, setKeys) }
+    // a card that a page opened lies over that page, which stays as it was and has its buttons again when the card is gone
+    val page = Popups.open.lastOrNull { it.owner === a && it.whole }
+    if (page != null) key(page) {
+        val held = remember { arrayOfNulls<Keys>(1) }
+        val set: (Keys?) -> Unit = remember { { k -> held[0] = k; if (Popups.top(a) === page) setKeys(k) } }
+        LaunchedEffect(p) { if (p === page) held[0]?.let(setKeys) }
+        PopupPage(page, set)
+    }
+    if (p !== page) key(p) { PopupCard(p, setKeys) }
 }
 
 /** One of Peanuts' popups that is a whole page here: the same rows and buttons, on the page's own ground. */
@@ -135,7 +145,7 @@ internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
 private fun PopupPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val title = remember(p) { p.read.get().title }
     val facts = remember(p) { RowsFacts("popup", title, title, "", emptyList(), {}, { p.cancel.run() }) { p.read.get().let { f -> f.items + f.buttons.filter { it.label != "Cancel" && it.label != "Close" }.map { b -> PageItem(PageItem.BUTTON, b.label, "", p.owner.window.decorView).also { it.act = b.run; it.enabled = b.enabled } } } } }
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.focusGroup()) {
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.focusProperties { exit = { if (Popups.letsGo || Popups.top(p.owner) !== p) FocusRequester.Default else FocusRequester.Cancel } }.focusGroup()) {
         if (title == CHANGES) ChangesPage(p, { setKeys(it) }) else if (title == MAPPING) MappingPage(facts, { setKeys(it) }, p) else DeepPage(facts, { setKeys(it) }, p)
     }
 }

@@ -47,7 +47,7 @@ public final class SkewerSpace {
         for (One o : all) { sum += o.f.length(); if (o.on && !o.going) { on += o.f.length(); any = true; } }
         if (old != null) { sum += old.bytes; if (oldOn && !oldGoing) { on += old.bytes; any = true; } }
         out.add(new PageItem(PageItem.TEXT, "all:" + (sum == 0 ? "" : gb(sum) + " can go"), "", v));
-        out.add(new PageItem(PageItem.TEXT, "now:" + gb(on), "", v));
+        if (sum > 0) out.add(new PageItem(PageItem.TEXT, "now:" + gb(on), "", v));
         if (all.isEmpty() && old == null) out.add(new PageItem(PageItem.TEXT, "Nothing to free. No built game still has your copy in your folders, or Skewer is still looking.", "", v));
         for (One o : all) {
             PageItem r = new PageItem(PageItem.ROW, o.name(), o.going ? "Deleting\u2026" : "Your copy, already built", v);
@@ -62,7 +62,7 @@ public final class SkewerSpace {
         }
         PageItem b = new PageItem(PageItem.BUTTON, "Delete\u2026", "", v);
         b.enabled = any; b.act = this::ask;
-        out.add(b);
+        if (sum > 0) out.add(b);
         return out;
     }
 
