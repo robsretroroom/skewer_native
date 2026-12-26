@@ -22,7 +22,8 @@ class HandoverTest {
     private fun play(a: android.app.Activity) = Intent().setClassName(a, "dev.peanuts.app.GameActivity").putExtra("title_id", "0100000000010000").putExtra("name", "Other name")
     private fun started(a: android.app.Activity): Intent? { var i = shadowOf(a).nextStartedActivity; while (i != null && i.component?.className != "dev.peanuts.app.GameActivity") i = shadowOf(a).nextStartedActivity; return i }
 
-    @Test fun goes() {
+    @Test fun goes() = try { all() } catch (e: Throwable) { println("STATE HANDOVER failed: $e at " + e.stackTrace.take(14).joinToString(" < ")); throw e }
+    private fun all() {
         // covered by the game: gone
         val c = Robolectric.buildActivity(FrontendLaunch::class.java, hearth).setup()
         val a = c.get(); assertFalse("still there", a.isFinishing); started(a)

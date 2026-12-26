@@ -94,7 +94,7 @@ class Starting(val name: String) {
 
     internal var cover: Bitmap? = null
     /** Where the logo stands in Hearth's picture. */
-    internal val mark = androidx.compose.runtime.mutableFloatStateOf(0f)
+    internal var mark by mutableStateOf(Rect.Zero)
     /** The start's clock (uptimeMillis, the same in Home's process and the game's) and where the cover comes from: left, top, side, corners, screen. */
     private var began = 0L
     internal var lift: FloatArray? = null
@@ -226,9 +226,9 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
             if (!hand) withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
         }
         // Hearth's own flame never goes out: it leaves its arch and grows into this fire
-        val dp = 1.dp.toPx() * 64 / 48
+        val dp = s.mark.width / 48   // one step of the logo's grid
         if (hand && t >= HEARTH) withTransform({
-            translate(fire.x, mix(s.mark.value + 37 * dp, fire.y, lit)); scale(mix(dp, 4.2f * u, lit) * (2 - breath), mix(dp, 4.2f * u, lit) * breath, Offset.Zero); translate(-mix(24f, 24.6f, lit), -37f)
+            translate(mix(s.mark.left + 24 * dp, fire.x, lit), mix(s.mark.top + 37 * dp, fire.y, lit)); scale(mix(dp, 4.2f * u, lit) * (2 - breath), mix(dp, 4.2f * u, lit) * breath, Offset.Zero); translate(-mix(24f, 24.6f, lit), -37f)
         }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
         if (hand && t < 0.6f) return@Canvas
         val glow = pal.ember.copy(alpha = 0.42f * lit * warm)
@@ -289,7 +289,7 @@ private fun HandWords(s: Starting, time: State<Float>) {
         val (k, top) = stage(maxHeight.value)
         val end = (top + 244 * k) * d
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(64.dp).onGloballyPositioned { s.mark.floatValue = it.positionInRoot().y }) {
+            Box(Modifier.size(64.dp).onGloballyPositioned { s.mark = Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }) {
                 FireMark(FireApp.Hearth, pal, 64.dp, Modifier.graphicsLayer { val gone = seg(time.value, 0.35f, 0.75f); alpha = 1 - gone; scaleX = 1 - 0.1f * gone; scaleY = scaleX }, flame = 0f, label = null)
             }
             BasicText("Starting", at(one, oneHigh).graphicsLayer { translationY = (end - one.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireText(14.sp, pal.sub))
