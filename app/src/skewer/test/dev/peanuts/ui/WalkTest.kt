@@ -58,6 +58,78 @@ abstract class WalkBase {
     protected fun tell() { for (x in wrong) println("STATE BAD " + x.replace("<", "(")); assertTrue(wrong.joinToString("\n"), wrong.isEmpty()) }
 }
 
+class WalkSetupTest : WalkBase() {
+    /** The first setup with a controller: after Next the button has the focus on the new page too, and one press of the D-pad leaves it; the focus stays where it went. */
+    @Test fun walk() {
+        ready()
+        org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", false).commit()
+        val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get()
+        Walk.idle(1500)
+        val l = app.hearth.skewer.ui.Layers.of(a)!!
+        Walk.view = l.view
+        fun key(c: Int, ms: Long = 60) { l.key(android.view.KeyEvent(0, c)); Walk.idle(20); l.key(android.view.KeyEvent(1, c)); Walk.idle(ms) }
+        fun at() = app.hearth.skewer.ui.Focused.bounds
+        assertTrue("the setup shows: ${l.place()}", l.place().startsWith("setup"))
+        println("STATE SETUP 1 ${at()} has=${l.view.hasFocus()}")
+        key(96, 1500); println("STATE SETUP 2 ${at()}")
+        for (i in 0 until 4) key(20); println("STATE SETUP 2 low ${at()}")
+        for (step in 3..4) {
+            key(96, 150)
+            val next = at()!!
+            key(19); val up = at()!!
+            println("STATE SETUP $step next=$next up=$up")
+            app.hearth.skewer.ui.Shots.put("walk-setup-$step", l.view)
+            assertTrue("step $step: one press leaves the button, $next to $up", up.top < next.top - 20)
+            Walk.idle(1200)
+            org.junit.Assert.assertEquals("step $step: the focus stays there", up, at())
+            for (i in 0 until 3) key(20)
+            key(22)
+        }
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
+abstract class WalkBase {
+    companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
+    protected val pictures = HashSet<String>()
+    protected val wrong = ArrayList<String>()
+    protected fun ready() {
+        org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }
+        shadowOf(app).setComponentNameAndServiceForBindService(android.content.ComponentName("a", "b"), android.os.Binder())
+        app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
+        SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
+        org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(20))   // as on a device: a frame, then a layout
+        SkewerPages.app(app)
+        Walk.keys()
+    }
+    protected fun name(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("STATE PAGE $n missing"); null }
+    protected fun failed(what: String, t: Throwable) = println("STATE FAILED $what: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().replace("\n", " ").replace("<", "(").take(200) + " at " + it.stackTrace.filter { x -> "peanuts" in x.className || "skewer" in x.className }.take(6) })
+    protected fun settings(vararg keys: String) {
+        ready()
+        val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get()
+        Walk.idle(600)
+        for (k in keys) try {
+            val open = { if (Model.page != "rows" || Model.rows?.key != k) { dev.peanuts.app.SkewerPort.settings(a); Walk.idle(300); SettingsPage.openKey(k); Walk.idle(900) } }
+            open()
+            val w = Walk("settings " + k, pictures); w.go(a, Regex("Tour of Skewer|Accent")) { open() }; wrong += w.wrong
+        } catch (t: Throwable) { failed(k, t) }
+        tell()
+    }
+    protected fun page(n: String, i: Intent? = null) {
+        try {
+            val a = Robolectric.buildActivity(name(n) ?: return, i).setup().get()
+            Walk.idle(1200)
+            val w = Walk(n.substringAfterLast('.') + if (i?.hasExtra("companions") == true) " companions" else "", pictures); w.go(a); wrong += w.wrong
+            a.finish(); Walk.idle(200)
+        } catch (t: Throwable) { failed(n, t) }
+    }
+    protected fun tell() { for (x in wrong) println("STATE BAD " + x.replace("<", "(")); assertTrue(wrong.joinToString("\n"), wrong.isEmpty()) }
+}
+
 class WalkLookTest : WalkBase() { @Test fun walk() = settings("hearth", "look", "library", "building") }
 class WalkPlayTest : WalkBase() { @Test fun walk() = settings("graphics", "screens", "controls", "mods") }
 /** A device with a second screen of its own: Settings has the rows for it. */
