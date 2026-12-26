@@ -75,17 +75,16 @@ class WalkSetupTest : WalkBase() {
         for (i in 0 until 4) key(20); println("STATE SETUP 2 low ${at()}")
         fun who() = app.hearth.skewer.ui.Focused.let { "${at()} who=${System.identityHashCode(it.who)} wanted=${System.identityHashCode(it.wanted)}" }
         for (step in 3..4) {
-            key(96, 0); for (i in 0 until 8) { println("STATE SETUP $step after ${i * 20}: ${who()}"); Walk.idle(20) }
+            key(96, 160)
+            // the button keeps the focus under the new page's requester: else the page asks for it on and on and pulls it back from the next press
+            assertTrue("step $step: the page knows its button has the focus, ${who()}", app.hearth.skewer.ui.Focused.let { it.who === it.wanted })
             val next = at()!!
-            l.key(android.view.KeyEvent(0, 19)); println("STATE SETUP $step pressed: ${who()}")
-            for (i in 0 until 6) { Walk.idle(20); println("STATE SETUP $step then ${i * 20}: ${who()}") }
-            l.key(android.view.KeyEvent(1, 19)); val up = at()!!
+            key(19); val up = at()!!
             app.hearth.skewer.ui.Shots.put("walk-setup-$step", l.view)
             assertTrue("step $step: one press leaves the button, $next to $up", up.top < next.top - 20)
             Walk.idle(1200)
             org.junit.Assert.assertEquals("step $step: the focus stays there", up, at())
             for (i in 0 until 3) key(20)
-            println("STATE SETUP $step end ${who()}")
         }
     }
 }

@@ -20,6 +20,10 @@ film() {   # film <name> <pictures a second> <seconds>: records while the app op
 "$adb" logcat -c
 film emu-first 3 14        # a new install: the short splash over the setup
 shot emu-setup
+# the setup with a controller: after Next one press of the D-pad leaves the button
+"$adb" shell appops set --uid $p MANAGE_EXTERNAL_STORAGE allow; "$adb" shell am force-stop $p; "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 9
+for k in BUTTON_A DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT; do "$adb" shell input gamepad keyevent "KEYCODE_$k"; sleep 1.2; done; shot emu-setup-2
+"$adb" shell input gamepad keyevent KEYCODE_BUTTON_A; sleep 0.8; shot emu-setup-3; "$adb" shell input gamepad keyevent KEYCODE_DPAD_UP; sleep 0.8; shot emu-setup-3-up
 "$adb" shell am force-stop $p
 # an app that was set up before it had this splash: the full one, once
 printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="setup_done" value="true" /><string name="game_dir">/storage/emulated/0/Games</string></map>\n' > peanuts.xml
