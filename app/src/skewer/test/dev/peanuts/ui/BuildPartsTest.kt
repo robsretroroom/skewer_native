@@ -9,7 +9,7 @@ import app.hearth.skewer.ui.RowsFacts
 import app.hearth.skewer.ui.RowsPage
 import app.hearth.skewer.ui.Shots
 import app.hearth.skewer.SkewerLook
-import dev.peanuts.app.PeanutsPrefs
+import dev.peanuts.PeanutsPrefs
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
