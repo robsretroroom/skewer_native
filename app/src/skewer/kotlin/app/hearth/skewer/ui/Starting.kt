@@ -226,9 +226,9 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
             if (!hand) withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
         }
         // Hearth's own flame never goes out: it leaves its arch and grows into this fire
+        val dp = 1.dp.toPx() * 64 / 48
         if (hand && t >= HEARTH) withTransform({
-            val dp = 1.dp.toPx() * 64 / 48
-            translate(fire.x, mix(s.mark.value + 37 * dp, fire.y, lit)); mix(dp, 4.2f * u, lit).let { scale(it * (2 - breath), it * breath, Offset.Zero) }; translate(-mix(24f, 24.6f, lit), -37f)
+            translate(fire.x, mix(s.mark.value + 37 * dp, fire.y, lit)); scale(mix(dp, 4.2f * u, lit) * (2 - breath), mix(dp, 4.2f * u, lit) * breath, Offset.Zero); translate(-mix(24f, 24.6f, lit), -37f)
         }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
         if (hand && t < 0.6f) return@Canvas
         val glow = pal.ember.copy(alpha = 0.42f * lit * warm)
