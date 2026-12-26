@@ -535,7 +535,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
     val wide = !upright() && LocalConfiguration.current.screenWidthDp >= 700
     val n = s.now
     val picture = l.picture
-    val told = p.key == FIGURE   // a text that is read: no line of it takes the focus
+    val told = p.key == FIGURE || p.key == SPACE && l.lines.none { it.stops }   // a text that is read: no line of it takes the focus
     if (told) StickScrolls(state)
     val about = n?.about?.takeIf { it.length > 24 && it != n.sub }
     val beside = wide && !l.grid && (picture != null || l.aside.isNotEmpty() || l.asideText != null || about != null || l.icon != null || l.big || l.sideRows.isNotEmpty())

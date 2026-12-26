@@ -105,7 +105,14 @@ internal fun ChangesPage(host: Popup, setKeys: (Keys) -> Unit, given: List<Skewe
     StickScrolls(text)
     val row = remember { FocusRequester() }
     val page = remember { FocusRequester() }
-    LaunchedEffect(reading) { (if (reading) page else row).take() }
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(reading) {
+        val to = if (reading) page else row
+        val keys = Focused.keys
+        to.take()
+        // until a button is pressed the focus belongs there, also when the page was laid out once more meanwhile
+        repeat(30) { kotlinx.coroutines.delay(100); if (Focused.keys != keys) return@LaunchedEffect; if (Focused.who !== to && !view.isInTouchMode) runCatching { to.requestFocus() } }
+    }
     val back: () -> Unit = { FireSounds.play(FireSound.Back); if (reading) reading = false else Popups.back(host) }
     val read = { if (!reading) reading = true }
     SideEffect { setKeys(Keys(b = back)); host.title = CHANGES; if (host.first == null) host.first = at }
