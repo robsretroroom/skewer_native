@@ -1,7 +1,6 @@
 package app.hearth.skewer.ui
 
 import android.content.Intent
-import dev.peanuts.app.FrontendLaunch
 import java.time.Duration
 import org.junit.Assert.*
 import org.junit.Test
@@ -17,6 +16,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class HandoverTest {
+    /** In place of Peanuts', which looks for a real game first. */
+    class FrontendLaunch : android.app.Activity()
     private val hearth get() = Intent().putExtra("title", "Moonlit Harbor").putExtra("hearthMode", "dark").putExtra("hearthAccentBase", "#FFFFB454").putExtra("hearthVolume", "60")
     private fun pass(ms: Long) = repeat(20) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 20)) }
     private fun play(a: android.app.Activity) = Intent().setClassName(a, "dev.peanuts.app.GameActivity").putExtra("title_id", "0100000000010000").putExtra("name", "Other name")
