@@ -210,7 +210,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
             while (end + 1 < lines.size && lines[end + 1].card) end++
             val group = lines.subList(i, end + 1)
             FlowRow(Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
-                group.forEach { c -> CardItem(c, s, if (c === now) s.start else null) { on -> FireScrollEnds(on, group.first() === stops.first(), group.last() === stops.last(), state, anim) } }
+                group.forEach { c -> CardItem(c, s, if (now != null && id(c) == id(now)) s.start else null) { on -> FireScrollEnds(on, group.first() === stops.first(), group.last() === stops.last(), state, anim) } }
             }
             i = end
         } else when (l.kind) {

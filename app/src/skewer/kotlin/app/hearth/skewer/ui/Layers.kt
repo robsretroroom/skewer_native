@@ -154,7 +154,8 @@ object Layers {
         val facts = DeepPages.facts(a, name, under)
         val l = Layer(a, { name }) { set -> if (name == "ClearDataPage") Ground {} else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
         l.attach(frame.childCount)
-        under.visibility = View.INVISIBLE
+        // a list of hundreds is read, never shown: Android need not measure it. The others draw pictures, which need their size
+        under.visibility = if (name == "KitsPage" || name == "ReadinessActivity") View.GONE else View.INVISIBLE
         val w = a.window
         if (w.callback !is Taps) w.callback = Taps(w.callback, l)
         l.view.post { if (!l.view.isInTouchMode) l.view.requestFocus() }
