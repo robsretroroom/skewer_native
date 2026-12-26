@@ -24,6 +24,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.padding
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.hearth.skewer.SplashOwner
@@ -105,4 +107,33 @@ internal fun PausedScreen(name: String, onMenu: Boolean, go: () -> Unit, quick: 
 private fun PauseMark(pal: FirePal) = Canvas(Modifier.size(52.dp)) {
     val w = size.width / 24f
     for (x in floatArrayOf(8f, 16f)) drawLine(pal.text, Offset(x * w, 5 * w), Offset(x * w, 19 * w), 2.2f * w, StrokeCap.Round)
+}
+
+/** The end of a build: the game runs hidden behind this and makes its graphics. Nobody can say how far it is, so the line only moves. */
+object GraphicsCover {
+    private var stop: Runnable? = null
+    private var down = false
+    @JvmStatic fun make(a: Activity, cancel: Runnable): View {
+        stop = cancel; down = false
+        val n = a.intent.getStringExtra("name")
+        return skewerView(a) { GraphicsScreen(if (n == null || n == "null") "" else n) { cancel.run() } }.also { it.isClickable = true }
+    }
+    /** GameActivity.dispatchKeyEvent while it shows; [back]: this controller's B. */
+    @JvmStatic fun key(e: KeyEvent, back: Int): Boolean {
+        if (e.keyCode == back || e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_DOWN) down = true else if (down) { down = false; stop?.run() } }
+        return true
+    }
+}
+
+@Composable
+internal fun GraphicsScreen(name: String, cancel: () -> Unit) {
+    val pal = LocalFire.current
+    val say = "Finishing the graphics. This ends on its own."
+    Box(Modifier.fillMaxSize()) {
+        app.hearth.skewer.firelight.FireStarting(app.hearth.skewer.firelight.FireApp.Hearth, name, pal, Modifier.fillMaxSize(), mark = { app.hearth.skewer.firelightextra.FireSkewerMark(pal, 64.dp, label = null) }, loading = true, animate = LocalAnim.current)
+        Column(Modifier.align(Alignment.BottomCenter)) {
+            if (upright()) androidx.compose.foundation.text.BasicText(say, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp), style = app.hearth.skewer.firelight.fireText(14.sp, pal.sub))
+            FireBottomBar(pal, listOf(FireHint("B", "Cancel the build", onClick = cancel)), side = side(), left = { if (!upright()) androidx.compose.foundation.text.BasicText(say, style = app.hearth.skewer.firelight.fireText(14.sp, pal.sub)) })
+        }
+    }
 }

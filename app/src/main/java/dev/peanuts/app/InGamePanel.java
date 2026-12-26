@@ -971,7 +971,7 @@ public final class InGamePanel {
         Activity a = (Activity) p.getContext();
         boolean second = dev.peanuts.companion.Companion.hasSecondDisplay(a);
         if (!second) return;   // Skewer: one menu, at the right or on the second screen
-        String[] names = {"Two menus", "At the right", "Second screen"};   // the launcher's question's names (LayoutChoice); the line under them says more
+        String[] names = {"Two menus", "This screen", "Second screen"};   // the launcher's question's names (LayoutChoice); the line under them says more
         String[] notes = {
                 "Home or Back opens the game menu at the left, held the quick menu at the right.",
                 "Back opens the menu at the right, over the game.",
@@ -979,7 +979,7 @@ public final class InGamePanel {
         int n = second ? 3 : 2, now = dev.peanuts.PeanutsPrefs.menuLayout(a);
         if (now == dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM && !second) now = dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT;
         int at = now;
-        k.open(id, "window", "Opens as", "Where the menu opens.", names[at], () -> dev.peanuts.ingame.Pop.choose(a, "window", "Menu opens as",
+        k.open(id, "window", "Opens on", "Where the menu opens.", names[at], () -> dev.peanuts.ingame.Pop.choose(a, "window", "Opens on",
                 java.util.Arrays.copyOfRange(names, 1, n), java.util.Arrays.copyOfRange(notes, 1, n), at - 1, i -> { dev.peanuts.PeanutsPrefs.menuLayout(a, i + 1); layoutChanged(); done.run(); }));
     }
 }

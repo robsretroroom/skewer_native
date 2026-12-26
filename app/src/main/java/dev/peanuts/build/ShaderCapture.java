@@ -56,6 +56,8 @@ public final class ShaderCapture {
     /** Keep the rendering surface alive underneath an opaque preparation screen. */
     public static void cover(Activity a, FrameLayout root) {
         if (!active(a)) return;
+        root.addView(app.hearth.skewer.ui.GraphicsCover.make(a, () -> cancel(a)), new FrameLayout.LayoutParams(-1, -1));   // Skewer: its own screen
+        if (root != null) return;
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
