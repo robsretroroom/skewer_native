@@ -244,7 +244,7 @@ final class LibraryFolders {
     }
 
     /** A folder list changed: Settings' rows, Library's state and a new scan */
-    private static void changed(Activity a) {
+    static void changed(Activity a) {
         refresh(a);
         LibrarySettings.refreshRows();
         Library.changed(a);

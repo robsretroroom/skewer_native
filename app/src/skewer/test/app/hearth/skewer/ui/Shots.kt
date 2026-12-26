@@ -110,7 +110,7 @@ abstract class Shots {
         fun Shots.view(v: Int) { keysOnly(); app.hearth.skewer.SkewerLook.view(activity, v) }
 
         fun fill() {
-            Model.details.clear(); for (g in list) Model.details[g.name] = GameDetails(if (g.name == "Lanternfall") "1.2.1" else "2.0", "Cinder Lane", "9.4 GB", if (g.name == "Lanternfall") 2 else 0)
+            Model.details.clear(); for (g in list) Model.details[g.name] = GameDetails(if (g.name == "Lanternfall") "1.2.1" else "2.0", "Cinder Lane", "9.4 GB", if (g.name == "Lanternfall") 2 else 0, if (g.name == "Lanternfall") 10 else 6)
             Model.home(games(), false, true, listOf("/storage/games"), false, HomeQueue(3, 55) {})
             for (g in list) if (g.name != "Tin Pilgrims") Model.icons[g.name] = picture(g.name)
             Model.favorites.clear(); Model.favorites.addAll(listOf("Ashen Crown", "Night Ferry", "Lanternfall"))

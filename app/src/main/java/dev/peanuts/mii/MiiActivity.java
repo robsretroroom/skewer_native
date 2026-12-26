@@ -41,7 +41,7 @@ public final class MiiActivity extends Activity {
     private Bottom bottom;
     private String focused;
     private boolean wide;
-    private final Map<String, View> cards = new HashMap<>();
+    final Map<String, View> cards = new HashMap<>();
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -63,7 +63,7 @@ public final class MiiActivity extends Activity {
     @Override protected void onStart() { super.onStart(); bottom.start(); build(); }
     @Override protected void onStop() { bottom.stop(); super.onStop(); }
 
-    private MiiStore.Mii find(String id) { for (MiiStore.Mii m : miis) if (MiiStore.hex(m.createId).equals(id)) return m; return null; }
+    MiiStore.Mii find(String id) { for (MiiStore.Mii m : miis) if (MiiStore.hex(m.createId).equals(id)) return m; return null; }
 
     // ---- The top screen ----
 
@@ -296,7 +296,7 @@ public final class MiiActivity extends Activity {
         return col;
     }
 
-    private void duplicate(MiiStore.Mii m) {
+    void duplicate(MiiStore.Mii m) {
         if (miis.size() >= MiiStore.MAX_MIIS) { dev.peanuts.ui.Toasts.makeText(this, "There are already " + MiiStore.MAX_MIIS + " Miis. Delete one first.", Toast.LENGTH_LONG).show(); return; }
         MiiStore.Mii copy = m.copy(MiiStore.copyName(m.name));
         miis.add(copy);
@@ -305,7 +305,7 @@ public final class MiiActivity extends Activity {
         build();
     }
 
-    private void delete(MiiStore.Mii m) {
+    void delete(MiiStore.Mii m) {
         PUi.confirmDanger(this, "Delete " + m.name + "?", "Games no longer list this Mii. A game that saved it keeps its own copy. A user whose picture it was keeps their background.", "Delete", () -> {
             miis.remove(m);
             if (!save()) return;

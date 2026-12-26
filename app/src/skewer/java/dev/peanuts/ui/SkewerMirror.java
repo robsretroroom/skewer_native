@@ -109,6 +109,8 @@ final class SkewerMirror {
         say.remove(title);
         PageItem p = new PageItem(PageItem.ROW, title, TextUtils.join(" \u00B7 ", say), g);
         p.picture = f.picture;
+        List<PageItem> mii = dev.peanuts.mii.SkewerMiis.acts(g);
+        if (!mii.isEmpty()) p.acts = mii;
         p.enabled = g.isEnabled();
         p.opens = f.toggle == null && g.hasOnClickListeners();
         p.does = g.hasOnClickListeners() || f.toggle != null;

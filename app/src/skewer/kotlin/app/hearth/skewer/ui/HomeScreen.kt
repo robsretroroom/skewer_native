@@ -427,7 +427,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
                         }
                         add(Triple("Favorite", if (fav) "On" else "Off", favorite))
                         if (g.kind != 3 && g.listed) {
-                            add(Triple("Mods and cheats", if (mods > 0) "$mods on" else null) { g.actions.page("mods") }); add(Triple("Saves", null) { g.actions.page("saves") })
+                            add(Triple("Mods and cheats", if (mods > 0) "$mods on" else null) { g.actions.page("mods") }); add(Triple("Saves", Model.details[g.id]?.saves?.takeIf { it > 0 }?.toString()) { g.actions.page("saves") })
                             add(Triple("Picture and speed", null) { g.actions.page("graphics") }); add(Triple("Game options", null) { g.actions.page("options") })
                             add(Triple("Controls", null) { g.actions.page("controls") }); add(Triple("Companion", null) { g.actions.page("companion") })
                         }

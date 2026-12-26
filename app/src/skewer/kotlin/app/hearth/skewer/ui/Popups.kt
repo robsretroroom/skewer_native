@@ -172,7 +172,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val head = if (long || texts.isEmpty()) null else texts.joinToString("\n\n") { it.title }
     val body = if (head != null) rows.filter { it.kind != PageItem.TEXT } else rows
     val stops = body.filter { it.stops || it.kind == PageItem.TEXT }
-    val first = say.chosen ?: body.firstOrNull { it.item.picked == true } ?: body.firstOrNull { it.stops }
+    val first = say.chosen ?: body.firstOrNull { it.item.picked == true } ?: body.firstOrNull { it.stops && (it.item.does || f.buttons.none { b -> b.careful }) }
     val main = f.buttons.lastOrNull { it.main }
     val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main
     SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
@@ -202,7 +202,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
         ) {
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
-                    FireButton(b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
+                    FireButton(b.label, pal, on, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && !b.careful) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
                 }
             }
         }

@@ -23,6 +23,8 @@ public final class SkewerPort {
         Game g = (Game) of;
         GameMeta.loadControl(new java.io.File(g.gameDir), Edition.control(a, g), m -> to.accept(m.version, m.publisher));
     }
+    /** How many saves a game has to go back to (off the UI thread) */
+    public static int saves(Activity a, Object g) { return SaveStore.list(SaveUi.target(a, (Game) g)).size(); }
     public static java.io.File dir(Object g) { return new java.io.File(((Game) g).gameDir); }
     /** The button map of every game */
     public static void mapping(Activity a, Runnable done) { ControllersBridge.editPadMap(a, done); }

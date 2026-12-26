@@ -142,7 +142,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
             l.locked -> {}
             door(p, l.item) && !inside -> enter(true)
             p.kind == "settings" && OwnPages.open(l.item) -> {}
-            l.card && l.acts.isNotEmpty() -> (l.acts.firstOrNull { it.item.title.startsWith("Switch to") } ?: l.acts[0]).let { it.item.press(); again() }
+            l.card && p.kind == "settings" && l.acts.isNotEmpty() -> (l.acts.firstOrNull { it.item.title.startsWith("Switch to") } ?: l.acts[0]).let { it.item.press(); again() }
             !l.item.does -> { l.acts.firstOrNull()?.let { if (it.item.enabled) it.item.press() else FireSounds.play(FireSound.Edge); again() } }
             !l.item.enabled -> FireSounds.play(FireSound.Edge)
             l.kind == PageItem.FIELD -> typing = l.item
@@ -336,8 +336,10 @@ private fun rowKeys(s: RowsState, setKeys: (Keys) -> Unit, back: () -> Unit, ste
     val n = s.now
     val c = LocalContext.current
     val acts = more(n)
-    val more: (() -> Unit)? = if (acts.isNotEmpty()) ({ options(c, s, n!!, acts) }) else s.laid.x?.let { { FireSounds.play(FireSound.Select); it.item.press(); s.again() } } ?: n?.item?.takeIf { it.flip != null && it.view.hasOnClickListeners() }?.let { x -> { FireSounds.play(FireSound.Select); x.more() } }
-    val y: (() -> Unit)? = s.laid.y?.let { { FireSounds.play(FireSound.Select); if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press(); s.again() } } ?: if (s.laid.all) ({ tickAll(s) }) else null
+    val copy = acts.firstOrNull { it.title == "Copy" }   // two buttons of a card: Copy on Y, the other on X, no list between
+    val rest = acts.filter { it !== copy }
+    val more: (() -> Unit)? = if (rest.isNotEmpty()) ({ options(c, s, n!!, rest) }) else s.laid.x?.let { { FireSounds.play(FireSound.Select); it.item.press(); s.again() } } ?: n?.item?.takeIf { it.flip != null && it.view.hasOnClickListeners() }?.let { x -> { FireSounds.play(FireSound.Select); x.more() } }
+    val y: (() -> Unit)? = if (copy != null) ({ FireSounds.play(FireSound.Select); copy.item.press(); s.again() }) else s.laid.y?.let { { FireSounds.play(FireSound.Select); if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press(); s.again() } } ?: if (s.laid.all) ({ tickAll(s) }) else null
     SideEffect { setKeys(Keys(x = more, y = y, b = back, l1 = step?.let { { it(-1) } }, r1 = step?.let { { it(1) } })) }
 }
 
@@ -358,9 +360,11 @@ private fun tickAll(s: RowsState) {
 
 private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): List<FireHint> {
     val n = s.now
+    val copy = more(n).firstOrNull { it.title == "Copy" }
     return listOfNotNull(
         verb(n, s.laid.verb)?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER) FireHint("D-pad", "Change") else null,
-        more(n).let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options") else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
+        copy?.let { FireHint("Y", "Copy", onClick = { it.item.press(); s.again() }) },
+        more(n).filter { it !== copy }.let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options") else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
             ?: if (n?.item?.flip != null && n.item.view.hasOnClickListeners()) FireHint("X", "Details", onClick = { n.item.more() }) else null,
         s.laid.y?.let { FireHint("Y", it.title, onClick = { if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press() }) } ?: if (s.laid.all) FireHint("Y", "All", onClick = { tickAll(s) }) else null,
         FireHint("B", "Back", onClick = back), if (step != null) FireHint("L1/R1", if (s.p.kind == "settings" || s.p.kind == "area") "Page" else s.laid.tabWord, onClick = { step(1) }) else null,
@@ -514,7 +518,8 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                 val middle = l.icon != null || l.big || picture != null
                 Aside(middle = middle) {
                     if (picture != null) Drawing(picture, Modifier.fillMaxWidth())
-                    if (l.icon != null) FireIcon(l.icon, pal.accent, size = 44.dp)
+                    if (s.p.key == TVS) TvPicture(s.items.any { it.title == "TV connected" })
+                    else if (l.icon != null) FireIcon(l.icon, pal.accent, size = 44.dp)
                     val title = l.asideTitle ?: n?.name?.takeIf { about != null && picture == null }
                     if (title != null) BasicText(title, style = fireTitle(if (l.big) 32.sp else 24.sp, pal.text).copy(textAlign = if (middle) TextAlign.Center else TextAlign.Start), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     l.sideRows.forEach { r -> SideRow(r, s, if (r === n) s.start else null) }

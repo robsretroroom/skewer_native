@@ -295,7 +295,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
         big = { l -> Regex("; (.+) ticked").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { it to "chosen\nYour saves are never listed and never removed." } }, bar = listOf("Remove ticked" to "Delete\u2026"), drop = setOf("Found ")),
     "Free up space" to PageWords("Free up space", { l -> l.filter { it.kind == PageItem.ROW }.size.let { if (it == 0) null else if (it == 1) "1 copy" else "$it copies" } }, listOf(G("", R("*", sub = t("Your copy, already built"), value = { it.line.substringBefore(" \u00B7 ").removePrefix("Original ") }))), "Delete\u2026",
         big = { l -> l.filter { it.kind == PageItem.ROW }.sumOf { Regex("Original ([0-9.]+) GB").find(it.line)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0 }.let { String.format(java.util.Locale.US, "%.1f GB", it) to "can go\nThe built games keep working. To build one again you need your copy." } }, drop = setOf("These games are built", "Done")),
-    TVS to PageWords(TVS, { "For every game" }, verb = "Choose", icon = FireIcons.display, aside = "Play on the TV draws up to 1080 lines and asks the TV for its game mode.", drop = setOf("Close")),
+    TVS to PageWords(TVS, { "For every game" }, verb = "Choose", icon = FireIcons.display, aside = "Play on the TV draws up to 1080 lines and asks the TV for its game mode.", drop = setOf("Close", "TV connected", "No TV connected")),
     FOLDERS to PageWords(FOLDERS, { l -> l.count { it.kind == PageItem.ROW }.let { "$it in use" } }, verb = "Open", groups = listOf(G("", R("/storage*", sub = { it.line }, value = t(""), ember = { it.lit }))), aside = "Removing a folder only takes it off this list. Its files stay.", bar = listOf("Add a folder" to "Add a folder"), drop = setOf("Close")),
     PLAYED to PageWords(PLAYED, { "All your games" }, verb = "Game page", big = { l -> l.firstOrNull { it.kind == PageItem.TEXT }?.let { it.title to it.line } }, drop = setOf("Close")),
 )
@@ -335,6 +335,8 @@ private fun join(items: List<PageItem>, pairs: Boolean, after: Boolean = false):
     val out = ArrayList<PageItem>()
     for (x in items) {
         val last = out.lastOrNull()
+        // a name with its value and the bar under it are one row
+        if (x.kind == PageItem.SLIDER && last?.kind == PageItem.ROW && !last.does && last.title == x.title) { out[out.size - 1] = PageItem(PageItem.SLIDER, x.title, last.line.replace(" %", "%"), x.view).also { it.at = x.at; it.enabled = x.enabled }; continue }
         if (x.kind == PageItem.BUTTON && last?.kind == PageItem.ROW && (after && x.title in OWN || x.line.isNotEmpty() && x.line == last.title)) { val with = last.copy(); with.acts = last.acts + x; out[out.size - 1] = with; continue }
         if (pairs && x.kind == PageItem.BUTTON) {
             if (last?.kind == PageItem.ROW && last.act == null && !last.does) { val with = last.copy(); with.acts = last.acts + x; out[out.size - 1] = with; continue }
@@ -501,8 +503,24 @@ internal class PopupWords(val title: String, val rows: List<Line>, val chosen: L
 
 /** A popup in Skewer's words. */
 internal fun sayPopup(f: PopupFacts): PopupWords {
+    if (f.title == "Delete the app's data?") clearing(f)?.let { return it }
     val rows = f.items.filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
     return PopupWords(POPUPS[f.title] ?: say(f.title), rows, f.chosen.takeIf { it >= 0 }?.let { c -> rows.firstOrNull { it.item === f.items.getOrNull(c) } })
+}
+
+/** What goes when Skewer's data is deleted: a row for each, with its size; all of it is named, the keys and settings too. */
+private fun clearing(f: PopupFacts): PopupWords? {
+    val all = f.items.filter { it.kind == PageItem.TEXT }
+    fun size(vararg starts: String) = all.firstOrNull { x -> starts.any { x.title.startsWith(it) } }?.title?.let { Regex(", ([^,.]*(?:[.,][0-9][^,.]*)?)\\.").find(it)?.groupValues?.get(1) }
+    val saves = size("Your saves,", "The saves in"); val backups = size("Their backups,"); val builds = size("The builds in")
+    if (saves == null || backups == null || builds == null) return null   // still counting, or Peanuts says it in other words: then as it stands
+    val own = all.firstOrNull { "Your saves folder" in it.title }
+    fun row(name: String, line: String, on: Boolean) = Line(PageItem(PageItem.ROW, name, line, all[0].view).also { it.does = false }, name, line, "", null, name, on)
+    fun much(s: String) = if (s == "none") "None" else s
+    val text = "This can't be undone. Your game files and the folders you picked stay" + (if (own != null) ", your saves folder too." else ".")
+    return PopupWords("Delete Skewer's data?", listOf(
+        Line(PageItem(PageItem.TEXT, text, "", all[0].view), text), row(if (own != null) "Saves in Skewer" else "Your saves", much(saves), saves != "none"), row("Backups of saves", much(backups), backups != "none"),
+        row("Built games in Skewer", much(builds) + if (builds == "none") "" else ", to be built again", builds != "none"), row("Keys, firmware, drivers and settings", "You add them again afterwards", true)), null)
 }
 
 /** A choice that explains itself in brackets or after a colon says that in its second line; the slider of a popup has the popup's name. */

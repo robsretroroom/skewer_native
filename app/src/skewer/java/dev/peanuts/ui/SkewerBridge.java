@@ -70,6 +70,9 @@ public final class SkewerBridge {
                 x.lit = there; x.opens = true;
                 x.help = k.about + (k.firstIsDefault && dirs.size() > 1 && i == 0 ? " This one is the default." : "");
                 x.act = () -> LibraryFolders.folderSheet(a, k, p);
+                app.hearth.skewer.ui.PageItem gone = new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.BUTTON, k.hooks.removeLabel(), "", v);
+                gone.act = () -> remove(a, k, p);
+                x.acts = java.util.Collections.singletonList(gone);
                 out.add(x);
             }
         }
@@ -77,6 +80,13 @@ public final class SkewerBridge {
         add.act = () -> LibraryFolders.addSheet(a);
         out.add(add);
         return out;
+    }
+
+    /** Off the list, after a question: Peanuts' own where it has one, else that the files stay */
+    private static void remove(Activity a, dev.peanuts.folders.FolderKind k, String path) {
+        Runnable off = () -> k.hooks.removing(a, path, () -> { k.save(a, dev.peanuts.folders.FolderList.remove(k.list(a), path)); LibraryFolders.changed(a); });
+        if (k.hooks.removeLabel().equals("Remove")) PUi.confirmDanger(a, "Remove this folder?", "It only goes off this list. The files in it stay where they are.", "Remove", off);
+        else off.run();
     }
 
     /** What a TV or monitor shows: Peanuts' one row that switches, as the choice it is */
@@ -96,6 +106,7 @@ public final class SkewerBridge {
         c.on = PeanutsPrefs.tvCompanion(a); c.enabled = !play;
         c.act = () -> { PeanutsPrefs.tvCompanion(a, !PeanutsPrefs.tvCompanion(a)); LibrarySettings.refreshRows(); };
         out.add(c);
+        out.add(new app.hearth.skewer.ui.PageItem(app.hearth.skewer.ui.PageItem.TEXT, dev.peanuts.screens.Screens.tvConnected(a) ? "TV connected" : "No TV connected", "", v));
         return out;
     }
 
@@ -114,17 +125,18 @@ public final class SkewerBridge {
     static void details(Activity a, Object g, String id, java.io.File pack, String version, Consumer<app.hearth.skewer.ui.GameDetails> to) {
         new Thread(() -> {
             long size = 0;
-            int mods = 0;
+            int mods = 0, saves = 0;
             try {
                 size = pack == null ? 0 : bytes(pack, 0);
                 if (g != null && pack != null) for (dev.peanuts.mods.ModStore.Mod m : dev.peanuts.mods.ModRuntime.mods(dev.peanuts.mods.ModRuntime.home(a, id, dev.peanuts.app.SkewerPort.dir(g), pack.getParentFile()), id)) if (m.enabled) mods++;
+                if (g != null) saves = dev.peanuts.app.SkewerPort.saves(a, g);
             } catch (RuntimeException e) { android.util.Log.w("skewer", "details: " + e); }
             String s = size <= 0 ? null : android.text.format.Formatter.formatShortFileSize(a, size);
-            int n = mods;
+            int n = mods, k = saves;
             String v = version == null || version.isEmpty() || version.startsWith("v") ? null : version;
             a.runOnUiThread(() -> {
-                to.accept(new app.hearth.skewer.ui.GameDetails(v, null, s, n));
-                if (g != null) dev.peanuts.app.SkewerPort.control(a, g, (ver, by) -> to.accept(new app.hearth.skewer.ui.GameDetails(ver == null || ver.isEmpty() ? v : ver, by == null || by.isEmpty() ? null : by, s, n)));
+                to.accept(new app.hearth.skewer.ui.GameDetails(v, null, s, n, k));
+                if (g != null) dev.peanuts.app.SkewerPort.control(a, g, (ver, by) -> to.accept(new app.hearth.skewer.ui.GameDetails(ver == null || ver.isEmpty() ? v : ver, by == null || by.isEmpty() ? null : by, s, n, k)));
             });
         }, "skewer-details").start();
     }

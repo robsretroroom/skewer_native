@@ -22,7 +22,7 @@ interface GameActions {
 }
 
 /** Version, publisher and size of a game, and how many of its mods are on. */
-class GameDetails(@JvmField val version: String?, @JvmField val publisher: String?, @JvmField val size: String?, @JvmField val mods: Int)
+class GameDetails(@JvmField val version: String?, @JvmField val publisher: String?, @JvmField val size: String?, @JvmField val mods: Int, @JvmField val saves: Int = 0)
 
 /** One game as the library shows it. */
 class HomeGame @JvmOverloads constructor(
