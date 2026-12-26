@@ -73,7 +73,9 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                 if (l.place() != here || !l.shows) { println("STATE WENT $page | $title | ${l.place()}"); if (l.shows) picture("page-" + slug(page + " " + title), l); 
                     if (l.shows) { l.send(KeyEvent.KEYCODE_BUTTON_B); idle(700) }   // back as the player goes back: to the same row
                     if (l.place() == here) { if (!RowsState.held || RowsState.focused != title) wrong += "$page, $title: back from its page the focus is on ${RowsState.focused}, shown ${RowsState.held}" }
-                    else { again(); idle(700); if (l.place() != here) return }
+                    else {
+                        println("STATE BACKTO ${l.place()} from $title")
+                        again(); repeat(6) { idle(300); println("STATE FOCUS $title | view ${l.view.hasFocus()} of ${a.window.decorView.findFocus()?.javaClass?.simpleName} touch ${l.view.isInTouchMode} who ${Focused.who?.hashCode()} wanted ${Focused.wanted?.hashCode()} last ${Focused.last?.hashCode()} held ${RowsState.held} vis ${l.view.visibility} shown ${l.place()}") } if (l.place() != here) return }
                 }
                 if (GameKeys.letters != null) { picture("type-" + slug(title), l); l.send(KeyEvent.KEYCODE_BUTTON_B); idle(300) }
             }
