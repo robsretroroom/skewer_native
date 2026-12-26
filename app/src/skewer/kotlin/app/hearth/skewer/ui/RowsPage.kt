@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package app.hearth.skewer.ui
 
 import app.hearth.skewer.firelight.fireInk
