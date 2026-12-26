@@ -376,7 +376,16 @@ private fun chips(items: List<PageItem>): List<PageItem> {
 /** What a game needs: "The base game" with its title ID under it. Short facts at the top stay texts. */
 private fun couples(items: List<PageItem>): List<PageItem> {
     val out = ArrayList<PageItem>()
+    // the versions, the ID and whether it is here stand in one line, in the player's words
+    val top = items.takeWhile { it.kind == PageItem.TEXT }
+    val id = top.indexOfFirst { Regex("[0-9A-Fa-f]{16}").matches(it.title) }
     var i = 0
+    if (id >= 0) {
+        val v = top.take(id).map { it.title }
+        val says = top.drop(id + 1).map { it.title } + listOfNotNull(if (v.isEmpty()) null else (if (v.size > 1) "Versions " else "Version ") + v.joinToString(", "), "Title ID " + top[id].title)
+        out += PageItem(PageItem.TEXT, says.joinToString(" \u00B7 "), "", top[id].view)
+        i = top.size
+    }
     while (i < items.size) {
         val a = items[i]; val b = items.getOrNull(i + 1)
         if (a.kind == PageItem.TEXT && b?.kind == PageItem.TEXT && (b.title.startsWith("Title ID") || b.title.startsWith("Optional"))) { out += PageItem(PageItem.ROW, a.title, b.title, a.view).also { it.does = false }; i += 2 } else { out += a; i++ }

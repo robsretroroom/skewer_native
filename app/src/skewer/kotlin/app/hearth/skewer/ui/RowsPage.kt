@@ -370,6 +370,7 @@ private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): Lis
 /** One of Settings' cards or an area of a game: the tabs, the rows, and beside them what the row with the focus does. */
 @Composable
 fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
+    if (p.kind == "page" && p.tabs.isEmpty()) { DeepPage(p, setKeys); return }   // Advanced: a page of its own, not one of a game's
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val s = rememberRows(p)
