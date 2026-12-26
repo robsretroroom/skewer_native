@@ -88,48 +88,6 @@ class WalkSetupTest : WalkBase() {
     }
 }
 
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
-abstract class WalkBase {
-    companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
-    protected val pictures = HashSet<String>()
-    protected val wrong = ArrayList<String>()
-    protected fun ready() {
-        org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }
-        shadowOf(app).setComponentNameAndServiceForBindService(android.content.ComponentName("a", "b"), android.os.Binder())
-        app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
-        SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
-        org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(20))   // as on a device: a frame, then a layout
-        SkewerPages.app(app)
-        Walk.keys()
-    }
-    protected fun name(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("STATE PAGE $n missing"); null }
-    protected fun failed(what: String, t: Throwable) = println("STATE FAILED $what: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().replace("\n", " ").replace("<", "(").take(200) + " at " + it.stackTrace.filter { x -> "peanuts" in x.className || "skewer" in x.className }.take(6) })
-    protected fun settings(vararg keys: String) {
-        ready()
-        val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get()
-        Walk.idle(600)
-        for (k in keys) try {
-            val open = { if (Model.page != "rows" || Model.rows?.key != k) { dev.peanuts.app.SkewerPort.settings(a); Walk.idle(300); SettingsPage.openKey(k); Walk.idle(900) } }
-            open()
-            val w = Walk("settings " + k, pictures); w.go(a, Regex("Tour of Skewer|Accent")) { open() }; wrong += w.wrong
-        } catch (t: Throwable) { failed(k, t) }
-        tell()
-    }
-    protected fun page(n: String, i: Intent? = null) {
-        try {
-            val a = Robolectric.buildActivity(name(n) ?: return, i).setup().get()
-            Walk.idle(1200)
-            val w = Walk(n.substringAfterLast('.') + if (i?.hasExtra("companions") == true) " companions" else "", pictures); w.go(a); wrong += w.wrong
-            a.finish(); Walk.idle(200)
-        } catch (t: Throwable) { failed(n, t) }
-    }
-    protected fun tell() { for (x in wrong) println("STATE BAD " + x.replace("<", "(")); assertTrue(wrong.joinToString("\n"), wrong.isEmpty()) }
-}
-
 class WalkLookTest : WalkBase() { @Test fun walk() = settings("hearth", "look", "library", "building") }
 class WalkPlayTest : WalkBase() { @Test fun walk() = settings("graphics", "screens", "controls", "mods") }
 /** A device with a second screen of its own: Settings has the rows for it. */
