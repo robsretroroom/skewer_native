@@ -15,7 +15,11 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
         /** The view whose frames are drawn: Compose lays out as it draws, and no window draws here. */
         var view: android.view.View? = null
         private val paper = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888))
-        fun idle(ms: Long) { repeat((ms / 20).toInt().coerceAtLeast(1)) { view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } };  androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(15) } }   // coroutines wait in real time
+        fun idle(ms: Long) = repeat((ms / 20).toInt().coerceAtLeast(1)) {
+            val apply = { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+            apply(); view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } }; apply()
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(8)
+        }
         fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(28)
         fun keys() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
     }
