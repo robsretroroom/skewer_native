@@ -56,6 +56,9 @@ class BuildPartsTest : Shots() {
         val g = GameFacts("Echo Harbor", "Echo Harbor", false, "Build", { }, null, "Not built", false, null, null, null, null, listOf(GameTile("saves", "Saves", "No saves yet"), GameTile("files", "Storage", "Import a build, shortcut")), { }, { })
         g.parts = p
         shot("game-unbuilt") { GameScreen(g) {} }
+        app.hearth.skewer.ui.GameShotsTest.walked(activity, g, "game-unbuilt-row", listOf(22, 22, 22, 20))
+        app.hearth.skewer.ui.GameShotsTest.walked(activity, g, "game-unbuilt-choice", listOf(22, 22, 22, 20, 96))
+        app.hearth.skewer.ui.GameShotsTest.walked(activity, g, "game-unbuilt-end", listOf(22, 22, 22) + List(9) { 20 })
     }
     @Test fun built() { fill(); Model.game = app.hearth.skewer.ui.GameShotsTest.facts("Echo Harbor"); val p = parts(true); shot("rows-build") { RowsPage(p) {} } }
 

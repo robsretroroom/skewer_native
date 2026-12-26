@@ -26,12 +26,21 @@ class GameShotsTest : Shots() {
         GameTile("@news", "What's new", "Kit 1.3: the harbor no longer flickers"), GameTile("help", "Help", "Log, report, play time"), GameTile("advanced", "Advanced", "For testers")))
         g.marks = "Switch 2 Edition"; g.notice = java.util.function.Supplier { GameTile("@kit", "Update kit", "1.4 is ready for this game", true) }
         shot("game-all", before = { Thread.sleep(400) }) { GameScreen(g) {} }
-        var move: androidx.compose.ui.focus.FocusManager? = null
-        shot("game-all-down", before = { Thread.sleep(400); repeat(3) { move!!.moveFocus(androidx.compose.ui.focus.FocusDirection.Right); settle(120) }; repeat(9) { move!!.moveFocus(androidx.compose.ui.focus.FocusDirection.Down); settle(120) } }) { move = androidx.compose.ui.platform.LocalFocusManager.current; GameScreen(g) {} }
+        // with the buttons, in a layer as in the app: over to the tiles and down to the last one
+        walked(activity, g, "game-all-down", listOf(22, 22, 22) + List(14) { 20 })
     }
     @Test fun light() { fill(); shot("game-light", FireMode.Light) { GameScreen(facts("Echo Harbor", "Build", "The base file, update 1.2.1 and 1 DLC were found. About 18 min.")) {} } }
 
     companion object {
+        /** The page in a layer of its own, [keys] pressed (19 up, 20 down, 21 left, 22 right, 96 A), and a picture of where that led. */
+        fun walked(a: android.app.Activity, g: GameFacts, name: String, keys: List<Int>) {
+            Walk.keys(); a.setContentView(android.widget.FrameLayout(a))
+            val l = Layer(a, { "game" }) { set -> GameScreen(g, set) }
+            l.attach(1); Walk.view = l.view; Walk.idle(600)
+            for (k in keys) { l.key(android.view.KeyEvent(0, k)); Walk.idle(20); l.key(android.view.KeyEvent(1, k)); Walk.idle(120) }
+            Walk.idle(500); Shots.put(name, l.view); Walk.view = null
+            a.setContentView(android.view.View(a))
+        }
         fun facts(name: String, action: String = "Play", note: String? = null, tiles: List<GameTile>? = null) = GameFacts(
             name, name, action == "Play", action, {}, note, if (action == "Play") "Ready" else "Not built", action == "Play", if (action == "Play") "31 h" else null, if (action == "Play") "2 h ago" else null, null, if (action == "Play") "12 Dec" else null,
             tiles ?: listOf(GameTile("graphics", "Picture and speed", "Docked, 1x, 60 fps"), GameTile("mods", "Mods and cheats", "2 on, 1 off", true), GameTile("companion", "Companion", "Map, on the bottom screen", true), GameTile("saves", "Saves", "10 in the timeline", true), GameTile("build", "Build kit", "1.3, tested on your chip", true), GameTile("files", "Storage", "Build again, move, remove")),
