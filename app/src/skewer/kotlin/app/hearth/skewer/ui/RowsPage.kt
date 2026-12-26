@@ -125,7 +125,8 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     fun enter(on: Boolean) { inside = on; looked = -1; at = if (on) null else lastRow[key(p)]; again() }
 
     val all get() = laid.lines + laid.bar + laid.sideRows + laid.dots
-    val now: Line? get() = all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull()
+    /** Worked out once for every change, not for every row that asks. */
+    val now: Line? by androidx.compose.runtime.derivedStateOf { all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull() }
 
     companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false; /** Whether the row with the focus is where one can see it. */ internal var inSight: () -> Boolean = { true }; internal var where: () -> String = { "" } }
     fun on(l: Line) {
@@ -158,11 +159,13 @@ internal fun rememberRows(p: RowsFacts): RowsState {
         jumpTo = null; s.start.take(); repeat(3) { androidx.compose.runtime.withFrameNanos { } }; runCatching { s.near.bringIntoView() }
         // rows that come a moment later push in front of the first: the focus goes with the top until the player moves it
         var mine = Focused.answers
+        // a list from the internet can take its time
+        if (first) for (n in 0..400) { if (s.laid.lines.any { it.stops } || Focused.answers != mine) break; delay(80) }
         if (first) repeat(20) {
             delay(80)
             if (Focused.answers != mine) return@LaunchedEffect
             val top = s.laid.lines.firstOrNull { it.stops } ?: return@repeat
-            if (id(top) != s.at) { s.at = id(top); androidx.compose.runtime.withFrameNanos { }; s.start.take(); mine = Focused.answers }
+            if (id(top) != s.at || Focused.who !== s.start) { s.at = id(top); androidx.compose.runtime.withFrameNanos { }; s.start.take(); mine = Focused.answers }
         }
     }
     return s

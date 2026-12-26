@@ -67,12 +67,12 @@ page() { local n="$1" c="$2"; shift 2; "$adb" shell am start -W -n "$p/$c" "$@" 
 page kits dev.peanuts.ui.KitsPage; key BUTTON_L1; sleep 6; shot dev-kits-all; key DPAD_DOWN DPAD_DOWN; shot dev-kits-row; key BUTTON_A; sleep 4; shot dev-kits-versions; key BUTTON_B; key BUTTON_B
 page companions dev.peanuts.ui.KitsPage --ez companions true; key BUTTON_L1; sleep 6; shot dev-companions-all; key BUTTON_B
 page drivers dev.peanuts.ui.DriverActivity; key DPAD_DOWN BUTTON_A; sleep 1; shot dev-driver-get; key BUTTON_A; sleep 8; shot dev-driver-files; key BUTTON_B; shot dev-driver-back; key BUTTON_B BUTTON_B
-page controllers dev.peanuts.controllers.ControllersActivity; key BUTTON_A; sleep 1; shot dev-mapping; key BUTTON_A; shot dev-mapping-waits; key BUTTON_X; shot dev-mapping-set; key BUTTON_B BUTTON_B
+page controllers dev.peanuts.controllers.ControllersActivity; key BUTTON_A; sleep 1; shot dev-mapping; sleep 3; key BUTTON_A; sleep 1; shot dev-mapping-waits; key BUTTON_X; shot dev-mapping-set; key BUTTON_B BUTTON_B
 page touch dev.peanuts.app.TouchPage; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot dev-touch-down; key BUTTON_B
 page touch-colors dev.peanuts.app.TouchColors; key BUTTON_B
 page touch-skins dev.peanuts.app.TouchSkins; key BUTTON_B
 page check dev.peanuts.app.ReadinessActivity; sleep 6; shot dev-check-done; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot dev-check-down; key BUTTON_B
-page miis dev.peanuts.mii.MiiActivity; key BUTTON_A; sleep 4; shot dev-mii-edit; key BACK; key BUTTON_B
+page miis dev.peanuts.mii.MiiActivity; sleep 4; shot dev-miis; key BUTTON_A; sleep 4; shot dev-mii-edit; key BACK; key BUTTON_B
 page picture dev.peanuts.users.PictureActivity; key BUTTON_B
 page who dev.peanuts.users.WhoPlaysActivity; key BUTTON_B
 page update dev.peanuts.ui.UpdatePage --ez notes true; key BUTTON_B

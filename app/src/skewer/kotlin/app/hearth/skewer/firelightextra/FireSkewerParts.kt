@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.hearth.skewer.firelight.FirePal
 
-// WAITING FOR THE FIRELIGHT KIT. What Skewer needs and the shared kit (kit 19) does not have yet, all in this one file, written like
+// WAITING FOR THE FIRELIGHT KIT. What Skewer needs and the shared kit (kit 25) does not have yet, all in this one file, written like
 // the kit's own parts: they only draw, and take their colours from FirePal. When the kit chat has merged them (FireApp.Skewer in
 // FireMarks.kt, the rest as a part of its own), this file goes and Skewer uses the kit's.
 //
