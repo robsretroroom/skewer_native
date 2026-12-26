@@ -110,7 +110,7 @@ private fun iconOf(area: String): List<String> = when (area) {
     "advanced" -> FireIcons.chip
     "@kit" -> SkewerIcons.newer
     "@local" -> FireIcons.wifi
-    "@news" -> SkewerIcons.clock
+    "@news" -> SkewerIcons.rows
     "online" -> FireIcons.globe
     "amiibo" -> SkewerIcons.figure
     else -> FireIcons.settings
