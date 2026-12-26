@@ -133,6 +133,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
         if (p.kind == "settings" && l.card && l.title != "Add" && chosen != l.item.title) { chosen = l.item.title; l.item.press(); looked = -1; again() }   // Peanuts shows this player's buttons then
     }
     fun press(l: Line) {
+        if (l.item.pick) { SkewerPages.activity()?.let { a -> choose(a, l.name, l.acts.map { it.title to null }, l.acts.indexOfFirst { it.item.lit }) { i -> l.acts[i].item.press(); again() } }; return }
         when {
             l.locked -> {}
             door(p, l.item) && !inside -> enter(true)
@@ -151,15 +152,26 @@ internal fun rememberRows(p: RowsFacts): RowsState {
     val c = LocalContext.current
     val s = remember(p) { RowsState(p) { SkewerLook.followsHearth(c) && SkewerLook.hearthThere(c) } }
     LaunchedEffect(s) { while (true) { delay(250); s.again() } }   // Peanuts' page writes its values when they are known, some a moment after a press
-    LaunchedEffect(p, s.inside) { jumpTo = null; s.start.take(); repeat(3) { androidx.compose.runtime.withFrameNanos { } }; runCatching { s.near.bringIntoView() } }
+    LaunchedEffect(p, s.inside, s.laid.title) {
+        val first = s.at == null
+        jumpTo = null; s.start.take(); repeat(3) { androidx.compose.runtime.withFrameNanos { } }; runCatching { s.near.bringIntoView() }
+        // rows that come a moment later push in front of the first: the focus goes with the top until the player moves it
+        var mine = Focused.answers
+        if (first) repeat(20) {
+            delay(80)
+            if (Focused.answers != mine) return@LaunchedEffect
+            val top = s.laid.lines.firstOrNull { it.stops } ?: return@repeat
+            if (id(top) != s.at) { s.at = id(top); androidx.compose.runtime.withFrameNanos { }; s.start.take(); mine = Focused.answers }
+        }
+    }
     return s
 }
 
 /** What A does on the row with the focus, null where it does nothing. */
-private fun verb(l: Line?, word: String): String? = when { l == null || l.locked || !l.item.does && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
+private fun verb(l: Line?, word: String): String? = when { l != null && l.item.pick -> word; l == null || l.locked || !l.item.does && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
 
 /** The buttons of a row that A does not press. */
-private fun more(l: Line?): List<Line> = l?.acts.orEmpty().let { a -> if (l?.item?.does == false) a.drop(1) else a }.filter { it.item.enabled }
+private fun more(l: Line?): List<Line> = if (l?.item?.pick == true) emptyList() else l?.acts.orEmpty().let { a -> if (l?.item?.does == false) a.drop(1) else a }.filter { it.item.enabled }
 
 /** The rows of a page, in the kit's list: every one a focus stop, and the ends scroll all the way ([FireScrollEnds]). */
 @OptIn(ExperimentalLayoutApi::class)
@@ -174,8 +186,11 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
     val stops = lines.filter { it.stops || none && it.kind == PageItem.TEXT }
     if (lines.isEmpty() && empty.isNotEmpty()) BasicText(empty.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(15.sp, pal.sub))
     var i = 0
+    val seen = HashMap<String, Int>()
     while (i < lines.size) {
         val l = lines[i]
+        val same = (seen[id(l)] ?: 0) + 1; seen[id(l)] = same
+        androidx.compose.runtime.key(id(l), same) {
         val ends: @Composable (Boolean) -> Unit = { on -> FireScrollEnds(on, l === stops.firstOrNull(), l === stops.lastOrNull(), state, anim) }
         if (l.card) {
             var end = i
@@ -184,10 +199,8 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
             FlowRow(Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
                 group.forEach { c -> CardItem(c, s, if (c === now) s.start else null) { on -> FireScrollEnds(on, group.first() === stops.first(), group.last() === stops.last(), state, anim) } }
             }
-            i = end + 1
-            continue
-        }
-        when (l.kind) {
+            i = end
+        } else when (l.kind) {
             PageItem.HEAD -> FireSettingGroup(l.title, pal)
             PageItem.TEXT -> if (none) Press({}, sound = null, focus = if (l === stops.first()) s.start else null) { on -> ends(on); Paragraph(l.title, on) }
                 else BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 19.sp))
@@ -203,6 +216,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
                 i = end
             }
             else -> Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { ItemRow(l, if (l === now) s.start else null, { s.press(l) }, { s.again() }, { on -> ends(on) }, { s.on(l) }) }
+        }
         }
         i++
     }
@@ -285,7 +299,7 @@ private fun rowKeys(s: RowsState, setKeys: (Keys) -> Unit, back: () -> Unit, ste
     val c = LocalContext.current
     val acts = more(n)
     val more: (() -> Unit)? = if (acts.isNotEmpty()) ({ options(c, s, n!!, acts) }) else s.laid.x?.let { { FireSounds.play(FireSound.Select); it.item.press(); s.again() } } ?: n?.item?.takeIf { it.flip != null && it.view.hasOnClickListeners() }?.let { x -> { FireSounds.play(FireSound.Select); x.more() } }
-    val y: (() -> Unit)? = s.laid.y?.let { { FireSounds.play(FireSound.Select); it.item.press(); s.again() } } ?: if (s.laid.all) ({ tickAll(s) }) else null
+    val y: (() -> Unit)? = s.laid.y?.let { { FireSounds.play(FireSound.Select); if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press(); s.again() } } ?: if (s.laid.all) ({ tickAll(s) }) else null
     SideEffect { setKeys(Keys(x = more, y = y, b = back, l1 = step?.let { { it(-1) } }, r1 = step?.let { { it(1) } })) }
 }
 
@@ -310,7 +324,7 @@ private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): Lis
         verb(n, s.laid.verb)?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER) FireHint("D-pad", "Change") else null,
         more(n).let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options") else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
             ?: if (n?.item?.flip != null && n.item.view.hasOnClickListeners()) FireHint("X", "Details", onClick = { n.item.more() }) else null,
-        s.laid.y?.let { FireHint("Y", it.title, onClick = { it.item.press() }) } ?: if (s.laid.all) FireHint("Y", "All", onClick = { tickAll(s) }) else null,
+        s.laid.y?.let { FireHint("Y", it.title, onClick = { if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press() }) } ?: if (s.laid.all) FireHint("Y", "All", onClick = { tickAll(s) }) else null,
         FireHint("B", "Back", onClick = back), if (step != null) FireHint("L1/R1", if (s.p.kind == "settings" || s.p.kind == "area") "Page" else s.laid.tabWord, onClick = { step(1) }) else null,
     )
 }
@@ -465,7 +479,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                     val title = l.asideTitle ?: n?.name?.takeIf { about != null && picture == null }
                     if (title != null) BasicText(title, style = fireTitle(if (l.big) 32.sp else 24.sp, pal.text).copy(textAlign = if (middle) TextAlign.Center else TextAlign.Start), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     l.sideRows.forEach { r -> SideRow(r, s, if (r === n) s.start else null) }
-                    val say = if (picture != null) (l.aside.filter { it.title.startsWith("Connect a controller") }.map { it.title }.ifEmpty { listOf("What you press lights up") }) else listOfNotNull(about).plus(l.aside.map { it.title }).plus(if (about != null && l.icon != null) emptyList() else listOfNotNull(l.asideText))
+                    val say = if (picture != null && !dev.peanuts.controllers.SkewerPads.`is`(picture.view)) listOfNotNull(l.asideText) else if (picture != null) (l.aside.filter { it.title.startsWith("Connect a controller") }.map { it.title }.ifEmpty { listOf("What you press lights up") }) else listOfNotNull(about).plus(l.aside.map { it.title }).plus(if (about != null && l.icon != null) emptyList() else listOfNotNull(l.asideText))
                     say.flatMap { it.split("\n") }.filter { it.isNotBlank() }.forEach { t -> BasicText(t, style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = if (middle) TextAlign.Center else TextAlign.Start)) }
                     if (l.barBeside) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
                 }

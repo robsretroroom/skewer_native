@@ -47,6 +47,12 @@ public final class SkewerBridge {
     }
 
     private static final java.util.Map<String, Long> MINUTES = new java.util.HashMap<>();
+    /** The page of every switch, for all games or one */
+    public static void advanced(Activity a, LinearLayout content, String game, Runnable back) {
+        Model.INSTANCE.setRows(new app.hearth.skewer.ui.RowsFacts("page", "Advanced", "Advanced", game == null ? "" : game, new ArrayList<>(), k -> {}, back, () -> SkewerMirror.read(content, 0)));
+        SkewerPages.show(a, "rows");
+    }
+
     // ---- Pages Peanuts has only as a row or a question ----
 
     /** Every folder Skewer uses, by what it is for */

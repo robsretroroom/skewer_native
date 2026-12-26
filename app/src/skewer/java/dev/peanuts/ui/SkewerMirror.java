@@ -54,7 +54,8 @@ final class SkewerMirror {
         if (v instanceof TextView) {
             String s = words(((TextView) v).getText());
             if (s.isEmpty()) return;
-            if (((TextView) v).isAccessibilityHeading()) out.add(new PageItem(PageItem.HEAD, s, "", v));
+            if (((TextView) v).isAccessibilityHeading() && v.hasOnClickListeners() && v.isFocusable()) { PageItem p = new PageItem(PageItem.ROW, s.replaceFirst("^[\u25B8\u25BE] ", ""), "", v); p.opens = true; out.add(p); }   // a heading that folds
+            else if (((TextView) v).isAccessibilityHeading()) out.add(new PageItem(PageItem.HEAD, s, "", v));
             else if (v.hasOnClickListeners() && v.isFocusable()) { PageItem p = new PageItem(PageItem.BUTTON, s, "", v); p.lit = v.isSelected(); p.enabled = v.isEnabled(); out.add(p); }
             else out.add(new PageItem(PageItem.TEXT, s, "", v));
             return;

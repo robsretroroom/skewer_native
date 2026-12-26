@@ -67,7 +67,7 @@ internal fun ControllersPage(a: Activity, p: RowsFacts, setKeys: (Keys) -> Unit)
 @Composable
 private fun rows(p: RowsFacts): List<PageItem> {
     var l by remember(p) { mutableStateOf(p.read.get()) }
-    LaunchedEffect(p) { while (true) { delay(80); val n = p.read.get(); if (n.size != l.size || n.indices.any { !n[it].same(l[it]) }) l = n } }
+    LaunchedEffect(p) { while (true) { delay(120); val n = p.read.get(); if (n.size != l.size || n.indices.any { !n[it].same(l[it]) }) l = n } }
     return l
 }
 

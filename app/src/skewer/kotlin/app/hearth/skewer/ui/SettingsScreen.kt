@@ -95,15 +95,19 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 800) 3 else 2
     FireScrollEnds(on in 0 until columns, true, false, state, anim)
     FireScrollEnds(on >= (cards.size - 1) / columns * columns && on >= 0, false, true, state, anim)
-    val specs = cards.map(::specOf)
+    val specs = cards.map(::specOf).let { l -> if (!upright()) l else l.map { it.copy(title = if (it.title == "Mods and cheats") "Mods, cheats" else it.title, sub = it.sub.split(", ").let { w -> if (w.size > 2) w.take(2).joinToString(", ") else it.sub }) } }
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    // held upright two cards stand in a row: their names are whole only in a smaller letter
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides if (upright()) androidx.compose.ui.unit.Density(d.density, d.fontScale * 0.84f) else d) {
     Ground {
         FireSettingsHome(
             FireApp.Hearth, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
-            hints = listOf(FireHint("A", "Open"), FireHint("B", "Back", onClick = back), FireHint("L1/R1", "Page", onClick = turn)),
+            hints = listOfNotNull(FireHint("A", "Open"), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onClick = turn)),
             barLeft = { Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
             cardModifier = { i -> Modifier.pressed({ SettingsState.at = i; actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) { on = i; SettingsState.at = i } else if (on == i) on = -1 } },
             onBack = {}, backFocused = backOn, backModifier = Modifier.pressed({ back() }, sound = null) { backOn = it },
         )
+    }
     }
 }
 

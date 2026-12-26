@@ -16,6 +16,7 @@ film() {   # film <name> <pictures a second> <seconds>: records while the app op
 "$adb" shell wm size 1920x1080; "$adb" shell wm density 370   # a handheld's screen, about 830 x 467 dp
 "$adb" shell settings put secure immersive_mode_confirmations confirmed   # Android's own note over the first full-screen app
 "$adb" install -r "$1" || exit 1
+"$adb" shell settings put global hide_error_dialogs 1
 "$adb" logcat -c
 film emu-first 3 14        # a new install: the short splash over the setup
 shot emu-setup
@@ -55,7 +56,7 @@ key BUTTON_Y DPAD_RIGHT DPAD_RIGHT; shot emu-touch-tools; key BUTTON_B BUTTON_ST
 key BUTTON_B; sleep 1; key BUTTON_B BUTTON_B; shot emu-touch-back
 # a long page row by row: the row with the focus stays in sight, also back from a page of its own
 key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done
-key BUTTON_R1 BUTTON_R1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-system; key BUTTON_A; sleep 1; shot emu-about; key BUTTON_B BUTTON_A; sleep 1; shot emu-system-back
+key BUTTON_R1 BUTTON_R1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-system; key BUTTON_A; sleep 1; shot emu-about; key BUTTON_B BUTTON_A; sleep 1; shot emu-system-back
 key BUTTON_B BUTTON_B BUTTON_B
 "$adb" shell cmd window user-rotation lock 1; sleep 4; shot emu-up-home   # held upright
 key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1; shot emu-up-card
@@ -79,6 +80,7 @@ page update dev.peanuts.ui.UpdatePage --ez notes true; key BUTTON_B
 page catalog dev.peanuts.ui.GameCatalogPage --es title_id 01003FC01670C000; key BUTTON_B
 page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 3
+for f in $("$adb" shell ls /data/anr); do "$adb" shell "sed -n '/\"main\" prio/,/^$/p' /data/anr/$f" | head -45 | sed "s/^/STATE ANR /"; done   # where the main thread stood when it did not answer
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
 if "$adb" logcat -d -b crash | grep -q "$p"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi

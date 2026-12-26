@@ -72,8 +72,16 @@ internal class PageWords(
     /** Y ticks everything. */
     val all: Boolean = false,
     val barBeside: Boolean = false,
+    /** Two texts after each other are a name and its line. */
+    val couples: Boolean = false,
+    /** The first row, in front of every heading, is the page's verdict. */
+    val bigRow: Boolean = false,
+    /** A button right after a row belongs to it. */
+    val after: Boolean = false,
     /** A text, a line and a button after each other are one row ("Turnip 25.3", "9 MB", Install). */
     val pairs: Boolean = false,
+    /** A name, its texts and a row of buttons of which one is on are one row with a choice ("Auto", "On", "Off"). */
+    val chips: Boolean = false,
     /** Ticks are embers, and what stands after the last dot of a row is its value. */
     val ticks: Boolean = false,
     /** The page has other pages inside it, told apart by their heading: their words. */
@@ -259,7 +267,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
             aside = "Skewer loads a driver from its maker's own page on GitHub, never from anywhere else.")),
         inside = PageWords(sub = { "Its releases on GitHub" }, verb = "Get it", pairs = true, icon = FireIcons.chip, aside = "The newest stands first. After it is here, choose it on the page before this one."),
     ),
-    "KitsPage" to PageWords(verb = "Versions", groups = listOf(G("", R("*", sub = { it.line.substringBefore(" \u00B7 ").replace(", adds", " \u00B7 adds") }, value = { x -> if (" \u00B7 " in x.line) x.line.substringAfter(" \u00B7 ") else x.acts.firstOrNull()?.title.orEmpty() }))), aside = "Kits hold what Skewer needs to build a game, never the game. Each one is signed.",
+    "KitsPage" to PageWords(verb = "Versions", after = true, groups = listOf(G("", R("*", sub = { it.line.substringBefore(" \u00B7 ").replace(", adds", " \u00B7 adds") }, value = { x -> x.acts.firstOrNull()?.title ?: x.line.substringAfterLast(" \u00B7 ", "") }, about = null))), aside = "Kits hold what Skewer needs to build a game, never the game. Each one is signed.",
         tabs = { t -> listOf("My games", "Updates", "Waiting", "From a file", "All").any { t.title.startsWith(it) } }, x = "Remove" to "Remove", y = "Search" to "Search",
         side = listOf(R("Check now", "Look for new ones", t(null), plain), R("Download", "Look once a day", t(null), plain)),
         bar = listOf("Update all" to "Update all", "Import a file" to "Import\u2026")),
@@ -270,15 +278,18 @@ private val PAGES: Map<String, PageWords> = mapOf(
         drop = setOf("Press anything to test it.")),
     "MiiActivity" to PageWords("Miis", { l -> l.firstOrNull { it.title.endsWith(" of 100") }?.let { "Shared by every player \u00B7 " + it.title } ?: "Shared by every player" }, listOf(G("", R("New Mii", "New"))), "Edit", bar = listOf("Import Miis" to "Import\u2026"), grid = true),
     "PictureActivity" to PageWords("Picture", verb = "Choose", bar = listOf("Use this picture" to "Use this"), tabs = { it.title == "Miis" || it.title == "Firmware" || it.title == "Your pictures" }, grid = true, groups = listOf(G("", R("New Mii", "New")))),
-    "TouchPage" to PageWords("On-screen controls", { "For every game" }),
-    "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use", aside = "A pressed button always lights up."),
-    "TouchSkins" to PageWords("Skin of the buttons", { "For all games" }, verb = "Open", aside = "A skin only changes how the buttons look. Where they are, their size and what they press stay."),
-    "ReadinessActivity" to PageWords("Check this device", verb = "Open", groups = listOf(G("", R("*", sub = { it.line }, value = { it.acts.firstOrNull()?.title.orEmpty() }, ember = { it.lit }))), bar = listOf("Run again" to "Check again", "Share" to "Share it"), drop = setOf("Copy report", "\u2713", "!", "\u2715", "\u2026"),
-        big = { l -> l.filter { it.kind == PageItem.TEXT }.let { x -> x.firstOrNull { it.title.length > 1 }?.let { v -> v.title to x.dropWhile { it !== v }.drop(1).firstOrNull()?.title.orEmpty() } } }),
+    "TouchPage" to PageWords("On-screen controls", { "For every game" }, listOf(
+        G("", R("Show", sub = { x -> x.line.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifEmpty { null } }, value = before(":")), R("Edit layout", "Edit the layout", t("Move and resize each button"), t("")), R("Size", sub = t(null), value = plain), R("Opacity", "Strength", t(null), plain), R("Vibrate on press", sub = t(null)))),
+        bar = listOf("Import layout" to "Import\u2026", "Export layout" to "Export\u2026"), drop = setOf("Tap the preview")),
+    "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use", groups = listOf(G("", R("*", sub = { it.line.removePrefix("In use").trim(' ', '\u00B7').ifEmpty { null } }, value = { if (it.line.startsWith("In use")) "In use" else "" }, ember = { it.line.startsWith("In use") }))), aside = "A pressed button always lights up."),
+    "TouchSkins" to PageWords("Skin of the buttons", { "For all games" }, verb = "Open", groups = listOf(G("", R("*", sub = { it.line.removePrefix("In use").trim(' ', '\u00B7').ifEmpty { null } }, value = { if (it.line.startsWith("In use")) "In use" else "" }, ember = { if (it.title.startsWith("Import")) null else it.line.startsWith("In use") }))), aside = "A skin only changes how the buttons look. Where they are, their size and what they press stay."),
+    "ReadinessActivity" to PageWords("Check this device", verb = "Open", bigRow = true, groups = listOf(G("", R("*", sub = { it.line }, value = { it.acts.firstOrNull()?.title.orEmpty() }, ember = { it.lit }))), bar = listOf("Run again" to "Check again", "Share" to "Share it"), drop = setOf("Copy report", "\u2713", "!", "\u2715", "\u2026")),
     "SelftestActivity" to PageWords("Graphics self-test", aside = "Skewer draws a small scene and checks the picture your chip makes. Afterwards you can share the log."),
-    "GameCatalogPage" to PageWords(verb = "Open"),
+    "GameCatalogPage" to PageWords(verb = "Open", couples = true),
     "UpdatePage" to PageWords("Update"),
     "WhoPlaysActivity" to PageWords("Who is playing?", verb = "Play"),
+    "Advanced" to PageWords("Advanced", { "For every game" }, listOf(G("", R("*", sub = { it.line }, value = { it.value.ifEmpty { splitLine(it.line).second } }))), "Change", chips = true, y = "Search a name" to "Search", bar = listOf("Reset all" to "Reset all"),
+        side = listOf(R("Experimental", sub = t(null)), R("Developer", sub = t(null))), aside = "Each starts at Auto: Skewer decides. A change applies from the next start.", drop = setOf("Every switch starts", "Search finds more")),
     // popups that are pages here, by Peanuts' titles
     "Storage" to PageWords("Leftovers and old files", { l -> Regex("Found ([^;]+) that can go").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { "$it can go" } }, verb = "Choose", ticks = true, all = true, barBeside = true,
         big = { l -> Regex("; (.+) ticked").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { it to "chosen\nYour saves are never listed and never removed." } }, bar = listOf("Remove ticked" to "Delete\u2026"), drop = setOf("Found ")),
@@ -317,16 +328,18 @@ private fun line(r: R?, x: PageItem): Line {
 
 private val ACTS = mapOf("Change picture" to "Change the picture", "Show saves" to "Saves", "Remove user" to "Remove\u2026", "Remove" to "Remove", "Install" to "Get it", "Install again" to "Get it again")
 
+private val OWN = setOf("Get", "Update", "Remove", "Retry", "Cancel", "Get it", "Build")
+
 /** Buttons join the row they belong to. */
-private fun join(items: List<PageItem>, pairs: Boolean): List<PageItem> {
+private fun join(items: List<PageItem>, pairs: Boolean, after: Boolean = false): List<PageItem> {
     val out = ArrayList<PageItem>()
     for (x in items) {
         val last = out.lastOrNull()
-        if (x.kind == PageItem.BUTTON && last?.kind == PageItem.ROW && x.line.isNotEmpty() && x.line == last.title) { val with = last.copy(); with.acts = last.acts + x; out[out.size - 1] = with; continue }
+        if (x.kind == PageItem.BUTTON && last?.kind == PageItem.ROW && (after && x.title in OWN || x.line.isNotEmpty() && x.line == last.title)) { val with = last.copy(); with.acts = last.acts + x; out[out.size - 1] = with; continue }
         if (pairs && x.kind == PageItem.BUTTON) {
             if (last?.kind == PageItem.ROW && last.act == null && !last.does) { val with = last.copy(); with.acts = last.acts + x; out[out.size - 1] = with; continue }
             var from = out.size
-            while (from > 0 && out.size - from < 3 && out[from - 1].kind == PageItem.TEXT) from--
+            while (from > 0 && out.size - from < 2 && out[from - 1].kind == PageItem.TEXT) from--
             if (from < out.size) {
                 val texts = out.subList(from, out.size).toList()
                 while (out.size > from) out.removeAt(out.size - 1)
@@ -335,6 +348,38 @@ private fun join(items: List<PageItem>, pairs: Boolean): List<PageItem> {
             }
         }
         out += x
+    }
+    return out
+}
+
+/** Texts and the buttons after them as one row with a choice. */
+private fun chips(items: List<PageItem>): List<PageItem> {
+    val out = ArrayList<PageItem>()
+    var i = 0
+    while (i < items.size) {
+        var t = i; while (t < items.size && items[t].kind == PageItem.TEXT) t++
+        var b = t; while (b < items.size && items[b].kind == PageItem.BUTTON) b++
+        if (t > i && b > t + 1) {
+            val texts = items.subList(i, t).map { it.title }
+            val trying = texts.firstOrNull { it.startsWith("Try this") }
+            val on = items.subList(t, b).firstOrNull { it.lit }
+            out += PageItem(PageItem.ROW, texts[0], (trying ?: if ("Experimental" in texts) "Experimental" else "") + "", items[t].view).also { r ->
+                r.does = false; r.pick = true; r.acts = items.subList(t, b).toList(); r.value = on?.title ?: "Auto"
+                r.help = texts.drop(1).filter { it != "Experimental" }.joinToString("\n")
+            }
+            i = b
+        } else { out += items[i]; i++ }
+    }
+    return out
+}
+
+/** What a game needs: "The base game" with its title ID under it. Short facts at the top stay texts. */
+private fun couples(items: List<PageItem>): List<PageItem> {
+    val out = ArrayList<PageItem>()
+    var i = 0
+    while (i < items.size) {
+        val a = items[i]; val b = items.getOrNull(i + 1)
+        if (a.kind == PageItem.TEXT && b?.kind == PageItem.TEXT && (b.title.startsWith("Title ID") || b.title.startsWith("Optional"))) { out += PageItem(PageItem.ROW, a.title, b.title, a.view).also { it.does = false }; i += 2 } else { out += a; i++ }
     }
     return out
 }
@@ -395,10 +440,10 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     var w = PAGES[p.key] ?: PageWords()
     val head = if (p.kind == "popup") null else all.firstOrNull { it.kind == PageItem.HEAD }
     if (w.home != null && head != null && head.title != w.home) w = w.inside ?: w
-    val raw = join(all.filter { x -> x !== head && !(x.kind == PageItem.BUTTON && x.title == "Back") && w.drop.none { d -> x.title == d || d.length > 3 && x.title.startsWith(d) } }, w.pairs)
+    val raw = join(all.filter { x -> x !== head && !(x.kind == PageItem.BUTTON && x.title == "Back") && w.drop.none { d -> x.title == d || d.length > 3 && x.title.startsWith(d) } }.let { if (w.chips) chips(it) else if (w.couples) couples(it) else it }, w.pairs, w.after)
     val tabs = w.tabs?.let { f -> raw.filter { it.kind == PageItem.BUTTON && f(it) } }.orEmpty()
     val x = w.x?.let { k -> raw.firstOrNull { it.kind == PageItem.BUTTON && it.title == k.first } }
-    val y = w.y?.let { k -> raw.firstOrNull { it.kind == PageItem.BUTTON && it.title == k.first } }
+    val y = w.y?.let { k -> raw.firstOrNull { (it.kind == PageItem.BUTTON || it.kind == PageItem.FIELD) && it.title.startsWith(k.first) } }
     var items = raw.filter { it !in tabs && it !== x && it !== y }
     val fold = w.fold
     val folded = if (fold == null) emptyList() else items.filter(fold.fits)
@@ -410,6 +455,8 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
         }
     }
     val heading = say(w.title ?: head?.title ?: p.title)
+    val verdict = if (w.bigRow) items.takeWhile { it.kind != PageItem.HEAD }.firstOrNull { it.kind == PageItem.ROW } else null
+    if (verdict != null) items = items.filter { it !== verdict }
     val side = w.side.mapNotNull { r -> items.firstOrNull { it.kind == PageItem.ROW && r.fits(it.title) }?.let { r to it } }
     val barred = w.bar.mapNotNull { k -> items.firstOrNull { it.title == k.first && it.kind != PageItem.TEXT && it.kind != PageItem.HEAD }?.let { Line(it, k.second) } }
     val gone = side.map { it.second } + barred.map { it.item }
@@ -422,14 +469,14 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     val rows = items.filter { !(w.grid && it.kind != PageItem.ROW && (it.kind != PageItem.HEAD || dots.isNotEmpty())) && it !in gone && it !in loose && it.kind != PageItem.PICTURE }
     val has = rows.any { it.kind == PageItem.ROW || it.kind == PageItem.SLIDER }
     val beside = if (has) rows.filter { it.kind == PageItem.TEXT && (it.title.length > 60 || picture != null) } else emptyList()
-    val big = w.big?.invoke(all)
+    val big = (w.big?.invoke(all) ?: verdict?.let { say(it.title) to say(it.line) })
     fun tick(l: Line): Line {
         if (!w.ticks || l.kind != PageItem.ROW) return l
         val i = l.title.lastIndexOf(" \u00B7 ")
         return Line(l.item, if (i > 0) l.title.substring(0, i) else l.title, l.sub, if (i > 0) l.title.substring(i + 3) else l.value, l.about, if (i > 0) l.title.substring(0, i) else l.name, l.item.on ?: l.ember, false, l.acts)
     }
     return Laid(
-        heading, w.sub?.invoke(all)?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick), barred + loose.map { Line(it, say(it.title)) },
+        heading, (if (p.key == "Advanced" && p.line.isNotEmpty()) "For ${p.line}" else w.sub?.invoke(all))?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick), barred + loose.map { Line(it, say(it.title)) },
         if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: w.aside, w.verb, picture,
         w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, w.barBeside, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all,
     )

@@ -182,6 +182,7 @@ final class AdvancedPage {
         for (int i = 1; i < chips.size(); i++) if (chips.get(i)[1].equals(own)) sel = i;
         for (int i = 0; i < cells.length; i++) {
             boolean on = i == sel;
+            cells[i].setSelected(on);   // Skewer reads which one is on
             cells[i].setBackground(Ui.ripple(a, Ui.round(Ui.col(a, on ? R.color.pn_primary : R.color.pn_tint), Ui.dp(a, 12), 0, 0)));
             cells[i].setTextColor(Ui.col(a, on ? R.color.pn_on_primary : R.color.pn_text));
         }

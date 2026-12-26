@@ -125,7 +125,7 @@ private class Handheld(pitch: Float, private val pal: FirePal) {
 internal fun HandheldPicture(modifier: Modifier, lit: Set<String> = emptySet(), pulse: String? = null, lean: Float = PAD_LEAN, sticks: FloatArray = FloatArray(4)) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    val wave = if (pulse != null && anim) rememberInfiniteTransition(label = "pad").animateFloat(0.55f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "wave").value else 1f
+    val wave = if (pulse != null && anim) rememberInfiniteTransition(label = "pad").animateFloat(0.55f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "wave").let { w -> remember(w) { androidx.compose.runtime.derivedStateOf { (w.value * 16).toInt() / 16f } } }.value else 1f   // in steps: the device is many shapes to draw
     val shown by androidx.compose.animation.core.animateFloatAsState(lean, tween(if (anim) 260 else 0), label = "lean")
     Canvas(modifier.aspectRatio(470f / 216f).semantics { contentDescription = "A handheld; what is lit is pressed" }) {
         val k = size.width / 470f

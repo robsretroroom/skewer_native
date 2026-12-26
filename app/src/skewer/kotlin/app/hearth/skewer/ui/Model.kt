@@ -139,10 +139,13 @@ class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField v
     @JvmField var tint = 0
     /** The buttons that belong to this row: A or X press them. */
     @JvmField var acts: List<PageItem> = emptyList()
+    /** Of [acts] one is on: A lists them; [value] is its name. */
+    @JvmField var pick = false
+    @JvmField var value = ""
     /** Whether the same thing says the same as before: then nothing is drawn anew. */
-    fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture && picked == o.picked && does == o.does && kind != PICTURE
+    fun same(o: PageItem) = kind == o.kind && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture && picked == o.picked && does == o.does && value == o.value && acts.size == o.acts.size
 
-    fun copy() = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act; it.tint = tint; it.acts = acts }
+    fun copy() = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act; it.tint = tint; it.acts = acts; it.pick = pick; it.value = value }
 
     fun press() {
         act?.let { it.run(); return }
