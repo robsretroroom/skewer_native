@@ -172,10 +172,9 @@ internal fun rememberRows(p: RowsFacts): RowsState {
             val to = (if (first) s.laid.lines.firstOrNull { it.stops } else null) ?: s.now ?: return@repeat
             if (RowsState.held && RowsState.focused == to.title) return@repeat
             if (id(to) != s.at) s.at = id(to)
-            if (Focused.who === s.start && !RowsState.held) Focused.who = null   // it was another row's a moment ago
-            androidx.compose.runtime.withFrameNanos { }
+                        androidx.compose.runtime.withFrameNanos { }
             var tries = 0
-            while (tries++ < 60 && Focused.keys == keys && Focused.who !== s.start) { runCatching { s.start.requestFocus() }; androidx.compose.runtime.withFrameNanos { } }
+            while (tries++ < 60 && Focused.keys == keys && !(RowsState.held && RowsState.focused == to.title)) { runCatching { s.start.requestFocus() }; androidx.compose.runtime.withFrameNanos { } }
         }
     }
     return s
