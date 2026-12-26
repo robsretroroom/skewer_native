@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import app.hearth.skewer.firelight.FireBarTrack
 import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireButton
-import app.hearth.skewer.firelight.FireButtonStyle
 import app.hearth.skewer.firelight.FireEmberDot
 import app.hearth.skewer.firelight.FireHeader
 import app.hearth.skewer.firelight.FireHint
@@ -47,6 +46,7 @@ import app.hearth.skewer.firelight.FireSettingRow
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.fireCaps
+import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import dev.peanuts.controllers.SkewerPads
@@ -114,11 +114,11 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
                     BasicText(f.prompt, style = fireTitle(30.sp, pal.text).copy(lineHeight = 34.sp))
                     BasicText(if (done) "Everything you press lights up." else if (f.note.startsWith("Hold B")) "The one that lights up." else say(f.note).replace("Peanuts knows", "Skewer knows").replace("Peanuts cannot", "Skewer cannot"), style = fireText(15.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 22.sp))
                     if (!done) FireBarTrack(((f.at - 1) / f.of.toFloat()).coerceIn(0f, 1f), pal, pal.text.copy(alpha = 0.14f), Modifier.padding(top = 6.dp, bottom = 8.dp).fillMaxWidth(), height = 4.dp)
-                    else Column(Modifier.padding(vertical = 4.dp)) {
-                        f.found.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { BasicText(k, Modifier.weight(1f), style = fireText(14.sp, pal.text, FontWeight.SemiBold)); BasicText(v.replace("Rumble yes, motion yes", "Both there").removeSuffix(", 0 skipped").removeSuffix(", found by the set-up"), style = fireText(14.sp, pal.sub)) } }
+                    else Column(Modifier.padding(vertical = 6.dp).fireGlass(pal, androidx.compose.foundation.shape.RoundedCornerShape(app.hearth.skewer.firelight.FireSpec.ROW_RADIUS)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        f.found.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { BasicText(k, Modifier.weight(1f), style = fireText(14.sp, pal.text, FontWeight.SemiBold)); BasicText(v.substringAfter(": ").replace("Rumble yes, motion yes", "Both there").removeSuffix(", 0 skipped").removeSuffix(", found by the set-up"), style = fireText(14.sp, pal.sub)) } }
                     }
                     val order = f.buttons.filter { it.title in setOf("Back", "Skip", "Cancel", "Set up again", "Done") }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { order.forEach { b -> FireButton(b.title, pal, false, Modifier.tapOnly { FireSounds.play(FireSound.Select); b.press() }, style = if (b.title == "Done") FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { order.forEach { b -> FireButton(b.title, pal, false, Modifier.tapOnly { FireSounds.play(FireSound.Select); b.press() }, animate = anim) } }
                     f.buttons.firstOrNull { it.title.startsWith("It has symbols") }?.let { b -> FireButton(b.title, pal, false, Modifier.tapOnly { FireSounds.play(FireSound.Select); b.press() }, animate = anim) }
                 }
             }

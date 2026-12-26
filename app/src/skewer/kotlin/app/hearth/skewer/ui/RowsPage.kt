@@ -5,6 +5,7 @@ import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.FireIcons
 import app.hearth.skewer.firelight.FireIcon
+import app.hearth.skewer.firelight.FireRow
 import app.hearth.skewer.firelight.FireHintKey
 import app.hearth.skewer.firelight.FireFocusKind
 import app.hearth.skewer.firelight.FireBarTrack
@@ -218,8 +219,8 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
         onStep = if (x.kind == PageItem.SLIDER) ({ by -> x.step(by); changed() }) else null, sound = if (x.kind == PageItem.SLIDER || quiet) null else FireSound.Select,
     ) { f ->
         ends(f)
-        FireSettingRow(l.title, pal, f, Modifier.alpha(if (x.enabled || l.locked) 1f else 0.45f), sub = l.sub, ember = l.ember, animate = anim, locked = l.locked) {
-            val b = x.picture
+        val b = x.picture
+        val end: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             when {
                 x.kind == PageItem.SLIDER -> FireSettingBar(x.at, l.value.ifEmpty { "${(x.at * 100).toInt()}%" }, pal, f, anim)
                 x.kind == PageItem.FIELD -> FireSettingValue(x.line.ifEmpty { "Write" }, pal, f, animate = anim)
@@ -227,9 +228,12 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
                 x.title == "Sound volume" && l.value.endsWith("%") -> FireSettingBar((l.value.dropLast(1).toIntOrNull() ?: 0) / 100f, l.value, pal, f, anim)
                 x.on != null && l.ember != null -> FireSettingValue(l.value, pal, f, opens = false, animate = anim)
                 x.on != null -> FireSwitch(x.on == true, pal, onFocusFill = f)
-                else -> { if (b != null) Image(b.asImageBitmap(), null, Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop); if (x.kind == PageItem.ROW && x.at > 0f) FireBarTrack(x.at, pal, (if (f) pal.onFocus else pal.text).copy(alpha = 0.16f), Modifier.width(120.dp)); if (l.cap) FireHintKey(l.value, pal) else FireSettingValue(l.value.ifEmpty { if (!x.does) l.acts.firstOrNull()?.title.orEmpty() else "" }, pal, f, opens = (x.opens || !x.does && l.acts.isNotEmpty()) && !l.locked, animate = anim) }
+                else -> { if (x.kind == PageItem.ROW && x.at > 0f) FireBarTrack(x.at, pal, (if (f) pal.onFocus else pal.text).copy(alpha = 0.16f), Modifier.width(120.dp)); if (l.cap) FireHintKey(l.value, pal) else FireSettingValue(l.value.ifEmpty { if (!x.does) l.acts.firstOrNull()?.title.orEmpty() else "" }, pal, f, opens = (x.opens || !x.does && l.acts.isNotEmpty()) && !l.locked, animate = anim) }
             }
         }
+        val m = Modifier.alpha(if (x.enabled || l.locked) 1f else 0.45f)
+        if (b == null) FireSettingRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked, right = end)
+        else FireRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, leading = { Image(b.asImageBitmap(), null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop) }, trailing = end)
     }
 }
 
@@ -439,7 +443,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
         FireTabs(l.tabs.map { FireTab(it.title) }, lit, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, animate = anim, tabModifier = { i -> Modifier.tapOnly { FireSounds.play(FireSound.Tab); l.tabs[i].item.press(); s.again() } }, onL1 = { step?.invoke(-1) }, onR1 = { step?.invoke(1) }, scrolls = true)
     })
     Ground {
-        PageFrame(l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(s, back, step), barLeft = { if (wide && !l.big && l.dots.isEmpty()) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
+        PageFrame(l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(s, back, step), barLeft = { if (wide && !l.barBeside && l.dots.isEmpty()) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
             if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, wide)
             else if (l.grid) {
                 Column(Modifier.weight(1f).fillMaxWidth().fireListFade(state).verticalScroll(state).padding(horizontal = side(), vertical = 10.dp)) {
@@ -456,7 +460,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                     l.sideRows.forEach { r -> SideRow(r, s, if (r === n) s.start else null) }
                     val say = if (picture != null) (l.aside.filter { it.title.startsWith("Connect a controller") }.map { it.title }.ifEmpty { listOf("What you press lights up") }) else listOfNotNull(about).plus(l.aside.map { it.title }).plus(if (about != null && l.icon != null) emptyList() else listOfNotNull(l.asideText))
                     say.flatMap { it.split("\n") }.filter { it.isNotBlank() }.forEach { t -> BasicText(t, style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = if (middle) TextAlign.Center else TextAlign.Start)) }
-                    if (l.big) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
+                    if (l.barBeside) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
                 }
             })) {
                 if (!wide && picture != null) Drawing(picture, Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.8f).heightIn(max = 240.dp))

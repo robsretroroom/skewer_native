@@ -133,6 +133,7 @@ fun Press(
 }
 
 /** The palette, the fonts and the font size every Skewer screen starts with. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.animations(LocalContext.current), content: @Composable () -> Unit) {
     // Hearth's scale: a unit is as large on every screen as Hearth's own, and the screen's size is counted in those units
@@ -140,8 +141,18 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     val d = androidx.compose.ui.platform.LocalDensity.current
     val k = app.hearth.skewer.SkewerScale.of(conf.screenWidthDp, conf.screenHeightDp)
     val units = remember(conf, k) { android.content.res.Configuration(conf).apply { screenWidthDp = (conf.screenWidthDp / k).toInt(); screenHeightDp = (conf.screenHeightDp / k).toInt(); smallestScreenWidthDp = minOf(screenWidthDp, screenHeightDp) } }
+    // every scrolling list leaves a little air around the focused item, so its ring is never cut off by an edge (Hearth's own margin)
+    val margin = 12f * d.density * k
+    val air = remember(margin) { object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+        override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
+            size + 2 * margin > containerSize -> offset
+            offset < margin -> offset - margin
+            offset + size > containerSize - margin -> offset + size - (containerSize - margin)
+            else -> 0f
+        }
+    } }
     CompositionLocalProvider(
-        LocalConfiguration provides units, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale),
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides air, LocalConfiguration provides units, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale),
         LocalFire provides pal, LocalAnim provides animate, LocalFireSerif provides SkewerFraunces, LocalFireBand provides false,
     ) { FireFontScale(content) }
 }

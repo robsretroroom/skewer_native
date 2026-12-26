@@ -97,7 +97,12 @@ final class SkewerMirror {
     private static void row(ViewGroup g, List<PageItem> out) {
         List<String> say = new ArrayList<>();
         Found f = new Found();
+        hidden = g.getContext() instanceof dev.peanuts.app.ReadinessActivity;   // its details are folded in until a press
         look(g, say, f, g);
+        hidden = false;
+        String mark = say.isEmpty() ? "" : say.get(0);
+        boolean marked = mark.length() == 1 && "\u2713!\u2715i".contains(mark);
+        if (marked) say.remove(0);
         String own = SettingsPage.title(g), title = own != null && !own.isEmpty() ? own : say.isEmpty() ? words(g.getContentDescription()) : say.get(0);
         if (title.isEmpty()) return;
         say.remove(title);
@@ -106,7 +111,7 @@ final class SkewerMirror {
         p.enabled = g.isEnabled();
         p.opens = f.toggle == null && g.hasOnClickListeners();
         p.does = g.hasOnClickListeners() || f.toggle != null;
-        p.lit = g.isSelected();
+        p.lit = marked ? mark.equals("\u2713") || mark.equals("i") : g.isSelected();
         if (f.toggle != null) { p.on = f.toggle.isChecked(); p.flip = f.toggle.isClickable() ? f.toggle : null; p.enabled = p.enabled && f.toggle.isEnabled(); }
         SettingsHelp.Help h = SettingsHelp.of(title);
         String game = GameHelp.of(title);
@@ -124,8 +129,9 @@ final class SkewerMirror {
 
     private static final class Found { Bitmap picture; CompoundButton toggle; SeekBar bar; final List<View> buttons = new ArrayList<>(); }
 
+    private static boolean hidden;
     private static void look(View v, List<String> say, Found f, View top) {
-        if (v.getVisibility() != View.VISIBLE) return;
+        if (v.getVisibility() != View.VISIBLE && !hidden) return;
         if (v instanceof SeekBar) { f.bar = (SeekBar) v; return; }
         if (v instanceof android.widget.CheckedTextView) { String s = words(((TextView) v).getText()); if (!s.isEmpty()) say.add(s); return; }
         if (v instanceof CompoundButton && !(v instanceof CheckBox && !words(((CheckBox) v).getText()).isEmpty())) { f.toggle = (CompoundButton) v; return; }

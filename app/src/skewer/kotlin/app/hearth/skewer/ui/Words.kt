@@ -37,6 +37,8 @@ internal class Laid(
     val grid: Boolean = false,
     /** Rows in the panel beside the list. */
     val sideRows: List<Line> = emptyList(),
+    /** The buttons stand under the number beside the list, not in the bar. */
+    val barBeside: Boolean = false,
     /** Colours to choose from. */
     val dots: List<Line> = emptyList(),
     /** What X and Y do on the page, whatever has the focus. */
@@ -69,6 +71,7 @@ internal class PageWords(
     val x: Pair<String, String>? = null, val y: Pair<String, String>? = null,
     /** Y ticks everything. */
     val all: Boolean = false,
+    val barBeside: Boolean = false,
     /** A text, a line and a button after each other are one row ("Turnip 25.3", "9 MB", Install). */
     val pairs: Boolean = false,
     /** Ticks are embers, and what stands after the last dot of a row is its value. */
@@ -256,7 +259,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
             aside = "Skewer loads a driver from its maker's own page on GitHub, never from anywhere else.")),
         inside = PageWords(sub = { "Its releases on GitHub" }, verb = "Get it", pairs = true, icon = FireIcons.chip, aside = "The newest stands first. After it is here, choose it on the page before this one."),
     ),
-    "KitsPage" to PageWords(verb = "Versions", aside = "Kits hold what Skewer needs to build a game, never the game. Each one is signed.",
+    "KitsPage" to PageWords(verb = "Versions", groups = listOf(G("", R("*", sub = { it.line.substringBefore(" \u00B7 ").replace(", adds", " \u00B7 adds") }, value = { x -> if (" \u00B7 " in x.line) x.line.substringAfter(" \u00B7 ") else x.acts.firstOrNull()?.title.orEmpty() }))), aside = "Kits hold what Skewer needs to build a game, never the game. Each one is signed.",
         tabs = { t -> listOf("My games", "Updates", "Waiting", "From a file", "All").any { t.title.startsWith(it) } }, x = "Remove" to "Remove", y = "Search" to "Search",
         side = listOf(R("Check now", "Look for new ones", t(null), plain), R("Download", "Look once a day", t(null), plain)),
         bar = listOf("Update all" to "Update all", "Import a file" to "Import\u2026")),
@@ -270,19 +273,19 @@ private val PAGES: Map<String, PageWords> = mapOf(
     "TouchPage" to PageWords("On-screen controls", { "For every game" }),
     "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use", aside = "A pressed button always lights up."),
     "TouchSkins" to PageWords("Skin of the buttons", { "For all games" }, verb = "Open", aside = "A skin only changes how the buttons look. Where they are, their size and what they press stay."),
-    "ReadinessActivity" to PageWords("Check this device", verb = "Open", bar = listOf("Run again" to "Check again", "Share" to "Share it"), drop = setOf("Copy report", "\u2713", "!", "\u2715", "\u2026"),
+    "ReadinessActivity" to PageWords("Check this device", verb = "Open", groups = listOf(G("", R("*", sub = { it.line }, value = { it.acts.firstOrNull()?.title.orEmpty() }, ember = { it.lit }))), bar = listOf("Run again" to "Check again", "Share" to "Share it"), drop = setOf("Copy report", "\u2713", "!", "\u2715", "\u2026"),
         big = { l -> l.filter { it.kind == PageItem.TEXT }.let { x -> x.firstOrNull { it.title.length > 1 }?.let { v -> v.title to x.dropWhile { it !== v }.drop(1).firstOrNull()?.title.orEmpty() } } }),
     "SelftestActivity" to PageWords("Graphics self-test", aside = "Skewer draws a small scene and checks the picture your chip makes. Afterwards you can share the log."),
     "GameCatalogPage" to PageWords(verb = "Open"),
     "UpdatePage" to PageWords("Update"),
     "WhoPlaysActivity" to PageWords("Who is playing?", verb = "Play"),
     // popups that are pages here, by Peanuts' titles
-    "Storage" to PageWords("Leftovers and old files", { l -> Regex("Found ([^;]+) that can go").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { "$it can go" } }, verb = "Choose", ticks = true, all = true,
+    "Storage" to PageWords("Leftovers and old files", { l -> Regex("Found ([^;]+) that can go").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { "$it can go" } }, verb = "Choose", ticks = true, all = true, barBeside = true,
         big = { l -> Regex("; (.+) ticked").find(l.firstOrNull()?.title.orEmpty())?.groupValues?.get(1)?.let { it to "chosen\nYour saves are never listed and never removed." } }, bar = listOf("Remove ticked" to "Delete\u2026"), drop = setOf("Found ")),
     "Free up space" to PageWords("Free up space", { l -> l.filter { it.kind == PageItem.ROW }.size.let { if (it == 0) null else if (it == 1) "1 copy" else "$it copies" } }, listOf(G("", R("*", sub = t("Your copy, already built"), value = { it.line.substringBefore(" \u00B7 ").removePrefix("Original ") }))), "Delete\u2026",
         big = { l -> l.filter { it.kind == PageItem.ROW }.sumOf { Regex("Original ([0-9.]+) GB").find(it.line)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0 }.let { String.format(java.util.Locale.US, "%.1f GB", it) to "can go\nThe built games keep working. To build one again you need your copy." } }, drop = setOf("These games are built", "Done")),
     TVS to PageWords(TVS, { "For every game" }, verb = "Choose", icon = FireIcons.display, aside = "Play on the TV draws up to 1080 lines and asks the TV for its game mode.", drop = setOf("Close")),
-    FOLDERS to PageWords(FOLDERS, { l -> l.count { it.kind == PageItem.ROW }.let { "$it in use" } }, verb = "Open", icon = FireIcons.folder, aside = "Removing a folder only takes it off this list. Its files stay.", bar = listOf("Add a folder" to "Add a folder"), drop = setOf("Close")),
+    FOLDERS to PageWords(FOLDERS, { l -> l.count { it.kind == PageItem.ROW }.let { "$it in use" } }, verb = "Open", groups = listOf(G("", R("/storage*", sub = { it.line }, value = t(""), ember = { it.lit }))), aside = "Removing a folder only takes it off this list. Its files stay.", bar = listOf("Add a folder" to "Add a folder"), drop = setOf("Close")),
     PLAYED to PageWords(PLAYED, { "All your games" }, verb = "Game page", big = { l -> l.firstOrNull { it.kind == PageItem.TEXT }?.let { it.title to it.line } }, drop = setOf("Close")),
 )
 /** Peanuts' editor of the buttons ([MappingPage]). */
@@ -352,6 +355,8 @@ private fun players(items: List<PageItem>, chosen: String?): List<PageItem> {
 private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
     val out = LinkedHashMap<String, MutableList<Line>>()
     val used = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<PageItem, Boolean>())
+    val every = groups.singleOrNull()?.rows?.singleOrNull()?.takeIf { groups[0].name.isEmpty() && (it.from == "*" || it.from == "/storage*") }
+    if (every != null) return items.mapNotNull { x -> if (x.kind == PageItem.ROW && every.fits(x.title)) line(every, x) else line(null, x) }.let { l -> l.filterIndexed { i, x -> x.kind != PageItem.HEAD || i < l.lastIndex && l[i + 1].kind != PageItem.HEAD } }
     val can = items.filter { it.kind != PageItem.HEAD && it.kind != PageItem.TEXT }
     for (g in groups) for (r in g.rows) for (x in can) if (x !in used && r.fits(x.title)) { used += x; out.getOrPut(g.name) { ArrayList() } += line(r, x); if (!r.from.endsWith("*")) break }
     var head = ""
@@ -382,7 +387,7 @@ private fun card(l: Line, items: List<PageItem>): Line {
     val add = items.indexOfFirst { it.title == "Add a user" }
     val at = items.indexOfFirst { it.title == l.item.title }
     if (l.kind != PageItem.ROW || add < 0 || at < 0 || at > add) return l
-    return Line(l.item, if (at == add) "Add" else l.title, if (at == add) null else l.sub ?: l.value.ifEmpty { null }, "", l.about, l.name, null, false, l.acts, card = true)
+    return Line(l.item, if (at == add) "Add" else l.title, if (at == add) null else l.sub ?: l.value.ifEmpty { null }, "", "Every player has saves of their own. Up to eight.", l.name, null, false, l.acts, card = true)
 }
 
 /** One of the deeper pages: Peanuts' header (Back, the name) is Skewer's own; drawings and longer texts go beside the list, loose buttons into the bar. */
@@ -417,7 +422,7 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     val rows = items.filter { !(w.grid && it.kind != PageItem.ROW && (it.kind != PageItem.HEAD || dots.isNotEmpty())) && it !in gone && it !in loose && it.kind != PageItem.PICTURE }
     val has = rows.any { it.kind == PageItem.ROW || it.kind == PageItem.SLIDER }
     val beside = if (has) rows.filter { it.kind == PageItem.TEXT && (it.title.length > 60 || picture != null) } else emptyList()
-    val big = w.big?.invoke(items)
+    val big = w.big?.invoke(all)
     fun tick(l: Line): Line {
         if (!w.ticks || l.kind != PageItem.ROW) return l
         val i = l.title.lastIndexOf(" \u00B7 ")
@@ -426,7 +431,7 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     return Laid(
         heading, w.sub?.invoke(all)?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick), barred + loose.map { Line(it, say(it.title)) },
         if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: w.aside, w.verb, picture,
-        w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all,
+        w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, w.barBeside, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all,
     )
 }
 
