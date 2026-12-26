@@ -276,7 +276,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
         G("Every controller", R("Button mapping for every game", "Button mapping", t(null), { it.line.substringBefore(". ") }), R("Rumble in games", "Rumble", t("A game can turn it off for itself")))),
         bar = listOf("Test every button" to "Test every button"), tabs = { it.title.length == 1 && it.title[0].isDigit() }, tabWord = "Player", tabRow = false,
         drop = setOf("Press anything to test it.")),
-    "MiiActivity" to PageWords("Miis", { l -> l.firstOrNull { it.title.endsWith(" of 100") }?.let { "Shared by every player \u00B7 " + it.title } ?: "Shared by every player" }, listOf(G("", R("New Mii", "New"))), "Edit", bar = listOf("Import Miis" to "Import\u2026"), grid = true),
+    "MiiActivity" to PageWords("Miis", { l -> l.firstOrNull { it.title.endsWith(" of 100") }?.let { "Shared by every player \u00B7 " + it.title } ?: "Shared by every player" }, emptyList(), "Edit", bar = listOf("Import Miis" to "Import\u2026"), grid = true),
     "PictureActivity" to PageWords("Picture", verb = "Choose", bar = listOf("Use this picture" to "Use this"), tabs = { it.title == "Miis" || it.title == "Firmware" || it.title == "Your pictures" }, grid = true, groups = listOf(G("", R("New Mii", "New")))),
     "TouchPage" to PageWords("On-screen controls", { "For every game" }, listOf(
         G("", R("Show", sub = { x -> x.line.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifEmpty { null } }, value = before(":")), R("Edit layout", "Edit the layout", t("Move and resize each button"), t("")), R("Size", sub = t(null), value = plain), R("Opacity", "Strength", t(null), plain), R("Vibrate on press", sub = t(null)))),
@@ -487,7 +487,7 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
         return Line(l.item, if (i > 0) l.title.substring(0, i) else l.title, l.sub, if (i > 0) l.title.substring(i + 3) else l.value, l.about, if (i > 0) l.title.substring(0, i) else l.name, l.item.on ?: l.ember, false, l.acts)
     }
     return Laid(
-        heading, (if (p.key == "Advanced" && p.line.isNotEmpty()) "For ${p.line}" else w.sub?.invoke(all))?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick), barred + loose.map { Line(it, say(it.title)) },
+        heading, (if (p.key == "Advanced" && p.line.isNotEmpty()) "For ${p.line}" else w.sub?.invoke(all))?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick).let { l -> if (p.key == "MiiActivity") l.map { if (it.title == "New Mii") Line(it.item, "New") else it }.sortedBy { it.title == "New" } else l }, barred + loose.map { Line(it, say(it.title)) },
         if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: w.aside, w.verb, picture,
         w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, w.barBeside, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all,
     )
@@ -517,10 +517,10 @@ private fun clearing(f: PopupFacts): PopupWords? {
     val own = all.firstOrNull { "Your saves folder" in it.title }
     fun row(name: String, line: String, on: Boolean) = Line(PageItem(PageItem.ROW, name, line, all[0].view).also { it.does = false }, name, line, "", null, name, on)
     fun much(s: String) = if (s == "none") "None" else s
-    val text = "This can't be undone. Your game files and the folders you picked stay" + (if (own != null) ", your saves folder too." else ".")
+    val text = "This can't be undone. Keys, firmware and settings go too. Your game files and the folders you picked stay" + (if (own != null) ", your saves folder too." else ".")
     return PopupWords("Delete Skewer's data?", listOf(
         Line(PageItem(PageItem.TEXT, text, "", all[0].view), text), row(if (own != null) "Saves in Skewer" else "Your saves", much(saves), saves != "none"), row("Backups of saves", much(backups), backups != "none"),
-        row("Built games in Skewer", much(builds) + if (builds == "none") "" else ", to be built again", builds != "none"), row("Keys, firmware, drivers and settings", "You add them again afterwards", true)), null)
+        row("Built games in Skewer", much(builds) + if (builds == "none") "" else ", to be built again", builds != "none")), null)
 }
 
 /** A choice that explains itself in brackets or after a colon says that in its second line; the slider of a popup has the popup's name. */

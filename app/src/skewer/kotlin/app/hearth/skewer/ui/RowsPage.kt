@@ -464,7 +464,15 @@ private fun CardItem(l: Line, s: RowsState, focus: FocusRequester?, ends: @Compo
     val shape = RoundedCornerShape(FireSpec.TILE_RADIUS)
     Press({ s.press(l) }, Modifier.width(118.dp).height(118.dp), onFocus = { s.on(l) }, focus = focus) { f ->
         ends(f)
-        Column(Modifier.fillMaxSize().fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        if (s.p.key == "MiiActivity") {   // a face, large in the middle
+            Column(Modifier.fillMaxSize().fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+                val b = l.item.picture
+                if (b != null) Image(b.asImageBitmap(), null, Modifier.size(66.dp).clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                else if (l.title == "New") FireIcon(FireIcons.plus, fireInk(f, pal.onFocus, pal.text, anim), size = 24.dp)
+                else Box(Modifier.size(66.dp).background(if (f) pal.onFocus.copy(alpha = 0.14f) else pal.glass, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { BasicText(l.title.take(1).uppercase(), style = fireTitle(26.sp, fireInk(f, pal.onFocus, pal.text, anim))) }
+                BasicText(l.title, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        } else Column(Modifier.fillMaxSize().fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             val b = l.item.picture
             val add = l.title == "Add" || l.title == "New"
             if (b != null) Image(b.asImageBitmap(), null, Modifier.size(46.dp).clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
