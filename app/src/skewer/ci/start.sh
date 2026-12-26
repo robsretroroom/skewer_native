@@ -103,9 +103,6 @@ for f in $("$adb" shell ls /data/anr); do "$adb" shell "sed -n '/\"main\" prio/,
 for f in $("$adb" shell ls /data/anr); do "$adb" shell "grep -m1 Subject /data/anr/$f; sed -n '/\"RenderThread\"/,/^$/p' /data/anr/$f" | head -40 | sed "s/^/STATE DRAWS /"; done
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
+# the self-test draws with the real renderer, which the emulator ends (SIGILL in vk-enc, before and after Skewer got its page): only a device can run it
 if "$adb" logcat -d -b crash | grep ">>> $p" | grep -qv ":selftest <<<"; then echo "::error::Skewer crashed on the emulator"; exit 1; fi
-for o in old/*.apk; do [ -f "$o" ] || continue   # the same test in an older build: does the emulator end it there too?
-  "$adb" install -r -d "$o"; "$adb" logcat -b crash -c; "$adb" shell am start -W -n "$p/dev.peanuts.app.SelftestActivity" > /dev/null 2>&1; shot old-selftest; sleep 14; shot old-selftest-done
-  "$adb" logcat -d -b crash | grep -E "signal|>>>|name:" | sed "s/^/STATE OLD /"
-done
 echo "Skewer started without a crash"
