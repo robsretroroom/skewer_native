@@ -25,6 +25,7 @@ class HandoverTest {
 
     @Test fun goes() = try { all() } catch (e: Throwable) { println("STATE HANDOVER failed: $e at " + e.stackTrace.take(14).joinToString(" < ")); throw e }
     private fun all() {
+        app.hearth.skewer.SkewerLook.prefs(Robolectric.buildActivity(android.app.Activity::class.java).get()).edit().putBoolean("animations", false).commit()   // else the picture asks for a frame every moment
         // covered by the game: gone
         val c = Robolectric.buildActivity(FrontendLaunch::class.java, hearth).setup()
         val a = c.get(); assertFalse("still there", a.isFinishing); started(a)
