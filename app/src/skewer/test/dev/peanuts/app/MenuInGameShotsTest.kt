@@ -56,7 +56,8 @@ class MenuInGameShotsTest : Shots() {
         root.measure(View.MeasureSpec.makeMeasureSpec(1245, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY)); root.layout(0, 0, 1245, 700)
         fire.menu(if (onGame) rail.firstGameRow() else first, Look.dp(a, 16f).toFloat())
         if (last != null) {
-            scroll.scrollTo(0, 100000); val stop = g.findViewWithText("Stop the game")!!
+            val stop = g.findViewWithText("Stop the game")!!
+            stop.requestRectangleOnScreen(android.graphics.Rect(0, 0, stop.width, stop.height + 40), true)
             fire.menu(if (last) stop else (stop.parent.parent as android.view.ViewGroup).let { p -> p.getChildAt(p.childCount - 2) }, Look.dp(a, 16f).toFloat())
             val c = ((stop.background as android.graphics.drawable.GradientDrawable).color!!.defaultColor)
             org.junit.Assert.assertEquals(if (last) SkewerMenuLook.dangerFocus else SkewerMenuLook.danger, c)

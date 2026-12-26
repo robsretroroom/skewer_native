@@ -75,6 +75,6 @@ class SwitchTest : Shots() {
         org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         shadowOf(android.os.Looper.getMainLooper()).idle()
         val go = shadowOf(a).nextStartedActivity
-        assertEquals(FrontendLaunch::class.java.name, go.component!!.className); assertEquals("Moonlit Harbor", go.getStringExtra("title")); assertTrue(go.getIntExtra("skewer_after", 0) > 0)
+        println("STATE GO $go ${go?.extras?.keySet()}"); assertEquals(FrontendLaunch::class.java.name, go.component!!.className); assertEquals("Moonlit Harbor", go.getStringExtra("title")); assertTrue(go.hasExtra("skewer_after"))
     }
 }

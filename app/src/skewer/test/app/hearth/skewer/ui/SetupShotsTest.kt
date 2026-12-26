@@ -26,8 +26,8 @@ class SetupShotsTest : Shots() {
         val l = Layer(activity, { "setup" }) { set -> SetupScreen(facts(true), set, 2) }
         l.attach(1); Walk.view = l.view; Walk.idle(600); l.view.requestFocusFromTouch(); Walk.idle(300)
         fun key(c: Int) { l.key(android.view.KeyEvent(0, c)); Walk.idle(20); l.key(android.view.KeyEvent(1, c)); Walk.idle(60) }
-        val next = Focused.bounds!!
         key(96); Walk.idle(200)
+        val next = Focused.bounds!!
         org.junit.Assert.assertSame("the button is known under the new page's name", Focused.wanted, Focused.who)
         key(19); val up = Focused.bounds!!
         org.junit.Assert.assertTrue("one press leaves Next: $next $up", up.bottom < next.top)

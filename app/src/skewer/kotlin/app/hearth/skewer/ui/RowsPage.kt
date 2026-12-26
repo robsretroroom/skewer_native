@@ -229,7 +229,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
                 }
                 i = end
             }
-            else -> if (l.item.title == "Accent" && s.p.key == "look") Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { Accents(l, if (l === now) s.start else null, { on -> ends(on) }) { s.on(l) } }
+            else -> if (l.item.title == "Accent" && s.p.key == "look") Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { Column { Accents(l, if (l === now) s.start else null, { on -> ends(on) }) { s.on(l) } } }
             else Box(if (l === now) Modifier.bringIntoViewRequester(s.near) else Modifier) { ItemRow(l, if (l === now) s.start else null, { s.press(l) }, { s.again() }, { on -> ends(on) }, { s.on(l) }) }
         }
         }

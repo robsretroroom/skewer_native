@@ -29,6 +29,8 @@ class DownloadsTest : Shots() {
         put("phase", phase); put("done", done); put("total", 62_000_000L)
     }
     private fun items(): List<PageItem> {
+        val f = UpdatePage::class.java.getDeclaredField("source").apply { isAccessible = true }
+        f.set(null, java.lang.reflect.Proxy.newProxyInstance(f.type.classLoader, arrayOf(f.type)) { _, m, _ -> if (m.returnType == java.lang.Boolean.TYPE) false else null })
         val a = Robolectric.buildActivity(UpdatePage::class.java).setup().get(); settle()
         val under = a.findViewById<FrameLayout>(android.R.id.content).getChildAt(0) as android.view.ViewGroup
         return SkewerBridge.page(under).also { l -> l.forEach { println("STATE UPDATE ${it.kind} '${it.title}' '${it.line}' ${it.at}") } }
