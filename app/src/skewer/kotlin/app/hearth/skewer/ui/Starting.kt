@@ -27,10 +27,14 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import app.hearth.skewer.firelight.FireApp
 import app.hearth.skewer.firelight.FireLoadingLine
+import app.hearth.skewer.firelight.FireMark
 import app.hearth.skewer.firelight.fireFlameInner
 import app.hearth.skewer.firelight.fireFlameOuter
 import kotlin.math.PI
@@ -89,22 +93,48 @@ class Starting(val name: String) {
     private var pressed = 0
 
     internal var cover: Bitmap? = null
+    /** Where the logo stands in Hearth's picture. */
+    internal val mark = androidx.compose.runtime.mutableFloatStateOf(0f)
     /** The start's clock (uptimeMillis, the same in Home's process and the game's) and where the cover comes from: left, top, side, corners, screen. */
     private var began = 0L
     internal var lift: FloatArray? = null
     /** Home's layer: the library is still under it, so the ground comes in. */
     internal var home = false
 
+    /** Set when Hearth started the game: its name and colours there. */
+    internal var look: FromHearth? = null
+    /** Hearth's picture turns into this one, instead of a cover leaving the library or coming by itself ([Handover]). */
+    internal var hand = false
+    private var line: Handover.Line? = null
+    private var waits: (() -> Unit)? = null
+    internal val title: String get() = look?.title?.ifBlank { null } ?: name
+
     fun from(a: Activity, icon: Bitmap?, at: Long, lift: FloatArray?, home: Boolean) {
         cover = icon; this.lift = lift; this.home = home
         began = if (at > 0) at else StartLift.since(a)
+        look = if (home) null else Handover.look(a.intent)
+        val t = Handover.at(a.intent)
+        if (look != null && t > 0) { hand = true; began = t; this.lift = null; line = Handover.Line(a.intent) }
         now = this
+    }
+
+    /** The handover's first screen: its clock starts with its first picture, and [first] with it. */
+    internal fun waits(first: () -> Unit) { hand = true; began = 0; waits = first }
+    internal fun began(at: Long) { began = at }
+    private fun seconds() = if (began == 0L) 0f else (SystemClock.uptimeMillis() - began) / 1000f
+    /** Once a frame while the skewer has not landed yet: whether this screen still shows in full. */
+    private fun watch(v: View, t: Float) {
+        val l = line ?: return
+        if (t > 1.6f) return
+        if (stopped != null || generateSequence(v.parent as? View) { it.parent as? View }.any { it.alpha < 1f || it.visibility != View.VISIBLE }) l.over() else l.shown()
     }
 
     /** Seconds since the start; without animations the end of the movement. */
     @Composable internal fun time(anim: Boolean): State<Float> {
-        val t = remember { mutableStateOf(at0 ?: if (anim) (SystemClock.uptimeMillis() - began) / 1000f else END) }
-        if (anim) LaunchedEffect(Unit) { while (true) withFrameMillis { t.value = (SystemClock.uptimeMillis() - began) / 1000f } }
+        val t = remember { mutableStateOf(at0 ?: if (anim) seconds() else END) }
+        val v = androidx.compose.ui.platform.LocalView.current
+        LaunchedEffect(Unit) { waits?.let { repeat(2) { withFrameMillis { } }; waits = null; it() } }   // the first picture is drawn by the second frame
+        if (anim && at0 == null) LaunchedEffect(Unit) { while (true) withFrameMillis { t.value = seconds(); watch(v, t.value) } }
         return t
     }
     /** A picture of one moment. */
@@ -127,11 +157,13 @@ class Starting(val name: String) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (down && at > 0) { at--; FireSounds.play(FireSound.Move) }
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (down && at < buttons.lastIndex) { at++; FireSounds.play(FireSound.Move) }
             cb[0], KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (go) buttons.getOrNull(at)?.second?.run()
-            cb[1], KeyEvent.KEYCODE_BACK -> if (go) close?.run()
+            cb[1], KeyEvent.KEYCODE_BACK -> if (go) leave()
             KeyEvent.KEYCODE_BUTTON_X -> if (go) play()
         }
         return true
     }
+    /** B: the start is given up. */
+    fun leave() { line?.over(); close?.run() }
     fun play() { val s = skip ?: return; skip = null; note = "Finishing the shader in progress, then the game starts"; s.run() }
 }
 
@@ -174,26 +206,35 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
         val (k, top) = stage(size.height / 1.dp.toPx())
         val u = 1.dp.toPx() * k
         val rest = Offset(size.width / 2, top.dp.toPx() + BALL / 2 * u)
+        val hand = s.hand
+        // when the skewer comes, when it lands, when it has settled and when it rocks in full
+        val comes = if (hand) 1.07f else 0.62f; val lands = if (hand) 1.45f else 1f; val settled = if (hand) 1.9f else 1.45f; val rocks = if (hand) 2.5f else 2.1f
         val side = BALL * u
         val f = s.lift?.takeIf { kotlin.math.abs(it[4] - size.width) <= 2 && kotlin.math.abs(it[5] - size.height) <= 2 }
         val go = if (f == null) 1f else smooth(t, 0f, 0.65f)
         val from = if (f == null) rest else Offset(f[0] + f[2] / 2, f[1] + f[2] / 2)
-        val at = Offset(from.x + (rest.x - from.x) * go, from.y + (rest.y - from.y) * go - (if (f == null) 0f else 27 * u * sin(PI.toFloat() * go)))
+        val at = if (hand) Offset(rest.x, mix(-90 * u, rest.y, out(t, 0.6f, 1.1f))) else Offset(from.x + (rest.x - from.x) * go, from.y + (rest.y - from.y) * go - (if (f == null) 0f else 27 * u * sin(PI.toFloat() * go)))
         val d = if (f == null) side else f[2] + (side - f[2]) * go
-        val hit = if (still || t < 1f) 0f else exp(-(t - 1f) * 9) * sin((t - 1f) * 26)
-        val tilt = -14 * swing(t, 1f, 1.45f) * (if (t < 1f) 0f else 1f) + (if (still) 0f else 2.2f * sin((t - 1.45f) * 2) * smooth(t, 1.45f, 2.1f))
-        val flame = if (t < 1.15f) 0f else swing(t, 1.15f, 1.6f)
+        val hit = if (still || t < lands) 0f else exp(-(t - lands) * 9) * sin((t - lands) * 26)
+        val tilt = -14 * swing(t, lands, settled) * (if (t < lands) 0f else 1f) + (if (still) 0f else 2.2f * sin((t - settled) * 2) * smooth(t, settled, rocks))
+        val flame = if (hand) smooth(t, 0.3f, 0.85f) else if (t < 1.15f) 0f else swing(t, 1.15f, 1.6f)
         val lit = flame.coerceIn(0f, 1f)
-        val breath = if (still) 1f else 1 + 0.05f * sin(t * 7.3f) + 0.03f * sin(t * 12.1f)
+        val breath = if (still) 1f else 1 + (0.05f * sin(t * 7.3f) + 0.03f * sin(t * 12.1f)) * (if (hand) seg(t, 0.3f, 0.9f) else 1f)
         val fire = Offset(rest.x, top.dp.toPx() + FLAME_END * u)
         if (lit > 0f) {
             if (warm > 0f) { val c = fire - Offset(0f, 30 * u); drawRect(Brush.radialGradient(0f to pal.ember.copy(alpha = (0.40f * lit * breath).coerceAtMost(1f)), 0.45f to pal.ember.copy(alpha = 0.12f * lit), 1f to Color.Transparent, center = c, radius = 220 * u * breath)) }
-            withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
+            if (!hand) withTransform({ translate(fire.x, fire.y); scale(4.2f * flame * (2 - breath) * u, 4.2f * flame * breath * u, Offset.Zero); translate(-24.6f, -37f) }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
         }
+        // Hearth's own flame never goes out: it leaves its arch and grows into this fire
+        if (hand && t >= HEARTH) withTransform({
+            val dp = 1.dp.toPx() * 64 / 48
+            translate(fire.x, mix(s.mark.value + 37 * dp, fire.y, lit)); mix(dp, 4.2f * u, lit).let { scale(it * (2 - breath), it * breath, Offset.Zero) }; translate(-mix(24f, 24.6f, lit), -37f)
+        }) { drawPath(fireFlameOuter, pal.mark); drawPath(fireFlameInner, pal.markCut) }
+        if (hand && t < 0.6f) return@Canvas
         val glow = pal.ember.copy(alpha = 0.42f * lit * warm)
         rotate(tilt, at) {
-            if (t > 0.62f) {
-                val far = (1 - out(t, 0.62f, 1.05f)) * (size.width / 2 + 160 * u)
+            if (t > comes) {
+                val far = (1 - out(t, comes, comes + 0.43f)) * (size.width / 2 + 160 * u)
                 translate(at.x - far, at.y) {
                     drawLine(pal.markDim, Offset(-141 * u, 0f), Offset(155 * u, 0f), 12.6f * u, StrokeCap.Round)
                     drawCircle(pal.markDim, 12.6f * u, Offset(-156 * u, 0f), style = Stroke(9.3f * u))
@@ -206,10 +247,10 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
             }
             val q = 1 - 0.05f * hit
             withTransform({ translate(at.x, at.y); scale(q, 2 - q, Offset.Zero) }) {
-                val corner = if (f == null) d / 2 else f[3] + (d / 2 - f[3]) * smooth(t, 0.1f, 0.6f)
+                val corner = if (hand) mix(14 * u, d / 2, smooth(t, 0.65f, 1.1f)) else if (f == null) d / 2 else f[3] + (d / 2 - f[3]) * smooth(t, 0.1f, 0.6f)
                 val box = Rect(-d / 2, -d / 2, d / 2, d / 2)
                 val shape = Path().apply { addRoundRect(RoundRect(box, CornerRadius(corner))) }
-                val shown = if (f == null && !still) smooth(t, 0.35f, 0.65f) else 1f
+                val shown = if (f == null && !still && !hand) smooth(t, 0.35f, 0.65f) else 1f
                 clipPath(shape) {
                     if (image != null) { val m = minOf(image.width, image.height); drawImage(image, IntOffset((image.width - m) / 2, (image.height - m) / 2), IntSize(m, m), IntOffset((-d / 2).toInt(), (-d / 2).toInt()), IntSize(d.toInt() + 1, d.toInt() + 1), alpha = shown, filterQuality = FilterQuality.High) }
                     else drawRect(pal.mark, box.topLeft, box.size, alpha = shown)
@@ -219,14 +260,43 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
             }
         }
     }
+    if (s.hand) { HandWords(s, time); return }
     // the words under it
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val (k, top) = stage(maxHeight.value)
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = (top + 244 * k).dp).graphicsLayer { alpha = smooth(time.value, 1.25f, 1.65f) }, horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText("Starting", style = fireText(14.sp, pal.sub))
-            if (s.name.isNotEmpty()) BasicText(s.name, Modifier.padding(top = 4.dp), style = fireTitle(30.sp, pal.text).copy(textAlign = TextAlign.Center), maxLines = if (upright()) 2 else 1, overflow = TextOverflow.Ellipsis)
+            if (s.title.isNotEmpty()) BasicText(s.title, Modifier.padding(top = 4.dp), style = fireTitle(30.sp, pal.text).copy(textAlign = TextAlign.Center), maxLines = if (upright()) 2 else 1, overflow = TextOverflow.Ellipsis)
             StartBar(s, 220.dp, 5.dp, 13, Modifier.padding(top = 12.dp))
         }
+    }
+}
+
+private fun mix(a: Float, b: Float, k: Float) = a + (b - a) * k
+/** Until here (seconds) the handover's picture is Hearth's own. */
+private const val HEARTH = 0.3f
+
+/** Hearth's arch and its words, laid out as FireStarting does: the arch fades, and the words slide down under the skewer with the flame. */
+@Composable
+private fun HandWords(s: Starting, time: State<Float>) {
+    val pal = LocalFire.current
+    // where the two lines stand in Hearth's picture, and how high they are
+    val one = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }; val two = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val oneHigh = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }; val twoHigh = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    fun at(y: androidx.compose.runtime.MutableFloatState, h: androidx.compose.runtime.MutableFloatState) = Modifier.onGloballyPositioned { y.floatValue = it.positionInRoot().y; h.floatValue = it.size.height.toFloat() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val d = androidx.compose.ui.platform.LocalDensity.current.density
+        val (k, top) = stage(maxHeight.value)
+        val end = (top + 244 * k) * d
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(64.dp).onGloballyPositioned { s.mark.floatValue = it.positionInRoot().y }) {
+                FireMark(FireApp.Hearth, pal, 64.dp, Modifier.graphicsLayer { val gone = seg(time.value, 0.35f, 0.75f); alpha = 1 - gone; scaleX = 1 - 0.1f * gone; scaleY = scaleX }, flame = 0f, label = null)
+            }
+            BasicText("Starting", at(one, oneHigh).graphicsLayer { translationY = (end - one.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireText(14.sp, pal.sub))
+            BasicText(s.title, at(two, twoHigh).graphicsLayer { translationY = (end + oneHigh.floatValue + 4 * d - two.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireTitle(30.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.size(24.dp))
+        }
+        Box(Modifier.fillMaxWidth().graphicsLayer { translationY = end + oneHigh.floatValue + twoHigh.floatValue + 16 * d; alpha = smooth(time.value, 1.9f, 2.1f) }, contentAlignment = Alignment.TopCenter) { StartBar(s, 220.dp, 5.dp, 13) }
     }
 }
 
@@ -255,7 +325,11 @@ class SecondStart {
     fun view(c: android.content.Context): View = skewerView(c) { Screen() }
 
     @Composable internal fun Screen() {
-        val pal = LocalFire.current
+        val pal = Starting.now?.look?.takeIf { !quiet }?.pal ?: LocalFire.current
+        androidx.compose.runtime.CompositionLocalProvider(LocalFire provides pal) { Page(pal) }
+    }
+
+    @Composable private fun Page(pal: app.hearth.skewer.firelight.FirePal) {
         FireBackdrop(pal, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
             val b = picture
@@ -269,23 +343,39 @@ class SecondStart {
 
 @Composable
 fun StartingScreen(s: Starting) {
+    val look = s.look
+    if (look == null) { StartingPage(s); return }
+    // a start by Hearth: its colours until the game shows, and its units, counted from the whole screen with Android's text size left out
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val real = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.density
+        val unit = real * app.hearth.skewer.SkewerScale.of(constraints.maxWidth / real, constraints.maxHeight / real)
+        androidx.compose.runtime.CompositionLocalProvider(LocalFire provides look.pal, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(unit, 1f)) { StartingPage(s) }
+    }
+}
+
+@Composable
+private fun StartingPage(s: Starting) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}) {
         val t = s.time(anim)
         FireBackdrop(pal, Modifier.fillMaxSize().graphicsLayer { alpha = if (s.home) smooth(t.value, 0.05f, 0.45f) else 1f })
         if (s.stopped == null) SkewerCover(s, t)
+        if (s.hand && s.stopped == null) {   // first exactly what Hearth shows
+            val hearths by remember { androidx.compose.runtime.derivedStateOf { t.value < HEARTH } }
+            if (hearths) app.hearth.skewer.firelight.FireStarting(FireApp.Hearth, s.title, pal, Modifier.fillMaxSize())
+        }
         Column {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val why = s.stopped
-                if (why != null) FireStateScreen("${s.name.ifEmpty { "The game" }} stopped", why, pal, mark = { ColdEmber() }) {
+                if (why != null) FireStateScreen("${s.title.ifEmpty { "The game" }} stopped", why, pal, mark = { ColdEmber() }) {
                     s.buttons.forEachIndexed { i, (name, run) -> Box(Modifier.clickable(remember { MutableInteractionSource() }, null) { run.run() }) { FireButton(name, pal, s.at == i, animate = anim) } }
                 }
             }
             val play = s.skip
             val close = s.close
             if (s.stopped != null) FireBottomBar(pal, listOf(FireHint("A", s.buttons.getOrNull(s.at)?.first ?: "Select", onClick = { s.buttons.getOrNull(s.at)?.second?.run() }), FireHint("B", "Library", onClick = { close?.run() })), side = side())
-            else if (s.shaders != null) FireBottomBar(pal, listOfNotNull(if (play != null && s.note == null) FireHint("X", "Play now", onClick = { s.play() }) else null, FireHint("B", "Close", onClick = { close?.run() })), side = side())
+            else if (s.shaders != null) FireBottomBar(pal, listOfNotNull(if (play != null && s.note == null) FireHint("X", "Play now", onClick = { s.play() }) else null, FireHint("B", "Close", onClick = { if (close != null) s.leave() })), side = side())
         }
     }
 }

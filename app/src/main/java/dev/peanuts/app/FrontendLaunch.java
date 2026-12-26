@@ -165,9 +165,9 @@ public final class FrontendLaunch extends Activity {
 
         Intent play = new Intent(this, GameActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra("title_id", g.titleId).putExtra("name", g.name).putExtra("game", g.gameDir).putExtra("pack", pack).putExtra("frontend", true);   // pack, not g.packDir
-        dev.peanuts.screens.Screens.startGame(this, play);   // Swap screens falls back to the current display if Android refuses the other one (#131)
+        dev.peanuts.screens.Screens.startGame(this, app.hearth.skewer.ui.Handover.sent(this, play));   // Swap screens falls back to the current display if Android refuses the other one (#131)
         dev.peanuts.GameReturn.remember(this, g.titleId, g.name, g.gameDir, pack);   // the app's icon goes back to this game while it runs (GameReturn)
-        finish();
+        if (!app.hearth.skewer.ui.Handover.on(this)) finish();   // Skewer: the handover from Hearth holds this screen until the game covers it
     }
 
     /** Home, with the game when there is one (MainActivity.fromFrontend: its card's Play, or the steps a picked game takes) */

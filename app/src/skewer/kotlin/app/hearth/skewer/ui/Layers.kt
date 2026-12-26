@@ -134,7 +134,7 @@ object Layers {
         if (watching) return
         watching = true
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it) } } }
+            override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it) } } }
             override fun onActivityCreated(a: Activity, s: Bundle?) {}
             override fun onActivityStarted(a: Activity) {}
             override fun onActivityResumed(a: Activity) { cover(a) }

@@ -201,7 +201,7 @@ public final class UpdateCheckJvmTest {
         eq("0.1.4", v(UpdateCheck.tagVersion("v0.1.4")), "v tag");
         eq("0.1.4", v(UpdateCheck.tagVersion("0.1.4")), "bare tag");
         eq("1.20.300", v(UpdateCheck.tagVersion("V1.20.300")), "upper-case V, several digits");
-        eq(null, v(UpdateCheck.tagVersion("v0.1.4-rc1")), "rc tag");
+        eq("0.1.4-rc1", v(UpdateCheck.tagVersion("v0.1.4-rc1")), "rc tag: Skewer's test versions");
         eq("0.1.3", v(UpdateCheck.tagVersion("v0.1.3-1")), "PEANUTS: a numeric suffix (the tag form 0.1.1 and 0.1.2 do not see)");
         eq("0.1.4", v(UpdateCheck.tagVersion("0.1.4-12")), "PEANUTS: a numeric suffix on a bare tag");
         eq(null, v(UpdateCheck.tagVersion("v0.1.3-")), "PEANUTS: a dash alone");
@@ -285,7 +285,7 @@ public final class UpdateCheckJvmTest {
         eq(null, pick(cur, rel("v0.1.3", false, true, apk("v0.1.3")), rel("v0.1.2", false, true, apk("v0.1.2"))), "nothing newer");
         eq(null, pick(cur, rel("v0.1.5", true, true, apk("v0.1.5"))), "a draft is skipped");
         eq("v0.1.4", pick(cur, rel("v0.1.5", true, true, apk("v0.1.5")), rel("v0.1.4", false, true, apk("v0.1.4"))), "the newest that is no draft");
-        eq("v0.1.4", pick(cur, rel("v0.2.0-rc1", false, true, apk("v0.2.0-rc1")), rel("nightly", false, true, apk("nightly")), rel("v0.1.4", false, true, apk("v0.1.4"))), "non-semver tags skipped");
+        eq("v0.1.4", pick(cur, rel("v0.2.0-beta1", false, true, apk("v0.2.0-beta1")), rel("nightly", false, true, apk("nightly")), rel("v0.1.4", false, true, apk("v0.1.4"))), "non-semver tags skipped");
         eq("v0.1.10", pick(cur, rel("v0.1.9", false, true, apk("v0.1.9")), rel("v0.1.10", false, true, apk("v0.1.10")), rel("v0.1.4", false, true, apk("v0.1.4"))), "the highest whatever the order");
         UpdateCheck.Asset zip = new UpdateCheck.Asset("source.zip", "https://github.com/x/y/releases/download/v0.1.6/source.zip", 10, null);
         eq("v0.1.4", pick(cur, rel("v0.1.6", false, true, zip), rel("v0.1.5", false, true), rel("v0.1.4", false, true, apk("v0.1.4"))), "a release without an APK is skipped");

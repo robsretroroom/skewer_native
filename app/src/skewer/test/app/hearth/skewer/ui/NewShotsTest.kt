@@ -18,6 +18,17 @@ class StartShotsTest : Shots() {
     @Test fun startLight() = shot("start-light", FireMode.Light) { StartingScreen(game("Dustline Rally: Championship Edition")) }
     /** On its way from the library: three moments. */
     @Test fun startMoves() = listOf(0.2f, 0.75f, 1.3f).forEachIndexed { i, t -> shot("start-move-${i + 1}") { StartingScreen(game("Bramble & Bone").apply { from(activity, Shots.picture("Bramble & Bone"), 1, floatArrayOf(282f, 287f, 204f, 18f, 1245f, 700f), false); at0 = t }) } }
+    /** The handover from Hearth, moment by moment. At 0.29 Hearth's own picture, at 0.3 Skewer's drawing of it: they must be the same. */
+    @Test fun hands() {
+        fun start(name: String, t: Float, mode: String = "dark", accent: String = "#FFFFB454", w: Int = 1245, h: Int = 700, file: String = "hand") = shot(file + "-" + (t * 100).toInt(), w = w, h = h) {
+            activity.intent = android.content.Intent().putExtra("title", name).putExtra("hearthMode", mode).putExtra("hearthAccentBase", accent).putExtra("skewer_handover_at", 1L)
+            StartingScreen(Starting("Other name").apply { from(activity, Shots.picture("Lanternfall"), 0, null, false); at0 = t })
+        }
+        for (t in listOf(0.29f, 0.3f, 0.5f, 0.7f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f)) start("Moonlit Harbor", t)
+        start("Dustline Rally: Championship Edition and the Long Road Home to the Sea", 0.29f, "light", "#FF4A6FA8", file = "hand-light"); start("Dustline Rally: Championship Edition and the Long Road Home to the Sea", 0.3f, "light", "#FF4A6FA8", file = "hand-light")
+        start("Dustline Rally: Championship Edition and the Long Road Home to the Sea", 2.2f, "light", "#FF4A6FA8", file = "hand-light"); start("Moonlit Harbor", 60f, "amoled", "#FF7CE0C3", file = "hand-amoled")
+        activity.intent = android.content.Intent()
+    }
     @Test fun startUp() = shot("up-start", w = 616, h = 1245) { StartingScreen(game()) }
     @Test fun secondStart() { Starting("x"); val s = SecondStart().apply { bind("Lanternfall", Shots.picture("Lanternfall")); line = "Starting the game" }; shot("second-start", w = 1240, h = 1080) { s.Screen() } }
     @Test fun first() = shot("start-first") { StartingScreen(Starting("Lanternfall").apply { from(activity, null, 0, null, false) }) }

@@ -8,6 +8,10 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/skewer_blank</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/skewer_bg</item>
     </style>
+    <!-- The game's screen: Android's empty start window is left out, so nothing flashes between the start screen here and the game's own -->
+    <style name="Theme.Skewer.Game" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
     <color name="skewer_start_amoled">#FF000000</color>
     <color name="skewer_start_light">#FFF4EBE1</color>
     <color name="skewer_start_system">#FFF4EBE1</color>

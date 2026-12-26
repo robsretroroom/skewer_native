@@ -57,6 +57,7 @@ public final class Screens {
             return;
         }
         GameReturn.startedOn(launcher, Display.INVALID_DISPLAY);
+        if (app.hearth.skewer.ui.Handover.open(launcher, intent)) return;   // Skewer: a start by Hearth goes on from Hearth's own picture
         boolean lift = dev.peanuts.ui.LaunchLift.go(launcher, intent);   // Home's cover lifts into the start screen while the game starts
         try { launcher.startActivity(intent); }
         catch (RuntimeException e) { if (lift) dev.peanuts.ui.LaunchLift.cancel(); throw e; }

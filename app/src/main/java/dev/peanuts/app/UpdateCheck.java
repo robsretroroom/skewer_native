@@ -157,7 +157,9 @@ final class UpdateCheck {
     // release from 0.1.3 on is tagged so. The suffix is not part of the version; "-rc1" and other words are still not releases.
     // A fourth number is a hotfix of X.Y.Z (v0.1.11.1: above 0.1.11, below 0.1.12; a missing one is 0). Every app up to 0.1.10 matches a tag whole against three
     // numbers, so it never sees such a release (nothing offered, no page opened): only apps from 0.1.11 on find hotfixes
-    private static final Pattern TAG = Pattern.compile("[vV]?(\\d{1,6})\\.(\\d{1,6})\\.(\\d{1,6})(?:\\.(\\d{1,6}))?(?:-\\d{1,4})?");
+    private static final Pattern TAG = Pattern.compile("[vV]?(\\d{1,6})\\.(\\d{1,6})\\.(\\d{1,6})(?:\\.(\\d{1,6}))?(?:-\\d{1,4}|-rc\\d{1,4})?");
+    // Skewer: a test version vX.Y.Z-rcN counts, as in Paul's other apps: rc1 below rc2, both below X.Y.Z
+    private static final Pattern RC = Pattern.compile("-rc(\\d{1,4})$");
     private static final Pattern APP = Pattern.compile("[vV]?(\\d{1,6})\\.(\\d{1,6})\\.(\\d{1,6})(?:\\.(\\d{1,6}))?(?:[^0-9].*)?");
     private static final Pattern HEX = Pattern.compile("[0-9a-fA-F]{64}");
 
@@ -167,22 +169,24 @@ final class UpdateCheck {
     /** The app's own version (versionName): X.Y.Z or X.Y.Z.W, optionally followed by a suffix ("0.1.3", "0.1.11.1", "0.1.1-test"), else null ("0.1-bringup": no update check) */
     static int[] appVersion(String name) { return match(APP, name); }
 
-    /** Four numbers, the hotfix 0 when there is none */
+    private static final int FINAL = 10_000;
+    /** Four numbers, the hotfix 0 when there is none; and the test version's, FINAL when it is none (Skewer) */
     private static int[] match(Pattern p, String s) {
         if (s == null) return null;
         Matcher m = p.matcher(s.trim());
         if (!m.matches()) return null;
-        return new int[] {Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), m.group(4) == null ? 0 : Integer.parseInt(m.group(4))};
+        Matcher rc = RC.matcher(s.trim());
+        return new int[] {Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), m.group(4) == null ? 0 : Integer.parseInt(m.group(4)), rc.find() ? Integer.parseInt(rc.group(1)) : FINAL};
     }
 
     /** Numeric comparison, part by part (0.1.10 is above 0.1.9, 0.1.11.1 above 0.1.11 and below 0.1.12) */
     static int compare(int[] a, int[] b) {
-        for (int k = 0; k < 4; k++) if (a[k] != b[k]) return Integer.compare(a[k], b[k]);
+        for (int k = 0; k < 5; k++) if (a[k] != b[k]) return Integer.compare(a[k], b[k]);
         return 0;
     }
 
     /** "0.1.11", "0.1.11.1": a hotfix 0 is not written */
-    static String text(int[] v) { return v[0] + "." + v[1] + "." + v[2] + (v[3] != 0 ? "." + v[3] : ""); }
+    static String text(int[] v) { return v[0] + "." + v[1] + "." + v[2] + (v[3] != 0 ? "." + v[3] : "") + (v[4] != FINAL ? "-rc" + v[4] : ""); }
 
     /** Marks an asset whose digest names SHA-256 but is not 64 hex digits: it cannot be verified, so it is never installed */
     static final String BAD_DIGEST = "";

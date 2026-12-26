@@ -11,8 +11,10 @@ public final class SkewerScale {
 
     public static float of(Context c) { Configuration k = c.getResources().getConfiguration(); return of(k.screenWidthDp, k.screenHeightDp); }
 
-    public static float of(int widthDp, int heightDp) {
-        int s = Math.min(widthDp, heightDp);
+    public static float of(int widthDp, int heightDp) { return of((float) widthDp, (float) heightDp); }
+
+    public static float of(float widthDp, float heightDp) {
+        float s = Math.min(widthDp, heightDp);
         return s <= 0 ? 1f : Math.max(MIN, Math.min(MAX, s / REF_SHORT_DP)) * FACTOR;
     }
 }
