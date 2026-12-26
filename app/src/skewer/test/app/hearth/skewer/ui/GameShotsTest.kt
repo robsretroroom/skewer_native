@@ -36,9 +36,9 @@ class GameShotsTest : Shots() {
         fun walked(a: android.app.Activity, g: GameFacts, name: String, keys: List<Int>) {
             Walk.keys(); a.setContentView(android.widget.FrameLayout(a))
             val l = Layer(a, { "game" }) { set -> GameScreen(g, set) }
-            l.attach(1); Walk.view = l.view; Walk.idle(600); println("STATE KEY $name start has=${l.view.hasFocus()} touch=${l.view.isInTouchMode} last=${System.identityHashCode(Focused.last)} wanted=${System.identityHashCode(Focused.wanted)} who=${System.identityHashCode(Focused.who)}")
-            for (k in keys) { l.key(android.view.KeyEvent(0, k)); Walk.idle(20); l.key(android.view.KeyEvent(1, k)); Walk.idle(120); println("STATE KEY $name $k has=${l.view.hasFocus()} touch=${l.view.isInTouchMode} last=${System.identityHashCode(Focused.last)} who=${System.identityHashCode(Focused.who)} row=${RowsState.focused}") }
-            Walk.idle(500); Shots.put(name, l.view); Walk.view = null
+            l.attach(1); Walk.view = l.view; Walk.idle(600); l.view.requestFocusFromTouch(); Walk.idle(200)
+            for (k in keys) { l.key(android.view.KeyEvent(0, k)); Walk.idle(20); l.key(android.view.KeyEvent(1, k)); Walk.idle(120) }
+            Walk.idle(500); check(l.view.hasFocus()) { "$name: nothing has the focus" }; Shots.put(name, l.view); Walk.view = null
             a.setContentView(android.view.View(a))
         }
         fun facts(name: String, action: String = "Play", note: String? = null, tiles: List<GameTile>? = null) = GameFacts(
