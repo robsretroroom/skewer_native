@@ -1,17 +1,24 @@
 A test build of Skewer, based on Peanuts Native 0.2.3. Expect rough edges.
 
+Skewer now counts its versions like Hearth: 0.3.0-rc1, rc2 and so on, then 0.3.0. **Version 0.2.3.11 does not find this one by itself: install it by hand once.** From here on, the updater finds each new version (System, Beta updates on).
+
 ## New
-- Every screen follows the new boards: library from A to Z, a game's page with six tiles, building with one Pause button, finished and stopped builds, and settings with a page of rows for each card.
-- Starting a game shows the skewer in the fire instead of Peanuts' peanut, also while shaders are prepared.
-- Quick menu: Android's Back opens it, by button or by swipe. Select stays the game's minus. For a controller without Back, set a shortcut in Settings, Controls. Six tabs, and "Where you left off".
-- A short tour after the first setup, and one for the quick menu in the first game. Settings, System shows them again.
-- The second screen in the library, while building and in a game.
-- Settings search and a game's text box use Hearth's keys.
-- Touch buttons and Arrange screens can be set by the controller.
+- **Starting a game from Hearth:** Hearth's Starting screen turns into Skewer's without a jump. The flame grows into the fire, the cover drops in, the skewer lands with a small knock. Needs Hearth 0.3.0-rc13.
+- **All pages in Firelight:** controllers, button mapping, drivers, build kits, storage, Miis, amiibo, reports and the others.
+- **Views:** a grid, a list and Showcase, with four ways to sort. Everything works held upright too.
+- **Second screen:** its settings are all in one place: brightness, black background, shifting picture, dimming and the frame time graph.
+- **Free up space:** tick several old builds and delete them together.
+
+## Changed
+- Match Hearth is off at first on a new install. If you already had Skewer, it stays on.
+- "Menu sounds" is now "Interface sounds", "As in Android" is now "Follow system".
+- While Skewer matches Hearth, the sound volume is set in Hearth.
+- Held upright, a finger gets Android's keyboard, a controller the app's own keys.
+- Android's start screen has the colors of the look chosen in Skewer.
+- A button's hint is only shown while the button does something.
 
 ## Known
-- Pages behind the settings (controllers, drivers, build kits and others) are still Peanuts' own in Firelight's colors.
-- Not tried with a running game yet: the quick menu and its tour, pausing, the second screen in a game, typing for a game.
+- Not tried yet: the whole handover from Hearth on a real device, and a second screen with a running game.
 
 Skewer only runs games you dumped yourself. It contains no games, keys or firmware.
 

@@ -71,6 +71,12 @@ key BUTTON_B BUTTON_B; "$adb" emu multidisplay del 1; sleep 2
 "$adb" shell settings put global animator_duration_scale 0   # drawn by the processor here: a breathing picture would keep it busy
 "$adb" root > /dev/null; sleep 4; "$adb" wait-for-device
 page() { local n="$1" c="$2"; shift 2; "$adb" shell am start -W -n "$p/$c" "$@" > /dev/null 2>&1; sleep 4; shot "dev-$n"; }
+# a start by Hearth that fails: the message can be read, and afterwards nothing see-through is left over the frontend
+hands() { "$adb" shell am start -n "$p/$1" --es title "'Moonlit Harbor'" --es hearthMode dark --es hearthAccentBase "'#FFFFB454'" --es hearthVolume 60 "${@:3}" > /dev/null 2>&1; sleep 4; shot "emu-hand-$2"; }
+left() { echo "STATE LEFT $1 $("$adb" shell dumpsys activity activities | grep -cE "Hist .*(FrontendLaunch|GameActivity)") screens, in front $("$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120)"; }
+"$adb" shell input keyevent HOME; sleep 1
+hands app.hearth.skewer.Launch missing --es game /sdcard/none.nsp; "$adb" shell input keyevent BACK; sleep 2; shot emu-hand-missing-after; left missing
+hands dev.peanuts.app.GameActivity game --es title_id 0100000000010000 --es name Lanternfall --es game /sdcard/none.nsp --es pack /sdcard/none --ez frontend true --el skewer_handover_at 1; "$adb" shell input keyevent DPAD_CENTER; sleep 1; "$adb" shell input keyevent ENTER; sleep 3; shot emu-hand-game-after; left game
 page kits dev.peanuts.ui.KitsPage; key BUTTON_L1; sleep 6; shot dev-kits-all; key DPAD_DOWN DPAD_DOWN; shot dev-kits-row; key BUTTON_A; sleep 4; shot dev-kits-versions; key BUTTON_X; sleep 1; shot dev-kits-news; key BUTTON_B; shot dev-kits-versions-back; key BUTTON_B; key BUTTON_B
 page companions dev.peanuts.ui.KitsPage --ez companions true; key BUTTON_L1; sleep 6; shot dev-companions-all; key BUTTON_B
 page drivers dev.peanuts.ui.DriverActivity; key DPAD_DOWN BUTTON_A; sleep 1; shot dev-driver-get; key BUTTON_A; sleep 8; shot dev-driver-files; key BUTTON_B; shot dev-driver-back; key BUTTON_B BUTTON_B
