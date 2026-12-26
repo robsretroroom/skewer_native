@@ -128,7 +128,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
 
     val all get() = laid.lines + laid.bar + laid.sideRows + laid.dots
     /** Worked out once for every change, not for every row that asks. */
-    val now: Line? by androidx.compose.runtime.derivedStateOf { all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: laid.bar.firstOrNull() }
+    val now: Line? by androidx.compose.runtime.derivedStateOf { all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: (if (p.key == FIGURE) laid.lines.firstOrNull { it.kind == PageItem.TEXT } else null) ?: laid.bar.firstOrNull() }
 
     companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false; /** Whether the row with the focus is where one can see it. */ internal var inSight: () -> Boolean = { true }; internal var where: () -> String = { "" } }
     fun on(l: Line) {
@@ -181,7 +181,7 @@ internal fun rememberRows(p: RowsFacts): RowsState {
 }
 
 /** What A does on the row with the focus, null where it does nothing. */
-private fun verb(l: Line?, word: String): String? = when { l != null && l.item.pick -> word; l == null || l.locked || (!l.item.does || !l.item.enabled) && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
+private fun verb(l: Line?, word: String): String? = when { l?.kind == PageItem.TEXT -> null; l != null && l.item.pick -> word; l == null || l.locked || (!l.item.does || !l.item.enabled) && l.acts.isEmpty() || l.kind == PageItem.SLIDER -> null; l.kind == PageItem.BUTTON -> "Select"; !l.item.does -> l.acts[0].title; l.card && l.title == "Add" -> "Add"; l.card -> l.acts.firstOrNull { it.item.title.startsWith("Switch to") }?.let { "Play as" } ?: "Select"; else -> word }
 
 /** The buttons of a row that A does not press. */
 private fun more(l: Line?): List<Line> = if (l?.item?.pick == true) emptyList() else l?.acts.orEmpty().let { a -> if (l?.item?.does == false) a.drop(1) else a }.filter { it.item.enabled }

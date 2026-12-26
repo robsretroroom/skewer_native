@@ -134,8 +134,8 @@ internal fun colorName(rgb: Int): String {
     return when {
         h[2] < 0.24f -> "Black"
         h[1] < 0.13f -> if (h[2] > 0.88f) "White" else "Gray"
-        h[0] < 14f || h[0] >= 345f -> if (h[2] < 0.55f) "Dark red" else if (h[1] < 0.45f) "Pink" else "Red"
-        h[0] < 46f -> if (h[2] < 0.72f) "Brown" else if (h[1] < 0.5f) "Blond" else "Orange"
+        h[0] < 14f || h[0] >= 345f -> if (h[2] < 0.42f) "Red brown" else if (h[2] < 0.55f) "Dark red" else if (h[1] < 0.45f) "Pink" else "Red"
+        h[0] < 46f -> if (h[2] < 0.72f) "Brown" else if (h[1] < 0.7f) "Blond" else "Orange"
         h[0] < 68f -> if (h[2] < 0.6f) "Olive" else "Yellow"
         h[0] < 165f -> "Green"
         h[0] < 200f -> "Turquoise"
@@ -270,6 +270,8 @@ private fun ColumnScope.Tiles(m: MiiDo, l: Look, colors: Boolean, stamp: Int, be
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS))) {
             val room = maxWidth - 28.dp
             fun per(size: Int) = ((room + 10.dp) / (size + 10).dp).toInt().coerceAtLeast(3)
+            fun fill(size: Int) = per(size).let { (room - 10.dp * (it - 1)) / it }   // a full row reaches from edge to edge
+            val tile = fill(84)
             val rows = remember(field, room) {
                 if (!colors) (0 until l.count).chunked(per(84)).map { Tray(picks = it) }
                 else if (l.palette != COMMON) (0 until (if (l.palette == SKIN) 10 else 12)).chunked(per(58)).map { Tray(picks = it) }
@@ -287,7 +289,7 @@ private fun ColumnScope.Tiles(m: MiiDo, l: Look, colors: Boolean, stamp: Int, be
                         r.picks.forEach { k ->
                             Press({ m.set(field, k); did() }, focus = if (k == opened) start else null, onFocus = { RowsState.focused = "${l.title} ${k + 1}"; RowsState.held = true }) { f ->
                                 FireScrollEnds(f, i == 0, i == rows.lastIndex, list, anim)
-                                if (colors) Dot(Color(m.rgb(l.palette, k)), k == now, f, if (r.big) 58 else 44) else Style(m, l, k, k == now, f, stamp)
+                                if (colors) Dot(Color(m.rgb(l.palette, k)), k == now, f, if (r.big) 58 else 44) else Style(m, l, k, k == now, f, stamp, tile)
                             }
                         }
                     }
@@ -308,14 +310,14 @@ private fun Dot(c: Color, on: Boolean, f: Boolean, size: Int) {
 }
 
 @Composable
-private fun Style(m: MiiDo, l: Look, k: Int, on: Boolean, f: Boolean, stamp: Int) {
+private fun Style(m: MiiDo, l: Look, k: Int, on: Boolean, f: Boolean, stamp: Int, size: androidx.compose.ui.unit.Dp) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
     val px = with(LocalDensity.current) { 96.dp.roundToPx() }
     var b by remember(k, l) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(k, l, stamp) { if (m.parts()) m.picture(l.field, k, l.zoom, px) { b = it } }
-    Box(Modifier.size(84.dp).fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).then(if (on) Modifier.border(2.dp, pal.accent, shape) else Modifier), contentAlignment = Alignment.Center) {
+    Box(Modifier.width(size).height(84.dp).fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).then(if (on) Modifier.border(2.dp, pal.accent, shape) else Modifier), contentAlignment = Alignment.Center) {
         b?.let { Image(it.asImageBitmap(), "${l.title} ${k + 1}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             ?: BasicText(if (l.none && k == 0) "None" else "${if (l.none) k else k + 1}", style = fireText(15.sp, fireInk(f, pal.onFocus, pal.sub, anim), FontWeight.SemiBold))
     }
