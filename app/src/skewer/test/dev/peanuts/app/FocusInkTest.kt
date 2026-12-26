@@ -26,7 +26,16 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.Implements
 
 /** Peanuts' native library, which a test has not: every call answers with nothing. */
-@Implements(Native::class) class NoNative
+@Implements(Native::class) class NoNative {
+    companion object {
+        @JvmStatic @org.robolectric.annotation.Implementation fun fpsCapStatus(): String = "0 0 0 0"
+        @JvmStatic @org.robolectric.annotation.Implementation fun frameGenStatus(): String = ""
+        @JvmStatic @org.robolectric.annotation.Implementation fun frameGenBackend(): String = ""
+        @JvmStatic @org.robolectric.annotation.Implementation fun skipStatus(): String = ""
+        @JvmStatic @org.robolectric.annotation.Implementation fun cheatStatusUtf8(): ByteArray = ByteArray(0)
+        @JvmStatic @org.robolectric.annotation.Implementation fun ctrlState(): ByteArray = ByteArray(0)
+    }
+}
 
 /** Whether what has the focus in the quick menu can be read: words, hints and what a row writes while the focus stands on it, against the light fill. */
 @RunWith(RobolectricTestRunner::class)
@@ -92,6 +101,7 @@ class FocusInkTest : Shots() {
         val cards = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         box.addView(cards)
         val k = Cards(a, cards, 1f, 78, 560) { }
+        k.section("Speed")
         k.toggle(2, "game", "Let the game decide", "From the next start", false) {}
         k.choice(4, "resolution", "Console mode", "", arrayOf("Docked", "Handheld"), 0) {}
         k.open(5, "sharpness", "Sharpening", "", "Medium") {}
