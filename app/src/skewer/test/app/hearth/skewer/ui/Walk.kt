@@ -12,7 +12,7 @@ import org.robolectric.Shadows.shadowOf
 class Walk(private val page: String, private val pictures: MutableSet<String>) {
     val wrong = ArrayList<String>()
     companion object {
-        fun idle(ms: Long) { repeat((ms / 20).toInt().coerceAtLeast(1)) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)) } }
+        fun idle(ms: Long) { repeat((ms / 20).toInt().coerceAtLeast(1)) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(15) } }   // coroutines wait in real time
         fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(28)
         fun keys() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
     }
@@ -29,7 +29,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
         var stops = 0
         var last: Any? = null
         // to the top first
-        repeat(60) { val was = Focused.last; l.send(KeyEvent.KEYCODE_DPAD_UP); if (Focused.last === was) return@repeat }
+        run { var up = 0; repeat(60) { val was = Focused.last; l.send(KeyEvent.KEYCODE_DPAD_UP); if (Focused.last === was) up++ else up = 0; if (up > 1) return@run } }
         l.send(KeyEvent.KEYCODE_DPAD_DOWN)
         while (stops < 70 && Focused.last !== last) {
             last = Focused.last
@@ -42,7 +42,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                 var deep = 0
                 while (Popups.top(a) != null && deep < 4) {
                     val p = Popups.top(a)!!
-                    if (p.at == null) { println("STATE LATE $title | ${p.told} | touch ${l.view.isInTouchMode} focus ${l.view.hasFocus()} of ${a.window.decorView.findFocus()?.javaClass?.simpleName} window ${l.view.hasWindowFocus()}"); idle(1500); println("STATE LATER $title | ${p.told} | ${p.at}") }
+                    if (p.at == null) { println("STATE LATE $title | touch ${l.view.isInTouchMode} focus ${l.view.hasFocus()} of ${a.window.decorView.findFocus()?.javaClass?.simpleName} window ${l.view.hasWindowFocus()}"); idle(1500); println("STATE LATER $title | ${p.at}") }
                     val ok = p.at != null && p.at == p.first
                     println("STATE POPUP $page | $title | ${p.title} | wants ${p.first} | has ${p.at} | ${if (ok) "ok" else "WRONG"}")
                     if (!ok) wrong += "$page, $title: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
