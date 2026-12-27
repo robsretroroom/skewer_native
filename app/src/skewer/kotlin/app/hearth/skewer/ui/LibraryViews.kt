@@ -437,7 +437,7 @@ internal fun ColumnScope.Empty(actions: HomeActions, focus: FocusRequester) {
     val (title, text) = when {
         none && Model.scanning -> "Looking for games" to "In your game folder"
         none -> "No games yet" to "Put the files of games you dumped yourself into your game folder. Skewer brings none."
-        HomeState.tab == "favorites" -> "No favorites yet" to "Y on a game makes it a favorite"
+        HomeState.tab == "favorites" -> "No favorites yet" to (if (hinted()) "Y on a game makes it a favorite" else "The star on a game makes it a favorite")
         HomeState.tab == "recent" -> "Nothing played yet" to "Games you play show up here"
         HomeState.tab == "ready" -> "Nothing is ready yet" to "Build a game first"
         else -> "Everything is built" to "New games show up here"
