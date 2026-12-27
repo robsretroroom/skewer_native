@@ -672,12 +672,12 @@ public final class SkewerBridge {
 
     /** The second screen's page while a game without a companion runs (StatsView): its brightness, what spares the screen, its graph. Peanuts has these behind a button on that page */
     private static void second(Activity a, LinearLayout c) {
-        PUi.Setting light = new PUi.Setting(a, "", "Second screen brightness", null).value(PeanutsPrefs.statsBrightness(a) + " %");
+        PUi.Setting light = new PUi.Setting(a, "", "Second screen brightness", null).value(PeanutsPrefs.statsBrightness(a) + "%");
         android.widget.SeekBar bar = new android.widget.SeekBar(a);
         bar.setMax(14);   // 30 to 100 %, in steps of 5
         bar.setProgress((PeanutsPrefs.statsBrightness(a) - 30) / 5);
         bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) { PeanutsPrefs.statsBrightness(a, 30 + p * 5); light.value(30 + p * 5 + " %"); }
+            @Override public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) { PeanutsPrefs.statsBrightness(a, 30 + p * 5); light.value(30 + p * 5 + "%"); }
             @Override public void onStartTrackingTouch(android.widget.SeekBar b) {}
             @Override public void onStopTrackingTouch(android.widget.SeekBar b) {}
         });
