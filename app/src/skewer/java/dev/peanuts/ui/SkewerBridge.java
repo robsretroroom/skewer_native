@@ -267,8 +267,9 @@ public final class SkewerBridge {
         String state = Library.homeState(f.titleId);
         java.io.File pack = f.packDir == null || f.packDir.isEmpty() ? null : new java.io.File(f.packDir);
         String built = f.built && pack != null ? android.text.format.DateUtils.formatDateTime(a, new java.io.File(pack, "pack.tsv").lastModified(), android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH) : null;
-        GameFacts g = new GameFacts(f.titleId.toUpperCase(java.util.Locale.ROOT), f.name, f.built, action, run, missing(f),
-                builds ? "Building" : state != null ? state : f.missing != null ? "Not supported yet" : f.built ? "Ready" : "Not built", plays || builds,
+        String why = missing(f);
+        GameFacts g = new GameFacts(f.titleId.toUpperCase(java.util.Locale.ROOT), f.name, f.built, action, run, why,
+                builds ? "Building" : state != null ? state : why != null ? why.endsWith(NEEDS_KIT) ? "Needs a build kit" : "Not supported yet" : f.built ? "Ready" : "Not built", plays || builds,
                 e == null ? null : SkewerPages.hours(e.ms), e == null || e.last <= 0 ? null : SkewerPages.ago(e.last), null, built, tiles,
                 k -> {
                     if (k.equals("@local")) dev.peanuts.local.PlayTogether.open(a, f.titleId, f.name, f.gameDir, f.packDir, f.play);
@@ -298,11 +299,13 @@ public final class SkewerBridge {
         SkewerPages.show(a, "game");
     }
 
+    private static final String NEEDS_KIT = " needs a build kit first.";
+
     /** Why the game cannot be played: where only its build kit is missing, that. Peanuts' other reasons (a kit for a newer version, a dump that lacks something) stay as they are */
     private static String missing(GamePage.Facts f) {
         if (f.missing == null || !f.missing.endsWith("Install an app version that includes it.")) return f.missing;
         dev.peanuts.build.PnkFeedClient.FeedEntry kit = KitsUi.cachedEntry(f.titleId);
-        if (KitsUi.pnkCanDownload(kit)) return (f.name == null || f.name.isEmpty() ? "This game" : f.name) + " needs a build kit first.";
+        if (KitsUi.pnkCanDownload(kit)) return (f.name == null || f.name.isEmpty() ? "This game" : f.name) + NEEDS_KIT;
         return kit == null && KitsUi.kitsKnown() ? "There is no build kit for this game yet." : f.missing;
     }
 
