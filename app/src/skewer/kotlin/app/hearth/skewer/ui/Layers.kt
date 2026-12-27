@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireController
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
@@ -139,7 +140,7 @@ object Layers {
     @JvmStatic fun watch(app: Application) {
         if (watching) return
         watching = true
-        app.hearth.skewer.firelight.FireController.start(app)
+        FireController.start(app)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it, a) } } }
             override fun onActivityCreated(a: Activity, s: Bundle?) {}
