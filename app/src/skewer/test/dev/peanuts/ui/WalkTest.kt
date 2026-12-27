@@ -45,7 +45,7 @@ abstract class WalkBase {
         for (k in keys) try {
             val open = { if (Model.page != "rows" || Model.rows?.key != k) { dev.peanuts.app.SkewerPort.settings(a); Walk.idle(300); SettingsPage.openKey(k); Walk.idle(900) } }
             open()
-            val w = Walk("settings " + k, pictures); w.go(a, Regex("Show the tour|Run the setup again|Accent colour|Tour of Skewer|Setup again|Accent")) { open() }; wrong += w.wrong
+            val w = Walk("settings " + k, pictures); w.go(a, Regex("Light|Dark|AMOLED|Follow system|Show the tour|Run the setup again|Accent colour|Tour of Skewer|Setup again|Accent")) { open() }; wrong += w.wrong
         } catch (t: Throwable) { failed(k, t) }
         tell()
     }
@@ -78,7 +78,10 @@ class WalkSetupTest : WalkBase() {
         key(96, 1500); println("STATE SETUP 2 ${at()}")
         for (i in 0 until 4) key(20); println("STATE SETUP 2 low ${at()}")
         fun who() = app.hearth.skewer.ui.Focused.let { "${at()} who=${System.identityHashCode(it.who)} wanted=${System.identityHashCode(it.wanted)}" }
-        for (step in 3..4) {
+        key(96, 1200); println("STATE SETUP 3 ${at()}")   // the folders start on a card, the saves folder
+        app.hearth.skewer.ui.Shots.put("walk-setup-3", l.view)
+        for (i in 0 until 3) key(20)
+        for (step in 4..5) {
             key(96, 160)
             // the button keeps the focus under the new page's requester: else the page asks for it on and on and pulls it back from the next press
             assertTrue("step $step: the page knows its button has the focus, ${who()}", app.hearth.skewer.ui.Focused.let { it.who === it.wanted })

@@ -32,7 +32,7 @@ class Wiring(unittest.TestCase):
 
     def test_text_input_follows_the_mapping(self):   # the input box over the game takes the game's A and B, not Android's BUTTON_B as Back
         t = (JAVA / 'TextInput.java').read_text()
-        self.assertIn('InGamePanel.keys(a, e.getDeviceId())', t)   # the pressing controller's own A and B over the game's
+        self.assertIn('InGamePanel.gameKeys(a, e.getDeviceId())', t)   # the pressing controller's own A and B over the game's
         self.assertIn('PadPanel.role(', t)
         self.assertIn('new PadPanel.Release()', t)   # the release of the press that opened the box does nothing
         self.assertIn('static int role(int[] cb, int keyCode)', (JAVA / 'PadPanel.java').read_text())

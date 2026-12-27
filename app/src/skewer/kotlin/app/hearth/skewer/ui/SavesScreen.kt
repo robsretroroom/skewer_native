@@ -145,7 +145,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                     Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(own(Color(0xFF1F120C)))) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     val (wide, near) = fireHalos(pal)
                     val at = "You start where the game saved, not at this exact moment."
-                    val big = fireTitle(24.sp, if (light) pal.onArt().text else own(Color(0xFFFFF3E6))); val small = fireText(13.sp, if (light) pal.onArt().sub else own(Color(0xFFE8C9AE)), FontWeight.Normal)
+                    val big = fireTitle(24.sp, if (light) pal.onArt().text else own(Color(0xFFFFF3E6))); val small = fireText(13.sp, if (light) pal.onArt().text else own(Color(0xFFE8C9AE)), FontWeight.Normal)
                     for ((words, style) in listOf(now.whenIt to big, at to small)) Box {
                         if (light) BasicText(words, Modifier.clearAndSetSemantics {}, style = style.copy(shadow = wide))
                         BasicText(words, style = if (light) style.copy(shadow = near) else style)

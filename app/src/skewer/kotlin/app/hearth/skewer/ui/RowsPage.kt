@@ -539,7 +539,7 @@ private fun Verdict(l: Laid) {
     val pal = LocalFire.current
     Column(Modifier.padding(start = side(), end = side(), bottom = FireSpec.EDGE).fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         l.asideTitle?.let { BasicText(it, style = fireTitle(28.sp, pal.text).copy(textAlign = TextAlign.Center)) }
-        l.asideText?.takeIf { it.isNotBlank() }?.let { BasicText(it.replace("\n", " "), style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 20.sp, textAlign = TextAlign.Center)) }
+        l.asideText?.takeIf { it.isNotBlank() }?.let { BasicText(it.replace(Regex("\n+"), " \u00B7 "), style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 20.sp, textAlign = TextAlign.Center)) }
     }
 }
 

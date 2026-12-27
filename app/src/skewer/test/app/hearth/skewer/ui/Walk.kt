@@ -26,7 +26,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
 
     private fun Layer.send(code: Int) { key(KeyEvent(KeyEvent.ACTION_DOWN, code)); idle(20); key(KeyEvent(KeyEvent.ACTION_UP, code)); idle(80) }
     /** Pages with the names of real games, or with what a server says today: walked through like the others, but no picture of them is kept. */
-    private val unseen = Regex("(page|end)-(gamecatalogpage|kitspage-companions|readinessactivity).*|end-(driveractivity|settings-about)|pop-mod-kits|page-driveractivity-.*")
+    private val unseen = Regex("(page|end)-(gamecatalogpage|kitspage-companions|readinessactivity).*|end-(driveractivity|settings-about)|pop-mod-kits|pop-what-changed|page-driveractivity-.*")
     private fun picture(name: String, l: Layer) { if (!unseen.matches(name) && pictures.add(name)) runCatching { Shots.put(name, l.view) }.onFailure { println("STATE NOPIC $name $it") } }
 
     private val dumped = HashSet<String>()

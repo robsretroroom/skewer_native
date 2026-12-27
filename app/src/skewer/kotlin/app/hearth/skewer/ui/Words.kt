@@ -221,8 +221,8 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("Frontend folder", "Show built games in Hearth", { if (it.line.startsWith("/")) place(it.line) else "Each built game gets a small file that starts it" }, t(""), "Each game that is ready gets a small file in a folder Hearth can read. Pressed there, it starts the game here."), R("Open Hearth")),
     ),
     "look" to listOf(
-        G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }, "Dark, Light and AMOLED, or as Android has it now."), R("Light", sub = t("Light background")), R("Dark", sub = t("The default")), R("AMOLED", sub = t("True black")), R("Follow system", sub = t("Switches with Android"))),
-        G("Accent", R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."), R("Animations", sub = t("The splash and moving focus"))),
+        G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }, "Dark, Light and AMOLED, or as Android has it now."), R("Light", sub = t("Light background")), R("Dark", sub = t("The default")), R("AMOLED", sub = t("True black")), R("Follow system", sub = t("Switches with Android")),
+            R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."), R("Animations", sub = t("The splash and moving focus"))),
         G("Sound", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") })),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
     ),
@@ -506,7 +506,7 @@ internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: 
 /** Skewer's own rows of a card: the themes stand on the page itself, one row does the update, and one the saves folder. */
 private fun own(p: RowsFacts, items: List<PageItem>, follows: Boolean): List<PageItem> = when (p.key) {
     "look" -> if (follows) items else items.flatMap { x ->
-        if (x.title != "Look") listOf(x)
+        if (x.title != "Look" || x.kind == PageItem.HEAD) listOf(x)
         else THEMES.map { n -> PageItem(PageItem.ROW, n, "", x.view).also { r -> r.picked = x.line == n; r.act = Runnable { SkewerPages.activity()?.let { a -> app.hearth.skewer.SkewerLook.choose(a, "mode", MODES.getValue(n)) } } } }
     }
     "app" -> items.filter { it.title != "App update" }
@@ -592,6 +592,7 @@ internal fun sayPopup(f: PopupFacts): PopupWords {
     if (f.title == "Delete the app's data?") clearing(f)?.let { return it }
     if (f.items.any { it.title == "What is in the folder?" }) return folders(f)
     if (f.title == "Add a folder") return another(f)
+    if (f.title == SavesPlace.ASK) return PopupWords(f.title, f.items.map { Line(it, it.title, it.line.ifBlank { null }) }, null)   // its lines are whole sentences, none is a value
     val rows = downloads(f.items).filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
     return PopupWords(POPUPS[f.title] ?: say(f.title), rows, f.chosen.takeIf { it >= 0 }?.let { c -> rows.firstOrNull { it.item === f.items.getOrNull(c) } })
 }
