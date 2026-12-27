@@ -29,6 +29,8 @@ internal class Laid(
     val title: String, val sub: String?, val lines: List<Line>, val bar: List<Line> = emptyList(), val aside: List<Line> = emptyList(), val asideTitle: String? = null, val asideText: String? = null,
     /** The word of A on a row. */
     val verb: String = "Select",
+    /** That word for a row that does something else, "" where A changes nothing; null: [verb]. */
+    val verbs: ((PageItem) -> String?)? = null,
     /** A page Peanuts draws with something of its own: shown larger. */
     val picture: PageItem? = null,
     /** Large at the top of the panel beside the list: an icon, or a number or verdict ([asideTitle]). */
@@ -92,6 +94,8 @@ internal class PageWords(
     val fold: Fold? = null,
     /** The page is called after what it shows. */
     val named: ((List<PageItem>) -> String?)? = null,
+    /** What A does on a row, where it is not [verb]; "" for nothing. */
+    val verbs: ((PageItem) -> String?)? = null,
 )
 
 /** Rows ([fits]) that get a page of their own ([words]) behind one row. */
@@ -109,6 +113,7 @@ internal fun say(s: String): String {
     return x
 }
 private val SWAPS = listOf(
+    Regex(" Settings \u203A Library \u203A Add folder \u203A Frontend pictures takes them from ES-DE or Cocoon\\.") to "", Regex("\\bFrontend pictures\\b") to "Pictures from ES-DE or Cocoon",   // not in Add a folder any more
     Regex("Settings \u203A Console\\b") to "Settings \u203A Library",   // Skewer keeps the keys and the firmware there
     Regex("\\bPhone's language\\b") to "The device's language", Regex("\\bThe phone's clock\\b") to "The device's own", Regex("\\bThis phone\\b") to "This device", Regex("\\bthis phone\\b") to "this device", Regex("\\bphone's\\b") to "device's", Regex("\\bphones\\b") to "devices", Regex("\\bPhone\\b") to "Device", Regex("\\bphone\\b") to "device",
     Regex("\\bBottom screen\\b") to "Second screen", Regex("\\bbottom screen\\b") to "second screen", Regex("\\bin-game menu\\b") to "quick menu", Regex("\\bIn-game menu\\b") to "Quick menu", Regex("\\bOn Home\\b") to "In the library", Regex("\\bon Home\\b") to "in the library", Regex("\\bHome shows\\b") to "the library shows",
@@ -155,7 +160,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("View", sub = t("Showcase, a grid or a list"), value = plain, about = "How the library shows your games. The button at the bottom left of the library switches it too."),
             R("Sort by", sub = t("Recent always goes by last played"), value = plain, about = "The order of your games in the library. What cannot be played yet stands at the end.")),
         G("Games", R("Open game page first", sub = t("A opens the page, not the game"), about = "On, A on a game opens its page. Off, the game starts at once, and its page is in its options."), R("Played", "Play time", value = plain, sub = t(null))),
-        G("Pictures", R("Frontend pictures", "Pictures from Hearth", sub = { it.line.takeIf { l -> l.startsWith("/") }?.let(::place) ?: it.line })),
+        G("Pictures", R("Frontend pictures", "Pictures from ES-DE or Cocoon", sub = { it.line.takeIf { l -> l.startsWith("/") }?.let(::place) ?: it.line })),
     ),
     "building" to listOf(
         G("Builds",
@@ -209,7 +214,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
     "hearth" to listOf(
         G("Together with Hearth",
             R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. The look, the accent and the volume are then set in Hearth."),
-            R("Hearth's game folder", sub = t("Use the same games"), value = { it.line.substringAfterLast(" \u00B7 ") }, about = "The folder Hearth keeps your games in. With the same one, each app shows what the other finds."),
+            R("Hearth's game folder", sub = t("Use the same games"), value = { it.line.substringAfterLast(" \u00B7 ") }, about = "The folder Hearth keeps your games in. With the same one, each app shows what the other finds. Press it again to turn it off; no file is deleted."),
             R("Frontend folder", "Show built games in Hearth", { if (it.line.startsWith("/")) place(it.line) else "Each built game gets a small file that starts it" }, t(""), "Each game that is ready gets a small file in a folder Hearth can read. Pressed there, it starts the game here."), R("Open Hearth")),
     ),
     "look" to listOf(
@@ -287,6 +292,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
             G("Add one", R("From the internet", sub = { it.line }, value = t("")), R("Pick a zip file", "From a file", t("A driver zip"))),
         ), "Use", icon = FireIcons.chip, aside = "Another driver can fix a picture or run faster. If a game stops starting, come back to the system's own.",
         drop = setOf("System is the phone's own driver.", "This phone's GPU is"), home = "GPU driver", ticks = true,
+        verbs = { x -> if (x.on == true || x.picked == true) "" else when (x.title) { "From the internet" -> "Open"; "Pick a zip file" -> "Choose"; else -> null } },
         fold = Fold("Add a driver", "From the internet", "Lists of known drivers", { it.kind == PageItem.ROW && "github.com" in it.line }, PageWords(
             "Get a GPU driver", { "From GitHub" }, listOf(G("", R("*", sub = { it.line.substringBefore(" github.com").removeSuffix(".") }, value = t("See")))), "See", icon = FireIcons.chip,
             aside = "Skewer loads a driver from its maker's own page on GitHub, never from anywhere else.")),
@@ -306,7 +312,8 @@ private val PAGES: Map<String, PageWords> = mapOf(
     "TouchPage" to PageWords("On-screen controls", { "For every game" }, listOf(
         G("", R("Show", sub = { x -> x.line.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifEmpty { null } }, value = before(":")), R("Edit layout", "Edit the layout", t("Move and resize each button"), t("")), R("Size", sub = t(null), value = plain), R("Opacity", "Strength", t(null), plain), R("Vibrate on press", sub = t(null)))),
         bar = listOf("Import layout" to "Import\u2026", "Export layout" to "Export\u2026"), drop = setOf("Tap the preview")),
-    "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use", groups = listOf(G("", R("*", sub = { it.line.removePrefix("In use").trim(' ', '\u00B7').ifEmpty { null } }, value = { if (it.line.startsWith("In use")) "In use" else "" }, ember = { it.line.startsWith("In use") }))), aside = "A pressed button always lights up."),
+    "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use",
+        verbs = { x -> if (x.title == "Save these colors") "Save" else if (x.opens) (if (x.line.isBlank()) "Open" else "Change") else if (x.line.startsWith("In use")) "" else null }, groups = listOf(G("", R("*", sub = { it.line.removePrefix("In use").trim(' ', '\u00B7').ifEmpty { null } }, value = { if (it.line.startsWith("In use")) "In use" else "" }, ember = { it.line.startsWith("In use") }))), aside = "A pressed button always lights up."),
     "TouchSkins" to PageWords("Skin of the buttons", { "For all games" }, verb = "Open", groups = listOf(G("", R("*", sub = { it.line.removePrefix("In use").trim(' ', '\u00B7').ifEmpty { null } }, value = { if (it.line.startsWith("In use")) "In use" else "" }, ember = { if (it.title.startsWith("Import")) null else it.line.startsWith("In use") }))), aside = "A skin only changes how the buttons look. Where they are, their size and what they press stay."),
     "ReadinessActivity" to PageWords("Check this device", verb = "Open", bigRow = true, groups = listOf(G("", R("*", sub = { it.line }, value = { it.acts.firstOrNull()?.title.orEmpty() }, ember = { it.lit }))), bar = listOf("Run again" to "Check again", "Share" to "Share it"), drop = setOf("Copy report", "\u2713", "!", "\u2715", "\u2026")),
     "GameCatalogPage" to PageWords(verb = "Open", couples = true),
@@ -492,7 +499,7 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     var w = PAGES[p.key] ?: PageWords()
     val head = if (p.kind == "popup") null else all.firstOrNull { it.kind == PageItem.HEAD }
     if (w.home != null && head != null && head.title != w.home) w = w.inside ?: w
-    val raw = join(all.filter { x -> x !== head && !(x.kind == PageItem.BUTTON && x.title == "Back") && w.drop.none { d -> x.title == d || d.length > 3 && x.title.startsWith(d) } }.let { if (w.chips) chips(it) else if (w.couples) couples(it) else it }, w.pairs, w.after)
+    val raw = join(all.filter { x -> x !== head && !(x.kind == PageItem.BUTTON && x.title == "Back") && !(p.key == "DriverActivity" && x.kind == PageItem.TEXT && x.title == p.line) && w.drop.none { d -> x.title == d || d.length > 3 && x.title.startsWith(d) } }.let { if (w.chips) chips(it) else if (w.couples) couples(it) else it }, w.pairs, w.after)
     val tabs = w.tabs?.let { f -> raw.filter { it.kind == PageItem.BUTTON && f(it) } }.orEmpty()
     val x = w.x?.let { k -> raw.firstOrNull { it.kind == PageItem.BUTTON && it.title == k.first } }
     val y = w.y?.let { k -> raw.firstOrNull { (it.kind == PageItem.BUTTON || it.kind == PageItem.FIELD) && it.title.startsWith(k.first) } }
@@ -528,8 +535,8 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
         return Line(l.item, if (i > 0) l.title.substring(0, i) else l.title, l.sub, if (i > 0) l.title.substring(i + 3) else l.value, l.about, if (i > 0) l.title.substring(0, i) else l.name, l.item.on ?: l.ember, false, l.acts)
     }
     return Laid(
-        heading, (if (p.key == "Advanced" && p.line.isNotEmpty()) "For ${p.line}" else w.sub?.invoke(all))?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick).let { l -> if (p.key == "MiiActivity") l.map { if (it.title == "New Mii") Line(it.item, "New") else it }.sortedBy { it.title == "New" } else l }, barred + loose.map { Line(it, say(it.title)) },
-        if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: w.aside, w.verb, picture,
+        heading, (if (p.line.isNotEmpty() && (p.key == "Advanced" || p.key == "DriverActivity" && w === PAGES[p.key])) "For ${p.line}" else w.sub?.invoke(all))?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick).let { l -> if (p.key == "MiiActivity") l.map { if (it.title == "New Mii") Line(it.item, "New") else it }.sortedBy { it.title == "New" } else l }, barred + loose.map { Line(it, say(it.title)) },
+        if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: w.aside, w.verb, w.verbs, picture,
         w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, w.barBeside, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all && rows.any { it.on != null },
     )
 }
@@ -549,6 +556,7 @@ internal const val RUNS = " is still running"
 internal fun sayPopup(f: PopupFacts): PopupWords {
     if (f.title == "Delete the app's data?") clearing(f)?.let { return it }
     if (f.items.any { it.title == "What is in the folder?" }) return folders(f)
+    if (f.title == "Add a folder") return another(f)
     val rows = downloads(f.items).filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
     return PopupWords(POPUPS[f.title] ?: say(f.title), rows, f.chosen.takeIf { it >= 0 }?.let { c -> rows.firstOrNull { it.item === f.items.getOrNull(c) } })
 }
@@ -556,15 +564,24 @@ internal fun sayPopup(f: PopupFacts): PopupWords {
 /** Add a folder: what can be in it, the four kinds the player has first. */
 private fun folders(f: PopupFacts): PopupWords {
     val saves = if (f.items.any { it.title == "Saves" }) null else SkewerPages.activity()?.let { dev.peanuts.ui.SkewerBridge.savesFolder(it) }?.also { x -> val go = x.act; x.act = Runnable { SkewerPages.activity()?.let { a -> Popups.top(a)?.let(Popups::back) }; go?.run() } }
-    val items = f.items.filter { it.kind == PageItem.ROW } + listOfNotNull(saves)
+    val items = f.items.filter { it.kind == PageItem.ROW && it.title != NO_FOLDER } + listOfNotNull(saves)
     val rows = items.map { x ->
         val k = KINDS.firstOrNull { it.first == x.title }
         Line(x, k?.second ?: say(x.title), if (x === saves) place(x.line) else if (k == null) say(x.line).ifBlank { null } else k.third, icon = FOLDER_ICONS[x.title] ?: FireIcons.folder)
     }.sortedBy { l -> KINDS.indexOfFirst { it.first == l.item.title }.let { if (it < 0) 99 else it } }
     return PopupWords("What is in the folder?", rows, null, shuts = true)
 }
-private val KINDS = listOf(Triple("Games", "Games", "NSP, XCI and dump folders"), Triple("Updates and DLC", "Updates and DLC", null), Triple("Builds", "Builds", "Where built games go"), Triple("Saves", "Saves", null), Triple("Frontend pictures", "Pictures from Hearth", "Covers and banners"), Triple("Frontend", "Show built games in Hearth", "A small file for each"))
-private val FOLDER_ICONS = mapOf("Games" to FireIcons.pad, "Updates and DLC" to FireIcons.plus, "Builds" to FireIcons.layers, "Saves" to SkewerIcons.save, "Frontend pictures" to FireIcons.image, "Frontend" to FireIcons.page, "Allow file access" to FireIcons.lock)
+/** The same once a folder was added: what was, and what else can be, in the words of the first question. */
+private fun another(f: PopupFacts): PopupWords = PopupWords("Add a folder", f.items.filter { it.title != NO_FOLDER }.map { x ->
+    val l = line(null, x)
+    val name = KINDS.firstOrNull { it.first == x.title }?.second ?: l.title
+    val kind = KINDS.firstOrNull { it.first == l.value }?.second ?: l.value
+    Line(x, name, l.sub, kind, l.about, name, l.ember, l.locked, l.acts)
+}, null)
+/** Peanuts' folder for the covers of two other frontends. Hearth keeps its own to itself, so Skewer does not ask for one; a folder set before stays in Settings. */
+private const val NO_FOLDER = "Frontend pictures"
+private val KINDS = listOf(Triple("Games", "Games", "NSP, XCI and dump folders"), Triple("Updates and DLC", "Updates and DLC", null), Triple("Builds", "Builds", "Where built games go"), Triple("Saves", "Saves", null), Triple("Frontend", "Show built games in Hearth", "A small file for each"))
+private val FOLDER_ICONS = mapOf("Games" to FireIcons.pad, "Updates and DLC" to FireIcons.plus, "Builds" to FireIcons.layers, "Saves" to SkewerIcons.save, "Frontend" to FireIcons.page, "Allow file access" to FireIcons.lock)
 
 /** What goes when Skewer's data is deleted: a row for each, with its size; all of it is named, the keys and settings too. */
 private fun clearing(f: PopupFacts): PopupWords? {

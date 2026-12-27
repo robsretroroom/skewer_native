@@ -53,6 +53,9 @@ class SetupFacts(
 ) {
     /** How many of [found] still need a build. */
     @JvmField var open = found
+    /** How many of [found] lie in Hearth's folder, -1 while the folders are looked through; and taking that folder off the list. */
+    @JvmField var hearthFound = 0
+    @JvmField var dropHearth: Runnable? = null
 }
 
 private val STEPS = listOf("Welcome", "From your console", "Controls", "Hearth", "Done")
@@ -90,9 +93,9 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
             Choice("New build kits", onOff(kits, "Looked for once a day, each one signed", "Only when you look for them")) { kits = !kits },
             Choice("Only while charging", onOff(remember(v) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c) }, "Builds wait for the charger", "Builds run on battery too")) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c, !dev.peanuts.PeanutsPrefs.buildOnlyCharging(c)); SkewerLook.changed(c) },
         ))
-        3 -> if (remember(v) { SkewerLook.hearthThere(c) }) Triple("Together with Hearth", "Hearth is installed. Skewer can look and sound like it.", listOfNotNull(
+        3 -> if (remember(v) { SkewerLook.hearthThere(c) }) Triple("Together with Hearth", if (s.hearthFolder != null) "Hearth is installed. Skewer can match its look and use its games." else "Hearth is installed. Skewer can look and sound like it.", listOfNotNull(
             Choice("Match Hearth", onOff(remember(v) { SkewerLook.followsHearth(c) }, "Colors, accent and sound volume", "Skewer has its own look")) { SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) },
-            if (s.hearthFolder != null) Choice("Hearth\u2019s game folder", if (usesHearth) "On. $count" else "Off. ${place(s.hearthFolder)}") { if (usesHearth) FireSounds.play(FireSound.Edge) else s.useHearth.run() } else null,
+            if (s.hearthFolder != null) Choice("Hearth\u2019s game folder", if (usesHearth) "On. " + (when (s.hearthFound) { -1 -> "Looking for games"; 0 -> "No Switch games in it yet"; 1 -> "1 game in it"; else -> "${s.hearthFound} games in it" }) else "Off. Skewer can look for games there too") { if (usesHearth) s.dropHearth?.run() else s.useHearth.run() } else null,
         )) else Triple("The look of Skewer", "Hearth is not installed, so Skewer uses its own look. If you add Hearth later, Skewer can match it. That is in Settings, Hearth.", listOf(
             Choice("Look", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "Follow system" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
         ))

@@ -20,6 +20,8 @@ class GameShotsTest : Shots() {
     }
     @Test fun game() { fill(); banner("Lanternfall"); shot("game", before = { Thread.sleep(400) }) { GameScreen(facts("Lanternfall")) {} } }
     @Test fun plain() { fill(); shot("game-plain") { GameScreen(facts("Ashen Crown")) {} } }
+    /** It cannot be built: its kit is missing on the device, or there is none. */
+    @Test fun kits() { fill(); for ((n, why) in listOf("game-needs-kit" to "Ashen Crown needs a build kit first.", "game-no-kit" to "There is no build kit for this game yet.")) shot(n) { GameScreen(GameFacts("Ashen Crown", "Ashen Crown", false, null, null, why, "Not supported yet", false, null, null, null, null, listOf(GameTile("files", "Storage", "Folders, shortcut, remove from list")), {}, {})) {} } }
     /** All its areas as tiles, and a newer kit over them. */
     @Test fun all() { fill(); banner("Lanternfall"); val g = facts("Lanternfall", tiles = listOf(GameTile("graphics", "Picture and speed", "Docked, 1x, 60 fps"), GameTile("mods", "Mods and cheats", "2 on, 1 off", true), GameTile("companion", "Companion", "Map, on the bottom screen", true), GameTile("saves", "Saves", "10 in the timeline", true),
         GameTile("build", "Build", "Update 1.2.1, 1 DLC, kit 1.3", true), GameTile("files", "Storage", "Folders, shortcut, remove from list"), GameTile("options", "Game options", "Nothing set for this game"), GameTile("controls", "Controls", "As for all games"), GameTile("amiibo", "amiibo", "3 in your shelf"), GameTile("@local", "Play together", "With others on this Wi-Fi"),

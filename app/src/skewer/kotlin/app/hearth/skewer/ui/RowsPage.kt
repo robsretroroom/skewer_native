@@ -378,7 +378,7 @@ private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): Lis
     val n = s.now
     val copy = more(n).firstOrNull { it.title == "Copy" }
     return listOfNotNull(
-        (if (s.besideOn) "Select" else verb(n, s.laid.verb))?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER && !n.locked && n.item.enabled) FireHint("D-pad", "Change") else null,
+        (if (s.besideOn) "Select" else verb(n, n?.takeIf { it.kind == PageItem.ROW }?.let { s.laid.verbs?.invoke(it.item) } ?: s.laid.verb)?.ifEmpty { null })?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER && !n.locked && n.item.enabled) FireHint("D-pad", "Change") else null,
         copy?.let { FireHint("Y", "Copy", onClick = { it.item.press(); s.again() }) },
         more(n).filter { it !== copy }.let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options") else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
             ?: if (n?.item?.flip != null && n.item.view.hasOnClickListeners()) FireHint("X", "Details", onClick = { n.item.more() }) else null,

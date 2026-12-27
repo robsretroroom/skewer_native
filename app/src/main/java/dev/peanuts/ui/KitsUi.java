@@ -272,6 +272,9 @@ final class KitsUi {
         return cachedEntries.get(titleId.toUpperCase(Locale.ROOT));
     }
 
+    /** Skewer: whether the list of kits was read, so a game missing in it has none */
+    static boolean kitsKnown() { PnkFeedClient.FeedSnapshot s = cachedSnapshot; return s != null && !s.entries.isEmpty(); }
+
     static void cacheFeedEntry(String titleId, PnkFeedClient.FeedEntry entry) {
         if (titleId == null || titleId.isEmpty()) return;
         String key = titleId.toUpperCase(Locale.ROOT);

@@ -205,8 +205,32 @@ public final class SkewerBridge {
         int open = 0;
         for (LibraryScanner.Title t : Library.titlesNow()) if (t.status == LibraryScanner.Status.BUILD) open++;
         setup.open = open;
+        if (h != null) {
+            Library now = Library.now();
+            setup.hearthFound = now != null && now.scanningNow() ? -1 : gamesIn(h.getPath());
+            setup.dropHearth = () -> dropGames(a, h.getPath());
+        }
         Model.INSTANCE.setSetup(setup);
         SkewerPages.show(a, "setup");
+    }
+
+    /** How many of the library's games lie in this folder */
+    private static int gamesIn(String dir) {
+        List<String> one = java.util.Collections.singletonList(dir);
+        int n = 0;
+        for (LibraryScanner.Title t : Library.titlesNow()) {
+            boolean in = t.base != null && dev.peanuts.folders.FolderList.holding(one, t.base.file.getPath()) != null;
+            for (LibraryScanner.Source s : t.originals) in |= dev.peanuts.folders.FolderList.holding(one, s.file.getPath()) != null;
+            if (in) n++;
+        }
+        return n;
+    }
+
+    /** A game folder off the list, as its own Remove in Settings does; its files stay */
+    private static void dropGames(Activity a, String dir) {
+        dev.peanuts.folders.FolderKind k = dev.peanuts.folders.FolderKinds.GAMES;
+        k.save(a, dev.peanuts.folders.FolderList.remove(k.list(a), dir));
+        LibraryFolders.changed(a);
     }
 
     public static void buildAll(Activity a) { Library.buildAll(a); }
@@ -243,7 +267,7 @@ public final class SkewerBridge {
         String state = Library.homeState(f.titleId);
         java.io.File pack = f.packDir == null || f.packDir.isEmpty() ? null : new java.io.File(f.packDir);
         String built = f.built && pack != null ? android.text.format.DateUtils.formatDateTime(a, new java.io.File(pack, "pack.tsv").lastModified(), android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH) : null;
-        GameFacts g = new GameFacts(f.titleId.toUpperCase(java.util.Locale.ROOT), f.name, f.built, action, run, f.missing,
+        GameFacts g = new GameFacts(f.titleId.toUpperCase(java.util.Locale.ROOT), f.name, f.built, action, run, missing(f),
                 builds ? "Building" : state != null ? state : f.missing != null ? "Not supported yet" : f.built ? "Ready" : "Not built", plays || builds,
                 e == null ? null : SkewerPages.hours(e.ms), e == null || e.last <= 0 ? null : SkewerPages.ago(e.last), null, built, tiles,
                 k -> {
@@ -272,6 +296,14 @@ public final class SkewerBridge {
         }));
         Model.INSTANCE.setGame(g);
         SkewerPages.show(a, "game");
+    }
+
+    /** Why the game cannot be played: where only its build kit is missing, that. Peanuts' other reasons (a kit for a newer version, a dump that lacks something) stay as they are */
+    private static String missing(GamePage.Facts f) {
+        if (f.missing == null || !f.missing.endsWith("Install an app version that includes it.")) return f.missing;
+        dev.peanuts.build.PnkFeedClient.FeedEntry kit = KitsUi.cachedEntry(f.titleId);
+        if (KitsUi.pnkCanDownload(kit)) return (f.name == null || f.name.isEmpty() ? "This game" : f.name) + " needs a build kit first.";
+        return kit == null && KitsUi.kitsKnown() ? "There is no build kit for this game yet." : f.missing;
     }
 
     /** The areas in the board's order: the six of the page's tiles first */
@@ -605,8 +637,18 @@ public final class SkewerBridge {
             java.util.List<java.io.File> roms = SkewerPages.hearthGames(a);
             if (!roms.isEmpty()) {
                 String dir = roms.get(0).getPath();
-                boolean used = PeanutsPrefs.gameDirs(a).contains(dir);
-                c.addView(new PUi.Setting(a, "", "Hearth's game folder", v -> { if (!PeanutsPrefs.gameDirs(a).contains(dir)) LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, dir, null); }).chevron(a).value("Use the same games \u00B7 " + (used ? "In use" : "Use it")).view);
+                PUi.Setting same = new PUi.Setting(a, "", "Hearth's game folder", null).chevron(a);
+                Runnable say = () -> {
+                    int n = gamesIn(dir);
+                    same.value("Use the same games \u00B7 " + (!PeanutsPrefs.gameDirs(a).contains(dir) ? "Off" : n == 0 ? "On, no games yet" : n == 1 ? "On, 1 game" : "On, " + n + " games"));
+                };
+                same.view.setOnClickListener(v -> {
+                    if (PeanutsPrefs.gameDirs(a).contains(dir)) dropGames(a, dir); else LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, dir, null);
+                    say.run();
+                    Library.rescan(a, say);   // the number, once the folder was looked through
+                });
+                say.run();
+                c.addView(same.view);
             }
             android.content.Intent open = a.getPackageManager().getLaunchIntentForPackage("app.hearth.home");
             if (open != null) c.addView(new PUi.Setting(a, "", "Open Hearth", v -> a.startActivity(open)).chevron(a).view);
