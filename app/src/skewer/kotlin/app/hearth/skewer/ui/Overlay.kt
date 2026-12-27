@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.hearth.skewer.SplashOwner
-import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireIcons
@@ -98,7 +97,7 @@ internal fun PausedScreen(name: String, onMenu: Boolean, go: () -> Unit, quick: 
                     Box(Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = quick)) { FireButton("Quick menu", pal, onMenu, icon = FireIcons.quickMenu, animate = anim) }
                 }
             }
-            FireBottomBar(pal, listOf(FireHint("A", if (onMenu) "Open" else "Go on", onClick = if (onMenu) quick else go), FireHint("Back", "Quick menu", onClick = quick)), side = side())
+            SkewerBar(pal, listOf(FireHint("A", if (onMenu) "Open" else "Go on", onClick = if (onMenu) quick else go), FireHint("Back", "Quick menu", onClick = quick)), side = side())
         }
     }
 }
@@ -114,9 +113,10 @@ object GraphicsCover {
     private var stop: Runnable? = null
     private var down = false
     @JvmStatic fun make(a: Activity, cancel: Runnable): View {
-        stop = cancel; down = false
-        val n = a.intent.getStringExtra("name")
-        return skewerView(a) { GraphicsScreen(if (n == null || n == "null") "" else n) { cancel.run() } }.also { it.isClickable = true }
+        val name = a.intent.getStringExtra("name").let { if (it == null || it == "null") "" else it }
+        val ask = Runnable { dev.peanuts.ingame.SkewerAsk.cancelBuild(a, name, cancel) }   // the question goes with the game's process when the build ends
+        stop = ask; down = false
+        return skewerView(a) { GraphicsScreen(name) { ask.run() } }.also { it.isClickable = true }
     }
     /** GameActivity.dispatchKeyEvent while it shows; [back]: this controller's B. */
     @JvmStatic fun key(e: KeyEvent, back: Int): Boolean {
@@ -133,7 +133,7 @@ internal fun GraphicsScreen(name: String, cancel: () -> Unit) {
         app.hearth.skewer.firelight.FireStarting(app.hearth.skewer.firelight.FireApp.Hearth, name, pal, Modifier.fillMaxSize(), mark = { app.hearth.skewer.firelight.FireMark(app.hearth.skewer.firelight.FireApp.Skewer, pal, 64.dp, label = null) }, loading = true, animate = LocalAnim.current)
         Column(Modifier.align(Alignment.BottomCenter)) {
             if (upright()) androidx.compose.foundation.text.BasicText(say, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp), style = app.hearth.skewer.firelight.fireText(14.sp, pal.sub))
-            FireBottomBar(pal, listOf(FireHint("B", "Cancel the build", onClick = cancel)), side = side(), left = { if (!upright()) androidx.compose.foundation.text.BasicText(say, style = app.hearth.skewer.firelight.fireText(14.sp, pal.sub)) })
+            SkewerBar(pal, listOf(FireHint("B", "Cancel the build", onClick = cancel)), side = side(), left = { if (!hinted()) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); Tap("Cancel the build", app.hearth.skewer.firelight.FireButtonStyle.Glass, null) { cancel() } } else if (!upright()) androidx.compose.foundation.text.BasicText(say, style = app.hearth.skewer.firelight.fireText(14.sp, pal.sub)) })
         }
     }
 }

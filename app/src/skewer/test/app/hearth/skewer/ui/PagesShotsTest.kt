@@ -123,6 +123,12 @@ class UprightPagesTest : Shots() {
     private val groups = listOf("Face buttons" to 2, "Layout" to 2, "L, R, ZL, ZR" to 1, "Left stick" to 0, "Right stick" to 0, "Stick presses" to 0, "D-pad" to 0, "+ and \u2212" to 0)
     @Test fun stepUp() = shot("up-step", w = 616, h = 1245) { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 10, 19, "Push the left stick to the right", "All the way, then let go.", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "ls-right") } }
     @Test fun storageUp() = deep("up-storage", "popup", "Storage", 616, 1245, text("Found 18.4 GB that can go; 6.1 GB ticked. Saves are never listed or removed."), head("Old builds \u00B7 12.0 GB"), row("Copper Tides 1.2.0 \u00B7 6.1 GB") { on = true }, row("Night Ferry 1.0 \u00B7 5.9 GB") { on = false }, button("Remove ticked"))
+    /** A phone held upright with the setting Controller on: the hints stay. */
+    @Test fun withHints() {
+        app.hearth.skewer.SkewerLook.controller(activity, 1)
+        deep("up-storage-hints", "popup", "Storage", 616, 1245, head("Old builds \u00B7 12.0 GB"), row("Copper Tides 1.2.0 \u00B7 6.1 GB") { on = true }, button("Close"), button("Delete the ticked"))
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
+    }
     /** The twelve accents, with the pages' own upright layout. */
     @Test fun accents() {
         val v = View(activity); val p = app.hearth.skewer.SkewerLook.prefs(activity)
@@ -133,3 +139,25 @@ class UprightPagesTest : Shots() {
         p.edit().clear().commit()
     }
 }
+
+/** What is new with kit 31: the rows of Controls and Players and saves, the question where saves go, B as the button that confirms, and a phone with a controller. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
+class NamesShotsTest : Shots() {
+    private fun row(t: String, line: String = "", more: PageItem.() -> Unit = {}) = PageItem(PageItem.ROW, t, line, View(activity)).apply { opens = true; more() }
+    private fun head(t: String) = PageItem(PageItem.HEAD, t, "", View(activity))
+    private fun page(name: String, key: String, title: String, l: List<PageItem>) = shot(name) { RowsPage(RowsFacts("settings", key, title, "", listOf("users" to "Players and saves", "look" to "Look and sound", "controls" to "Controls"), {}, {}, { l })) {} }
+    private val controls get() = listOf(head("Controllers"), row("Controller", "Auto"), row("Button layout", app.hearth.skewer.SkewerLook.letter(activity, true) + " confirms"), row("Controllers", "1 connected"), row("Button mapping", "Default"), head("Touch"), row("On-screen controller", "Auto"))
+    @Test fun controls() = page("rows-controls", "controls", "Controls", controls)
+    /** B confirms: the hints show the other letters, and a press on B is the menus' A. */
+    @Test fun other() {
+        val c = activity; app.hearth.skewer.SkewerLook.put(c, "confirm_b", true)
+        org.junit.Assert.assertEquals("B", app.hearth.skewer.SkewerLook.letter(c, true))
+        org.junit.Assert.assertEquals(android.view.KeyEvent.KEYCODE_BUTTON_A, app.hearth.skewer.SkewerLook.own(c, android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_BUTTON_B)).keyCode)
+        page("rows-controls-b", "controls", "Controls", controls)
+        app.hearth.skewer.SkewerLook.prefs(c).edit().clear().commit()
+    }
+    @Test fun theme() = page("rows-theme", "look", "Look and sound", listOf(head("Look"), row("Look", "Dark"), row("Accent", "Amber"), row("Animations") { on = true; opens = false }, head("Sound"), row("Haptics", "System")))
+}
+

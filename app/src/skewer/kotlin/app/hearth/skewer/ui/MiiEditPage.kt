@@ -50,6 +50,7 @@ import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireFocusKind
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireHintKey
+import app.hearth.skewer.firelight.FireIcons
 import app.hearth.skewer.firelight.FireScrollEnds
 import app.hearth.skewer.firelight.FireSettingGroup
 import app.hearth.skewer.firelight.FireSettingRow
@@ -182,7 +183,8 @@ internal fun MiiEditPage(m: MiiDo, setKeys: (Keys) -> Unit) {
         else BasicText("Your firmware's Mii parts are missing, so there is no picture. Add your firmware in Settings, Library.", style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = TextAlign.Center))
         val b = at
         if (o == null && b is Look && b !== COLORS) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            FireHintKey("L2", pal, onTap = { next(-1) }); FireHintKey("R2", pal, onTap = { next(1) }); BasicText("Next style", Modifier.padding(start = 4.dp), style = fireText(14.sp, pal.sub))
+            if (hinted()) { FireHintKey("L2", pal, onTap = { next(-1) }); FireHintKey("R2", pal, onTap = { next(1) }); BasicText("Next style", Modifier.padding(start = 4.dp), style = fireText(14.sp, pal.sub)) }
+            else { Round(FireIcons.back, "Style before", sound = FireSound.Move) { next(-1) }; BasicText("Next style", style = fireText(14.sp, pal.sub)); Round(listOf("M9 5l7 7-7 7"), "Next style", sound = FireSound.Move) { next(1) } }
         }
         if (o == null && b is Much) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((word, by) in listOf(b.less to -1, b.more to 1)) Press({ step(m, b, by); did() }) { f -> FireButton(word, pal, f, animate = anim) }
@@ -191,10 +193,10 @@ internal fun MiiEditPage(m: MiiDo, setKeys: (Keys) -> Unit) {
     val title = if (o != null) o.title else if (m.isNew()) "New Mii" else "Edit this Mii"
     var backOn by remember { mutableStateOf(false) }
     Ground {
-        PageFrame(title, if (o != null && !colors && o !== COLORS) "${o.count} styles" else name, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, hints, barLeft = { if (wide) touch() },
-            tabs = if (!tabs) null else ({ FireTabs(listOf(FireTab("Style"), FireTab("Color")), if (colors) 1 else 0, pal, Modifier.padding(start = side(), bottom = 6.dp), focused = false, animate = anim, tabModifier = tabTap(turn, colors), onL1 = turn, onR1 = turn) })) {
+        PageFrame(title, if (o != null && !colors && o !== COLORS) "${o.count} styles" else name, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, hints, barLeft = { if (wide || !hinted()) touch(); if (!hinted()) { ToTheRight(); Press(save, sound = null) { f -> FireButton("Save", pal, f, style = app.hearth.skewer.firelight.FireButtonStyle.Primary, animate = anim) } } },
+            tabs = if (!tabs) null else ({ FireTabs(listOf(FireTab("Style"), FireTab("Color")), if (colors) 1 else 0, pal, Modifier.padding(start = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim, tabModifier = tabTap(turn, colors), onL1 = turn, onR1 = turn) })) {
             val beside: (@Composable () -> Unit)? = if (!wide) null else ({ Aside(middle = true) { live() } })
-            if (!wide) Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { live(); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { touch() } }
+            if (!wide) Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { live(); if (hinted()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { touch() } }
             if (o == null) Rows(m, stamp, name, at, beside, { at = it }, { l, c -> open = l; colors = c }, ::did)
             else Tiles(m, o, colors || o === COLORS, stamp, beside, ::did)
         }

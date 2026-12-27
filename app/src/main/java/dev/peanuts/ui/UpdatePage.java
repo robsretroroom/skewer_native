@@ -43,24 +43,23 @@ public final class UpdatePage extends Activity {
     /** Home's start: the check, once a process; the page opens for a release it was not shown for yet */
     public static boolean onStart(Activity a, Updates.Source src, boolean available) {
         source = src;
-        Updates.onStart(a, src, available && dev.peanuts.PeanutsPrefs.setupDone(a), () -> { Runnable page = () -> { Updates.shown(a); open(a); }; if (!app.hearth.skewer.SkewerSplash.later(page)) page.run(); });   // marked before it opens, so a page that fails comes once, not at every start; not over the first-run setup
+        Updates.onStart(a, src, app.hearth.skewer.ui.SkewerUpdate.start(a) && available && dev.peanuts.PeanutsPrefs.setupDone(a), () -> { });   // Skewer: no page opens by itself, SkewerUpdate says it once   // marked before it opens, so a page that fails comes once, not at every start; not over the first-run setup
         if (Updates.justUpdated(a) && !app.hearth.skewer.SkewerSplash.later(() -> updated(a))) a.getWindow().getDecorView().post(() -> updated(a));
         return true;
     }
 
     private static void updated(Activity a) {
-        Popups.success(a, "Skewer " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) + " is installed. Its changelog is in Settings, App.", "updated");
+        Popups.success(a, "Skewer " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) + " is installed. What changed is in Settings, System.", "updated");
     }
 
     /** Settings › App › Check for updates, About */
     public static boolean checkNow(Activity a, Updates.Source src) {
         source = src;
-        if (Updates.phase() == Updates.Phase.NONE || Updates.phase() == Updates.Phase.FOUND || Updates.phase() == Updates.Phase.FAILED && Updates.failedIn() == Updates.Phase.CHECKING) Updates.check(a, src);
-        open(a);
+        app.hearth.skewer.ui.SkewerUpdate.press(a);   // Skewer: the one row does it all
         return true;
     }
 
-    static void open(Activity a) { a.startActivity(new Intent(a, UpdatePage.class)); }
+    static void open(Activity a) { app.hearth.skewer.ui.SkewerUpdate.open(a); }   // Skewer: its dialog in place of this page
 
     /** Settings › App › Beta updates changed (Updates.betaChanged); before Home's start there is nothing to change */
     static void betaChanged(Activity a, boolean on) { if (source != null) Updates.betaChanged(a, source, on); }

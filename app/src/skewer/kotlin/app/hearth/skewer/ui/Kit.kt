@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
@@ -44,6 +48,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.SkewerFraunces
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireBackdrop
@@ -163,6 +169,62 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     ) { FireFontScale(content) }
 }
 
+/**
+ * Whether the button hints show, with the L1 and R1 keys beside tabs: always on a wide screen, on a narrow one only with a controller. Without them every action
+ * has a touch button. The kit's rule (FireController), in Hearth's units.
+ */
+@Composable internal fun hinted(): Boolean {
+    val c = LocalContext.current
+    SkewerLook.version   // the setting is read again after a change
+    return app.hearth.skewer.firelight.fireShowsHints(LocalConfiguration.current.screenWidthDp.dp, app.hearth.skewer.firelight.fireControllerInUse(SkewerLook.controller(c)))
+}
+/** The hints as they show: none where touch buttons do their work, and with the letters of the button layout. */
+@Composable internal fun shownHints(l: List<FireHint>): List<FireHint> {
+    if (!hinted()) return emptyList()
+    val c = LocalContext.current
+    SkewerLook.version
+    return if (!SkewerLook.confirmB(c)) l else l.map { if (it.key == "A") it.copy(key = "B") else if (it.key == "B") it.copy(key = "A") else it }
+}
+/** The bar at the bottom of every screen: touch buttons at the left, the hints at the right. */
+@Composable internal fun SkewerBar(pal: FirePal, hints: List<FireHint>, side: Dp = side(), left: @Composable RowScope.() -> Unit = {}) = FireBottomBar(pal, shownHints(hints), side = side, left = left)
+/** Pushes what follows to the right end of the bar (the kit's own space after it takes next to nothing). */
+@Composable internal fun RowScope.ToTheRight() = androidx.compose.foundation.layout.Spacer(Modifier.weight(1000f))
+/** A round button for a finger, beside a row or on a tile, as large as a finger needs around a circle of [size]; the controller has a button of its own for it and never stops here. */
+@Composable internal fun Round(icon: List<String>, label: String, modifier: Modifier = Modifier, size: Dp = 38.dp, sound: FireSound = FireSound.Select, run: (androidx.compose.ui.geometry.Rect) -> Unit) {
+    val pal = LocalFire.current
+    val spot = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
+    Box(modifier.size(44.dp).onGloballyPositioned { spot[0] = it.boundsInRoot() }.tapOnly { FireSounds.play(sound); run(spot[0] ?: androidx.compose.ui.geometry.Rect.Zero) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).fireGlass(pal, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { app.hearth.skewer.firelight.FireIcon(icon, pal.text, size = 17.dp, label = label) }
+    }
+}
+
+/** A button for a finger on a screen whose controller buttons are not Compose's (over a game that starts, at the end of a build). */
+@Composable internal fun Tap(label: String, style: app.hearth.skewer.firelight.FireButtonStyle, sound: FireSound? = FireSound.Select, run: () -> Unit) =
+    app.hearth.skewer.firelight.FireButton(label, LocalFire.current, false, Modifier.tapOnly { if (sound != null) FireSounds.play(sound); run() }, style = style, animate = LocalAnim.current)
+
+/** What a row or a tile can do, opened by its round button: a small menu beside it, the rest dimmed half. */
+internal class TouchMenu(val title: String, val entries: List<Pair<String, () -> Unit>>, val at: androidx.compose.ui.geometry.Rect)
+@Composable internal fun BoxScope.TouchMenuHost(m: TouchMenu?, close: () -> Unit) {
+    if (m == null) return
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    app.hearth.skewer.firelight.FireScrim(pal, Modifier.tapOnly { FireSounds.play(FireSound.Back); close() }, light = true)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = 260.dp
+        var high by remember(m) { mutableStateOf(0.dp) }
+        val left = with(d) { m.at.right.toDp() - w }.coerceIn(12.dp, (maxWidth - w - 12.dp).coerceAtLeast(12.dp))
+        val below = with(d) { m.at.bottom.toDp() } + 6.dp
+        val top = if (below + high <= maxHeight - app.hearth.skewer.firelight.FireSpec.BAR) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(12.dp)
+        Box(Modifier.offset(left, top).width(w).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
+            app.hearth.skewer.firelight.FirePopupMenu(pal) {
+                androidx.compose.foundation.text.BasicText(m.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), style = app.hearth.skewer.firelight.fireTitle(18.sp, pal.text), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                m.entries.forEach { (name, run) -> Press({ close(); run() }) { f -> app.hearth.skewer.firelight.FireRow(name, pal, f, animate = anim) } }
+            }
+        }
+    }
+}
+
 @Composable fun upright(): Boolean = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
 /** 28 from the sides, 16 on compact screens. */
 @Composable fun side(): Dp = if (LocalConfiguration.current.screenWidthDp < 640) 16.dp else 28.dp
@@ -216,7 +278,7 @@ fun Screen(
             val t = clock()
             FireHeader(side = side(), right = { right(); FireStatus(t.time, t.battery, headPal) }, left = head)
             Column(Modifier.weight(1f).fillMaxWidth(), content = content)
-            FireBottomBar(pal, hints, side = side(), left = barLeft)
+            SkewerBar(pal, hints, left = barLeft)
         }
         // a menu keeps the controller inside until it closes
         Box(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(), content = over)

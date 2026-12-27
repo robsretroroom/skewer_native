@@ -136,6 +136,9 @@ final class PadMapUi {
             s.setPositiveButton("Save", (x, w) -> save.accept(m.edited() ? m.spec() : "")).setNeutralButton("Reset to default", (x, w) -> reset.run()).setNegativeButton("Cancel", null);
             AlertDialog d = Pop.show(a, s, 860, cells[PadMap.EDIT_ORDER[0]], (x, code, e) -> key(code, e));
             d.setOnDismissListener(x -> view.removeCallbacks(over));
+            // Skewer: Reset asks first, and the page stays until the yes
+            android.widget.Button back = d.getButton(AlertDialog.BUTTON_NEUTRAL);
+            if (back != null) back.setOnClickListener(v -> dev.peanuts.ingame.SkewerAsk.resetButtons(a, where.equals("This game only"), () -> { reset.run(); d.dismiss(); }));
         }
 
         /** Every key while the editor shows: the drawing lights it, and while a press is awaited it is the answer */

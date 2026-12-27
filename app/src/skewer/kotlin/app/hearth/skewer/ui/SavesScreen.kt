@@ -59,7 +59,6 @@ import app.hearth.skewer.firelight.FireButtonStyle
 import app.hearth.skewer.firelight.FireEmberDot
 import app.hearth.skewer.firelight.FireFocusKind
 import app.hearth.skewer.firelight.FireHint
-import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.fireFocus
@@ -93,7 +92,7 @@ object SkewerSaves {
         v.setViewTreeSavedStateRegistryOwner(o)
         var keys = Keys()
         var close = {}
-        v.setContent { SkewerTheme { SavesScreen(saves, { s -> s.kept = !s.kept; keep.keep(s.name, s.kept) }, { go.go(it.name) }, { close() }, { keys = it }) } }
+        v.setContent { SkewerTheme { SavesScreen(saves, { s -> s.kept = !s.kept; keep.keep(s.name, s.kept) }, { go.go(it.name) }, { close() }, { keys = it }) { yes -> dev.peanuts.ingame.SkewerAsk.goBack(a) { yes() } } } }
         val d = Pop.full(a, v) { _, code, e ->
             val down = e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0
             val cb = Pop.keys.apply(e.deviceId)
@@ -116,17 +115,16 @@ object SkewerSaves {
 private fun picture(f: File): ImageBitmap? = produceState<ImageBitmap?>(null, f) { value = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull() } }.value
 
 @Composable
-fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFacts) -> String?, close: () -> Unit, setKeys: (Keys) -> Unit) {
+fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFacts) -> String?, close: () -> Unit, setKeys: (Keys) -> Unit, ask: (() -> Unit) -> Unit = { it() }) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     var at by remember { mutableStateOf(0) }
-    var sure by remember { mutableStateOf(-1) }
     var why by remember { mutableStateOf<String?>(null) }
     val spots = remember(saves.size) { mutableStateListOf<FocusRequester>().apply { repeat(saves.size) { add(FocusRequester()) } } }
     val now = saves.getOrNull(at)
     val keepNow: (() -> Unit)? = now?.takeIf { it.guard }?.let { s -> { FireSounds.play(FireSound.Select); keep(s) } }
-    val back = { if (sure >= 0) { FireSounds.play(FireSound.Back); sure = -1 } else close() }
-    val press = { i: Int -> if (sure == i) { why = go(saves[i]); if (why != null) sure = -1 } else sure = i }
+    val back = close
+    val press = { i: Int -> ask { why = go(saves[i]) } }
     SideEffect { setKeys(Keys(y = keepNow, b = back)) }
     LaunchedEffect(Unit) { spots.firstOrNull()?.take() }
     val list = rememberLazyListState()
@@ -162,7 +160,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                         Row(Modifier.drawBehind {
                             inset(0f, 0f, size.width - 26.dp.toPx(), 0f) { fireSkewerRail(i, i == 0, i == saves.lastIndex, open, gap.toPx(), pal) }
                         }.padding(start = 38.dp)) {
-                            Press({ press(i) }, Modifier.fillMaxWidth(), onFocus = { if (at != i) { at = i; sure = -1; why = null } }, focus = spots[i]) { f ->
+                            Press({ press(i) }, Modifier.fillMaxWidth(), onFocus = { if (at != i) { at = i; why = null } }, focus = spots[i]) { f ->
                                 val shape = RoundedCornerShape(16.dp)
                                 Column(
                                     Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, 16.dp, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(10.dp),
@@ -180,7 +178,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                                     if (open) {
                                         BasicText(why ?: "The game closes and starts again from this save. Your save of now stays here too.", style = fireText(12.sp, fireInk(f, if (why != null) pal.onFocusAccent else pal.onFocusSub, pal.sub, anim), FontWeight.Normal).copy(lineHeight = 17.sp))
                                         Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50)).background(if (f) pal.onFocus else pal.accent), contentAlignment = Alignment.Center) {
-                                            BasicText(if (sure == i) "Yes, start again" else "Go back to this save", style = fireText(14.sp, if (f) pal.focusFill else pal.onAccent, FontWeight.Bold), maxLines = 1)
+                                            BasicText("Go back to this save", style = fireText(14.sp, if (f) pal.focusFill else pal.onAccent, FontWeight.Bold), maxLines = 1)
                                         }
                                     }
                                 }
@@ -188,11 +186,11 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                         }
                     }
                 }
-                if (upright() && keepNow != null) Press(keepNow, Modifier.padding(horizontal = 20.dp), sound = null) { f -> FireButton(if (now?.kept == true) "Kept for good" else "Keep for good", pal, f, style = FireButtonStyle.Glass, animate = anim) }
-                FireBottomBar(
+                if ((upright() || !hinted()) && keepNow != null) Press(keepNow, Modifier.padding(horizontal = 20.dp), sound = null) { f -> FireButton(if (now?.kept == true) "Kept for good" else "Keep for good", pal, f, style = FireButtonStyle.Glass, animate = anim) }
+                SkewerBar(
                     pal,
                     listOfNotNull(
-                        if (now != null) FireHint("A", if (sure == at) "Start again" else "Go back") else null,
+                        if (now != null) FireHint("A", "Go back") else null,
                         if (keepNow != null) FireHint("Y", if (now?.kept == true) "Do not keep" else "Keep for good", onClick = keepNow) else null,
                         FireHint("B", "Back", onClick = back),
                     ),

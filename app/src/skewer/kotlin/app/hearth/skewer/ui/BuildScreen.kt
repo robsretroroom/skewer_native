@@ -90,6 +90,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
         right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOfNotNull(main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
         barLeft = {
+            if (runs && !hinted()) Press(add, sound = null) { f -> FireButton("Add a game", pal, f, animate = anim) }
             if (!upright()) {
                 Press({ b.setCharging.run() }) { f -> Switchy("While charging", b.charging, f) }
                 Press({ b.setOvernight.run() }) { f -> Switchy("Overnight", b.overnight, f) }
@@ -262,7 +263,8 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
         right = { Press({ s.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOf(FireHint("A", "Select"), FireHint("X", "Dismiss", onClick = drop), FireHint("B", "Back", onClick = back)),
         barLeft = {
-            if (!upright() && s.setCharging != null && s.setOvernight != null) {
+            if (!hinted()) Press(drop, sound = null) { f -> FireButton("Dismiss", pal, f, animate = anim) }
+            if ((!upright() || !hinted()) && s.setCharging != null && s.setOvernight != null) {
                 Press({ s.setCharging.run() }) { f -> Switchy("While charging", s.charging, f) }
                 Press({ s.setOvernight.run() }) { f -> Switchy("Overnight", s.overnight, f) }
             }
@@ -296,7 +298,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
             BasicText("Finished builds", style = fireTitle(24.sp, pal.text), maxLines = 1)
         },
         hints = listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
-        barLeft = { if (h.list.size > 1 && !upright()) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
+        barLeft = { if (h.list.size > 1 && (!upright() || !hinted())) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
         over = {
             if (clear) Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", { clear = false; h.list.forEach { it.remove.run() } }) { back() }
         },
@@ -308,7 +310,8 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
             h.list.forEachIndexed { i, x ->
                 if (i == 0 || h.list[i - 1].day != x.day) item(key = "day" + x.day) { app.hearth.skewer.firelight.FireSettingGroup(x.day, pal) }
                 item(key = x.id) {
-                    Press({ x.open.run() }, onFocus = { at = i }, focus = if (i == at.coerceAtMost(h.list.lastIndex)) first else null) { f ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Press({ x.open.run() }, Modifier.weight(1f), onFocus = { at = i }, focus = if (i == at.coerceAtMost(h.list.lastIndex)) first else null) { f ->
                         Row(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(RoundedCornerShape(FireSpec.ROW_RADIUS)).fireFocusFill(f, pal, RoundedCornerShape(FireSpec.ROW_RADIUS), anim).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(34.dp, 42.dp).clip(RoundedCornerShape(7.dp))) { Model.games.find { it.name == x.name }?.let { Art(it) } }
                             Column(Modifier.weight(1f)) {
@@ -317,6 +320,8 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
                             }
                             BasicText(x.right, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
                         }
+                    }
+                        Round(FireIcons.close, "Remove", sound = FireSound.Back) { x.remove.run() }
                     }
                 }
             }

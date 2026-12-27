@@ -68,6 +68,37 @@ object SkewerLook {
     fun animations(c: Context): Boolean = prefs(c).getBoolean("animations", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
     @JvmStatic fun gamePageFirst(c: Context): Boolean = prefs(c).getBoolean("game_page_first", true)
 
+    // ---- The controller in Skewer's own menus ----
+
+    /** Which button confirms in all of Skewer's own menus, also over a game: false A, true B. What a game gets is the layout of each controller. */
+    @JvmStatic fun confirmB(c: Context): Boolean = prefs(c).run { if (hearthButtons(c) && contains("hearth_confirm")) getString("hearth_confirm", null) == "right" else getBoolean("confirm_b", false) }
+    @JvmStatic fun hearthButtons(c: Context): Boolean = hearthThere(c) && prefs(c).getBoolean("hearth_buttons", false)
+    /** The keys that confirm and lead back. */
+    @JvmStatic fun buttons(c: Context): IntArray = if (confirmB(c)) intArrayOf(android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BUTTON_A) else intArrayOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B)
+    /** The letter of the button that confirms, or of the one that leads back. */
+    @JvmStatic fun letter(c: Context, confirms: Boolean): String = if (confirms != confirmB(c)) "A" else "B"
+    /** A press as the menus take it: with "B confirms" A and B change places. */
+    @JvmStatic fun own(c: Context, e: android.view.KeyEvent): android.view.KeyEvent {
+        val to = when (e.keyCode) { android.view.KeyEvent.KEYCODE_BUTTON_A -> android.view.KeyEvent.KEYCODE_BUTTON_B; android.view.KeyEvent.KEYCODE_BUTTON_B -> android.view.KeyEvent.KEYCODE_BUTTON_A; else -> return e }
+        return if (!confirmB(c)) e else android.view.KeyEvent(e.downTime, e.eventTime, e.action, to, e.repeatCount, e.metaState, e.deviceId, e.scanCode, e.flags, e.source)
+    }
+    /** Up to 0.3.0-rc3 the menus over a game followed the game's own A and B. Whoever had Skewer then is told once, when the quick menu opens; a new install is not. The words, or null. */
+    @JvmStatic fun buttonsNote(c: Context): String? {
+        settleButtons(c)
+        if (!prefs(c).getBoolean("buttons_note", false)) return null
+        prefs(c).edit().putBoolean("buttons_note", false).commit()
+        return letter(c, true) + " confirms here now too"
+    }
+    @JvmStatic fun settleButtons(c: Context) {
+        if (prefs(c).contains("buttons_note")) return
+        val updated = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).run { lastUpdateTime > firstInstallTime } }.getOrDefault(false)
+        prefs(c).edit().putBoolean("buttons_note", updated).commit()
+    }
+    /** Settings, Controls, "Controller": whether button hints or touch buttons show on a narrow screen. */
+    @JvmStatic fun controller(c: Context): app.hearth.skewer.firelight.FireControllerMode = app.hearth.skewer.firelight.FireControllerMode.entries.let { it[prefs(c).getInt("controller", 0).coerceIn(it.indices)] }
+
+    @JvmStatic fun controller(c: Context, v: Int) = set(c) { putInt("controller", v) }
+
     /** The library's view: 0 grid, 1 list, 2 Showcase; and its order: 0 last played, 1 A to Z, 2 recently added, 3 play time. */
     @JvmStatic fun view(c: Context): Int = prefs(c).getInt("view", 0).coerceIn(0, 2)
     @JvmStatic fun view(c: Context, v: Int) = set(c) { putInt("view", v) }
@@ -199,7 +230,7 @@ object SkewerLook {
                 app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
                     fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
                     if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
-                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty())
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty())
                 }
             }.getOrNull()
             main.removeCallbacks(stop)
@@ -210,6 +241,7 @@ object SkewerLook {
                     set(app) {
                         putString("hearth_mode", got[0]); putString("hearth_accent", accent); putBoolean("hearth_dark", got[2] == "1")
                         putString("hearth_roms", got[5])
+                        if (got[6].isEmpty()) remove("hearth_confirm") else putString("hearth_confirm", got[6])
                         putInt("hearth_volume", (got[3].toIntOrNull() ?: 60).coerceIn(0, 100))
                     }
                     if (observer == null) runCatching {
@@ -217,7 +249,7 @@ object SkewerLook {
                         app.contentResolver.registerContentObserver(uri, true, o)
                         observer = o
                     }
-                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume") }
+                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_confirm") }
             }
         }
     }

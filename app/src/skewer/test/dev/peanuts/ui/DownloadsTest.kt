@@ -2,11 +2,7 @@ package dev.peanuts.ui
 
 import android.view.View
 import android.widget.FrameLayout
-import app.hearth.skewer.ui.DeepPage
-import app.hearth.skewer.ui.PageItem
-import app.hearth.skewer.ui.RowsFacts
-import app.hearth.skewer.ui.Shots
-import app.hearth.skewer.ui.downloads
+import app.hearth.skewer.ui.*
 import dev.peanuts.update.Offer
 import dev.peanuts.update.Updates
 import org.junit.Assert.assertEquals
@@ -28,24 +24,26 @@ class DownloadsTest : Shots() {
         put("offer", Offer("v0.3.0", "0.3.0", "New things", "Skewer.apk", "https://github.com/x", 62_000_000, "", "GitHub", null, false) { true })
         put("phase", phase); put("done", done); put("total", 62_000_000L)
     }
-    private fun items(): List<PageItem> {
-        val f = UpdatePage::class.java.getDeclaredField("source").apply { isAccessible = true }
-        f.set(null, java.lang.reflect.Proxy.newProxyInstance(f.type.classLoader, arrayOf(f.type)) { _, m, _ -> if (m.returnType == java.lang.Boolean.TYPE) false else null })
-        val a = Robolectric.buildActivity(UpdatePage::class.java).setup().get(); settle()
-        val under = a.findViewById<FrameLayout>(android.R.id.content).getChildAt(0) as android.view.ViewGroup
-        return SkewerBridge.page(under).also { l -> l.forEach { println("STATE UPDATE ${it.kind} '${it.title}' '${it.line}' ${it.at}") } }
-    }
     private fun x(k: Int, t: String, l: String = "", f: PageItem.() -> Unit = {}) = PageItem(k, t, l, View(activity)).apply(f)
 
+    /** Settings, System: one row looks, says what there is and shows the download; its dialog starts on Update. */
     @Test fun update() {
+        fun row(t: String, line: String = "", f: PageItem.() -> Unit = {}) = x(PageItem.ROW, t, line) { opens = true; f() }
+        val l = listOf(x(PageItem.HEAD, "Updates"), row("Check for updates"), row("Check automatically") { on = true; opens = false }, row("Beta updates") { on = false; opens = false }, row("Changelog", "What is new in 0.3.0"),
+            x(PageItem.HEAD, "Help"), row("Tour of Skewer"), row("Setup again"), row("Readiness check"), row("Answers", "Short ones, by topic"), row("About, licences and credits"), row("Licences"))
+        val tabs = listOf("look" to "Look and sound", "controls" to "Controls", "app" to "System")
+        fun page(name: String) = shot(name) { RowsPage(RowsFacts("settings", "app", "System", "", tabs, {}, {}, { l })) {} }
+        set(Updates.Phase.NONE, 0); put("offer", null)
+        page("update-none")
+        set(Updates.Phase.FOUND, 0)
+        assertEquals("Version 0.3.0 is available", SkewerUpdate.now(activity).title)
+        page("update-found")
+        shot("update-dialog") { app.hearth.skewer.ui.Ground { UpdateCard(Popup(activity, { PopupFacts("", emptyList(), emptyList(), -1) }) {}, SkewerUpdate.now(activity), "New things\n\n- The first one.\n- The second one.\n- The third one.\n- One more.", {}, {}, {}) } }
         set(Updates.Phase.RUNNING, 32_240_000)
-        val l = downloads(items())
-        val p = l.single { it.kind == PageItem.PROGRESS }
-        assertEquals("Version 0.3.0 is available", p.title); assertEquals("Downloading from GitHub", p.line); assertEquals(0.52f, p.at, 0.001f)
-        assertTrue(l.none { Regex("[0-9]+ ?%.*").matches(it.title) || it.title.startsWith("Downloading ") })
-        shot("page-update-runs") { DeepPage(RowsFacts("page", "UpdatePage", "", "", emptyList(), {}, {}, { l }), {}) }
+        assertEquals(0.52f, SkewerUpdate.now(activity).download!!.progress!!, 0.001f)
+        page("update-runs")
         set(Updates.Phase.PAUSED, 32_240_000)
-        assertEquals("Paused", downloads(items()).single { it.kind == PageItem.PROGRESS }.line)
+        org.junit.Assert.assertTrue(SkewerUpdate.now(activity).paused)
         set(Updates.Phase.NONE, 0); put("offer", null)
     }
 

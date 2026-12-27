@@ -287,7 +287,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         head = {
             FireMark(FireApp.Skewer, pal, 34.dp)
             Box(Modifier.tourSpot("tabs")) { FireScrollTabs(
-                TABS, HomeState.tab, pal, animate = anim, keys = !upright(), onL1 = { step(-1) }, onR1 = { step(1) },
+                TABS, HomeState.tab, pal, animate = anim, keys = !upright() && hinted(), onL1 = { step(-1) }, onR1 = { step(1) },
                 item = { _, t, isOn ->
                     Press({ if (HomeState.tab != t.id) { HomeState.tab = t.id; scope.launch { grid.scrollToItem(0) } } }, sound = FireSound.Tab) { f ->
                         Box(Modifier.fireFocus(f, FireFocusKind.Dense, 18.dp, pal, anim)) { FireScrollTabLabel(t, isOn, f, pal, anim) }
@@ -497,7 +497,7 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
                 row("Look for new games", FireIcons.search, null, null, false) { actions.rescan() }
                 row("View", viewIcon(view), listOf("Grid", "List", "Showcase")[view], null, true) { chooseView() }
                 row("Sort by", FireIcons.sliders, listOf("Last played", "A to Z", "Recently added", "Play time")[sort], null, true) { chooseSort() }
-                row("Look", if (pal.isDark) FireIcons.moon else FireIcons.sun, if (follows) "Set in Hearth" else mode, null, true) {
+                row("Theme", if (pal.isDark) FireIcons.moon else FireIcons.sun, if (follows) "Set in Hearth" else mode, null, true) {
                     if (!follows) SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] })
                 }
                 row("Sounds", if (sounds) FireIcons.volume else FireIcons.mute, if (sounds) "On" else "Off", null, true) { SkewerLook.set(c) { putBoolean("sounds", !SkewerLook.sounds(c)) } }
@@ -555,7 +555,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     SideEffect { setKeys(Keys(x = { type("Delete") }, y = { type("Space") }, b = leave, l1 = { type("Shift") }, r1 = toResults, select = { type("Clear") })) }
     Screen(
         head = {
-            FireMark(FireApp.Skewer, pal, 30.dp, label = null)
+            if (hinted()) FireMark(FireApp.Skewer, pal, 30.dp, label = null) else Press(leave, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
             if (phone) PhoneField(q, "Search your games", { q = it }, Modifier.weight(1f))
             else FireField(q, "Search your games", pal, false, Modifier.weight(1f, fill = false).width(640.dp).touchedUpright { finger = true }, height = 42.dp, animate = anim)
         },

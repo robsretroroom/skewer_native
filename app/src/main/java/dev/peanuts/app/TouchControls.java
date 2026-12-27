@@ -1364,11 +1364,11 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
             if (!(getContext() instanceof Activity)) return;
             if (gameKey == null)
                 Ui.confirmDanger((Activity) getContext(), "Reset the layout?", "Every control on this screen goes back to its default place and size.", "Reset", this::resetLayout);
-            else new dev.peanuts.ui.Sheet(getContext()).setTitle("Reset the layout?")   // in a game: which layout
+            else dev.peanuts.ingame.SkewerAsk.stays((Activity) getContext(), new dev.peanuts.ui.Sheet(getContext()).setTitle("Reset the layout?")   // in a game: which layout
                     .setMessage("This game: this screen goes back to the layout for all games.\n\nAll games: the layout for all games goes back to the default on this screen. Games with their own layout keep it.")
                     .setNeutralButton("This game", (d, b) -> resetGame())
                     .setPositiveButton("All games", (d, b) -> { if (forGame) switchScope(); resetLayout(); })
-                    .setNegativeButton("Cancel", null).show();
+                    .setNegativeButton("Cancel", null).show());   // Skewer: on Cancel first
         } else endEditLayout();
         invalidate();
     }

@@ -30,7 +30,7 @@ final class SkewerSheets {
     private static final int NEVER = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
 
     /** Words that make a yes something to think about: the focus starts on Cancel */
-    static boolean careful(String yes) { return yes.matches("(?i)(delete|remove|reset|clear|stop|forget|erase|replace|restore|overwrite|build anyway|try anyway|get it anyway|play anyway|turn on|yes|leave|sign out|disconnect).*"); }
+    static boolean careful(String yes) { return yes.matches("(?i)(delete|remove|reset|clear|stop|forget|erase|replace|restore|overwrite|build anyway|try anyway|get it anyway|play anyway|turn on|yes|leave|sign out|disconnect|go back|cancel the build|restart online).*"); }
 
     static void made(Context c, AlertDialog d, TextView title, TextView message, View content) {
         android.app.Activity a = activity(c);

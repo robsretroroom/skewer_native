@@ -156,7 +156,9 @@ public class Sheet extends AlertDialog.Builder {
         DialogInterface.OnKeyListener own = keys;
         d.setOnKeyListener((di, k, e) -> {
             if (own != null && own.onKey(di, k, e)) return true;
-            if (k != KeyEvent.KEYCODE_BUTTON_B) return false;
+            int[] cb = app.hearth.skewer.SkewerLook.buttons(d.getContext());   // Skewer: its own button layout
+            if (k == cb[0] && k != KeyEvent.KEYCODE_BUTTON_A) { d.dispatchKeyEvent(new KeyEvent(e.getAction(), KeyEvent.KEYCODE_DPAD_CENTER)); return true; }
+            if (k != cb[1]) return false;
             if (e.getAction() == KeyEvent.ACTION_UP) d.onBackPressed();   // as Back: a dialog that is not cancelable stays
             return true;
         });

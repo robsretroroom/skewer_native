@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireButtonStyle
 import app.hearth.skewer.firelight.FireField
@@ -46,10 +47,12 @@ internal object Hand {
     fun touched() { touch = true }
     fun pressed(e: android.view.KeyEvent) { if (e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) || e.keyCode in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_CENTER) touch = false }
 
-    /** The window's callback with an ear on it: nothing is changed or used up. */
-    class Ear(private val was: android.view.Window.Callback) : android.view.Window.Callback by was {
+    /** The window's callback with an ear on it: nothing is used up. */
+    class Ear(private val was: android.view.Window.Callback, private val a: android.app.Activity) : android.view.Window.Callback by was {
         override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) touched(); return was.dispatchTouchEvent(e) }
-        override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean { if (e.action == android.view.KeyEvent.ACTION_DOWN) pressed(e); return was.dispatchKeyEvent(e) }
+        override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean { if (e.action == android.view.KeyEvent.ACTION_DOWN) { pressed(e); app.hearth.skewer.firelight.FireController.onKey(e) }; return was.dispatchKeyEvent(if (plain()) SkewerLook.own(a, e) else e) }
+        /** One of Peanuts' screens that Skewer does not draw: it knows only A for yes and B for back. The game takes its own. */
+        private fun plain() = Layers.of(a) == null && a.javaClass.simpleName.let { it != "GameActivity" }
         // what Kotlin's "by" leaves out: methods with a body of their own
         override fun onProvideKeyboardShortcuts(l: MutableList<android.view.KeyboardShortcutGroup>?, m: android.view.Menu?, id: Int) = was.onProvideKeyboardShortcuts(l, m, id)
         override fun onPointerCaptureChanged(has: Boolean) = was.onPointerCaptureChanged(has)
@@ -76,7 +79,7 @@ fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String
     val leave = { FireSounds.play(FireSound.Back); close() }
     SideEffect { setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, start = save, l1 = { keys.type("Shift") }, select = { keys.type("Clear") })) }
     Screen(
-        head = { BasicText(title, style = fireTitle(24.sp, pal.text), maxLines = 1) },
+        head = { if (!hinted()) Press(leave, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }; BasicText(title, style = fireTitle(24.sp, pal.text), maxLines = 1) },
         hints = listOf(FireHint("A", if (keys.on != null) "Type" else "Select"), *keys.hints(t), FireHint("Start", "Done", onClick = save), FireHint("B", "Cancel", onClick = leave)),
     ) {
         val right = @Composable { m: Modifier ->
@@ -131,7 +134,7 @@ object GameKeys {
         val v = skewerView(a) { KeySheet(title, sub, was, min, max, { typed.accept(it) }, { done.accept(it) }, { keys = it }) { Hand.touched(); box.run() } }
         val d = dev.peanuts.ingame.Pop.full(a, v) { _, code, e ->
             val down = e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0
-            val cb = dev.peanuts.ingame.Pop.keys.apply(e.deviceId)
+            val cb = dev.peanuts.ingame.Pop.gameKeys.apply(e.deviceId)   // the game's own keyboard: its A and B are the game's
             when {
                 e.keyCode in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> { if (e.action == android.view.KeyEvent.ACTION_DOWN) Focused.moved = true; false }
                 code == cb[1] || code == android.view.KeyEvent.KEYCODE_BACK -> { if (down) keys.b?.invoke(); true }
@@ -171,7 +174,9 @@ internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: In
             }
             if (upright()) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { side(Modifier.fillMaxWidth()); keys.Grid() }
             else Row(Modifier.padding(start = side(), end = side(), top = 14.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) { keys.Grid(); side(Modifier.weight(1f)) }
-            app.hearth.skewer.firelight.FireBottomBar(pal, listOfNotNull(FireHint("A", "Type"), *keys.hints(t), if (t.length >= min) FireHint("Start", "Done", onClick = save) else null, FireHint("B", "Cancel", onClick = leave)), side = app.hearth.skewer.ui.side())
+            app.hearth.skewer.firelight.FireBottomBar(pal, if (!hinted()) emptyList() else listOfNotNull(FireHint("A", "Type"), *keys.hints(t), if (t.length >= min) FireHint("Start", "Done", onClick = save) else null, FireHint("B", "Cancel", onClick = leave)), side = app.hearth.skewer.ui.side()) {
+                if (!hinted()) { Press(leave, sound = null) { f -> FireButton("Cancel", pal, f, animate = anim) }; ToTheRight(); Press(save, sound = null) { f -> FireButton("Done", pal, f, style = FireButtonStyle.Primary, animate = anim) } }
+            }
         }
     }
 }

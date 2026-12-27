@@ -160,8 +160,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // Skewer: nothing on the screen opens the menu, only Android's Back
         controls.onCapture = () -> capture(null);
         combo = new PadPanel.Combo(Prefs.panelPad(this));   // Settings › Controller: in-game panel
-        panel.padButtons(PadPanel.confirmBack(Prefs.padMap(this, id), 0));   // the game's own A and B, as the host maps them from this start (0, Xbox button label swap removed)
-        panel.padKeysOf = device -> InGamePanel.keys(this, device);   // each controller's own A and B (its own map from the Controllers page over the game's)
+        panel.padButtons(InGamePanel.keys(this));   // Skewer: its menus' own A and B (Button layout)
+        panel.padKeysOf = device -> InGamePanel.keys(this, device);   // the same for every controller
         panel.onOpen = this::releaseGameInput;
         // The layout editor needs the whole screen: the panel closes, and Paused (over the controls: its first tap would continue the game) hides while it is open;
         // the game stays paused

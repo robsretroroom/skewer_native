@@ -73,6 +73,7 @@ private fun iconOf(key: String): List<String> = when (key) {
 private fun specOf(s: SettingsCard): FireCardSpec = when (s.key) {
     "building" -> FireCardSpec(SkewerIcons.kit, s.title, s.sub, mark = FireApp.Skewer)
     "hearth" -> FireCardSpec(FireIcons.home, s.title, s.sub, mark = FireApp.Hearth)
+    "app" -> FireCardSpec(iconOf(s.key), s.title, s.sub, badge = SkewerPages.activity()?.let { if (SkewerUpdate.now(it).available != null) "Update" else null })
     else -> FireCardSpec(iconOf(s.key), s.title, s.sub)
 }
 
@@ -98,8 +99,8 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     Ground {
         FireSettingsHome(
             FireApp.Skewer, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
-            hints = listOfNotNull(FireHint("A", "Open"), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onClick = turn)),
-            barLeft = { Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
+            hints = shownHints(listOfNotNull(FireHint("A", "Open"), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onClick = turn))),
+            barLeft = { if (!hinted()) ToTheRight(); Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
             cardModifier = { i -> Modifier.pressed({ SettingsState.at = i; actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) { on = i; SettingsState.at = i } else if (on == i) on = -1 } },
             onBack = {}, backFocused = backOn, backModifier = Modifier.pressed({ back() }, sound = null) { backOn = it },
         )
@@ -124,7 +125,7 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
     SideEffect { setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, l1 = { keys.type("Shift") }, r1 = toResults, select = { keys.type("Clear") })) }
     Screen(
         head = {
-            FireMark(FireApp.Skewer, pal, 30.dp, label = null)
+            if (hinted()) FireMark(FireApp.Skewer, pal, 30.dp, label = null) else Press(leave, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
             if (phone) PhoneField(q, "Search every setting", { q = it }, Modifier.weight(1f))
             else app.hearth.skewer.firelight.FireField(q, "Search every setting", pal, false, Modifier.weight(1f, fill = false).widthIn(max = 640.dp).fillMaxWidth().touchedUpright { finger = true }, height = 42.dp, animate = anim)
         },
@@ -138,7 +139,7 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
                 val real = hits.filter { it.kind == PageItem.ROW }
                 items(real.size) { i ->
                     val x = real[i]
-                    Press({ jumpTo = x.title; x.press(); close() }, focus = if (i == 0) result else null) { f -> app.hearth.skewer.firelight.FireSettingRow(say(x.title), pal, f, sub = say(x.line).ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue("", pal, f, opens = true, animate = anim) } }
+                    Press({ jumpTo = x.title; x.press(); close() }, focus = if (i == 0) result else null) { f -> app.hearth.skewer.firelight.FireSettingRow(named(x.title), pal, f, sub = say(x.line).ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue("", pal, f, opens = true, animate = anim) } }
                 }
             }
         }

@@ -46,7 +46,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
             override fun onViewAttachedToWindow(x: View) {}
             override fun onViewDetachedFromWindow(x: View) { o.end(); Layers.remove(this@Layer); gone() }
         })
-        view.setContent { SkewerTheme { Box(Modifier.fillMaxSize()) { content { keys = it }; PopupHost(a) { popup = it } } } }
+        view.setContent { SkewerTheme { Box(Modifier.fillMaxSize()) { content { keys = it }; PopupHost(a) { popup = it }; SkewerMessage.Host(this) } } }
         frame.addView(view, at.coerceAtMost(frame.childCount), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.viewTreeObserver.addOnTouchModeChangeListener { on -> if (on) Focused.who = null else fromTouch() }
         Layers.add(this)
@@ -72,8 +72,14 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
         val down = e.action == KeyEvent.ACTION_DOWN
         if (down) Focused.keys++
         // a popup that waits for a button takes the next press; the release of the press that asked for it is not one
-        Popups.top(a)?.let { p -> if (p.waits && !(e.action == KeyEvent.ACTION_UP && held == e.keyCode)) { p.rawKey?.test(e); return true } }
+        Popups.top(a)?.let { p -> if (p.waits && !(e.action == KeyEvent.ACTION_UP && held == SkewerLook.own(a, e).keyCode)) { p.rawKey?.test(e); return true } }
         if (through && popup == null) return false
+        return pressed(SkewerLook.own(a, e))
+    }
+
+    /** The press as the button layout means it. */
+    private fun pressed(e: KeyEvent): Boolean {
+        val down = e.action == KeyEvent.ACTION_DOWN
         // the first A after a touch only shows where the focus is, as Android's own first D-pad press does
         if (down && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_BUTTON_A && view.isInTouchMode) { view.requestFocusFromTouch(); return true }
         when (e.keyCode) {
@@ -133,11 +139,12 @@ object Layers {
     @JvmStatic fun watch(app: Application) {
         if (watching) return
         watching = true
+        app.hearth.skewer.firelight.FireController.start(app)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it) } } }
+            override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it, a) } } }
             override fun onActivityCreated(a: Activity, s: Bundle?) {}
             override fun onActivityStarted(a: Activity) {}
-            override fun onActivityResumed(a: Activity) { cover(a); Selftest.resumed(a) }
+            override fun onActivityResumed(a: Activity) { cover(a); Selftest.resumed(a); if (a.javaClass.simpleName == "MainActivity") SkewerUpdate.resumed(a) }
             override fun onActivityPaused(a: Activity) {}
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}

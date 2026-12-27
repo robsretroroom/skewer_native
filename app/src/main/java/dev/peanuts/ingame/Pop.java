@@ -36,6 +36,8 @@ public final class Pop {
 
     /** A controller's confirm and back keys in this game (dev.peanuts.app.InGamePanel.keys), by device id */
     public static volatile IntFunction<int[]> keys = device -> new int[] {KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B};
+    /** Skewer: the same as the game takes them (its A and B by this controller's layout), for the game's own keyboard */
+    public static volatile IntFunction<int[]> gameKeys = device -> new int[] {KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B};
 
     /** A dialog with its icon (pi_<name>) and title; show it with {@link #show} */
     public static Sheet sheet(Activity a, String icon, CharSequence title) {
@@ -252,11 +254,9 @@ public final class Pop {
         LinearLayout h = new LinearLayout(c);
         h.setOrientation(LinearLayout.HORIZONTAL);
         h.setGravity(Gravity.CENTER_VERTICAL);
-        InputDevice d = attached();
-        int[] cb = keys.apply(d == null ? -1 : d.getId());
-        hint(h, printed(c, d, cb[0]), "Select");
+        hint(h, app.hearth.skewer.SkewerLook.letter(c, true), "Select");
         h.getChildAt(h.getChildCount() - 1).setTag(DOES_A);
-        hint(h, printed(c, d, cb[1]), "Back");
+        hint(h, app.hearth.skewer.SkewerLook.letter(c, false), "Back");
         h.getChildAt(h.getChildCount() - 1).setTag(DOES_B);
         h.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return h;
@@ -266,12 +266,10 @@ public final class Pop {
     public static LinearLayout menuHints(Context c, String back, Runnable onBack, java.util.function.IntConsumer step) {
         LinearLayout h = new LinearLayout(c);
         h.setGravity(Gravity.CENTER_VERTICAL);
-        InputDevice d = attached();
-        int[] cb = keys.apply(d == null ? -1 : d.getId());
-        big(h, printed(c, d, cb[0]), "Select", null);
+        big(h, app.hearth.skewer.SkewerLook.letter(c, true), "Select", null);
         big(h, "L1", null, () -> step.accept(-1));
         big(h, "R1", "Tab", () -> step.accept(1));
-        big(h, printed(c, d, cb[1]), back, onBack);
+        big(h, app.hearth.skewer.SkewerLook.letter(c, false), back, onBack);
         h.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return h;
     }

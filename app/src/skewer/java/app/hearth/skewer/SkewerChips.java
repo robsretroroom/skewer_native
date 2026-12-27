@@ -14,6 +14,7 @@ public final class SkewerChips {
 
     /** hints: {key, key, ..., word}; cx: the strip's middle; y: its top. The strip shrinks to the width there is. Its height */
     public static float draw(Canvas c, Context x, float cx, float y, float dp, float room, boolean strip, String[]... hints) {
+        if (SkewerLook.confirmB(x)) for (String[] g : hints) for (int i = 0; i < g.length - 1; i++) if (g[i].equals("A")) g[i] = "B"; else if (g[i].equals("B")) g[i] = "A";   // Button layout
         float k = Math.min(1f, room / width(hints, dp));
         float d = dp * k, h = 46 * d, at = cx - width(hints, d) / 2 + 8 * d;
         if (strip) { p.setStyle(Paint.Style.FILL); p.setColor(SkewerMenuLook.c(0xFF202124) | 0xF0000000); c.drawRoundRect(cx - width(hints, d) / 2, y, cx + width(hints, d) / 2, y + h, h / 2, h / 2, p); }

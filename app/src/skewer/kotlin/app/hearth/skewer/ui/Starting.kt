@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.skewer.firelight.FireBackdrop
 import app.hearth.skewer.firelight.FireBarTrack
-import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireSound
@@ -373,8 +372,14 @@ private fun StartingPage(s: Starting) {
             }
             val play = s.skip
             val close = s.close
-            if (s.stopped != null) FireBottomBar(pal, listOf(FireHint("A", s.buttons.getOrNull(s.at)?.first ?: "Select", onClick = { s.buttons.getOrNull(s.at)?.second?.run() }), FireHint("B", "Library", onClick = { close?.run() })), side = side())
-            else if (s.shaders != null) FireBottomBar(pal, listOfNotNull(if (play != null && s.note == null) FireHint("X", "Play now", onClick = { s.play() }) else null, FireHint("B", "Close", onClick = { if (close != null) s.leave() })), side = side())
+            if (s.stopped != null) SkewerBar(pal, listOf(FireHint("A", s.buttons.getOrNull(s.at)?.first ?: "Select", onClick = { s.buttons.getOrNull(s.at)?.second?.run() }), FireHint("B", "Library", onClick = { close?.run() })), side = side())
+            else if (s.shaders != null) SkewerBar(pal, listOfNotNull(if (play != null && s.note == null) FireHint("X", "Play now", onClick = { s.play() }) else null, FireHint("B", "Close", onClick = { if (close != null) s.leave() })), side = side()) {
+                if (!hinted()) {
+                    Tap("Close", app.hearth.skewer.firelight.FireButtonStyle.Glass, FireSound.Back) { if (close != null) s.leave() }
+                    ToTheRight()
+                    if (play != null && s.note == null) Tap("Play now", app.hearth.skewer.firelight.FireButtonStyle.Primary, null) { s.play() }
+                }
+            }
         }
     }
 }

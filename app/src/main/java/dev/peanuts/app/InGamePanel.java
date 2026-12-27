@@ -71,6 +71,7 @@ public final class InGamePanel {
         reset();
         panelOf = panel;
         dev.peanuts.ingame.Pop.keys = device -> keys(a, device);
+        dev.peanuts.ingame.Pop.gameKeys = device -> gameKeys(a, device);
         dev.peanuts.ingame.Pop.finger = x -> { SidePanel p = shownPanel(x); return p != null ? p.isInTouchMode() : x.getWindow().getDecorView().isInTouchMode(); };
         dev.peanuts.ingame.Pop.picture = to -> { if (a instanceof GameActivity) ((GameActivity) a).look(640, to); };
         float scale = PanelLook.textScale(Prefs.panelText(a));
@@ -457,17 +458,21 @@ public final class InGamePanel {
         if (one() != null) one().close();   // one menu at a time
         if (p != null && p.onOpen != null) p.onOpen.run();   // the game's held buttons released (GameActivity.releaseGameInput)
         padOpened = pad;
+        buttonsNote(a);
         menu.open(pad);
         if (backupRow != null && !backingUp) new Thread(() -> { String v = lastBackup(a); UI.post(() -> backupRow.value(v, false)); }, "peanuts-menu-backups").start();
     }
 
     /** The quick menu: from the game menu (it slides out to the left while the quick menu comes in), or on its own */
+    /** Skewer: once after the update, that its own menus take A and B in one way now, also over a game (SkewerLook.buttonsNote) */
+    private static void buttonsNote(Activity a) { if (!padAttached()) return; String s = app.hearth.skewer.SkewerLook.buttonsNote(a); if (s != null) app.hearth.skewer.ui.SkewerMessage.overGame(a, s); }
     private static void quick(Activity a, boolean fromGameMenu, boolean pad) {
         SidePanel p = panel(a);
         if (p == null) return;
         fromGame = fromGameMenu;
         if (menu != null && menu.isOpen()) menu.close(null);
         if (one() != null) one().close();
+        buttonsNote(a);
         if (pad) p.padToggle(); else p.open();
     }
 
@@ -548,11 +553,15 @@ public final class InGamePanel {
         return p != null && p.isOpen() ? p : null;
     }
 
-    /** The controller's confirm and back keys: the Switch's A and B in this game, as the panel takes them (PadPanel.confirmBack) */
-    static int[] keys(Activity a) { return keys(a, -1); }
+    /** Skewer: the confirm and back keys of its own menus over the game, the same as everywhere in Skewer (Settings, Controls, Button layout) */
+    static int[] keys(Activity a) { return app.hearth.skewer.SkewerLook.buttons(a); }
+    static int[] keys(Activity a, int device) { return app.hearth.skewer.SkewerLook.buttons(a); }
+
+    /** The controller's confirm and back keys: the Switch's A and B in this game (PadPanel.confirmBack), for the game's own windows (its keyboard) */
+    static int[] gameKeys(Activity a) { return gameKeys(a, -1); }
 
     /** The same for one controller (device id, -1 for none): its own map (the Controllers page) over the game's, as the host lays them */
-    static int[] keys(Activity a, int device) {
+    static int[] gameKeys(Activity a, int device) {
         String id = String.valueOf(a.getIntent().getStringExtra("title_id"));
         String spec = Prefs.padMap(a, id);
         InputDevice d = device < 0 ? null : InputDevice.getDevice(device);
@@ -793,7 +802,7 @@ public final class InGamePanel {
     static boolean rightMode(Activity a) { return oneMode(a) && !bottomMode(a); }
 
     /** Opens the one menu on Game (onGame) or on the tab shown last; pad: a controller opened it, the focus shows at once */
-    private static void openOne(Activity a, boolean onGame, boolean pad) { if (bottomMode(a)) openBottom(a, onGame, pad); else openRight(a, onGame, pad); }
+    private static void openOne(Activity a, boolean onGame, boolean pad) { buttonsNote(a); if (bottomMode(a)) openBottom(a, onGame, pad); else openRight(a, onGame, pad); }
 
     /**
      * SidePanel.open: with one menu at the right, what opens the quick menu (the swipe in from the right edge, the on-screen controls' button) opens that

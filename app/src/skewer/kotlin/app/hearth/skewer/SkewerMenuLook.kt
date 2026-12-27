@@ -27,7 +27,7 @@ object SkewerMenuLook {
     @JvmField var chosen = 0; @JvmField var chosenLine = 0; @JvmField var knobOff = 0; @JvmField var solid = 0; @JvmField var danger = 0; @JvmField var dangerFocus = 0; @JvmField var onDanger = 0; @JvmField var scrim = 0x9E0E0603.toInt()
 
     private var neutral = false
-    /** A warm colour of Skewer's own drawing: [warm] as it is, and with Flare, whose surfaces are grey, [grey] from its palette. */
+    /** A warm colour of Skewer's own drawing: [warm] as it is on a dark look; with Flare, whose surfaces are grey, and on Light, where light words could not be read, [grey] from the palette. */
     @JvmStatic fun own(warm: Int, grey: Int): Int = if (neutral) grey else warm
     @JvmField var text = 0; @JvmField var coal = 0
 
@@ -42,7 +42,7 @@ object SkewerMenuLook {
         val text = p.text.toArgb(); val sub = p.sub.toArgb(); val accent = p.accent.toArgb()
         SkewerLook.hudPal(c).let { h -> FireHud.SOLID = h.solid.copy(alpha = 1f).toArgb(); FireHud.LINE = h.line.toArgb(); FireHud.TEXT = h.text.toArgb(); FireHud.SUB = h.sub.toArgb(); FireHud.EMBER = h.accent.toArgb(); FireHud.COAL = h.coal.toArgb() }
         map.clear()
-        neutral = p.neutral; this.text = text; coal = p.coal.toArgb()
+        neutral = p.neutral || p.mode == FireMode.Light; this.text = text; coal = p.coal.toArgb()
         fun put(to: Int, vararg from: Long) = from.forEach { map[it.toInt()] = to }
         put(sheet, 0xF5202124, 0xF0202124)
         put(base.toArgb(), 0xFF202124, 0xFF151618, 0xFF17181A, 0xFF1A1B1E)

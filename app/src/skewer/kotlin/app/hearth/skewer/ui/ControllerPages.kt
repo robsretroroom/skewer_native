@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.skewer.firelight.FireBarTrack
-import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireEmberDot
 import app.hearth.skewer.firelight.FireHeader
@@ -124,7 +123,7 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
             }
             if (upright()) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterVertically)) { pad(Modifier.fillMaxWidth()); words(Modifier.fillMaxWidth()) }
             else Row(Modifier.weight(1f).padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) { pad(Modifier.weight(1.12f)); words(Modifier.weight(1f)) }
-            FireBottomBar(pal, listOf(FireHint("B", if (done) "Hold to finish" else "Hold to stop")), side = side(), left = { if (!upright()) BasicText(if (done) "" else "Every press is an answer. Use touch for the buttons here.", style = fireText(13.sp, pal.sub)) })
+            SkewerBar(pal, listOf(FireHint("B", if (done) "Hold to finish" else "Hold to stop")), side = side(), left = { if (!upright()) BasicText(if (done) "" else "Every press is an answer. Use touch for the buttons here.", style = fireText(13.sp, pal.sub)) })
         }
     }
 }
@@ -144,7 +143,7 @@ private fun TestPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
                 l.firstOrNull { it.kind == PageItem.PICTURE }?.let { Drawing(it, Modifier.widthIn(max = 520.dp).fillMaxWidth()) }
                 BasicText(texts.firstOrNull { !it.startsWith("Player ") && "hold " !in it } ?: "Press anything.", style = fireTitle(24.sp, pal.text).copy(textAlign = TextAlign.Center))
             }
-            FireBottomBar(pal, listOf(FireHint("$leave", "Hold both to leave")), side = side(), left = { if (!upright()) BasicText("Every press only lights up here.", style = fireText(13.sp, pal.sub)) })
+            SkewerBar(pal, listOf(FireHint("$leave", "Hold both to leave")), side = side(), left = { if (!upright()) BasicText("Every press only lights up here.", style = fireText(13.sp, pal.sub)) })
         }
     }
 }
@@ -179,12 +178,12 @@ internal fun MappingPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup?) {
         if (host != null) { host.title = MAPPING; if (host.first == null) host.first = "A"; host.at = at }
     }
     val state = rememberScrollState()
-    val line = if (waiting) say(says) else if (says.isEmpty() || says.contains("from the next start")) "Press A on a row, then the button you want for it" else say(says)
+    val line = if (waiting) say(says) else if (says.isEmpty() || says.contains("from the next start")) "Press " + SkewerLook.letter(androidx.compose.ui.platform.LocalContext.current, true) + " on a row, then the button you want for it" else say(says)
     val picture = l.firstOrNull { it.kind == PageItem.PICTURE }
     val wide = !upright()
     Ground {
         PageFrame(MAPPING, if (!wide) null else if (says.startsWith("This game")) "For this game" else "For every game", backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOfNotNull(FireHint("A", if (backOn) "Select" else "Change"), reset?.let { FireHint("X", "Default", onClick = { it.press() }) }, FireHint("B", "Back", onClick = back)),
-            barLeft = { if (reset != null) Press({ reset.press() }) { f -> FireButton("Reset all", pal, f, animate = anim) } }) {
+            barLeft = { if (reset != null) Press({ reset.press() }) { f -> FireButton("Reset to default", pal, f, animate = anim) } }) {
             ListAndAside(state, if (!wide) null else ({ Aside(middle = true) { if (picture != null) Drawing(picture, Modifier.fillMaxWidth()); BasicText(line, style = fireText(14.sp, if (waiting) pal.text else pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 20.sp)) } })) {
                 FireSettingGroup("Button of the game \u00B7 on your controller", pal)
                 cells.forEachIndexed { i, x ->

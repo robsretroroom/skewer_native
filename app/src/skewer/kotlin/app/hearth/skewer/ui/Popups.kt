@@ -82,6 +82,8 @@ class Popup(@JvmField val owner: Activity, @JvmField val read: java.util.functio
     internal var first: String? = null
     internal var at: String? = null
     internal var title: String = ""
+    /** A card that draws itself (the update). */
+    internal var draw: (@Composable (Popup, (Keys?) -> Unit) -> Unit)? = null
     /** Drawn as a whole page, not as a card. */
     internal val whole by lazy { isPage(read.get().title) }
 }
@@ -136,7 +138,7 @@ internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
         LaunchedEffect(p) { if (p === page) held[0]?.let(setKeys) }
         PopupPage(page, set)
     }
-    if (p !== page) key(p) { PopupCard(p, setKeys) }
+    if (p !== page) key(p) { p.draw?.invoke(p, setKeys) ?: PopupCard(p, setKeys) }
 }
 
 /** One of Peanuts' popups that is a whole page here: the same rows and buttons, on the page's own ground. */

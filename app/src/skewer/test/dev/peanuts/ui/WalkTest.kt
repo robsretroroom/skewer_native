@@ -45,7 +45,7 @@ abstract class WalkBase {
         for (k in keys) try {
             val open = { if (Model.page != "rows" || Model.rows?.key != k) { dev.peanuts.app.SkewerPort.settings(a); Walk.idle(300); SettingsPage.openKey(k); Walk.idle(900) } }
             open()
-            val w = Walk("settings " + k, pictures); w.go(a, Regex("Tour of Skewer|Accent")) { open() }; wrong += w.wrong
+            val w = Walk("settings " + k, pictures); w.go(a, Regex("Show the tour|Run the setup again|Accent colour|Tour of Skewer|Setup again|Accent")) { open() }; wrong += w.wrong
         } catch (t: Throwable) { failed(k, t) }
         tell()
     }

@@ -56,6 +56,9 @@ class SetupFacts(
     /** How many of [found] lie in Hearth's folder, -1 while the folders are looked through; and taking that folder off the list. */
     @JvmField var hearthFound = 0
     @JvmField var dropHearth: Runnable? = null
+    /** Run again from Settings: the way back there from the first step, and what the kits are set to now. */
+    @JvmField var leave: Runnable? = null
+    @JvmField var kitsNow = true
 }
 
 private val STEPS = listOf("Welcome", "From your console", "Controls", "Hearth", "Done")
@@ -70,7 +73,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     var step by rememberSaveable { mutableStateOf(start) }
-    var kits by rememberSaveable { mutableStateOf(true) }
+    var kits by rememberSaveable { mutableStateOf(s.kitsNow) }
     val v = SkewerLook.version
     val first = remember(step) { FocusRequester() }
     val nextSpot = remember(step) { FocusRequester() }
@@ -88,7 +91,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
             Choice("Build folder", s.builds?.let(::place) ?: "Optional. Else on this device") { s.pickBuilds.run() },
         ))
         2 -> Triple("How it feels", "You can change all of this later in Settings.", listOf(
-            Choice("Game page first", onOff(remember(v) { SkewerLook.gamePageFirst(c) }, "A on a game opens its page", "A on a game starts it")) { SkewerLook.put(c, "game_page_first", !SkewerLook.gamePageFirst(c)) },
+            Choice("Game page first", onOff(remember(v) { SkewerLook.gamePageFirst(c) }, SkewerLook.letter(c, true) + " on a game opens its page", SkewerLook.letter(c, true) + " on a game starts it")) { SkewerLook.put(c, "game_page_first", !SkewerLook.gamePageFirst(c)) },
             Choice("Interface sounds", if (remember(v) { SkewerLook.sounds(c) }) "On" else "Off") { SkewerLook.put(c, "sounds", !SkewerLook.sounds(c)) },
             Choice("New build kits", onOff(kits, "Looked for once a day, each one signed", "Only when you look for them")) { kits = !kits },
             Choice("Only while charging", onOff(remember(v) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c) }, "Builds wait for the charger", "Builds run on battery too")) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c, !dev.peanuts.PeanutsPrefs.buildOnlyCharging(c)); SkewerLook.changed(c) },
@@ -97,7 +100,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
             Choice("Match Hearth", onOff(remember(v) { SkewerLook.followsHearth(c) }, "Colors, accent and sound volume", "Skewer has its own look")) { SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) },
             if (s.hearthFolder != null) Choice("Hearth\u2019s game folder", if (usesHearth) "On. " + (when (s.hearthFound) { -1 -> "Looking for games"; 0 -> "No Switch games in it yet"; 1 -> "1 game in it"; else -> "${s.hearthFound} games in it" }) else "Off. Skewer can look for games there too") { if (usesHearth) s.dropHearth?.run() else s.useHearth.run() } else null,
         )) else Triple("The look of Skewer", "Hearth is not installed, so Skewer uses its own look. If you add Hearth later, Skewer can match it. That is in Settings, Hearth.", listOf(
-            Choice("Look", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "Follow system" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
+            Choice("Theme", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "Follow system" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
         ))
         else -> if (s.open > 0) Triple("The fire is lit", "${s.open} ${if (s.open == 1) "game is" else "games are"} waiting to be built." + (s.time?.let { " That takes $it in all, and you" } ?: " You") + " can play each one as soon as it is ready.",
             listOf(Choice("Build all now", "Best while charging") { s.finish.accept(kits); s.buildAll.run() }, Choice("Choose later", "A game\u2019s own page builds it") { s.finish.accept(kits) }))
@@ -108,7 +111,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val open = tasks.firstOrNull { it.done == false }
     val word = if (step == STEPS.lastIndex) "Show my games" else fireSetupNext(step == 1, open == null)
     val next: () -> Unit = { if (can) { FireSounds.play(FireSound.Select); if (step == STEPS.lastIndex) s.finish.accept(kits) else step++ } else FireSounds.play(FireSound.Edge) }
-    val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } else Closing.back(SkewerPages.activity()) }
+    val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } else if (s.leave != null) { FireSounds.play(FireSound.Back); s.leave?.run() } else Closing.back(SkewerPages.activity()) }
     SideEffect { setKeys(Keys(b = back)) }
     LaunchedEffect(step, s.access) { (if (open != null) first else nextSpot).take() }
     val flame by animateFloatAsState(fireSetupFlame(step, STEPS.size), tween(if (anim) 500 else 0), label = "setupFlame")
@@ -116,7 +119,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     Ground(over = { if (step == 0) Closing.Note(this) }) {
         FireSetupFrame(
             FireApp.Skewer, pal, STEPS, step, title, text = text, compact = narrow, flame = flame,
-            hints = listOfNotNull(FireHint("A", "Select"), if (step > 0) FireHint("B", "Back", onClick = back) else null),
+            hints = shownHints(listOfNotNull(FireHint("A", "Select"), if (step > 0 || s.leave != null) FireHint("B", "Back", onClick = back) else null)),
             content = {
                 val per = if (upright()) 1 else 2
                 Column(verticalArrangement = Arrangement.spacedBy(if (upright()) 12.dp else FireSpec.GAP)) {
@@ -133,7 +136,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                 }
             },
             buttons = {
-                if (step > 0) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
+                if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
                 Press(next, Modifier.alpha(if (can) 1f else 0.4f), focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip") FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
             },
         )

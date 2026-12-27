@@ -71,15 +71,20 @@ private fun licences(c: Context): List<FireLicence> {
     }
 }
 
+/** Settings, System, "Licences": the page of the licences at once, and back from it to Settings. */
+private var atLicences = false
+fun openLicences() { atLicences = true }
+
 /** About Skewer: what it is built on, the licences and the source. */
 @Composable
 fun AboutScreen(a: Activity, setKeys: (Keys) -> Unit, back: () -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val c = LocalContext.current
-    var texts by remember { mutableStateOf<Int?>(null) }
+    val direct = remember { atLicences.also { atLicences = false } }
+    var texts by remember { mutableStateOf<Int?>(if (direct) 0 else null) }
     val all = remember { licences(c) }
-    texts?.let { LicencesPage(all, it, setKeys) { texts = null }; return }
+    texts?.let { LicencesPage(all, it, setKeys) { if (direct) back() else texts = null }; return }
     val leave = { FireSounds.play(FireSound.Back); back() }
     SideEffect { setKeys(Keys(b = leave)) }
     var backOn by remember { mutableStateOf(false) }
@@ -144,7 +149,7 @@ private fun LicencesPage(all: List<FireLicence>, at: Int, setKeys: (Keys) -> Uni
             FireApp.Skewer, if (narrow) all.map { it.copy(text = "") } else all, if (narrow) -1 else on, pal, side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = leave,
             backFocused = backOn, backModifier = Modifier.pressed({ leave() }, sound = null) { backOn = it },
             rowModifier = { i -> Modifier.pressed({ if (narrow) { on = i; reads = true } else turn(1) }, focus = spots[i], sound = if (narrow) FireSound.Select else null) { f -> if (f) on = i } },
-            hints = listOfNotNull(if (backOn) FireHint("A", "Select") else if (narrow) FireHint("A", "Open") else null, if (!narrow && scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = leave)),
+            hints = shownHints(listOfNotNull(if (backOn) FireHint("A", "Select") else if (narrow) FireHint("A", "Open") else null, if (!narrow && scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = leave))),
         )
     }
 }

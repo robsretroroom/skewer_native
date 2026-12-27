@@ -118,7 +118,7 @@ private val SWAPS = listOf(
     Regex("\\bPhone's language\\b") to "The device's language", Regex("\\bThe phone's clock\\b") to "The device's own", Regex("\\bThis phone\\b") to "This device", Regex("\\bthis phone\\b") to "this device", Regex("\\bphone's\\b") to "device's", Regex("\\bphones\\b") to "devices", Regex("\\bPhone\\b") to "Device", Regex("\\bphone\\b") to "device",
     Regex("\\bBottom screen\\b") to "Second screen", Regex("\\bbottom screen\\b") to "second screen", Regex("\\bin-game menu\\b") to "quick menu", Regex("\\bIn-game menu\\b") to "Quick menu", Regex("\\bOn Home\\b") to "In the library", Regex("\\bon Home\\b") to "in the library", Regex("\\bHome shows\\b") to "the library shows",
     Regex("\\bTap to\\b") to "Press to", Regex("\\bTap the\\b") to "Press the", Regex("\\btap its tile\\b") to "open its page",
-    Regex("([Cc])olour") to "$1olor", Regex("\\bUsers\\b") to "Players", Regex("\\busers\\b") to "players", Regex("\\bUser\\b") to "Player", Regex("\\buser\\b") to "player", Regex("\\bpop-ups\\b") to "messages", Regex("\\bPop-ups\\b") to "Messages", Regex("\\bpop-up\\b") to "message", Regex("\\bPop-up\\b") to "Message",
+    Regex("(?<!Accent )([Cc])olour") to "$1olor", Regex("\\bUsers\\b") to "Players", Regex("\\busers\\b") to "players", Regex("\\bUser\\b") to "Player", Regex("\\buser\\b") to "player", Regex("\\bpop-ups\\b") to "messages", Regex("\\bPop-ups\\b") to "Messages", Regex("\\bpop-up\\b") to "message", Regex("\\bPop-up\\b") to "Message",
     Regex("a peanut\\b") to "a fire", Regex("Peanuts' stand") to "Skewer's stand", Regex("Peanuts' own stand") to "Skewer's own stand", Regex("Peanuts' own card") to "a plain card", Regex("\\bPeanuts Native's launcher\\b") to "Skewer", Regex("the Peanuts tab") to "the quick menu",
     Regex("Tap ") to "Press ", Regex("\\bThe app\\b") to "Skewer", Regex("\\bthe app\\b") to "Skewer", Regex("\\bThis app\\b") to "Skewer", Regex("No games yet: \\+ Add game first\\.") to "No games yet.", Regex("\\bon GitHub\\b") to "on GitHub",
 )
@@ -213,27 +213,34 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
     ),
     "hearth" to listOf(
         G("Together with Hearth",
-            R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. The look, the accent and the volume are then set in Hearth."),
+            R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. The theme, the accent colour and the volume are then set in Hearth."),
+            R("Use Hearth's button layout", sub = t("The same button confirms in both apps"), about = "Which button confirms in Skewer's menus is then set in Hearth. What a game gets stays the layout of each controller."),
             R("Hearth's game folder", sub = t("Use the same games"), value = { it.line.substringAfterLast(" \u00B7 ") }, about = "The folder Hearth keeps your games in. With the same one, each app shows what the other finds. Press it again to turn it off; no file is deleted."),
             R("Frontend folder", "Show built games in Hearth", { if (it.line.startsWith("/")) place(it.line) else "Each built game gets a small file that starts it" }, t(""), "Each game that is ready gets a small file in a folder Hearth can read. Pressed there, it starts the game here."), R("Open Hearth")),
     ),
     "look" to listOf(
-        G("Look", R("Look", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Accent", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null), about = "Colors the whole look: the focus, the embers and the warm light."), R("Animations", sub = t("The splash and moving focus"))),
-        G("Sound", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration of the menus", t(null), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") })),
+        G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }, "Dark, Light and AMOLED, or as Android has it now."), R("Light", sub = t("Light background")), R("Dark", sub = t("The default")), R("AMOLED", sub = t("True black")), R("Follow system", sub = t("Switches with Android"))),
+        G("Accent", R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."), R("Animations", sub = t("The splash and moving focus"))),
+        G("Sound", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") })),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
     ),
     "controls" to listOf(
         G("Controllers",
-            R("Controllers", sub = { if (it.line.startsWith("No controller")) "None connected" else it.line.substringAfter("connected: ", it.line) }, value = { if (it.line.startsWith("1 connected")) "Player 1" else "" }, about = "Buttons, sticks and rumble for each controller. Skewer remembers them for every kind."),
+            R("Controller", sub = t("Shows button hints or touch buttons"), value = plain, about = "Shows button hints or touch buttons on a narrow screen. On a wide screen the hints always stay."),
+            R("Button layout", sub = t("Which button confirms in Skewer\u2019s menus"), value = plain, about = "For all of Skewer\u2019s own menus, also over a running game. Which button a game gets is set for each controller, under Connected controllers."),
+            R("Controllers", "Connected controllers", sub = { if (it.line.startsWith("No controller")) "None connected" else it.line.substringAfter("connected: ", it.line) }, value = { if (it.line.startsWith("1 connected")) "Player 1" else "" }, about = "Buttons, sticks and rumble for each controller. Skewer remembers them for every kind."),
             R("Button mapping", value = plain, sub = t(null), about = "Which button of your controller presses which button of a game, for every game. A game can have its own, and so can a controller.")),
         G("Touch", R("On-screen controller", "On-screen controls", t("Layout, size and look"))),
         G("In a game", R("Quick menu button", "Button for the quick menu", t("For controllers without Back"), { it.line.substringBefore(". ") })),
     ),
     "app" to listOf(
-        G("Skewer",
-            R("Tour of Skewer", sub = t("The cards from the first start"), value = t("See again")), R("App update", "Update"), R("Check for updates", sub = { it.line.substringBefore(" \u00B7 ") }, value = { it.line.substringAfter(" \u00B7 ", "").replaceFirstChar { c -> c.uppercase() } }), R("Beta updates", sub = t("Get new versions early")), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub."),
-            R("Readiness check", "Check this device", t("Can it run your games?"), t("")), R("About, licences and credits", "About and licences", t(null), t(""))),
-        G("Help", R("Answers", "Questions and answers", { it.line }), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
+        G("Updates",
+            R("Check for updates"), R("Check automatically", sub = t("Once a day, on GitHub"), about = "Looks for a newer version once a day, when Skewer starts or comes back to the front. Nothing is downloaded or installed without asking."),
+            R("Beta updates", "Include pre-releases", t("Get new versions early"), about = "A pre-release comes out before a version is done and may still have faults."), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ")),
+        G("Help",
+            R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
+            R("Answers", "Questions and answers", { it.line }), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
+        G("About", R("About, licences and credits", "About", t("What Skewer is built on"), t("")), R("Licences", sub = t("Fraunces, ZeroFG, Eden and the others"), value = t(""))),
         G("For finding faults", R("Graphics self-test", sub = t("About 10 seconds"), value = t("Start")), R("Tester settings", sub = t("More rows in a game's settings")), R("Developer view", sub = t("Messages for testers over the game")), R("ADB control (debug)", "Control over USB", t("For tools on a computer")), R("Advanced", sub = t("Every switch, with a search"), value = { if ("set" in it.line) it.line else "" })),
     ),
 )
@@ -281,7 +288,7 @@ private fun PageItem.parts(): List<String> = line.split(" \u00B7 ").filter { it.
 
 /** The groups of Peanuts whose name says it another way. */
 private val HEADS = mapOf(
-    "PC" to "Computer", "Updates" to "Skewer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Users" to "Who plays", "Saves" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More", "Game files" to "More", "Kit and companion" to "More", "Where and how" to "Build", "More ways" to "More",
+    "PC" to "Computer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Users" to "Who plays", "Saves" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More", "Game files" to "More", "Kit and companion" to "More", "Where and how" to "Build", "More ways" to "More",
 )
 
 /** The deeper pages, by the class of Peanuts' screen. */
@@ -360,7 +367,7 @@ internal fun key(p: RowsFacts) = p.kind + "/" + p.key
 private fun line(r: R?, x: PageItem): Line {
     if (x.kind == PageItem.HEAD || x.kind == PageItem.TEXT) return Line(x, say(x.title))
     val help = x.help?.let(::say)
-    if (x.title == "App update" && x.loads != null) return Line(x, dev.peanuts.ui.SkewerBridge.update() ?: "Update", "Downloading from GitHub", "", help, "Update")
+    if (x.title == "Check for updates") SkewerPages.activity()?.let { a -> val u = SkewerUpdate.now(a); return Line(x, u.title, u.sub, "", u.about) }
     val acts = x.acts.map { b -> Line(b, ACTS[b.title] ?: say(b.title)) }
     if (r == null) {
         val (sub, value) = if (x.on != null || x.picked != null) x.line.ifBlank { null } to "" else splitLine(x.line)
@@ -477,12 +484,35 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 
 /** The locked rows while Skewer follows Hearth: their value is set there. */
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
+private val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
+private val MODES = mapOf("Light" to "light", "Dark" to "dark", "AMOLED" to "amoled", "Follow system" to "system")
 
 internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: Boolean = false, chosen: String? = null): Laid = when (p.kind) {
-    "settings" -> Laid(p.title, "Settings", cardsFirst(order(SETTINGS[p.key].orEmpty(), if (p.key == "users") players(join(items, false), chosen) else join(items, false)).map { if (p.key == "users") card(it, items) else if (follows && p.key == "look" && it.item.title in FOLLOWED) Line(it.item, it.title, "Set in Hearth", it.value, IN_HEARTH, locked = true) else it }))
+    "settings" -> Laid(p.title, "Settings", cardsFirst(order(SETTINGS[p.key].orEmpty(), own(p, if (p.key == "users") players(join(items, false), chosen) else join(items, false), follows)).map { l ->
+        val x = l.item
+        if (p.key == "users") card(l, items)
+        else if (follows && p.key == "look" && x.title in FOLLOWED) Line(x, l.title, "Set in Hearth", l.value, IN_HEARTH, locked = true)
+        else if (p.key == "controls" && x.title == "Button layout" && x.idle) Line(x, l.title, "Set in Hearth", l.value, "Skewer uses Hearth\u2019s button layout, so this is set there. To choose it here, turn that off on the Hearth page.", locked = true)
+        else l
+    }))
     "area" -> Laid(p.title, null, order(AREAS[p.key].orEmpty(), if (p.key == "build") join(items, true, true, 4) else join(items, false)))
     else -> page(p, items, inside)
 }
+
+/** Skewer's own rows of a card: the themes stand on the page itself, one row does the update. */
+private fun own(p: RowsFacts, items: List<PageItem>, follows: Boolean): List<PageItem> = when (p.key) {
+    "look" -> if (follows) items else items.flatMap { x ->
+        if (x.title != "Look") listOf(x)
+        else THEMES.map { n -> PageItem(PageItem.ROW, n, "", x.view).also { r -> r.picked = x.line == n; r.act = Runnable { SkewerPages.activity()?.let { a -> app.hearth.skewer.SkewerLook.choose(a, "mode", MODES.getValue(n)) } } } }
+    }
+    "app" -> items.filter { it.title != "App update" }
+    else -> items
+}
+
+/** What a row of Settings is called here. */
+internal fun named(title: String): String = SETTINGS.values.firstNotNullOfOrNull { g -> g.firstNotNullOfOrNull { x -> x.rows.firstOrNull { it.from == title && it.title != null }?.title } } ?: say(title)
+/** Peanuts' names of the rows whose own name here has these words. */
+internal fun namedBy(words: String): List<String> = SETTINGS.values.flatMap { g -> g.flatMap { it.rows.toList() } }.filter { it.title?.contains(words.trim(), true) == true }.map { it.from.removeSuffix("*") }.distinct()
 
 /** The players stand in front, the card that adds one after them. */
 private fun cardsFirst(l: List<Line>): List<Line> { val c = l.filter { it.card }; if (c.isEmpty()) return l; val at = l.indexOfFirst { it.kind == PageItem.HEAD } + 1; val rest = l.filter { !it.card }; return rest.take(at) + c.filter { it.title != "Add" } + c.filter { it.title == "Add" } + rest.drop(at) }

@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.hearth.skewer.SkewerLook
-import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireButtonStyle
 import app.hearth.skewer.firelight.FireHint
@@ -78,12 +77,13 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
         }
         Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(8.dp, (room - high).coerceAtLeast(8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
+                if (back != null && !hinted()) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
                 if (s.skip != null) Press({ end() }, sound = FireSound.Back) { f -> FireButton(s.skip, pal, f, animate = anim) }
                 Press(next, focus = first) { f -> FireButton(s.next, pal, f, style = FireButtonStyle.Primary, animate = anim) }
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {
-            FireBottomBar(pal, listOfNotNull(FireHint("A", s.next, onClick = next), back?.let { FireHint("B", "Back", onClick = it) }, FireHint("Start", "Skip tour", onClick = skip)), side = side())
+            SkewerBar(pal, listOfNotNull(FireHint("A", s.next, onClick = next), back?.let { FireHint("B", "Back", onClick = it) }, FireHint("Start", "Skip tour", onClick = skip)), side = side())
         }
     }
 }

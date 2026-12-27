@@ -114,7 +114,8 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
 
     val real = p.tabs.filter { it.second.isNotEmpty() }
     fun step(by: Int) { val i = real.indexOfFirst { it.first == p.key }; if (i >= 0 && real.size > 1) { FireSounds.play(FireSound.Tab); p.go.accept(real[(i + by + real.size) % real.size].first) } }
-    val back = { FireSounds.play(FireSound.Back); if (query.isNotEmpty()) query = "" else p.back.run() }
+    var menu by remember { mutableStateOf<TouchMenu?>(null) }
+    val back = { FireSounds.play(FireSound.Back); if (menu != null) menu = null else if (query.isNotEmpty()) query = "" else p.back.run() }
     val open: (Figure) -> Unit = { f -> SkewerPages.activity()?.let { a -> OwnPages.show(a, FIGURE) { m.details(f) ?: emptyList<PageItem>().also { OwnPages.closeNow() } } } }
     val gone = { at?.takeIf { it.own }?.let { FireSounds.play(FireSound.Select); m.remove(it) }; Unit }
     val search = { FireSounds.play(FireSound.Select); typing = true }
@@ -123,12 +124,13 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
     val hints = listOfNotNull(if (at != null || backOn) FireHint("A", if (backOn) "Select" else "Open") else null, if (at?.own == true) FireHint("X", "Remove", onClick = gone) else null, FireHint("Y", "Search", onClick = search), FireHint("B", "Back", onClick = back), FireHint("L1/R1", "Page", onClick = { step(1) }))
     val start = remember { FocusRequester() }
     val list = rememberLazyListState()
-    Ground {
+    Ground(over = { TouchMenuHost(menu) { menu = null } }) {
         PageFrame(
             Model.game?.name ?: m.game(), if (upright()) null else p.title, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, hints,
-            barLeft = { if (query.isNotEmpty()) Press({ query = "" }) { f -> FireButton("Show all", pal, f, animate = anim) } },
+            barLeft = { if (query.isNotEmpty()) Press({ query = "" }) { f -> FireButton("Show all", pal, f, animate = anim) }
+                if (!hinted()) { ToTheRight(); Press(search, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) } } },
             tabs = {
-                FireTabs(p.tabs.map { if (it.second.isEmpty()) FireTab("", separator = true) else FireTab(it.second) }, p.tabs.indexOfFirst { it.first == p.key }.coerceAtLeast(0), pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, animate = anim,
+                FireTabs(p.tabs.map { if (it.second.isEmpty()) FireTab("", separator = true) else FireTab(it.second) }, p.tabs.indexOfFirst { it.first == p.key }.coerceAtLeast(0), pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim,
                     tabModifier = { i -> val t = p.tabs[i]; if (t.second.isEmpty()) Modifier else Modifier.tapOnly { if (t.first != p.key) { FireSounds.play(FireSound.Tab); p.go.accept(t.first) } } }, onL1 = { step(-1) }, onR1 = { step(1) }, scrolls = true)
             },
         ) {
@@ -155,7 +157,8 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
                             r.head != null -> FireSettingGroup(r.head, pal)
                             r.text != null -> BasicText(r.text, Modifier.padding(horizontal = 6.dp), style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp))
                             else -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                r.cards.forEachIndexed { k, c -> FigureCard(c, if (r === first && k == 0) start else null, { open(c) }, { at = c }) { f -> FireScrollEnds(f, false, r === rows.last { it.cards.isNotEmpty() || it.add }, list, anim) } }
+                                r.cards.forEachIndexed { k, c -> Box { FigureCard(c, if (r === first && k == 0) start else null, { open(c) }, { at = c }) { f -> FireScrollEnds(f, false, r === rows.last { it.cards.isNotEmpty() || it.add }, list, anim) }
+                                    if (c.own && !hinted()) Round(FireIcons.more, "Options", Modifier.align(Alignment.TopEnd), size = 32.dp) { at -> menu = TouchMenu(c.name, listOf("Open" to { open(c) }, "Remove\u2026" to { m.remove(c) }), at) } } }
                                 if (r.add) FigureCard(null, if (r === first && r.cards.isEmpty()) start else null, { m.bring() }, { at = null }) {}
                             }
                         }

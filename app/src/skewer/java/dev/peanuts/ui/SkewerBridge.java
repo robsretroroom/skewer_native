@@ -174,6 +174,35 @@ public final class SkewerBridge {
         return min <= 0 ? null : min < 90 ? "about " + min + " minutes" : "about " + Math.round(min / 60.0) + " hours";
     }
 
+    // ---- Skewer's own update (app.hearth.skewer.ui.SkewerUpdate) ----
+
+    /** A version as the screens say it */
+    public static String offered(String v) { return UpdatePage.offered(v); }
+    public static void look(Activity a) { if (UpdatePage.source != null) dev.peanuts.update.Updates.check(a, UpdatePage.source); }
+    /** Without words when it fails: nobody asked */
+    public static void lookQuietly(Activity a) { if (UpdatePage.source != null) dev.peanuts.update.Updates.betaChanged(a, UpdatePage.source, PeanutsPrefs.betaUpdates(a)); }
+
+    /** What went wrong with the download or the installation, and what helps (Peanuts' own words and steps) */
+    public static void updateFailed(Activity a, dev.peanuts.update.Problem p) {
+        if (p == null || a.isFinishing() || a.isDestroyed()) return;
+        dev.peanuts.update.Offer o = dev.peanuts.update.Updates.offer();
+        boolean install = dev.peanuts.update.Updates.failedIn() == dev.peanuts.update.Updates.Phase.INSTALLING;
+        Runnable again = install ? () -> dev.peanuts.update.Updates.install(a) : () -> dev.peanuts.update.Updates.download(a, false);
+        String word = install ? "Install" : dev.peanuts.update.Updates.done() > 0 ? "Go on" : "Try again";
+        Runnable run = again;
+        switch (p.why.next) {
+            case ANYWAY: word = "Download now"; run = () -> dev.peanuts.update.Updates.download(a, true); break;
+            case STORAGE: word = "Open storage"; run = () -> dev.peanuts.update.Updates.openStorage(a); break;
+            case AGAIN: word = "Download again"; run = () -> dev.peanuts.update.Updates.download(a, false); break;
+            case PAGE: if (o != null && o.page != null) { word = "Open release page"; run = () -> dev.peanuts.update.Updates.openPage(a); } break;
+            default:
+                if (p.why == dev.peanuts.update.Problem.Why.NOT_ALLOWED) { word = "Android settings"; run = () -> dev.peanuts.update.Updates.openPermission(a); }
+                break;
+        }
+        Runnable go = run;
+        new Sheet(a).setTitle(p.why.title.replace("Peanuts Native", "Skewer")).setMessage(p.text.replace("Peanuts Native", "Skewer")).setPositiveButton(word, (d, w) -> go.run()).setNegativeButton("Not now", null).show();
+    }
+
     /** "Version 0.3.0 is available": the newer version of Skewer there is, null without one */
     public static String update() { dev.peanuts.update.Offer o = dev.peanuts.update.Updates.offer(); return o == null ? null : "Version " + UpdatePage.offered(o.version) + " is available"; }
     /** How far its download is, null while none runs */
@@ -189,14 +218,15 @@ public final class SkewerBridge {
         } catch (RuntimeException ignored) { /* no Hearth folder */ }
         final java.io.File h = hearth;
         String fw = LibrarySettings.firmwareState();
-        SkewerLook.prefs(a).edit().putBoolean("setup_runs", true).apply();   // it goes on until it is finished (SetupPage.needed)
+        if (!again) SkewerLook.prefs(a).edit().putBoolean("setup_runs", true).apply();   // it goes on until it is finished (SetupPage.needed)
+        boolean second = again;
         app.hearth.skewer.ui.SetupFacts setup = new app.hearth.skewer.ui.SetupFacts(st.access, st.keys, SetupPage.keysRejected, st.firmware, fw, new ArrayList<>(games), Library.titlesNow().size(),
                 builds.isEmpty() ? null : builds.get(0), st.kits,
                 () -> LibrarySettings.openAccessSettings(a), () -> LibrarySettings.pickKeys(a), () -> LibrarySettings.pickFirmwareSource(a),
                 () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.GAMES, false), () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.BUILDS, false),
                 h == null ? null : h.getPath(), () -> { if (h != null) LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, h.getPath(), null); },
                 kits -> {
-                    app.hearth.skewer.ui.SkewerTour.due(a);
+                    if (second) again = false; else app.hearth.skewer.ui.SkewerTour.due(a);
                     dev.peanuts.build.KitsAhead.allow(a, kits);
                     dev.peanuts.build.KitsAhead.schedule(a);
                     dev.peanuts.build.PnkFeedClient.markFeedPromptSeen(a);
@@ -205,6 +235,10 @@ public final class SkewerBridge {
         int open = 0;
         for (LibraryScanner.Title t : Library.titlesNow()) if (t.status == LibraryScanner.Status.BUILD) open++;
         setup.open = open;
+        if (second) {
+            setup.kitsNow = dev.peanuts.build.PnkFeedClient.feedAllowed(a);
+            setup.leave = () -> { again = false; dev.peanuts.app.SkewerPort.settings(a); SettingsPage.openKey("app"); };
+        }
         if (h != null) {
             Library now = Library.now();
             setup.hearthFound = now != null && now.scanningNow() ? -1 : gamesIn(h.getPath());
@@ -212,6 +246,14 @@ public final class SkewerBridge {
         }
         Model.INSTANCE.setSetup(setup);
         SkewerPages.show(a, "setup");
+    }
+
+    /** "Run the setup again": it shows although nothing is missing (SetupPage.needed), until its end or the way back on its first step. Nothing is lost */
+    static boolean again;
+    private static void setupAgain(Activity a) {
+        again = true;
+        SettingsPage.homeBuilt();
+        a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); setup(a); });
     }
 
     /** How many of the library's games lie in this folder */
@@ -611,6 +653,17 @@ public final class SkewerBridge {
         String mode = SkewerLook.modeName(a), accent = SkewerLook.accentName(a);
         c.addView(new PUi.Setting(a, "", "Match Hearth", null).value(there ? "Colors, accent and sound volume" : "Hearth is not installed. Skewer uses its own look")
                 .toggle(a, follows, (b, on) -> SkewerLook.put(a, "follow_hearth", on)).view);
+        if (there && SkewerLook.prefs(a).contains("hearth_confirm")) c.addView(new PUi.Setting(a, "", "Use Hearth's button layout", null).value("The same button confirms in both apps")
+                .toggle(a, SkewerLook.hearthButtons(a), (b, on) -> SkewerLook.put(a, "hearth_buttons", on)).view);
+        String[] shows = {"Auto\nHints while a controller is connected", "On\nAlways button hints", "Off\nTouch buttons on a narrow screen"}, showsNow = {"Auto", "On", "Off"};
+        int show = SkewerLook.controller(a).ordinal();
+        c.addView(new PUi.Setting(a, "", "Controller", v -> choose(a, "Controller", shows, show, i -> SkewerLook.controller(a, i))).chevron(a).value(showsNow[show]).view);
+        boolean hearths = SkewerLook.hearthButtons(a) && SkewerLook.prefs(a).contains("hearth_confirm");
+        String[] confirms = {"A confirms\nB leads back", "B confirms\nA leads back"};
+        PUi.Setting layout = new PUi.Setting(a, "", "Button layout", hearths ? null : v -> choose(a, "Button layout", confirms, SkewerLook.confirmB(a) ? 1 : 0, i -> SkewerLook.put(a, "confirm_b", i == 1))).value(SkewerLook.letter(a, true) + " confirms");
+        if (hearths) layout.view.setEnabled(false); else layout.chevron(a);
+        c.addView(layout.view);
+        c.addView(new PUi.Setting(a, "", "Check automatically", null).value("Once a day, on GitHub").toggle(a, app.hearth.skewer.ui.SkewerUpdate.automatic(a), (b, on) -> app.hearth.skewer.ui.SkewerUpdate.automatic(a, on)).view);
         String asHearth = there && follows ? "As in Hearth. " : "";
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
                 i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "Follow system" : up(mode))).view);
@@ -658,6 +711,8 @@ public final class SkewerBridge {
         }
         if (dev.peanuts.companion.Companion.hasSecondDisplay(a)) second(a, c);
         c.addView(new PUi.Setting(a, "", "Tour of Skewer", v -> { app.hearth.skewer.ui.SkewerTour.due(a); SettingsPage.homeBuilt(); a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); }); }).chevron(a).value("The cards from the first start").view);
+        c.addView(new PUi.Setting(a, "", "Setup again", v -> setupAgain(a)).chevron(a).value("Nothing gets lost").view);
+        c.addView(new PUi.Setting(a, "", "Licences", v -> { app.hearth.skewer.ui.AboutScreenKt.openLicences(); SettingsPage.openKey("about"); }).chevron(a).value("Fraunces, ZeroFG, Eden and the others").view);
         c.addView(new PUi.Setting(a, "", "About, licences and credits", v -> SettingsPage.openKey("about")).chevron(a).value("Skewer is based on Peanuts Native").view);
     }
 
