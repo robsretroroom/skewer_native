@@ -58,7 +58,7 @@ public final class OverlayLook {
         body.row(new Row(a, "resize", "Size", 1, 0).slider(sizes, sizes.length - 1, HudSettings.sizeStep(a), i -> sizes[i], i -> HudSettings.sizeStep(a, i)));
         if (dev.peanuts.companion.Companion.hasSecondDisplay(a))
             body.row(new Row(a, "companion", "Hide while the bottom screen shows stats", 1, 0).toggle(HudSettings.hidesForStats(a), on -> HudSettings.hidesForStats(a, on)));
-        AlertDialog d = Pop.show(a, Pop.hints(a, Pop.sheet(a, "corner", "Style and position").closes().setView(body)), 440, s[HudSettings.style(a)]);
+        AlertDialog d = Pop.show(a, Pop.hints(a, Pop.sheet(a, "corner", "Style and position").closes().setView(body)), 440, s[HudSettings.style(a)], spot::back);
         d.setOnDismissListener(x -> closed.run());
         if (Pop.picture != null) Pop.picture.accept(spot::picture);
     }
@@ -120,34 +120,68 @@ public final class OverlayLook {
         }
     }
 
-    /** The screen small, with the game's picture: a tap or the D-pad puts the overlay's mark into one of its six places. One focus stop: past an edge the focus goes on */
+    /**
+     * The screen small, with the game's picture: a tap puts the overlay's mark into one of its six places. With a controller it is locked at first, one focus stop the
+     * D-pad goes past; A unlocks it, the D-pad then moves the mark, A locks it there and B puts it back where it was
+     */
     private static final class Spot extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Bars.Glide x = new Bars.Glide(this), y = new Bars.Glide(this);
         private final java.util.function.IntConsumer pick;
         private final Path clip = new Path();
         private Bitmap game;
-        private int at;
+        private int at, was;
+        private boolean open;   // unlocked: the D-pad moves the mark
 
         Spot(Context c, int at, java.util.function.IntConsumer pick) {
             super(c);
             this.at = at; this.pick = pick;
             x.at = at % 3; y.at = at / 3;
             setFocusable(true);
+            setOnClickListener(v -> { MenuFeel.select(this); lock(open); });
             say();
         }
 
-        private void say() { setContentDescription("Position"); setStateDescription(HudSettings.SPOT_NAMES[at]); }
+        private void say() { setContentDescription("Position"); setStateDescription(HudSettings.SPOT_NAMES[at] + (open ? ", unlocked" : "")); }
+
+        /** Locked where the mark is, or unlocked for the D-pad */
+        private void lock(boolean on) {
+            if (open == !on) return;
+            open = !on;
+            was = at;
+            say();
+            hint();
+            invalidate();
+        }
+
+        private void hint() { Pop.does(getRootView(), open ? "Lock" : isFocused() ? "Unlock" : "Select", open ? "Cancel" : "Back"); }
+
+        /** The dialog's keys first: while it is unlocked, back puts the mark where it was and the dialog stays */
+        boolean back(android.content.DialogInterface d, int k, KeyEvent e) {
+            if (!open || k != Pop.keys.apply(e.getDeviceId())[1] && k != KeyEvent.KEYCODE_BACK && k != KeyEvent.KEYCODE_ESCAPE) return false;
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                if (at != was) move(was);
+                MenuFeel.back(this);
+                lock(true);
+            }
+            return true;
+        }
+
+        @Override protected void onFocusChanged(boolean on, int dir, Rect from) { super.onFocusChanged(on, dir, from); if (!on) lock(true); hint(); }
 
         void picture(Bitmap b) { game = b; invalidate(); }
 
         private void go(int i) {
             if (i == at) return;
+            MenuFeel.move(this);
+            move(i);
+        }
+
+        private void move(int i) {
             at = i;
             x.to(at % 3, 240, true);
             y.to(at / 3, 240, true);
             say();
-            MenuFeel.move(this);
             pick.accept(at);
         }
 
@@ -165,17 +199,19 @@ public final class OverlayLook {
         }
 
         @Override public boolean onKeyDown(int k, KeyEvent e) {
+            if (!open || k != KeyEvent.KEYCODE_DPAD_LEFT && k != KeyEvent.KEYCODE_DPAD_RIGHT && k != KeyEvent.KEYCODE_DPAD_UP && k != KeyEvent.KEYCODE_DPAD_DOWN) return super.onKeyDown(k, e);
             int cx = at % 3, cy = at / 3;
-            if (k == KeyEvent.KEYCODE_DPAD_LEFT && cx > 0) { go(at - 1); return true; }
-            if (k == KeyEvent.KEYCODE_DPAD_RIGHT && cx < 2) { go(at + 1); return true; }
-            if (k == KeyEvent.KEYCODE_DPAD_UP && cy > 0) { go(at - 3); return true; }
-            if (k == KeyEvent.KEYCODE_DPAD_DOWN && cy < 1) { go(at + 3); return true; }
-            return super.onKeyDown(k, e);
+            if (k == KeyEvent.KEYCODE_DPAD_LEFT && cx > 0) go(at - 1);
+            else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && cx < 2) go(at + 1);
+            else if (k == KeyEvent.KEYCODE_DPAD_UP && cy > 0) go(at - 3);
+            else if (k == KeyEvent.KEYCODE_DPAD_DOWN && cy < 1) go(at + 3);
+            else if (e.getRepeatCount() == 0) MenuFeel.edge(this);
+            return true;   // unlocked, the focus stays here
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_UP)
-                go(Math.max(0, Math.min(2, (int) (e.getX() * 3 / getWidth()))) + 3 * Math.max(0, Math.min(1, (int) (e.getY() * 2 / getHeight()))));
+                { lock(true); go(Math.max(0, Math.min(2, (int) (e.getX() * 3 / getWidth()))) + 3 * Math.max(0, Math.min(1, (int) (e.getY() * 2 / getHeight())))); }
             return true;
         }
 
@@ -194,9 +230,30 @@ public final class OverlayLook {
             c.restore();
             p.setColor(0x40FFFFFF);
             for (int i = 0; i < 6; i++) c.drawCircle(in + mw / 2 + (w - 2 * in - mw) * (i % 3) / 2, in + mh / 2 + (h - 2 * in - mh) * (i / 3), 2.5f * d, p);
-            p.setColor(Look.YELLOW);
+            p.setColor(open ? Look.YELLOW : Look.QUIET);
             float l = in + (w - 2 * in - mw) * x.at / 2, t = in + (h - 2 * in - mh) * y.at;
             c.drawRoundRect(l, t, l + mw, t + mh, mh / 2, mh / 2, p);
+            if (open) {   // where the D-pad can take it
+                float my = t + mh / 2, mx = l + mw / 2;
+                if (at % 3 > 0) arrow(c, l - 9 * d, my, -4 * d, 0);
+                if (at % 3 < 2) arrow(c, l + mw + 9 * d, my, 4 * d, 0);
+                if (at > 2) arrow(c, mx, t - 9 * d, 0, -4 * d); else arrow(c, mx, t + mh + 9 * d, 0, 4 * d);
+                return;
+            }
+            float s = 13 * d, lx = w - in - s, ly = h / 2 - s / 2;   // a padlock, clear of the six places
+            p.setColor(Look.TEXT);
+            c.drawRoundRect(lx + s * .1f, ly + s * .45f, lx + s * .9f, ly + s, 1.5f * d, 1.5f * d, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.5f * d);
+            c.drawArc(lx + s * .26f, ly + s * .08f, lx + s * .74f, ly + s * .8f, 180, 180, false, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        /** A small arrow whose point is (dx, dy) from its middle */
+        private void arrow(Canvas c, float x, float y, float dx, float dy) {
+            Path a = new Path();
+            a.moveTo(x + dx, y + dy); a.lineTo(x - dy, y - dx); a.lineTo(x + dy, y + dx); a.close();
+            c.drawPath(a, p);
         }
     }
 }

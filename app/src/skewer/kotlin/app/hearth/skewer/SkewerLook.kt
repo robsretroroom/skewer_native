@@ -89,6 +89,8 @@ object SkewerLook {
 
     /** The second screen's page in a game on pure black, whatever the look is. */
     @JvmStatic fun secondBlack(c: Context): Boolean = prefs(c).getBoolean("second_black", false)
+    /** The frame rate overlay stands over the game: dark with the Light look too, black with AMOLED. */
+    fun hudPal(c: Context): FirePal = firePal(if (mode(c) == FireMode.Amoled) FireMode.Amoled else FireMode.Dark, ACCENTS[accentIndex(c)].second)
     fun blackPal(c: Context): FirePal = firePal(FireMode.Amoled, ACCENTS[accentIndex(c)].second)
 
     /** The first time in a process, and after every choice or answer from Hearth. */

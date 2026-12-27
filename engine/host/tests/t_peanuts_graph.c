@@ -57,6 +57,11 @@ int main(void) {
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 48);
     check(is(at(8, 19), 0xE8, 0xC9, 0xAE, 255), "solid: the on-pace bar is Firelight's quiet cream, alpha 255");
     check(is(at(8 + 10, 19), 0xFF, 0x8A, 0x3D, 255), "solid: the slow bar is orange");
+    pn_graph_colors(0xFF9FC4F2, 0xFF6AA9FF);   // Skewer: the accent's, given as Android colours
+    fill_bg();
+    pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 48);
+    check(is(at(8, 19), 0x9F, 0xC4, 0xF2, 255) && is(at(8 + 10, 19), 0x6A, 0xA9, 0xFF, 255), "the accent's colours, on pace and slow");
+    pn_graph_colors(0xE8C9AE, 0xFF8A3D);
     pn_graph_solid(0);
     fill_bg();
     pn_graph_draw(px, W * 4, 8, 4, 48, 16, ms, 48);

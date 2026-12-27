@@ -40,6 +40,7 @@ object SkewerMenuLook {
         fun mix(over: Color, a: Float) = over.copy(alpha = a).compositeOver(base).toArgb()
         val sheet = when (p.mode) { FireMode.Amoled -> base; FireMode.Light -> p.tint(Color(0xF7FBF4EC)); else -> p.tint(Color(0xF71E0F09)) }.toArgb()
         val text = p.text.toArgb(); val sub = p.sub.toArgb(); val accent = p.accent.toArgb()
+        SkewerLook.hudPal(c).let { h -> FireHud.SOLID = h.solid.copy(alpha = 1f).toArgb(); FireHud.LINE = h.line.toArgb(); FireHud.TEXT = h.text.toArgb(); FireHud.SUB = h.sub.toArgb(); FireHud.EMBER = h.accent.toArgb(); FireHud.COAL = h.coal.toArgb() }
         map.clear()
         neutral = p.neutral; this.text = text; coal = p.coal.toArgb()
         fun put(to: Int, vararg from: Long) = from.forEach { map[it.toInt()] = to }

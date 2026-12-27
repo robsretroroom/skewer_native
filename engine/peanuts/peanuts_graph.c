@@ -21,6 +21,7 @@ static int g_rx, g_ry, g_rw, g_rh;   // the bars' box in the launcher's bitmap; 
 static int gr_shift;                 // the leading transparent rows moved to the bottom of the copy (a bottom corner): the box is that many rows higher
 static _Atomic int gr_plain;   // pn_graph_plain: on-pace bars light grey (the pill) instead of green (the table, the default)
 static _Atomic int gr_solid;   // pn_graph_solid: the table's bars, on pace in the menu's yellow and slow orange, solid
+static _Atomic uint32_t gr_pace = 0xE8C9AE, gr_slow = 0xFF8A3D;   // pn_graph_colors: Firelight's own until the launcher says the accent's
 static _Atomic int gr_bars = PN_GRAPH_BARS;   // the columns the box is split into (pn_graph_bars: the table 48, the pill fewer)
 static _Atomic int gr_corner = 1;    // the stats block's place, vka_ovl.h: 0 top left, 1 top right, 2 bottom left, 3 bottom right, 4 top centre, 6 bottom centre
 
@@ -63,7 +64,7 @@ void pn_graph_draw(uint8_t *px, int stride, int x, int y, int w, int h, const fl
         int bh = h * (bucket + 1) / 8;
         if (bh < 1) bh = 1;
         int plain = atomic_load(&gr_plain), solid = atomic_load(&gr_solid);
-        uint32_t rgb = solid || plain ? (f <= target * 1.15f ? 0xE8C9AE : 0xFF8A3D)   // the pill and the table: Firelight's FireHud.SUB on pace, EMBER when slow
+        uint32_t rgb = solid || plain ? (f <= target * 1.15f ? atomic_load(&gr_pace) : atomic_load(&gr_slow))   // the pill and the table: Firelight's FireHud.SUB on pace, EMBER when slow
                 : f <= target * 1.15f ? 0x4CAF50 : f >= target * 2.0f ? 0xF44336 : 0xFFC107;   // the classic colours: green / yellow by default, light grey / orange (Look.BAD) on the pill (pn_graph_plain), yellow / orange on the table (pn_graph_solid)
         for (int r = h - bh; r < h; r++) {
             uint8_t *row = px + (size_t)(y + r) * stride + (size_t)x * 4;
@@ -125,6 +126,7 @@ VIS void peanuts_ovl_block(int slot, void *px, int w, int h, int stride) {
 
 void pn_graph_plain(int on) { atomic_store(&gr_plain, on ? 1 : 0); }
 void pn_graph_solid(int on) { atomic_store(&gr_solid, on ? 1 : 0); }
+void pn_graph_colors(uint32_t pace, uint32_t slow) { atomic_store(&gr_pace, pace & 0xFFFFFF); atomic_store(&gr_slow, slow & 0xFFFFFF); }
 void pn_graph_bars(int n) { atomic_store(&gr_bars, n >= 1 && n <= PN_GRAPH_BARS ? n : PN_GRAPH_BARS); }
 
 void pn_graph_corner(int corner) { atomic_store(&gr_corner, (corner >= 0 && corner <= 4) || corner == 6 ? corner : 1); }
@@ -168,6 +170,10 @@ JNIEXPORT void JNICALL Java_dev_peanuts_Bridge_graphPlain(JNIEnv *env, jclass cl
 JNIEXPORT void JNICALL Java_dev_peanuts_Bridge_graphSolid(JNIEnv *env, jclass cls, jboolean on) {
     (void)env; (void)cls;
     pn_graph_solid(on);
+}
+JNIEXPORT void JNICALL Java_dev_peanuts_Bridge_graphColors(JNIEnv *env, jclass cls, jint pace, jint slow) {
+    (void)env; (void)cls;
+    pn_graph_colors((uint32_t)pace, (uint32_t)slow);
 }
 JNIEXPORT void JNICALL Java_dev_peanuts_Bridge_graphBars(JNIEnv *env, jclass cls, jint n) {
     (void)env; (void)cls;

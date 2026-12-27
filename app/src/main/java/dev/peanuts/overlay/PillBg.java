@@ -14,9 +14,6 @@ import android.graphics.drawable.Drawable;
  * The table has the same background with firmer corners ({@code radius} px; negative: round ends).
  */
 final class PillBg extends Drawable {
-    /** Firelight's solid panel and its thin edge */
-    private static final int FILL = app.hearth.skewer.FireHud.SOLID, EDGE = app.hearth.skewer.FireHud.LINE;
-
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int alpha = 255;
     final float radius;
@@ -24,6 +21,7 @@ final class PillBg extends Drawable {
     PillBg(float radius) { this.radius = radius; line.setStyle(Paint.Style.STROKE); }
 
     @Override public void draw(Canvas c) {
+        final int FILL = app.hearth.skewer.FireHud.SOLID, EDGE = app.hearth.skewer.FireHud.LINE;   // Firelight's solid panel and its thin edge, in the accent
         Rect b = getBounds();
         if (b.isEmpty()) return;
         float h = b.height(), w = Math.max(1f, radius < 0 ? h * 0.03f : radius * 0.1f), r = radius < 0 ? h / 2f : radius;   // the table's edge as thin as the pill's, not 3 % of its height

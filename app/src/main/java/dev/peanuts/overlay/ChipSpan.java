@@ -9,7 +9,7 @@ import app.hearth.skewer.FireHud;
 
 /**
  * the pill's frame rate segment (Hud.pill) in Firelight: a lit ember while the game keeps its pace, then the number and a quieter "fps". A little slow, the ember
- * is an unlit coal and the number orange; clearly slow, both stand dark on a filled ember. It makes its line a little taller, so the whole pill gets room above
+ * is an unlit coal and the number yellow; clearly slow, both stand light on a filled red. It makes its line a little taller, so the whole pill gets room above
  * and below its text. Every size follows the text's, Size's RelativeSizeSpan included.
  */
 final class ChipSpan extends ReplacementSpan {
@@ -55,7 +55,7 @@ final class ChipSpan extends ReplacementSpan {
         }
         String s = text.subSequence(start, end).toString();
         int cut = s.lastIndexOf(' ') + 1;   // the number, then the unit a little quieter
-        t.setColor(hot ? FireHud.ON_ACCENT : color);
+        t.setColor(hot ? FireHud.ON_HOT : color);
         c.drawText(s, 0, cut, l, y, t);
         float at = l + t.measureText(s, 0, cut);
         if (!hot) { t.setColor(FireHud.SUB); t.setTypeface(Typeface.DEFAULT); }

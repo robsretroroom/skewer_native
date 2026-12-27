@@ -121,9 +121,9 @@ class Wiring(unittest.TestCase):
             self.assertIn(k, h)
         span = (OV / 'HistogramSpan.java').read_text()
         self.assertIn('{0xFF4CAF50, 0xFFFFC107, 0xFFF44336}', span)
-        self.assertIn('PLAIN = app.hearth.skewer.FireHud.SUB', span)                       # light grey bars for the pill and the table
+        self.assertIn('lv == 0 ? app.hearth.skewer.FireHud.SUB : app.hearth.skewer.FireHud.EMBER', span)                       # light grey bars for the pill and the table
         self.assertIn('new HistogramSpan(PILL_BARS, true)', (OV / 'Hud.java').read_text())
-        self.assertIn('solid || plain ? (f <= target * 1.15f ? 0xE8C9AE : 0xFF8A3D)', (REPO / 'engine' / 'peanuts' / 'peanuts_graph.c').read_text())   # the pill in the in-game menu's look (#1201)
+        self.assertIn('solid || plain ? (f <= target * 1.15f ? atomic_load(&gr_pace) : atomic_load(&gr_slow))', (REPO / 'engine' / 'peanuts' / 'peanuts_graph.c').read_text())   # the pill in the in-game menu's look (#1201)
         s = (OV / 'HudSettings.java').read_text()
         self.assertIn('PILL_MINIMAL = {"fps"}', s)
         self.assertIn('PILL_NORMAL = {"fps", "graph", "soc"}', s)   # the pill in the in-game menu's look (#1201)

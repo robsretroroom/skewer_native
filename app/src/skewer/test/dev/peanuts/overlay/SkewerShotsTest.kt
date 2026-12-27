@@ -15,6 +15,7 @@ import android.widget.TextView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -86,7 +87,20 @@ class SkewerShotsTest {
 
     private fun frames(slow: Boolean) = FloatArray(48) { if (slow && it % 3 == 0) 30f else if (it == 20) 28f else 16.6f + (it % 3) * 0.2f }
 
+    /** The overlay in the accent; its warnings are yellow and red with every one. */
     @Test fun overlay() {
+        val p = app.hearth.skewer.SkewerLook.prefs(activity)
+        for ((mode, accent) in listOf("dark" to "Amber", "dark" to "Mint", "light" to "Blue", "dark" to "Flare", "amoled" to "Red")) {
+            p.edit().putBoolean("follow_hearth", false).putString("mode", mode).putString("accent", accent).commit()
+            app.hearth.skewer.SkewerMenuLook.load(activity)
+            org.junit.Assert.assertEquals("the accent", app.hearth.skewer.SkewerLook.hudPal(activity).accent.toArgb(), FireHud.EMBER)
+            org.junit.Assert.assertEquals(listOf(FireHud.TEXT, 0xFFFFC107.toInt(), 0xFFF44336.toInt()), (0..2).map { FireHud.level(it) })
+            assertTrue("dark over the game", Color.luminance(FireHud.SOLID) < 0.05f)
+            draw(if (accent == "Amber") "" else "-" + accent.lowercase())
+        }
+        p.edit().clear().commit(); app.hearth.skewer.SkewerMenuLook.load(activity)
+    }
+    private fun draw(which: String) {
         val g = "\u2002"
         val good = FrameStats.placeholder(frames(false), 28, 20, 16.7f)
         val slow = FrameStats.placeholder(frames(true), 28, 20, 16.7f)
@@ -95,12 +109,12 @@ class SkewerShotsTest {
         val rows = listOf(
             line("60 fps" to ChipSpan(FireHud.TEXT, true)),
             line("60 fps" to ChipSpan(FireHud.TEXT, true), g to null, good to HistogramSpan(6, true), *temp("61°")),
-            line("52 fps" to ChipSpan(FireHud.EMBER, true), g to null, slow to HistogramSpan(6, true), *temp("66°")),
+            line("52 fps" to ChipSpan(FireHud.WARN, true), g to null, slow to HistogramSpan(6, true), *temp("66°")),
             line("31 fps" to ChipSpan(FireHud.HOT, true), g to null, slow to HistogramSpan(6, true), g to null, "92°" to HotSpan(IconSpan.TEMP), g to null),
             line("-- fps" to ChipSpan(FireHud.TEXT, false)),
         )
         for (r in rows) box.addView(block(r, -1f), LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = 18 })
-        shot("overlay-pills", box, 800, 480)
+        shot("overlay-pills$which", box, 800, 480)
 
         val em = 13f
         val t = SpannableStringBuilder()
@@ -114,7 +128,7 @@ class SkewerShotsTest {
         t.append('\n'); val a = t.length
         t.append(FrameStats.placeholder(frames(false), 0, 48, 16.7f))
         t.setSpan(HistogramSpan(em, RowSpan.PAD, 48, false, false), a, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        row("1% low", "54", -1, FireHud.EMBER, 0f, false, false)
+        row("1% low", "54", -1, FireHud.WARN, 0f, false, false)
         row("Frame", "16.7 ms", -1, FireHud.TEXT, 0f, false, false)
         row("Temp", "92°", IconSpan.TEMP, FireHud.HOT, 0.6f, false, false)
         row("Power", "7.2 W", IconSpan.POWER, FireHud.TEXT, 0f, false, false)
@@ -122,7 +136,7 @@ class SkewerShotsTest {
         row("", "Turnip 27.0.0", -1, FireHud.SUB, 0.6f, false, true)
         val tb = LinearLayout(activity).apply { setBackgroundColor(Color.rgb(36, 72, 90)); setPadding(30, 24, 30, 24) }
         tb.addView(block(t, 36f), LinearLayout.LayoutParams(-2, -2))
-        shot("overlay-table", tb, 620, 560)
+        shot("overlay-table$which", tb, 620, 560)
     }
 
     @Test fun icon() {

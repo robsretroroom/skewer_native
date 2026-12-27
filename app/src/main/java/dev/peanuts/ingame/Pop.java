@@ -241,6 +241,13 @@ public final class Pop {
     }
 
     /** "A Select  B Back", with what is printed on the attached controller's own buttons */
+    static final String DOES_A = "does_a", DOES_B = "does_b";
+    /** Skewer: what A and B do now, in the hints under this view; nothing without a controller, which has no hints */
+    static void does(View in, String a, String b) {
+        TextView x = in.findViewWithTag(DOES_A), y = in.findViewWithTag(DOES_B);
+        if (x != null) x.setText(a);
+        if (y != null) y.setText(b);
+    }
     public static LinearLayout hints(Context c) {
         LinearLayout h = new LinearLayout(c);
         h.setOrientation(LinearLayout.HORIZONTAL);
@@ -248,7 +255,9 @@ public final class Pop {
         InputDevice d = attached();
         int[] cb = keys.apply(d == null ? -1 : d.getId());
         hint(h, printed(c, d, cb[0]), "Select");
+        h.getChildAt(h.getChildCount() - 1).setTag(DOES_A);
         hint(h, printed(c, d, cb[1]), "Back");
+        h.getChildAt(h.getChildCount() - 1).setTag(DOES_B);
         h.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return h;
     }

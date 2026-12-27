@@ -483,7 +483,7 @@ public final class Hud {
     /** A value of the second rank: the dimmer white, or the status's yellow or red at full strength */
     private static int secondary(int level) { return level > 0 ? alert(level) : SECONDARY; }
 
-    /** The warning colours: an ember's orange, then dark on a filled ember (HotSpan, RowSpan) */
+    /** The warning colours: yellow, then light on a filled red (HotSpan, RowSpan) */
     private static int alert(int level) { return app.hearth.skewer.FireHud.level(level); }
 
     /** An icon of the pill (IconSpan) over one placeholder char at the second rank's size, a space before it: light grey, or the status's yellow or red (the colour span keys Overlay.key) */
@@ -497,7 +497,7 @@ public final class Hud {
         s.setSpan(new RelativeSizeSpan(SECONDARY_SIZE), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
-    /** A value that is clearly off, with its icon (-1: none), dark on a filled ember (HotSpan) */
+    /** A value that is clearly off, with its icon (-1: none), light on a filled red (HotSpan) */
     private static void hot(SpannableStringBuilder s, int kind, String t) {
         if (s.length() > 0) s.append(kind < 0 ? ' ' : '\u2002');
         int a = s.length();

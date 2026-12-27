@@ -76,7 +76,7 @@ final class RowSpan extends ReplacementSpan {
         }
         if (icon >= 0) {
             float side = IconSpan.SIDE * size;
-            IconSpan.draw(canvas, icon, valueColor == app.hearth.skewer.FireHud.TEXT ? labelColor : app.hearth.skewer.FireHud.EMBER, left, y + (p.descent() + p.ascent()) / 2f, side);
+            IconSpan.draw(canvas, icon, valueColor == app.hearth.skewer.FireHud.TEXT ? labelColor : valueColor, left, y + (p.descent() + p.ascent()) / 2f, side);
             left += side + ICON_GAP * size;
         }
         p.setColor(labelColor);
@@ -84,7 +84,7 @@ final class RowSpan extends ReplacementSpan {
         face(p, bold);
         float w = p.measureText(value);
         if (valueColor == app.hearth.skewer.FireHud.HOT) HotSpan.back(canvas, right - w, right, y, p);
-        p.setColor(valueColor == app.hearth.skewer.FireHud.HOT ? app.hearth.skewer.FireHud.ON_ACCENT : valueColor);
+        p.setColor(valueColor == app.hearth.skewer.FireHud.HOT ? app.hearth.skewer.FireHud.ON_HOT : valueColor);
         canvas.drawText(value, right - w, y, p);
     }
 

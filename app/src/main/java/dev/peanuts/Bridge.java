@@ -38,6 +38,8 @@ public final class Bridge {
     public static native void graphPlain(boolean on);
     /** The table's bars: on pace in the menu's yellow, slow orange, solid (peanuts_graph.c pn_graph_solid) */
     public static native void graphSolid(boolean on);
+    /** Skewer: the pill's and the table's bars on pace and slow, 0xRRGGBB, as the accent has them (peanuts_graph.c pn_graph_colors) */
+    public static native void graphColors(int pace, int slow);
     /** The corner of the screen for the overlay's stats block (slot 1), as engine/gfx/vk_android/vka_ovl.h: 0 top left, 1 top right, 2 bottom left, 3 bottom right (engine/peanuts/peanuts_graph.c) */
     public static native void overlayCorner(int corner);
 
