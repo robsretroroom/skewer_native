@@ -46,10 +46,11 @@ class BuildPartsTest : Shots() {
         GameSheet.forPage(activity, id, "Echo Harbor").area(body) { }
         settle()
         SkewerBridge.build(body, 0).forEach { println("STATE part ${it.kind} '${it.title}' '${it.line}' on=${it.on} opens=${it.opens}") }
-        return RowsFacts("area", "build", "Build", "", if (ready) listOf("graphics" to "Picture and speed", "build" to "Build", "files" to "Storage") else emptyList(), { }, { }, { SkewerBridge.build(body, 0) })
+        return RowsFacts("area", "build", "Build", "", if (ready) listOf("graphics" to "Picture and speed", "build" to "Build", "files" to "Storage") else emptyList(), { }, { }, { SkewerBridge.build(body, 0).map { x -> if (x.title == "Space") x.named(x.title, x.line.replace(Regex("[0-9.,]+ [KMGT]B (?=(are |is )?free)"), "80 GB ")) else x } })   // the machine's own free space changes
     }
 
     @Test fun unbuilt() {
+        app.hearth.skewer.ui.setStill()
         fill()
         val p = parts(false)
         val names = SkewerBridge.build(LinearLayout(activity), 0); assertTrue(names.isEmpty())

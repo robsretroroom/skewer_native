@@ -100,8 +100,7 @@ class PagesShotsTest : Shots() {
             "W\t0\tLights a second lamp in the harbor", "W\t1\tBrings a small gift") + ids.zip(listOf("Lamplighter", "Ferryman", "Moth Queen")).map { "A\t${it.first}\t${it.second}" } +
             listOf("U\t$game\t0\t0\t${ids.joinToString(",")}", "U\t0100F1CE00020000\t1\t0\t${ids[0]},${ids[1]}", "U\t0100F1CE00030000\t1\t0\t${ids[0]}")
         dev.peanuts.amiibo.AmiiboStand::class.java.getDeclaredField("shared").apply { isAccessible = true }.set(null, dev.peanuts.amiibo.AmiiboDb.parse(java.io.StringReader(table.joinToString("\n"))))
-        val db = dev.peanuts.amiibo.AmiiboStand.db(activity)
-        db.fitting(game).take(3).forEach { dev.peanuts.amiibo.AmiiboStore.fromList(files, it.id) }
+        ids.reversed().forEach { dev.peanuts.amiibo.AmiiboStore.fromList(files, it); Thread.sleep(15) }   // the newest stands first
         dev.peanuts.amiibo.AmiiboPage.area(activity, android.widget.LinearLayout(activity), game, "Lanternfall", true)
         dev.peanuts.amiibo.SkewerAmiibo.open(activity)
     }
