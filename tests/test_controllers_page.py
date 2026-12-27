@@ -60,7 +60,7 @@ class Source(unittest.TestCase):
     def test_dialogs_take_each_controllers_own_a_and_b(self):
         """The game's name box and the Players tab's room code box look the pressing controller up per key event, not once for the game"""
         text = (NX / 'TextInput.java').read_text(encoding='utf-8')
-        self.assertIn('PadPanel.role(InGamePanel.keys(a, e.getDeviceId()), k)', text)
+        self.assertIn('PadPanel.role(InGamePanel.gameKeys(a, e.getDeviceId()), k)', text)
         self.assertNotIn('PadPanel.confirmBack(Prefs.padMap', text)
         mods = (NX / 'ModsPanel.java').read_text(encoding='utf-8')
         self.assertIn('device -> InGamePanel.keys(a, device), dev.peanuts.ingame.OnlineCard.CARD', mods)

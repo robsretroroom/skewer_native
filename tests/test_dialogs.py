@@ -48,7 +48,7 @@ class OneComponent(unittest.TestCase):
     def test_controller(self):
         s = read(UI / 'Sheet.java')
         self.assertIn('public class Sheet extends AlertDialog.Builder', s)
-        self.assertIn('k != KeyEvent.KEYCODE_BUTTON_B', s, 'B is Back')
+        self.assertIn('int[] cb = app.hearth.skewer.SkewerLook.buttons(d.getContext());', s, 'the button layout says which one is Back')
         self.assertIn('d.onBackPressed();   // as Back: a dialog that is not cancelable stays', s)
         self.assertIn('dev.peanuts.app.PadFocus.watch(w)', s, 'the focus frame shows')
         self.assertIn('l.setSelector(dev.peanuts.app.PadFocus.frame(d.getContext()))', s, 'a choice list shows its selection')

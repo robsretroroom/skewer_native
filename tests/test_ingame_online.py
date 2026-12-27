@@ -38,7 +38,7 @@ class Wiring(unittest.TestCase):
         c = src('dev/peanuts/ingame/OnlineCard.java')
         self.assertIn('@Override public String key() { return wanted() ? OnlineCard.key() : null; }', c)
         self.assertIn('dev.peanuts.Bridge.onlineStateSafe()', c)
-        self.assertIn('restart.setOnClickListener(v -> dev.peanuts.app.CheatsBridge.restart((Activity) c));', c)
+        self.assertIn('restart.setOnClickListener(v -> SkewerAsk.restartOnline((Activity) c, () -> dev.peanuts.app.CheatsBridge.restart((Activity) c)));', c)
         self.assertIn('if (Boolean.TRUE.equals(couldNow) && c instanceof Activity) {', c)
         re_ = c[c.index('    private static void recheck('):]
         self.assertLess(re_.index('new Thread('), re_.index('RoomBrowser.local('), 'the fresh check reads files off the UI thread')
