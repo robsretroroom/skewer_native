@@ -36,6 +36,8 @@ class PositionTest : Shots() {
         fun picture(n: String) = print(n, decor, decor.width.coerceAtLeast(600), decor.height.coerceAtLeast(300))
         spot.requestFocus(); settle()
         assertTrue("it has the focus", spot.isFocused)
+        val pill = all(decor).filterIsInstance<TextView>().first { it.text.toString() == "Pill" }.parent as View
+        assertEquals("only one thing looks focused", null, pill.foreground)
         picture("position-locked")
         key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("locked: the D-pad does not move it", 2, HudSettings.spot(a))
         spot.requestFocus()

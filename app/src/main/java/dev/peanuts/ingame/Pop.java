@@ -148,7 +148,7 @@ public final class Pop {
     /** The menus' focus frame on whatever has the focus in this window, with a tick at each step */
     private static void frame(View decor) {
         app.hearth.skewer.FireFocus fire = new app.hearth.skewer.FireFocus();
-        decor.getViewTreeObserver().addOnGlobalFocusChangeListener((old, now) -> {
+        dev.peanuts.ui.FocusFrame.watch(decor, (old, now) -> {   // in place of the pages' watcher Sheet put there: two drew the focus, and what lost it stayed lit
             if (now == null || now.isInTouchMode()) { fire.off(); return; }
             boolean round = now.getTag() == PILL_ON || now.getTag() == PILL;
             fire.menu(now, now instanceof Row ? Look.dp(now.getContext(), 16) : round ? 999 * now.getResources().getDisplayMetrics().density : -1);
