@@ -35,7 +35,7 @@ class GameShotsTest : Shots() {
 
     companion object {
         /** The page in a layer of its own, [keys] pressed (19 up, 20 down, 21 left, 22 right, 96 A), and a picture of where that led. */
-        fun walked(a: android.app.Activity, g: GameFacts, name: String, keys: List<Int>) {
+        fun walked(a: android.app.Activity, g: GameFacts, name: String, keys: List<Int>) { setStill();
             Walk.keys(); a.setContentView(android.widget.FrameLayout(a))
             val l = Layer(a, { "game" }) { set -> GameScreen(g, set) }
             l.attach(1); Walk.view = l.view; Walk.idle(600); l.view.requestFocusFromTouch(); Walk.idle(200)
