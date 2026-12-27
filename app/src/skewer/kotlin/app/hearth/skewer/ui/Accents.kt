@@ -44,19 +44,19 @@ internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val name = SkewerLook.accentName(c)
+    FireSettingGroup(l.title + " \u00B7 " + name, pal, lock = l.locked)
     if (l.locked) {
         Press({}, onFocus = onFocus, focus = focus, sound = null) { f ->
             ends(f)
             val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
-            Column(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim).padding(vertical = 9.dp).alpha(FireSpec.LOCKED_ALPHA)) {
-                BasicText(l.title, Modifier.padding(horizontal = 18.dp), style = fireText(FireType.ROW, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1)
-                BasicText(l.sub.orEmpty(), Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 4.dp), style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
+            // as every locked row of the kit: greyed, and at full strength while it has the focus
+            Column(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim).padding(vertical = 6.dp).alpha(if (f) 1f else FireSpec.LOCKED_ALPHA)) {
+                BasicText(l.sub.orEmpty(), Modifier.padding(start = 18.dp, end = 18.dp, bottom = 4.dp), style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
                 Circles { i, color -> Circle(color, SkewerLook.ACCENTS[i].first == name, pal.onAccent) }
             }
         }
         return
     }
-    FireSettingGroup(l.title + " \u00B7 " + name, pal)
     Circles { i, color ->
         val own = SkewerLook.ACCENTS[i].first
         Press({ SkewerLook.choose(c, "accent", own) }, onFocus = onFocus, focus = if (own == name) focus else null) { f ->
