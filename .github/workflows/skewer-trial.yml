@@ -63,6 +63,14 @@ jobs:
       - name: Pictures
         if: always()
         run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+|STATE [^<]*" app/build/test-results/testReleaseUnitTest/ || true
+      # What changed on screen since the saved references (app/src/skewer/pictures). A run of one group of tests has too few pictures to compare.
+      - name: Compare the pictures
+        if: always() && !contains(github.event.head_commit.message, '[only ')
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 app/src/skewer/ci/pictures.py collect app/build/test-results/testReleaseUnitTest "$RUNNER_TEMP/pictures"
+          python3 app/src/skewer/ci/pictures.py compare "$RUNNER_TEMP/pictures" app/src/skewer/pictures
 
   apk:
     name: Skewer APK

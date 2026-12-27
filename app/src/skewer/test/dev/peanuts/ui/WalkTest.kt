@@ -6,6 +6,7 @@ import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.ui.Model
 import app.hearth.skewer.ui.SkewerPages
 import app.hearth.skewer.ui.Walk
+import app.hearth.skewer.ui.setStill
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,7 @@ abstract class WalkBase {
         SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
         org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(20))   // as on a device: a frame, then a layout
         SkewerPages.app(app)
+        setStill()
         Walk.keys()
     }
     protected fun name(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("STATE PAGE $n missing"); null }
@@ -49,7 +51,9 @@ abstract class WalkBase {
     }
     protected fun page(n: String, i: Intent? = null) {
         try {
-            val a = Robolectric.buildActivity(name(n) ?: return, i).setup().get()
+            val c = Robolectric.buildActivity(name(n) ?: return, i)
+            if (n.endsWith(".MiiEditor")) (c.get().javaClass.getDeclaredField("rng").apply { isAccessible = true }.get(c.get()) as java.util.Random).setSeed(7)   // the same new Mii each time
+            val a = c.setup().get()
             Walk.idle(1200)
             val w = Walk(n.substringAfterLast('.') + if (i?.hasExtra("companions") == true) " companions" else "", pictures); w.go(a); wrong += w.wrong
             a.finish(); Walk.idle(200)

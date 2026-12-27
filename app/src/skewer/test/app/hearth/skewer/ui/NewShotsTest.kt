@@ -112,7 +112,6 @@ class RowsShotsTest : Shots() {
         org.junit.Assert.assertEquals("Orange", app.hearth.skewer.SkewerLook.accentName(activity)); org.junit.Assert.assertEquals(12, app.hearth.skewer.SkewerLook.ACCENTS.size)
         p.edit().putString("accent", "Blue").commit(); jumpTo = "Accent"
         shot("rows-accent") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
-        jumpTo = "Accent"; shot("up-rows-accent", w = 616, h = 1245) { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
         p.edit().clear().putBoolean("follow_hearth", true).putString("hearth_mode", "dark").putString("hearth_accent", "Amber").commit(); jumpTo = "Accent"
         shot("rows-accent-locked") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
         p.edit().clear().commit()

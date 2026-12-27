@@ -32,6 +32,9 @@ import org.robolectric.Shadows.shadowOf
 internal var shotAccent = Color(0xFFFFB454)
 internal fun amber(mode: FireMode) = shotAccent.let { firePal(mode, if (mode == FireMode.Light) lerp(it, Color.Black, 0.22f) else it) }
 
+/** The same time in every picture of a real screen. */
+internal fun setStill() { stillClock = Clock("16:48", 82) }
+
 /** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
 abstract class Shots {
     internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
@@ -90,7 +93,7 @@ abstract class Shots {
         private val list get() = listOf(
             G("Saltmarsh", 0xFF3C5A5E.toInt(), 0xFFF1C9A5.toInt(), 0xFF203639.toInt(), 38f, 46f, 2), G("Lanternfall", 0xFF24485A.toInt(), 0xFFF0B36A.toInt(), 0xFF17323F.toInt(), 104f, 48f, 0, now - 7_200_000),
             G("Ashen Crown", 0xFF5E2A3C.toInt(), 0xFFD98A6A.toInt(), 0xFF3A1724.toInt(), 75f, 40f, 0, now - 86_400_000L * 2), G("Bramble & Bone", 0xFF2E4A3A.toInt(), 0xFFB8C48A.toInt(), 0xFF1B2E23.toInt(), 40f, 48f),
-            G("Copper Tides", 0xFF6A3A26.toInt(), 0xFFF0C08A.toInt(), 0xFF42200F.toInt(), 108f, 46f, 0, now - 86_400_000L * 9, "Update 1.3.0 found"), G("Dustline Rally: Championship Edition", 0xFF7A5A2A.toInt(), 0xFFF2D59A.toInt(), 0xFF4A3413.toInt(), 42f, 44f),
+            G("Copper Tides", 0xFF6A3A26.toInt(), 0xFFF0C08A.toInt(), 0xFF42200F.toInt(), 108f, 46f, 0, now - 86_400_000L * 5, "Update 1.3.0 found"), G("Dustline Rally: Championship Edition", 0xFF7A5A2A.toInt(), 0xFFF2D59A.toInt(), 0xFF4A3413.toInt(), 42f, 44f),
             G("Glasswing", 0xFF2A5056.toInt(), 0xFFBFE0D6.toInt(), 0xFF153036.toInt(), 112f, 38f), G("Night Ferry", 0xFF1F3350.toInt(), 0xFFE9E2C8.toInt(), 0xFF101D30.toInt(), 110f, 42f),
             G("Echo Harbor", 0xFF2C3E5E.toInt(), 0xFFA9C1E0.toInt(), 0xFF18253C.toInt(), 34f, 40f, 1), G("Moth Parade", 0xFF5A3A6A.toInt(), 0xFFEBC7A0.toInt(), 0xFF331E40.toInt(), 46f, 46f, 1),
             G("Tin Pilgrims", 0xFF6A3040.toInt(), 0xFFEFB58E.toInt(), 0xFF3E1722.toInt(), 104f, 38f, 1), G("Wren’s Hollow", 0xFF35523A.toInt(), 0xFFDCE3A6.toInt(), 0xFF1C2F20.toInt(), 36f, 44f, 3),

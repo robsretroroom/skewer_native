@@ -64,9 +64,7 @@ class PagesShotsTest : Shots() {
 
     private val groups = listOf("Face buttons" to 2, "Layout" to 2, "L, R, ZL, ZR" to 1, "Left stick" to 0, "Right stick" to 0, "Stick presses" to 0, "D-pad" to 0, "+ and \u2212" to 0)
     @Test fun step() = shot("deep-step") { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 6, 19, "Press L, the left shoulder button", "", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "l", lean = PAD_SHOULDERS) } }
-    @Test fun stepUp() = shot("up-step", w = 616, h = 1245) { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 10, 19, "Push the left stick to the right", "All the way, then let go.", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "ls-right") } }
     @Test fun stepDone() = shot("deep-step-done") { StepsScreen(StepFacts("Retroid Pocket Controller", groups.map { it.first to 2 }, 19, 19, "All set. Try it.", "", listOf("Set up again", "Done").map { button(it) }, listOf("Layout" to "Nintendo: A on the right", "Buttons" to "14 found, 0 skipped", "Sticks" to "Both found", "D-pad" to "Found", "Rumble and motion" to "Rumble yes, motion yes")), true, null) { m -> HandheldPicture(m, setOf("south", "dup")) } }
-    @Test fun storageUp() = deep("up-storage", "popup", "Storage", 616, 1245, text("Found 18.4 GB that can go; 6.1 GB ticked. Saves are never listed or removed."), head("Old builds \u00B7 12.0 GB"), row("Copper Tides 1.2.0 \u00B7 6.1 GB") { on = true }, row("Night Ferry 1.0 \u00B7 5.9 GB") { on = false }, button("Remove ticked"))
 
     private class Fake : MiiDo {
         val v = HashMap<String, Int>(); var n = 0
@@ -95,12 +93,44 @@ class PagesShotsTest : Shots() {
     @Test fun report() { val a = androidx.compose.runtime.mutableStateOf(0); deep("deep-report", "popup", REPORT, l = arrayOf(text("game:Lanternfall"), head("How does it run?"), row("Can be played to the end") { picked = true }, row("Runs, with faults") { picked = false }, row("Starts, but can't be played") { picked = false }, row("Doesn't start") { picked = false }, button(SEND), button("Share the log"))) }
     private fun figures() {
         val files = activity.filesDir
+        val game = "0100F1CE00010000"
+        // figures and games of our own making, in the form of Peanuts' table: no picture shows a real one
+        val ids = listOf("ff0001000001f102", "ff0002000002f102", "ff0003000003f102")
+        val table = listOf("S\tf1\tThe Lantern Coast", "G\tff0\tThe Lantern Coast", "T\t00\tFigure", "N\t$game\tLanternfall", "N\t0100F1CE00020000\tNight Ferry", "N\t0100F1CE00030000\tGlasswing",
+            "W\t0\tLights a second lamp in the harbor", "W\t1\tBrings a small gift") + ids.zip(listOf("Lamplighter", "Ferryman", "Moth Queen")).map { "A\t${it.first}\t${it.second}" } +
+            listOf("U\t$game\t0\t0\t${ids.joinToString(",")}", "U\t0100F1CE00020000\t1\t0\t${ids[0]},${ids[1]}", "U\t0100F1CE00030000\t1\t0\t${ids[0]}")
+        dev.peanuts.amiibo.AmiiboStand::class.java.getDeclaredField("shared").apply { isAccessible = true }.set(null, dev.peanuts.amiibo.AmiiboDb.parse(java.io.StringReader(table.joinToString("\n"))))
         val db = dev.peanuts.amiibo.AmiiboStand.db(activity)
-        val game = "01007EF00011E000"
         db.fitting(game).take(3).forEach { dev.peanuts.amiibo.AmiiboStore.fromList(files, it.id) }
         dev.peanuts.amiibo.AmiiboPage.area(activity, android.widget.LinearLayout(activity), game, "Lanternfall", true)
         dev.peanuts.amiibo.SkewerAmiibo.open(activity)
     }
     @Test fun amiibo() { fill(); figures(); val p = RowsFacts("area", "amiibo", "amiibo", "", listOf("graphics" to "Picture and speed", "mods" to "Mods and cheats", "companion" to "Companion", "saves" to "Saves", "options" to "Game options", "controls" to "Controls", "amiibo" to "amiibo", "help" to "Help"), {}, {}, { emptyList() }); shot("deep-amiibo") { RowsPage(p) {} } }
     @Test fun amiiboOne() { figures(); val f = FiguresFacts.now!!.yours().first(); deep("deep-amiibo-one", "popup", FIGURE, l = FiguresFacts.now!!.details(f)!!.toTypedArray()) }
+}
+
+/** The same pages on a phone held upright: the whole configuration is upright, not only the picture. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h830dp-port-hdpi")
+class UprightPagesTest : Shots() {
+    @org.junit.Before fun mode() = keysOnly()
+    private fun x(kind: Int, title: String, line: String = "", more: PageItem.() -> Unit = {}) = PageItem(kind, title, line, View(activity)).apply(more)
+    private fun row(title: String, line: String = "", more: PageItem.() -> Unit = {}) = x(PageItem.ROW, title, line, more)
+    private fun text(t: String) = x(PageItem.TEXT, t)
+    private fun head(t: String) = x(PageItem.HEAD, t)
+    private fun button(t: String, line: String = "", more: PageItem.() -> Unit = {}) = x(PageItem.BUTTON, t, line, more)
+    private fun deep(name: String, kind: String, key: String, w: Int = 616, h: Int = 1245, vararg l: PageItem) { val p = RowsFacts(kind, key, key, "", emptyList(), {}, {}, { l.toList() }); shot(name, w = w, h = h) { DeepPage(p, {}) } }
+    private val groups = listOf("Face buttons" to 2, "Layout" to 2, "L, R, ZL, ZR" to 1, "Left stick" to 0, "Right stick" to 0, "Stick presses" to 0, "D-pad" to 0, "+ and \u2212" to 0)
+    @Test fun stepUp() = shot("up-step", w = 616, h = 1245) { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 10, 19, "Push the left stick to the right", "All the way, then let go.", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "ls-right") } }
+    @Test fun storageUp() = deep("up-storage", "popup", "Storage", 616, 1245, text("Found 18.4 GB that can go; 6.1 GB ticked. Saves are never listed or removed."), head("Old builds \u00B7 12.0 GB"), row("Copper Tides 1.2.0 \u00B7 6.1 GB") { on = true }, row("Night Ferry 1.0 \u00B7 5.9 GB") { on = false }, button("Remove ticked"))
+    /** The twelve accents, with the pages' own upright layout. */
+    @Test fun accents() {
+        val v = View(activity); val p = app.hearth.skewer.SkewerLook.prefs(activity)
+        fun row(t: String, l: String) = PageItem(PageItem.ROW, t, l, v).apply { opens = true }
+        val l = listOf(PageItem(PageItem.HEAD, "Look", "", v), row("Look", "Dark"), row("Accent", "Blue"), PageItem(PageItem.ROW, "Animations", "", v).apply { on = true })
+        p.edit().clear().putBoolean("follow_hearth", false).putString("accent", "Blue").commit(); jumpTo = "Accent"
+        shot("up-rows-accent", w = 616, h = 1245) { RowsPage(RowsFacts("settings", "look", "Look and sound", "", listOf("library" to "Library", "hearth" to "Hearth", "" to "", "look" to "Look and sound", "controls" to "Controls"), {}, {}, { l })) {} }
+        p.edit().clear().commit()
+    }
 }

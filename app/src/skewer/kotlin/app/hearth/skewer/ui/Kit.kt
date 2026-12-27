@@ -171,10 +171,12 @@ data class Clock(val time: String, val battery: Int?)
 
 /** The time as the device writes it and the battery, followed while a screen shows. Pictures give their own through [LocalClock]. */
 val LocalClock = staticCompositionLocalOf<Clock?> { null }
+/** The same for the tests that open the app's real screens: a time that stands still, so two pictures of one screen are equal. */
+internal var stillClock: Clock? = null
 
 @Composable
 fun clock(): Clock {
-    LocalClock.current?.let { return it }
+    (LocalClock.current ?: stillClock)?.let { return it }
     val c = LocalContext.current
     fun now(i: Intent?): Clock {
         val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1

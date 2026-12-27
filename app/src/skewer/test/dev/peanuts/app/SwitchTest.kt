@@ -41,6 +41,7 @@ class SwitchTest : Shots() {
     }
 
     @Test fun library() {
+        app.hearth.skewer.ui.setStill()
         fill(); runs(4711); Walk.keys(); activity.setContentView(android.widget.FrameLayout(activity))
         val l = Layer(activity, { "home" }) { set -> HomeScreen(home, set) }
         l.attach(1); Walk.view = l.view; Walk.idle(600); l.view.requestFocusFromTouch(); Walk.idle(300)
