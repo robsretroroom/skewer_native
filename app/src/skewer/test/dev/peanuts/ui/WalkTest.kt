@@ -30,7 +30,8 @@ abstract class WalkBase {
         runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }
         shadowOf(app).setComponentNameAndServiceForBindService(android.content.ComponentName("a", "b"), android.os.Binder())
         app.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", true).putString("game_dir", "/storage/emulated/0/Games").commit()
-        SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
+        // GitHub was asked today and there is nothing newer: else the start asks it, and the picture of System depends on when it answers
+        SkewerLook.prefs(app).edit().putBoolean("animations", false).putLong("update_looked", System.currentTimeMillis()).commit()
         org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(20))   // as on a device: a frame, then a layout
         SkewerPages.app(app)
         setStill()
