@@ -269,7 +269,7 @@ public final class SkewerBridge {
         String built = f.built && pack != null ? android.text.format.DateUtils.formatDateTime(a, new java.io.File(pack, "pack.tsv").lastModified(), android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH) : null;
         String why = missing(f);
         GameFacts g = new GameFacts(f.titleId.toUpperCase(java.util.Locale.ROOT), f.name, f.built, action, run, why,
-                builds ? "Building" : state != null ? state : why != null ? why.endsWith(NEEDS_KIT) ? "Needs a build kit" : "Not supported yet" : f.built ? "Ready" : "Not built", plays || builds,
+                builds ? "Building" : state != null ? state : why != null ? why.endsWith(NEEDS_KIT) ? "Kit available" : "Not supported yet" : f.built ? "Ready" : "Not built", plays || builds,
                 e == null ? null : SkewerPages.hours(e.ms), e == null || e.last <= 0 ? null : SkewerPages.ago(e.last), null, built, tiles,
                 k -> {
                     if (k.equals("@local")) dev.peanuts.local.PlayTogether.open(a, f.titleId, f.name, f.gameDir, f.packDir, f.play);
