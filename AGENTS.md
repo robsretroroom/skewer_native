@@ -114,3 +114,7 @@ The project lives at `github.com/igawa6/peanuts-native`. Pull requests go to `de
 - No AI attribution: no AI tool or vendor as author, committer, trailer or "Generated with" line. The author is the
   person who submits the change, on their `users.noreply.github.com` address.
 - Commit and push only when asked.
+
+## Skewer's screens
+
+Before you change anything on screen, read `firelight_kit/FIRELIGHT.md`. Use the kit's parts and values. Never change the kit or the guide here. If a rule is missing or unclear, stop and tell Paul, so he can ask the guide chat.
