@@ -46,8 +46,9 @@ internal object Closing {
         LaunchedEffect(at) { if (at != 0L) { delay(WAITS); if (asked == at) asked = 0L } }
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { asked = 0L } }
         if (at != 0L) {
+            val a = SkewerPages.activity()
             val m = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR + 12.dp)
-            if (touch) FireKeyMessage("Swipe back again to close Skewer", LocalFire.current, m) else FireKeyMessage("Press", LocalFire.current, m, key = "B", after = "again to close Skewer")
+            if (touch) FireKeyMessage("Swipe back again to close Skewer", LocalFire.current, m) else FireKeyMessage("Press", LocalFire.current, m, key = if (a == null) "B" else app.hearth.skewer.SkewerLook.letter(a, false), after = "again to close Skewer")
         }
     }
 }

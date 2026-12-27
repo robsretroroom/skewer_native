@@ -160,7 +160,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
         G("Home",
             R("View", sub = t("Showcase, a grid or a list"), value = plain, about = "How the library shows your games. The button at the bottom left of the library switches it too."),
             R("Sort by", sub = t("Recent always goes by last played"), value = plain, about = "The order of your games in the library. What cannot be played yet stands at the end.")),
-        G("Games", R("Open game page first", sub = t("A opens the page, not the game"), about = "On, A on a game opens its page. Off, the game starts at once, and its page is in its options."), R("Played", "Play time", value = plain, sub = t(null))),
+        G("Games", R("Open game page first", sub = { SkewerPages.letter() + " opens the page, not the game" }, about = "On, the button that confirms opens a game's page. Off, the game starts at once, and its page is in its options."), R("Played", "Play time", value = plain, sub = t(null))),
         G("Pictures", R("Frontend pictures", "Pictures from ES-DE or Cocoon", sub = { it.line.takeIf { l -> l.startsWith("/") }?.let(::place) ?: it.line })),
     ),
     "building" to listOf(

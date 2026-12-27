@@ -461,7 +461,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
 internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modifier, hints: List<FireHint>, barLeft: @Composable RowScope.() -> Unit = {}, tabs: (@Composable () -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
     val pal = LocalFire.current
     Column(Modifier.fillMaxSize()) {
-        FireHeader(side = side(), right = { Status() }) { FireScreenTitle(title, pal, sub = sub, onBack = {}, backFocused = backOn, backModifier = back, animate = LocalAnim.current) }
+        FireHeader(side = side(), right = { Status() }) { FireScreenTitle(title, pal, sub = sub.takeUnless { it == "Settings" && upright() }, onBack = {}, backFocused = backOn, backModifier = back, animate = LocalAnim.current) }
         tabs?.invoke()
         body()
         SkewerBar(pal, hints, side = side(), left = barLeft)

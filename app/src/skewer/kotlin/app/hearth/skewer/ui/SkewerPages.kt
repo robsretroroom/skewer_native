@@ -81,6 +81,8 @@ object SkewerPages {
         override fun back() = SkewerPages.back(a)
     }
 
+    /** The button that confirms in the menus, for a sentence. */
+    internal fun letter(): String = activity()?.let { app.hearth.skewer.SkewerLook.letter(it, true) } ?: "A"
     /** The activity of the library and Settings. */
     internal fun activity(): Activity? = layer?.a
 
