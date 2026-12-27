@@ -159,5 +159,19 @@ class NamesShotsTest : Shots() {
         app.hearth.skewer.SkewerLook.prefs(c).edit().clear().commit()
     }
     @Test fun theme() = page("rows-theme", "look", "Look and sound", listOf(head("Look"), row("Look", "Dark"), row("Accent", "Amber"), row("Animations") { on = true; opens = false }, head("Sound"), row("Haptics", "System")))
+    @Test fun saves() = page("rows-saves", "users", "Players and saves", listOf(head("Users"), row("Add a user"), row("Who's playing?", "Asks at the start"), head("Saves"), row("Saves folder"), row(SAVES_ROW), head("amiibo"), row("amiibo", "None yet"))).also { jumpTo = null }
+    @Test fun question() {
+        val f = PopupFacts(SavesPlace.ASK, listOf(PageItem(PageItem.TEXT, "Skewer plays from this folder. Your saves are copied there and checked, and nothing is deleted.", "", View(activity)), row("In the Hearth folder", "Internal storage, Hearth, Saves, Skewer"), row("Another folder", "Choose one yourself")),
+            listOf(PopupButton("Cancel", false, true, false) {}), -1)
+        val p = Popup(activity, { f }) {}
+        shot("pop-saves-place", before = { Popups.open(p); settle(600) }) { Ground { PopupHost(activity) {} } }
+        Popups.closed(p)
+    }
+    @Test fun hearthFolder() {
+        val root = java.nio.file.Files.createTempDirectory("sd").toFile()
+        org.junit.Assert.assertNull(SavesPlace.hearthIn(root))
+        java.io.File(root, "Hearth").mkdirs(); org.junit.Assert.assertNull("an empty folder of that name is none", SavesPlace.hearthIn(root))
+        java.io.File(root, "Hearth/Roms").mkdirs(); org.junit.Assert.assertEquals("Hearth", SavesPlace.hearthIn(root)?.name)
+    }
 }
 

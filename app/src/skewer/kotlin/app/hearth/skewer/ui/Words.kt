@@ -153,7 +153,8 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("Keys", sub = { if (it.line.startsWith("Needed")) "From your own console" else "Set, from your own console" }, value = { if (it.line.startsWith("Needed")) "Not set" else "" }, about = "The prod.keys of your own console. Skewer needs them to read your games. They never leave this device."),
             R("Firmware", sub = { if (it.line.startsWith("Used by")) "From your own console" else it.line.substringBefore(". ") }, value = { if (it.line.startsWith("Used by")) "Not added" else "" })),
         G("Folders",
-            R("Game folder", sub = { place(it.line).ifEmpty { "Not chosen yet" } }, value = { Model.games.size.let { n -> if (n == 1) "1 game" else "$n games" } }, about = "Where Skewer looks for the games you dumped yourself. As many folders as you like, also on an SD card."),
+            // every game folder says the same of itself: where it is, and how many games are in it
+            R("Game folder*", "Game folder", { place(it.line).ifEmpty { "Not chosen yet" } }, { x -> x.line.takeIf { it.startsWith("/") }?.let(dev.peanuts.ui.SkewerBridge::gamesOf) ?: "" }, "Where Skewer looks for the games you dumped yourself. As many folders as you like, also on an SD card."),
             R("Add folder", "Add a folder", t("Games, updates, builds or saves")), R("Rescan", "Look for new games", t(null), t("")),
             R("Folders", "All folders", t("What each one is used for")), R("Update and DLC folder*", sub = { place(it.line) }, value = t(""))),
         G("Home",
@@ -206,8 +207,9 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
         G("Mod kits", R("Mod kits", "Look for new mod kits", t("They keep mods working after an update"), { it.line.substringBefore(",") })),
     ),
     "users" to listOf(
-        G("Who plays", R("Add a user", "Add a player", t("Each has saves of their own")), R("Who's playing?", "Ask who plays", t("When there are two or more"), { if (it.line.startsWith("Asks")) "At the start" else it.line }),
-            R("Saves folder", value = { place(it.line) }, sub = t(null))),
+        G("Who plays", R("Add a user", "Add a player", t("Each has saves of their own")), R("Who's playing?", "Ask who plays", t("When there are two or more"), { if (it.line.startsWith("Asks")) "At the start" else it.line })),
+        G("Saves", R(SAVES_ROW, "Saves folder", { if (it.line.startsWith("/")) place(it.line) else "In Skewer\u2019s own storage" }, { if (it.line.startsWith("/")) SavesPlace.count(it.line) else "" },
+            "In a folder of your own, your saves stay when Skewer is uninstalled, and other apps can reach them. Skewer copies them there; nothing is deleted.")),
         G("amiibo", R("amiibo", sub = t("Games find yours, no figure needed"), about = "Files of figures you own. Skewer brings none. A game finds them from its next start."), R("amiibo pictures", sub = t("Loaded from the internet"))),
         G("Miis", R("Miis", sub = t("Shared by every player"), value = { Regex("^[0-9]+|^No").find(it.line)?.value?.let { n -> if (n == "No") "None yet" else n } ?: "" })),
     ),
@@ -288,7 +290,7 @@ private fun PageItem.parts(): List<String> = line.split(" \u00B7 ").filter { it.
 
 /** The groups of Peanuts whose name says it another way. */
 private val HEADS = mapOf(
-    "PC" to "Computer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Users" to "Who plays", "Saves" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More", "Game files" to "More", "Kit and companion" to "More", "Where and how" to "Build", "More ways" to "More",
+    "PC" to "Computer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Users" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More", "Game files" to "More", "Kit and companion" to "More", "Where and how" to "Build", "More ways" to "More",
 )
 
 /** The deeper pages, by the class of Peanuts' screen. */
@@ -484,6 +486,8 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 
 /** The locked rows while Skewer follows Hearth: their value is set there. */
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
+/** Skewer's own row for the saves folder: always there, also while the saves are in its own storage. */
+const val SAVES_ROW = "Saves place"
 private val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
 private val MODES = mapOf("Light" to "light", "Dark" to "dark", "AMOLED" to "amoled", "Follow system" to "system")
 
@@ -494,18 +498,19 @@ internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: 
         else if (follows && p.key == "look" && x.title in FOLLOWED) Line(x, l.title, "Set in Hearth", l.value, IN_HEARTH, locked = true)
         else if (p.key == "controls" && x.title == "Button layout" && x.idle) Line(x, l.title, "Set in Hearth", l.value, "Skewer uses Hearth\u2019s button layout, so this is set there. To choose it here, turn that off on the Hearth page.", locked = true)
         else l
-    }))
+    }), verbs = { x -> if (x.title == SAVES_ROW) (if (x.line.startsWith("/")) "Open" else "Choose") else null })
     "area" -> Laid(p.title, null, order(AREAS[p.key].orEmpty(), if (p.key == "build") join(items, true, true, 4) else join(items, false)))
     else -> page(p, items, inside)
 }
 
-/** Skewer's own rows of a card: the themes stand on the page itself, one row does the update. */
+/** Skewer's own rows of a card: the themes stand on the page itself, one row does the update, and one the saves folder. */
 private fun own(p: RowsFacts, items: List<PageItem>, follows: Boolean): List<PageItem> = when (p.key) {
     "look" -> if (follows) items else items.flatMap { x ->
         if (x.title != "Look") listOf(x)
         else THEMES.map { n -> PageItem(PageItem.ROW, n, "", x.view).also { r -> r.picked = x.line == n; r.act = Runnable { SkewerPages.activity()?.let { a -> app.hearth.skewer.SkewerLook.choose(a, "mode", MODES.getValue(n)) } } } }
     }
     "app" -> items.filter { it.title != "App update" }
+    "users" -> items.filter { it.title != "Saves folder" }
     else -> items
 }
 
@@ -594,7 +599,10 @@ internal fun sayPopup(f: PopupFacts): PopupWords {
 /** Add a folder: what can be in it, the four kinds the player has first. */
 private fun folders(f: PopupFacts): PopupWords {
     val saves = if (f.items.any { it.title == "Saves" }) null else SkewerPages.activity()?.let { dev.peanuts.ui.SkewerBridge.savesFolder(it) }?.also { x -> val go = x.act; x.act = Runnable { SkewerPages.activity()?.let { a -> Popups.top(a)?.let(Popups::back) }; go?.run() } }
-    val items = f.items.filter { it.kind == PageItem.ROW && it.title != NO_FOLDER } + listOfNotNull(saves)
+    val items = f.items.filter { it.kind == PageItem.ROW && it.title != NO_FOLDER }.map { x ->
+        // no saves folder yet: the question where they go, with the Hearth folder in it, in place of Android's choice of a folder
+        if (x.title != "Saves") x else x.copy().also { it.act = Runnable { SkewerPages.activity()?.let { a -> Popups.top(a)?.let(Popups::back); dev.peanuts.ui.SkewerBridge.savesPlace(a) } } }
+    } + listOfNotNull(saves)
     val rows = items.map { x ->
         val k = KINDS.firstOrNull { it.first == x.title }
         Line(x, k?.second ?: say(x.title), if (x === saves) place(x.line) else if (k == null) say(x.line).ifBlank { null } else k.third, icon = FOLDER_ICONS[x.title] ?: FireIcons.folder)

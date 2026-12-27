@@ -64,6 +64,9 @@ import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireGlass
+import app.hearth.skewer.firelight.fireHalos
+import app.hearth.skewer.firelight.onArt
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
@@ -137,10 +140,16 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
             if (!upright()) Column(Modifier.weight(1f).fillMaxHeight().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                 if (now != null) {
                     fun own(c: Color) = if (pal.neutral) pal.tint(c) else c   // grey with Flare
+                    val light = !pal.isDark   // Light: dark words on the picture with the light halo behind them, as on the game page
                     val b = picture(now.picture)
                     Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(own(Color(0xFF1F120C)))) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                    BasicText(now.whenIt, style = fireTitle(24.sp, own(Color(0xFFFFF3E6))))
-                    BasicText("You start where the game saved, not at this exact moment.", style = fireText(13.sp, own(Color(0xFFE8C9AE)), FontWeight.Normal))
+                    val (wide, near) = fireHalos(pal)
+                    val at = "You start where the game saved, not at this exact moment."
+                    val big = fireTitle(24.sp, if (light) pal.onArt().text else own(Color(0xFFFFF3E6))); val small = fireText(13.sp, if (light) pal.onArt().sub else own(Color(0xFFE8C9AE)), FontWeight.Normal)
+                    for ((words, style) in listOf(now.whenIt to big, at to small)) Box {
+                        if (light) BasicText(words, Modifier.clearAndSetSemantics {}, style = style.copy(shadow = wide))
+                        BasicText(words, style = if (light) style.copy(shadow = near) else style)
+                    }
                 }
             }
             Column(Modifier.width(panel).fillMaxHeight().sheet(pal).clickable(remember { MutableInteractionSource() }, null) {}) {

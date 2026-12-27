@@ -139,7 +139,7 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
                 val real = hits.filter { it.kind == PageItem.ROW }
                 items(real.size) { i ->
                     val x = real[i]
-                    Press({ jumpTo = x.title; x.press(); close() }, focus = if (i == 0) result else null) { f -> app.hearth.skewer.firelight.FireSettingRow(named(x.title), pal, f, sub = say(x.line).ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue("", pal, f, opens = true, animate = anim) } }
+                    Press({ jumpTo = x.title; x.press(); close() }, focus = if (i == 0) result else null) { f -> app.hearth.skewer.firelight.FireSettingRow(named(x.title), pal, f, sub = (if (x.title == SAVES_ROW) place(x.line).ifBlank { "In Skewer\u2019s own storage" } else say(x.line)).ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue("", pal, f, opens = true, animate = anim) } }
                 }
             }
         }

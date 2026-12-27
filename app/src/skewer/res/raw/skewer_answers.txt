@@ -16,13 +16,13 @@ The size of the game plus a few GB. The game's page shows how much a build needs
 ## Keys and firmware
 
 **Where do I add them?**
-In Settings › System. Add the keys first, because Skewer needs them to read the firmware. Both should come from the same console version.
+In Settings › Library. Add the keys first, because Skewer needs them to read the firmware. Both should come from the same console version.
 
 **Do they leave this device?**
 No. Skewer keeps them on this device and never sends them anywhere.
 
 **A build says a key is missing. What now?**
-Your keys are older than the game. Update your console, dump the keys again, choose the new file in Settings › System and try the build again.
+Your keys are older than the game. Update your console, dump the keys again, choose the new file in Settings › Library and try the build again.
 
 ## Your library
 
@@ -66,13 +66,13 @@ With Back. You can also set a button of your own in Settings › Controls › Bu
 ## Saves and players
 
 **Where are my saves?**
-In Skewer's own storage. The game's page shows them under Saves. You can also keep all saves in a folder of your choice, in Settings › Saves.
+In Skewer's own storage. The game's page shows them under Saves. You can also keep all saves in a folder of your choice, in Settings › Players and saves, or in the setup.
 
 **What happens to my saves if I uninstall Skewer?**
 Android can delete them together with the app. Back them up first, or keep them in a folder of your own.
 
 **Can two people play with their own saves?**
-Yes. Add a player in Settings › Saves. Every player has their own save in every game, up to eight players.
+Yes. Add a player in Settings › Players and saves, or in the setup. Every player has their own save in every game, up to eight players.
 
 ## GPU drivers
 

@@ -220,6 +220,7 @@ public final class SkewerBridge {
         String fw = LibrarySettings.firmwareState();
         if (!again) SkewerLook.prefs(a).edit().putBoolean("setup_runs", true).apply();   // it goes on until it is finished (SetupPage.needed)
         boolean second = again;
+        List<String> saves = dev.peanuts.folders.FolderKinds.SAVES.list(a);
         app.hearth.skewer.ui.SetupFacts setup = new app.hearth.skewer.ui.SetupFacts(st.access, st.keys, SetupPage.keysRejected, st.firmware, fw, new ArrayList<>(games), Library.titlesNow().size(),
                 builds.isEmpty() ? null : builds.get(0), st.kits,
                 () -> LibrarySettings.openAccessSettings(a), () -> LibrarySettings.pickKeys(a), () -> LibrarySettings.pickFirmwareSource(a),
@@ -235,6 +236,8 @@ public final class SkewerBridge {
         int open = 0;
         for (LibraryScanner.Title t : Library.titlesNow()) if (t.status == LibraryScanner.Status.BUILD) open++;
         setup.open = open;
+        setup.saves = saves.isEmpty() ? null : saves.get(0);
+        setup.pickSaves = () -> savesPlace(a);
         if (second) {
             setup.kitsNow = dev.peanuts.build.PnkFeedClient.feedAllowed(a);
             setup.leave = () -> { again = false; dev.peanuts.app.SkewerPort.settings(a); SettingsPage.openKey("app"); };
@@ -254,6 +257,21 @@ public final class SkewerBridge {
         again = true;
         SettingsPage.homeBuilt();
         a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); setup(a); });
+    }
+
+    /** Settings, Players and saves; Add a folder; the setup: where every game's save goes. With a folder: Peanuts' own sheet, to pick another or turn it off */
+    public static void savesPlace(Activity a) {
+        dev.peanuts.folders.FolderKind k = dev.peanuts.folders.FolderKinds.SAVES;
+        List<String> l = k.list(a);
+        if (!l.isEmpty()) { LibraryFolders.folderSheet(a, k, l.get(0)); return; }
+        app.hearth.skewer.ui.SavesPlace.ask(a, () -> LibraryFolders.pick(a, k, false), dir -> LibraryFolders.picked(a, k, dir, null));
+    }
+
+    /** "14 games", "No games yet", "Not there now": a game folder's own */
+    public static String gamesOf(String dir) {
+        if (!new java.io.File(dir).isDirectory()) return "Not there now";
+        int n = gamesIn(dir);
+        return n == 0 ? "No games yet" : n == 1 ? "1 game" : n + " games";
     }
 
     /** How many of the library's games lie in this folder */
@@ -663,6 +681,8 @@ public final class SkewerBridge {
         PUi.Setting layout = new PUi.Setting(a, "", "Button layout", hearths ? null : v -> choose(a, "Button layout", confirms, SkewerLook.confirmB(a) ? 1 : 0, i -> SkewerLook.put(a, "confirm_b", i == 1))).value(SkewerLook.letter(a, true) + " confirms");
         if (hearths) layout.view.setEnabled(false); else layout.chevron(a);
         c.addView(layout.view);
+        List<String> folder = dev.peanuts.folders.FolderKinds.SAVES.list(a);
+        c.addView(new PUi.Setting(a, "", "Saves place", v -> savesPlace(a)).chevron(a).value(folder.isEmpty() ? "" : folder.get(0)).view);
         c.addView(new PUi.Setting(a, "", "Check automatically", null).value("Once a day, on GitHub").toggle(a, app.hearth.skewer.ui.SkewerUpdate.automatic(a), (b, on) -> app.hearth.skewer.ui.SkewerUpdate.automatic(a, on)).view);
         String asHearth = there && follows ? "As in Hearth. " : "";
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),

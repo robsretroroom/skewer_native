@@ -72,11 +72,11 @@ object SkewerPages {
 
     private class SettingsDo(val a: Activity) : SettingsActions {
         override fun open(key: String) = SkewerBridge.section(a, key)
-        /** Found also by the names the rows have here; one of Peanuts' rows is not here. */
+        /** Found also by the names the rows have here; two of Peanuts' rows are not here. */
         override fun search(words: String): List<PageItem> {
             val found = SkewerBridge.search(a, words)
             val more = if (words.isBlank()) emptyList() else namedBy(words).filter { t -> found.none { it.title == t } }.flatMap { t -> SkewerBridge.search(a, t).filter { it.title == t } }
-            return (found + more).filter { it.title != "App update" }
+            return (found + more).filter { it.title != "App update" && it.title != "Saves folder" }
         }
         override fun back() = SkewerPages.back(a)
     }
