@@ -509,7 +509,7 @@ public final class Library {
         dev.peanuts.ctl.PcWatch.start(a);   // the PC link: ctl/pc.json read when it changes and when Home comes to the front (PcBar)
         l.render();
         preloadIcons(a);
-        if (!everScanned && !l.scanning && PeanutsPrefs.gameDir(a) != null) l.scan();
+        if ((!everScanned || !rootsNow(a).equals(scannedRoots)) && !l.scanning && PeanutsPrefs.gameDir(a) != null) l.scan();
         if (!staleTimerStarted) { staleTimerStarted = true; UI.postDelayed(staleTick, STALE_TICK_MS); }
     }
 
@@ -612,6 +612,7 @@ public final class Library {
     private void scan() {
         if (scanning) return;
         scanning = true;
+        String roots = rootsNow(a);
         render();
         new Thread(() -> { try {
             List<LibraryScanner.Title> t = new LibraryScanner(a).scan();
@@ -626,11 +627,11 @@ public final class Library {
             // the games show as soon as the folders are read; the companion catalog (network: a slow or failing GitHub held the whole library empty for a minute)
             // follows in its own post, and only its badges wait for it
             UI.post(() -> {
-                lastTitles = t; everScanned = true;
+                lastTitles = t; everScanned = true; scannedRoots = roots;
                 handToRooms(t);
                 dev.peanuts.ctl.Ctl.libraryChanged();
                 dev.peanuts.launch.FrontendFolder.changed(a);   // a Rescan brings the Frontend folder up to date too
-                if (current != this) { drainAfterScan(); return; }
+                if (current != this) { if (current != null) current.take(rescanQueued); if (current == null || !current.scanning) drainAfterScan(); return; }
                 titles = t; gen++; scanning = false; companions.clear();
                 everScannedHere = true;
                 kits();
@@ -1443,6 +1444,39 @@ public final class Library {
         app.hearth.skewer.ui.SkewerPages.show(a, "home");
     }
 
+    /**
+     * Skewer: a screen made anew draws its library before it is in its window. The games Skewer shows are handed over once it is: until then they were the closed
+     * screen's, and a press on one opened its page there, where nobody sees it.
+     */
+    private void whenShown() {
+        if (waitsFor == box) return;
+        LinearLayout mine = waitsFor = box;
+        mine.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {
+                v.removeOnAttachStateChangeListener(this);
+                if (waitsFor == mine) waitsFor = null;
+                v.post(() -> { if (current == Library.this && box == mine && mine.isAttachedToWindow()) render(); });
+            }
+            @Override public void onViewDetachedFromWindow(View v) {}
+        });
+    }
+    private LinearLayout waitsFor;
+
+    /** Skewer: the folders as the last scan that ended read them; a folder added while no library could scan is looked through when the library opens */
+    private static String scannedRoots = "";
+    private static String rootsNow(Activity a) { return String.valueOf(PeanutsPrefs.roots(a)); }
+
+    /** Skewer: a scan that began on a screen made anew since ended: what it found is this library's now */
+    private void take(boolean again) {
+        if (scanning) { rescanQueued |= again; return; }   // its own scan runs: that one ends with everything
+        titles = lastTitles; gen++; companions.clear();
+        everScannedHere = true;
+        kits();
+        if (box != null && box.isAttachedToWindow()) refresh.run(); else render();
+        LibrarySettings.scanned();
+        if (again || !rootsNow(a).equals(scannedRoots)) scan();
+    }
+
     private void render() {
         if (box == null) return;
         dev.peanuts.ctl.Ctl.screen();   // the control interface's status file follows the filter, Find and what builds
@@ -1509,7 +1543,7 @@ public final class Library {
         gridCols = Math.max(1, cols);
         if (!rows.isEmpty() && filter != BUILDING) BottomScreen.only(gridPos.keySet());
 
-        if (box.isAttachedToWindow()) skewer(allRows, waiting);
+        if (box.isAttachedToWindow()) skewer(allRows, waiting); else whenShown();
         if (true) return;   // Skewer draws the library (app.hearth.skewer.ui.HomeScreen)
 
         // nothing visible changed: the views stay, with their focus, their scroll position and whatever is animating
