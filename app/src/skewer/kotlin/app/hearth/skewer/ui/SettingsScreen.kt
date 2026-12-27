@@ -100,7 +100,7 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
         FireSettingsHome(
             FireApp.Skewer, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
             hints = shownHints(listOfNotNull(FireHint("A", "Open"), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onClick = turn))),
-            barLeft = { if (!hinted()) ToTheRight(); Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } },
+            barLeft = { androidx.compose.foundation.layout.Row(if (hinted()) Modifier else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } } },
             cardModifier = { i -> Modifier.pressed({ SettingsState.at = i; actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) { on = i; SettingsState.at = i } else if (on == i) on = -1 } },
             onBack = {}, backFocused = backOn, backModifier = Modifier.pressed({ back() }, sound = null) { backOn = it },
         )
