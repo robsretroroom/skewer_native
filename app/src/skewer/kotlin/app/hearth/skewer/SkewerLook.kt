@@ -40,7 +40,7 @@ object SkewerLook {
     val ACCENTS = listOf(
         "Amber" to Color(0xFFFFB454), "Mint" to Color(0xFF7CE0C3), "Blue" to Color(0xFF6AA9FF), "Violet" to Color(0xFFA58BFF),
         "Pink" to Color(0xFFFF7EB6), "Red" to Color(0xFFFF6B6B), "Orange" to Color(0xFFFFA24D), "Yellow" to Color(0xFFF2D14B), "Lime" to Color(0xFFA6E05A),
-        "Cyan" to Color(0xFF4DD6E8), "Grey" to Color(0xFFC8CDD6),
+        "Cyan" to Color(0xFF4DD6E8), "Grey" to Color(0xFFC8CDD6), "Flare" to Color(0xFFFF4D1C),   // with Flare the kit makes everything around the accent grey
     )
     val MODES = listOf("dark", "light", "amoled", "system")
 
@@ -170,8 +170,8 @@ object SkewerLook {
         val key = "${styleName(c)} $x $y $w $h"
         if (key != glowFor) {
             glowFor = key
-            val one = p.tint(Color(0xFFE0702E)).copy(alpha = p.warmth).toArgb()
-            val two = p.tint(Color(0xFF8A3A1A)).copy(alpha = p.warmth * 0.33f).toArgb()
+            val one = p.lightNear.copy(alpha = p.warmth).toArgb()
+            val two = p.lightFar.copy(alpha = p.warmth * 0.33f).toArgb()
             fill.shader = RadialGradient(x + w / 2f, y + h * 1.1f, maxOf(w, h) * 0.8f, intArrayOf(one, two, 0), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
         }
         canvas.drawRect(x, y, x + w, y + h, fill)

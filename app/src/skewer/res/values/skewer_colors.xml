@@ -205,6 +205,23 @@
         <item name="pnDangerTint">#FF1F2733</item>
         <item name="pnWarnTint">#FF1F2733</item>
     </style>
+    <style name="PeanutsColors.FireDarkFlare" parent="">
+        <item name="pnBg">#FF1E1E1E</item>
+        <item name="pnCard">#FF252525</item>
+        <item name="pnCardStroke">#FF3F3F3F</item>
+        <item name="pnTint">#FF393939</item>
+        <item name="pnPrimary">#FFF5F4F1</item>
+        <item name="pnPrimaryDeep">#FFFF4D1C</item>
+        <item name="pnOnPrimary">#FF1C1C1C</item>
+        <item name="pnText">#FFF4F3F1</item>
+        <item name="pnText2">#FFB7B6B3</item>
+        <item name="pnAccent">#FFFF4D1C</item>
+        <item name="pnLeaf">#FFFF4D1C</item>
+        <item name="pnOnLeaf">#FF1B1B1B</item>
+        <item name="pnDanger">#FFFF4D1C</item>
+        <item name="pnDangerTint">#FF393939</item>
+        <item name="pnWarnTint">#FF393939</item>
+    </style>
     <style name="PeanutsColors.FireLightFire" parent="">
         <item name="pnBg">#FFF4EBE1</item>
         <item name="pnCard">#FFFBF4EC</item>
@@ -409,6 +426,23 @@
         <item name="pnDangerTint">#FFD9DADE</item>
         <item name="pnWarnTint">#FFD9DADE</item>
     </style>
+    <style name="PeanutsColors.FireLightFlare" parent="">
+        <item name="pnBg">#FFF1F0ED</item>
+        <item name="pnCard">#FFFAF9F6</item>
+        <item name="pnCardStroke">#FFD8D7D4</item>
+        <item name="pnTint">#FFE0DED7</item>
+        <item name="pnPrimary">#FF242424</item>
+        <item name="pnPrimaryDeep">#FFC73C16</item>
+        <item name="pnOnPrimary">#FFF5F4F2</item>
+        <item name="pnText">#FF1F1F1F</item>
+        <item name="pnText2">#FF5E5D5A</item>
+        <item name="pnAccent">#FFC73C16</item>
+        <item name="pnLeaf">#FFC73C16</item>
+        <item name="pnOnLeaf">#FFFFFFFF</item>
+        <item name="pnDanger">#FFC73C16</item>
+        <item name="pnDangerTint">#FFE0DED7</item>
+        <item name="pnWarnTint">#FFE0DED7</item>
+    </style>
     <style name="PeanutsColors.FireAmoledFire" parent="">
         <item name="pnBg">#FF000000</item>
         <item name="pnCard">#FF0D0907</item>
@@ -612,5 +646,22 @@
         <item name="pnDanger">#FFC8CDD6</item>
         <item name="pnDangerTint">#FF13171B</item>
         <item name="pnWarnTint">#FF13171B</item>
+    </style>
+    <style name="PeanutsColors.FireAmoledFlare" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF0F0F0F</item>
+        <item name="pnCardStroke">#FF2B2B2B</item>
+        <item name="pnTint">#FF171717</item>
+        <item name="pnPrimary">#FFF5F4F1</item>
+        <item name="pnPrimaryDeep">#FFFF4D1C</item>
+        <item name="pnOnPrimary">#FF1C1C1C</item>
+        <item name="pnText">#FFF4F3F1</item>
+        <item name="pnText2">#FFB7B6B3</item>
+        <item name="pnAccent">#FFFF4D1C</item>
+        <item name="pnLeaf">#FFFF4D1C</item>
+        <item name="pnOnLeaf">#FF1B1B1B</item>
+        <item name="pnDanger">#FFFF4D1C</item>
+        <item name="pnDangerTint">#FF171717</item>
+        <item name="pnWarnTint">#FF171717</item>
     </style>
 </resources>

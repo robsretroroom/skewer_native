@@ -45,6 +45,7 @@ public final class SkewerTools {
 
     /** focus: the tool with the controller's focus; grid and scope: what is on; off: what cannot be used now; -1 for none */
     public static void draw(Canvas c, Context x, RectF[] at, String[] words, int first, float d, int focus, int grid, int scope, int off) {
+        int text = SkewerMenuLook.own(0xFFFFF3E6, SkewerMenuLook.text);
         p.setStyle(Paint.Style.FILL);
         for (int from = first, i = first; i < words.length; i++) if (i + 1 == words.length || at[i + 1].top != at[i].top) {   // one bar for each row
             p.setColor(solid());
@@ -55,7 +56,7 @@ public final class SkewerTools {
             RectF r = at[i];
             boolean on = i == grid || i == scope, dot = words[i].equals("Grid");
             if (i == focus || on) {
-                p.setColor(i == focus ? 0xFFFFF1E2 : 0x24FFF3E6);
+                p.setColor(i == focus ? SkewerMenuLook.own(0xFFFFF1E2, SkewerMenuLook.fill) : text & 0x00FFFFFF | 0x24000000);
                 c.drawRoundRect(r.left + 2 * d, r.top + 4 * d, r.right - 2 * d, r.bottom - 4 * d, 17 * d, 17 * d, p);
             }
             if (i == focus) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(dev.peanuts.ingame.Look.YELLOW); c.drawRoundRect(r.left + 2 * d, r.top + 4 * d, r.right - 2 * d, r.bottom - 4 * d, 17 * d, 17 * d, p); p.setStyle(Paint.Style.FILL); }
@@ -63,10 +64,10 @@ public final class SkewerTools {
                 int ember = dev.peanuts.ingame.Look.YELLOW;
                 float cx = r.left + 17 * d;
                 if (on) { p.setColor(ember & 0x00FFFFFF | 0x40000000); c.drawCircle(cx, r.centerY(), 7 * d, p); }
-                p.setColor(on ? ember : FireHud.COAL); c.drawCircle(cx, r.centerY(), 3.6f * d, p);
+                p.setColor(on ? ember : SkewerMenuLook.own(FireHud.COAL, SkewerMenuLook.coal)); c.drawCircle(cx, r.centerY(), 3.6f * d, p);
             }
             p.setTypeface(SEMI); p.setTextSize(14 * d);
-            p.setColor(i == focus ? 0xFF2A1208 : i == off ? 0x73FFF3E6 : 0xFFFFF3E6);
+            p.setColor(i == focus ? SkewerMenuLook.own(0xFF2A1208, SkewerMenuLook.onFill) : i == off ? text & 0x00FFFFFF | 0x73000000 : text);
             c.drawText(words[i], r.centerX() + (dot ? 8 * d : 0), r.centerY() - (p.descent() + p.ascent()) / 2, p);
         }
     }

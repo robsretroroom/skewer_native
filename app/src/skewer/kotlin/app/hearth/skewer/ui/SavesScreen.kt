@@ -138,10 +138,11 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
         Row(Modifier.fillMaxSize()) {
             if (!upright()) Column(Modifier.weight(1f).fillMaxHeight().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                 if (now != null) {
+                    fun own(c: Color) = if (pal.neutral) pal.tint(c) else c   // grey with Flare
                     val b = picture(now.picture)
-                    Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF1F120C))) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                    BasicText(now.whenIt, style = fireTitle(24.sp, Color(0xFFFFF3E6)))
-                    BasicText("You start where the game saved, not at this exact moment.", style = fireText(13.sp, Color(0xFFE8C9AE), FontWeight.Normal))
+                    Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(own(Color(0xFF1F120C)))) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    BasicText(now.whenIt, style = fireTitle(24.sp, own(Color(0xFFFFF3E6))))
+                    BasicText("You start where the game saved, not at this exact moment.", style = fireText(13.sp, own(Color(0xFFE8C9AE)), FontWeight.Normal))
                 }
             }
             Column(Modifier.width(panel).fillMaxHeight().sheet(pal).clickable(remember { MutableInteractionSource() }, null) {}) {

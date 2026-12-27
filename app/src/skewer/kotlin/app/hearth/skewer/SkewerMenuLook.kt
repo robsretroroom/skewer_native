@@ -26,6 +26,11 @@ object SkewerMenuLook {
     @JvmField var line = 0; @JvmField var key = 0; @JvmField var onKey = 0; @JvmField var onAccent = 0; @JvmField var ring = 0
     @JvmField var chosen = 0; @JvmField var chosenLine = 0; @JvmField var knobOff = 0; @JvmField var solid = 0; @JvmField var danger = 0; @JvmField var dangerFocus = 0; @JvmField var onDanger = 0; @JvmField var scrim = 0x9E0E0603.toInt()
 
+    private var neutral = false
+    /** A warm colour of Skewer's own drawing: [warm] as it is, and with Flare, whose surfaces are grey, [grey] from its palette. */
+    @JvmStatic fun own(warm: Int, grey: Int): Int = if (neutral) grey else warm
+    @JvmField var text = 0; @JvmField var coal = 0
+
     /** Peanuts' colour in the look; one it does not know stays (a picture's, a game's). */
     @JvmStatic fun c(old: Int): Int = map[old] ?: old
 
@@ -36,6 +41,7 @@ object SkewerMenuLook {
         val sheet = when (p.mode) { FireMode.Amoled -> base; FireMode.Light -> p.tint(Color(0xF7FBF4EC)); else -> p.tint(Color(0xF71E0F09)) }.toArgb()
         val text = p.text.toArgb(); val sub = p.sub.toArgb(); val accent = p.accent.toArgb()
         map.clear()
+        neutral = p.neutral; this.text = text; coal = p.coal.toArgb()
         fun put(to: Int, vararg from: Long) = from.forEach { map[it.toInt()] = to }
         put(sheet, 0xF5202124, 0xF0202124)
         put(base.toArgb(), 0xFF202124, 0xFF151618, 0xFF17181A, 0xFF1A1B1E)

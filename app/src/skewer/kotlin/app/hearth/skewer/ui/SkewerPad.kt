@@ -40,13 +40,13 @@ internal const val PAD_SHOULDERS = 62f
 
 private class P3(val x: Float, val y: Float, val z: Float = 0f)
 
-private class Shell(back: Pair<Long, Long>, body: Long, edge: Long, shoulderSide: Long, shoulderTop: Long, side: Long, cap: Long, socket: Long, stickRim: Long, stickTop: Long, stickDip: Long) {
-    val back = (0..8).map { lerp(Color(back.first), Color(back.second), it / 8f) }
-    val body = Color(body); val edge = Color(edge); val shoulderSide = Color(shoulderSide); val shoulderTop = Color(shoulderTop)
-    val side = Color(side); val cap = Color(cap); val socket = Color(socket); val stickRim = Color(stickRim); val stickTop = Color(stickTop); val stickDip = Color(stickDip)
+private class Shell(back: Pair<Long, Long>, body: Long, edge: Long, shoulderSide: Long, shoulderTop: Long, side: Long, cap: Long, socket: Long, stickRim: Long, stickTop: Long, stickDip: Long, own: (Color) -> Color) {
+    val back = (0..8).map { own(lerp(Color(back.first), Color(back.second), it / 8f)) }
+    val body = own(Color(body)); val edge = own(Color(edge)); val shoulderSide = own(Color(shoulderSide)); val shoulderTop = own(Color(shoulderTop))
+    val side = own(Color(side)); val cap = own(Color(cap)); val socket = own(Color(socket)); val stickRim = own(Color(stickRim)); val stickTop = own(Color(stickTop)); val stickDip = own(Color(stickDip))
     companion object {
-        val DARK = Shell(0xFF1C1611 to 0xFF3E352D, 0xFF352D26, 0xFF524A41, 0xFF0E0906, 0xFF554D44, 0xFF0E0906, 0xFF211A14, 0xFF0E0805, 0xFF1A130F, 0xFF463E36, 0xFF39312A)
-        val LIGHT = Shell(0xFF9E948A to 0xFFD0C7BC, 0xFFE4DBD0, 0xFFB9AFA4, 0xFF9E948A, 0xFFF3EDE5, 0xFF1C1611, 0xFF3A322B, 0xFFC5BBAF, 0xFF2D251F, 0xFF574D44, 0xFF494038)
+        fun dark(own: (Color) -> Color) = Shell(0xFF1C1611 to 0xFF3E352D, 0xFF352D26, 0xFF524A41, 0xFF0E0906, 0xFF554D44, 0xFF0E0906, 0xFF211A14, 0xFF0E0805, 0xFF1A130F, 0xFF463E36, 0xFF39312A, own)
+        fun light(own: (Color) -> Color) = Shell(0xFF9E948A to 0xFFD0C7BC, 0xFFE4DBD0, 0xFFB9AFA4, 0xFF9E948A, 0xFFF3EDE5, 0xFF1C1611, 0xFF3A322B, 0xFFC5BBAF, 0xFF2D251F, 0xFF574D44, 0xFF494038, own)
     }
 }
 
@@ -55,7 +55,8 @@ private class Shell(back: Pair<Long, Long>, body: Long, edge: Long, shoulderSide
  * leans towards the player. Every button is a part of its own here, a stick moves as the player moves it, and Skewer's mark is on its screen.
  */
 private class Handheld(pitch: Float, private val pal: FirePal) {
-    private val sh = if (pal.mode == app.hearth.skewer.firelight.FireMode.Light) Shell.LIGHT else Shell.DARK
+    private fun own(c: Color) = if (pal.neutral) pal.tint(c) else c   // grey with Flare
+    private val sh = if (pal.mode == app.hearth.skewer.firelight.FireMode.Light) Shell.light(::own) else Shell.dark(::own)
     private val s = sin(pitch * PI / 180).toFloat()
     private val c = cos(pitch * PI / 180).toFloat()
     private fun size(y: Float, z: Float) = 950f / (950f - (-y * s + z * c))
@@ -80,7 +81,7 @@ private class Handheld(pitch: Float, private val pal: FirePal) {
         shoulder(glow("l"), -208f, -112f, -16f, -3f, -92f)
         shoulder(glow("r"), 112f, 208f, -16f, -3f, -92f)
         fill(round(-220f, -88f, 220f, 88f, 42f), sh.body, sh.edge)
-        fill(round(-128f, -78f, 128f, 78f, 9f), Color(0xFF040201))
+        fill(round(-128f, -78f, 128f, 78f, 9f), own(Color(0xFF040201)))
         fill(round(-122f, -72f, 122f, 72f, 4f), pal.bg)
         val m = at(0f, 0f)
         withTransform({ translate(m.x, m.y); scale(1f, 0.35f + 0.65f * c, Offset.Zero); translate(-32f, -32f); scale(64f / size.minDimension, 64f / size.minDimension, Offset.Zero) }) { fireSkewerMark(pal) }

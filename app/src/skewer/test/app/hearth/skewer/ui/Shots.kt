@@ -29,7 +29,8 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 /** The colours the app has on its own, without Hearth: its first accent. */
-internal fun amber(mode: FireMode) = Color(0xFFFFB454).let { firePal(mode, if (mode == FireMode.Light) lerp(it, Color.Black, 0.22f) else it) }
+internal var shotAccent = Color(0xFFFFB454)
+internal fun amber(mode: FireMode) = shotAccent.let { firePal(mode, if (mode == FireMode.Light) lerp(it, Color.Black, 0.22f) else it) }
 
 /** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
 abstract class Shots {

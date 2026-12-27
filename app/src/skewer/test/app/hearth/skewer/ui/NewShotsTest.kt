@@ -109,7 +109,7 @@ class RowsShotsTest : Shots() {
         fun row(t: String, l: String) = PageItem(PageItem.ROW, t, l, v).apply { opens = true }
         val l = listOf(PageItem(PageItem.HEAD, "Look", "", v), row("Look", "Dark"), row("Accent", "Blue"), PageItem(PageItem.ROW, "Animations", "", v).apply { on = true })
         p.edit().clear().putBoolean("follow_hearth", false).putString("accent", "Fire").commit()
-        org.junit.Assert.assertEquals("Orange", app.hearth.skewer.SkewerLook.accentName(activity)); org.junit.Assert.assertEquals(11, app.hearth.skewer.SkewerLook.ACCENTS.size)
+        org.junit.Assert.assertEquals("Orange", app.hearth.skewer.SkewerLook.accentName(activity)); org.junit.Assert.assertEquals(12, app.hearth.skewer.SkewerLook.ACCENTS.size)
         p.edit().putString("accent", "Blue").commit(); jumpTo = "Accent"
         shot("rows-accent") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
         jumpTo = "Accent"; shot("up-rows-accent", w = 616, h = 1245) { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }

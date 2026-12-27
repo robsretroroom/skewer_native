@@ -20,8 +20,8 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
-class MenuInGameShotsTest : Shots() {
-    private fun menu(name: String, onGame: Boolean, last: Boolean? = null) {
+abstract class MenuShots : Shots() {
+    protected fun menu(name: String, onGame: Boolean, last: Boolean? = null) {
         keysOnly()
         val a = activity
         dev.peanuts.ui.Themes.apply(a)
@@ -72,9 +72,26 @@ class MenuInGameShotsTest : Shots() {
     private fun words(v: View): android.widget.TextView? = v as? android.widget.TextView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { words(g.getChildAt(it)) } }
     /** The row of these words */
     private fun View.findViewWithText(t: String): View? = if (this is android.view.ViewGroup) { if (contentDescription == t && isFocusable) this else (0 until childCount).firstNotNullOfOrNull { getChildAt(it).findViewWithText(t) } } else null
+}
+
+class MenuInGameShotsTest : MenuShots() {
     @Test fun stop() = menu("menu-stop", true, false)
     @Test fun stopOn() = menu("menu-stop-focus", true, true)
 
     @Test fun game() = menu("menu-game", true)
     @Test fun performance() = menu("menu-performance", false)
 }
+
+/** The same with the accent Flare: its surfaces are grey. A look for each class, as Peanuts' menus read their colours once in a process. */
+abstract class MenuFlareShots(private val mode: String) : MenuShots() {
+    @Test fun flare() {
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().putBoolean("follow_hearth", false).putString("mode", mode).putString("accent", "Flare").commit()
+        menu("menu-flare-$mode", true)
+        val v = object : View(activity) { override fun onDraw(c: android.graphics.Canvas) { c.drawColor(0xFF24485A.toInt()); app.hearth.skewer.SkewerChips.draw(c, activity, 622f, 40f, 1.5f, 1180f, true, arrayOf("D-pad", "Move"), arrayOf("X", "Hide"), arrayOf("Start", "Done")) } }
+        print("chips-flare-$mode", v, 1245, 160)
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
+    }
+}
+class MenuFlareDarkTest : MenuFlareShots("dark")
+class MenuFlareLightTest : MenuFlareShots("light")
+class MenuFlareAmoledTest : MenuFlareShots("amoled")

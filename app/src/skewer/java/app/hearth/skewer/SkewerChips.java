@@ -17,7 +17,7 @@ public final class SkewerChips {
         float k = Math.min(1f, room / width(hints, dp));
         float d = dp * k, h = 46 * d, at = cx - width(hints, d) / 2 + 8 * d;
         if (strip) { p.setStyle(Paint.Style.FILL); p.setColor(SkewerMenuLook.c(0xFF202124) | 0xF0000000); c.drawRoundRect(cx - width(hints, d) / 2, y, cx + width(hints, d) / 2, y + h, h / 2, h / 2, p); }
-        int key = 0xFFFFE8D2, ink = 0xFF2A130A;
+        int key = SkewerMenuLook.own(0xFFFFE8D2, SkewerMenuLook.key), ink = SkewerMenuLook.own(0xFF2A130A, SkewerMenuLook.onKey);
         p.setTextAlign(Paint.Align.CENTER);
         for (String[] g : hints) {
             for (int i = 0; i < g.length - 1; i++) {
@@ -27,7 +27,7 @@ public final class SkewerChips {
                 c.drawText(g[i], at + w / 2, y + 23 * d - (p.descent() + p.ascent()) / 2, p);
                 at += w + 5 * d;
             }
-            p.setColor(0xFFFFF3E6); p.setTypeface(MEDIUM); p.setTextSize(14 * d);
+            p.setColor(SkewerMenuLook.own(0xFFFFF3E6, SkewerMenuLook.text)); p.setTypeface(MEDIUM); p.setTextSize(14 * d);
             float w = p.measureText(g[g.length - 1]);
             c.drawText(g[g.length - 1], at + 4 * d + w / 2, y + 23 * d - (p.descent() + p.ascent()) / 2, p);
             at += w + 20 * d;
