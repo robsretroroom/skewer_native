@@ -88,6 +88,7 @@ import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
+import app.hearth.skewer.firelight.FireType
 import kotlinx.coroutines.delay
 
 /** The row a found setting is on: its page opens there. */
@@ -443,14 +444,16 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     })
     val hints = hintsOf(s, back, turns)
     val rows: @Composable ColumnScope.() -> Unit = { RowList(s, if (wide) s.laid.lines else s.all, state, p.line) }
-    if (p.kind == "settings") Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
+    // held upright a settings page is put together here from the same parts of the kit: its own page always writes "Settings" beside the name, also where that is cut
+    if (p.kind == "settings" && !upright()) Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
         FireSettingsPage(
             FireApp.Hearth, "Skewer", p.title, tabs, active, pal, side = side(), animate = anim, headerRight = { Status() }, hints = shownHints(hints), keys = hinted(), tabModifier = tab,
             onBack = {}, backFocused = backOn, backModifier = onBack, listState = state, onL1 = { step(-1) }, onR1 = { step(1) }, about = about, rows = rows,
         )
     } else Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
         val g = Model.game
-        PageFrame(g?.name ?: "", if (upright()) null else p.title, backOn, onBack, hints, tabs = { FireTabs(tabs, active, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim, tabModifier = tab, onL1 = { step(-1) }, onR1 = { step(1) }, scrolls = true) }) {
+        val card = p.kind == "settings"
+        PageFrame(if (card) p.title else g?.name ?: "", if (card) "Settings" else if (upright()) null else p.title, backOn, onBack, hints, tabs = { FireTabs(tabs, active, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim, tabModifier = tab, onL1 = { step(-1) }, onR1 = { step(1) }, scrolls = true) }) {
             ListAndAside(state, about, rows = rows)
         }
     }
@@ -461,7 +464,15 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
 internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modifier, hints: List<FireHint>, barLeft: @Composable RowScope.() -> Unit = {}, tabs: (@Composable () -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
     val pal = LocalFire.current
     Column(Modifier.fillMaxSize()) {
-        FireHeader(side = side(), right = { Status() }) { FireScreenTitle(title, pal, sub = sub.takeUnless { it == "Settings" && upright() }, onBack = {}, backFocused = backOn, backModifier = back, animate = LocalAnim.current) }
+        FireHeader(side = side(), right = { Status() }) {
+            val name = @Composable { s: String? -> FireScreenTitle(title, pal, sub = s, onBack = {}, backFocused = backOn, backModifier = back, animate = LocalAnim.current) }
+            if (sub == null || !upright()) name(sub)
+            else androidx.compose.foundation.layout.BoxWithConstraints {   // the word beside the name shows in full or not at all
+                val text = androidx.compose.ui.text.rememberTextMeasurer()
+                val words = text.measure(title, fireTitle(FireType.SCREEN_TITLE, pal.text), maxLines = 1).size.width + text.measure(sub, fireText(FireType.BODY, pal.sub), maxLines = 1).size.width
+                name(sub.takeIf { words <= constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { (44 + 12 + 14).dp.toPx() } })   // the kit's back button and its gaps
+            }
+        }
         tabs?.invoke()
         body()
         SkewerBar(pal, hints, side = side(), left = barLeft)

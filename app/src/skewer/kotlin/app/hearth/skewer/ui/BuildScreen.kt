@@ -58,6 +58,7 @@ import app.hearth.skewer.firelight.fireCaps
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireGlass
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
@@ -151,7 +152,8 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                     }
                 }
             }
-            if (upright()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            val whole = rememberScrollState()
+            if (upright()) Column(Modifier.fillMaxSize().fireListFade(whole).verticalScroll(whole).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 logo(Modifier.fillMaxWidth().height(240.dp)); steps(Modifier.fillMaxWidth()); queue(Modifier.fillMaxWidth())
                 Press({ b.setCharging.run() }) { f -> Switchy("While charging", b.charging, f) }
                 Press({ b.setOvernight.run() }) { f -> Switchy("Overnight", b.overnight, f) }
@@ -219,7 +221,8 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
             }
         }
     }
-    if (upright()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = side(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) { logo(Modifier.fillMaxWidth().height(240.dp)); words(Modifier.fillMaxWidth()) }
+    val whole = rememberScrollState()
+    if (upright()) Column(Modifier.fillMaxSize().fireListFade(whole).verticalScroll(whole).padding(horizontal = side(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) { logo(Modifier.fillMaxWidth().height(240.dp)); words(Modifier.fillMaxWidth()) }
     else Row(Modifier.fillMaxSize().padding(horizontal = side() + 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) { logo(Modifier.width(240.dp).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 10.dp)) }
 }
 
