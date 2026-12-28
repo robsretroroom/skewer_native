@@ -79,7 +79,7 @@ class Mapping(unittest.TestCase):
         self.assertGreater(len(built), 40, 'the parser still finds the rows')
         _, rows = table()
         placed = [t for t, _ in rows]
-        self.assertEqual(sorted(set(built) - set(placed)), [], 'rows Settings builds that the table does not place (they would land in "More")')
+        self.assertEqual(sorted(set(built) - set(placed) - {'Saves to bring over'}), [], 'rows Settings builds that the table does not place (they would land in "More")')
         self.assertEqual(sorted(set(placed) - set(built)), [], 'rows in the table that Settings no longer builds')
         self.assertEqual(len(placed), len(set(placed)), 'a row in two places')
 

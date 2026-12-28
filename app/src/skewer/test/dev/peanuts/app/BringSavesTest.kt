@@ -93,7 +93,7 @@ open class BringSavesTest : Shots() {
     @Test open fun page() {
         library()
         val p = Popup(activity, { PopupFacts(app.hearth.skewer.ui.BRING, emptyList(), emptyList(), -1) }) {}
-        File(Folders.save(activity, a, "/none"), "slot1.bin").put("played here")
+        File(Folders.save(activity, a, "/none"), "slot1.bin").put("played here").setLastModified(1798413120000L)   // the picture stays the same
         Bring.found = BringSaves.look(activity, null, names)
         shot("bring") { BringPage(p) {} }
         // the questions, one after the other, and what came of it
@@ -108,9 +108,9 @@ open class BringSavesTest : Shots() {
         shot("bring-done", content = both)
         assertEquals("newest", File(Folders.save(activity, a, "/none"), "slot1.bin").readText())
         Popups.open.clear()
-        Bring.found = BringSaves.look(activity, File(root, "Switch saves"), names)
+        Bring.found = BringSaves.look(activity, File(root, "Switch saves"), names).also { it.folder = File("/storage/emulated/0/Switch saves") }
         shot("bring-folder") { BringPage(p) {} }
-        Bring.found = BringSaves.look(activity, File(root, "empty").also { it.mkdirs() }, names)
+        Bring.found = BringSaves.look(activity, File(root, "empty").also { it.mkdirs() }, names).also { it.folder = File("/storage/emulated/0/Games") }
         shot("bring-none") { BringPage(p) {} }
     }
 }

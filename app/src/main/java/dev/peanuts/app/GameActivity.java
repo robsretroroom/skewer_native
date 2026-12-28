@@ -2100,8 +2100,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (pads.isEmpty()) controls.setGamepad(false);   // the last one gone: Auto shows the on-screen controls again
             if (rumble != null) rumble.reroute(pads);
         }
-        if (pads.isEmpty() && !dev.peanuts.ingame.Pop.padAttached()) controls.setGamepad(false);   // Skewer: also when it was never used
         if (pads.isEmpty()) dev.peanuts.companion.CompanionBeside.gamepad(this, false);   // the last controller gone: the game full screen for the touch controls
+        if (pads.isEmpty() && !dev.peanuts.ingame.Pop.padAttached()) controls.setGamepad(false);   // Skewer: also when it was never used
     }
     private void padConnected(int id) {
         if (!pads.add(id)) return;   // the on-screen controls hide at its first input (Auto), not here

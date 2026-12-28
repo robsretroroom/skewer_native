@@ -62,7 +62,7 @@ key DPAD_RIGHT DPAD_RIGHT BUTTON_R1 BUTTON_R2 BUTTON_R2 DPAD_UP; shot emu-touch
 key BUTTON_Y DPAD_RIGHT DPAD_RIGHT; shot emu-touch-tools; key BUTTON_B BUTTON_START; sleep 1; shot emu-touch-done
 key BUTTON_B; sleep 1; key BUTTON_B BUTTON_B BUTTON_B; shot emu-touch-back
 # bringing saves over: nothing to find here, so its empty page
-key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-bring-row; key BUTTON_A; sleep 2; shot emu-bring; key BUTTON_B BUTTON_B BUTTON_B BUTTON_B
+key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-bring-row; key BUTTON_A; sleep 2; shot emu-bring; key BUTTON_B BUTTON_B BUTTON_B
 # a long page row by row: the row with the focus stays in sight, also back from a page of its own
 key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot emu-accent; key BUTTON_A; sleep 3; shot emu-accent-blue; key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT BUTTON_A; sleep 3; shot emu-accent-back; key DPAD_UP
 for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done
@@ -106,8 +106,8 @@ page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 # the setup from its start to the library, every step passed as it stands
 "$adb" shell am force-stop $p; "$adb" shell "sed -i 's/name=\"setup_done\" value=\"true\"/name=\"setup_done\" value=\"false\"/' /data/data/$p/shared_prefs/peanuts.xml"
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 6; shot emu-setup-1
-for i in 2 3 4 5; do key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; [ $i -gt 2 ] && key DPAD_RIGHT; key BUTTON_A; sleep 1; shot "emu-setup-$i"; done
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT BUTTON_A; sleep 2; shot emu-setup-done
+for i in 2 3 4 5; do key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; [ $i -gt 2 ] && key DPAD_LEFT DPAD_LEFT DPAD_RIGHT; key BUTTON_A; sleep 1; shot "emu-setup-$i"; done
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT BUTTON_A; sleep 2; shot emu-setup-done
 # B on the library: a message first, which goes by itself; twice closes Skewer
 front() { echo "STATE FRONT $1 $("$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120)"; }
 "$adb" shell input gamepad keyevent KEYCODE_BUTTON_B; sleep 0.4; shot emu-close; sleep 4; shot emu-close-over; front asked
