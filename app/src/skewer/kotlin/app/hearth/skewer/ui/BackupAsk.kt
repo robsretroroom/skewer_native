@@ -15,15 +15,16 @@ import java.util.Locale
 object BackupAsk {
     // ---- What the rows say
 
-    @JvmStatic fun line(c: Context): String = if (SkewerBackup.folders(c).isEmpty() && SkewerBackup.folder(c) == null) "Needs a Hearth folder" else "Into Backups in the Hearth folder"
-    @JvmStatic fun newest(c: Context): String = SkewerBackup.folder(c)?.let { SkewerBackup.list(it).firstOrNull() }?.let { "Newest: " + day(c, it) } ?: "No backup yet"
+    @JvmStatic fun line(c: Context): String = SkewerBackup.folders(c).let { there -> SkewerBackup.place(c, there).let { if (it.lost) LOST else if (it.folder == null && there.isEmpty()) "Needs a Hearth folder" else "Into Backups in the Hearth folder" } }
+    private const val LOST = "Hearth folder not found"
+    @JvmStatic fun newest(c: Context): String = SkewerBackup.place(c).let { p -> if (p.lost) LOST else p.folder?.let { SkewerBackup.list(it).firstOrNull() }?.let { "Newest: " + day(c, it) } ?: "No backup yet" }
     /** "28 Dec 2026, 16:10", in the phone's 12 or 24 hours. */
     internal fun day(c: Context, f: File): String = SkewerBackup.made(f)?.let { d -> SimpleDateFormat("d MMM yyyy, ", Locale.US).format(d) + DateFormat.getTimeFormat(c).format(d) } ?: f.name
 
     // ---- What they do
 
     @JvmStatic fun now(a: Activity, done: Runnable) = hearth(a, true) { f ->
-        work(a, { SkewerBackup.write(a, f) }) { w ->
+        work(a, { SkewerBackup.write(a, f)!! }) { w ->
             SkewerMessage.show(if (w.missing == 0) "Settings backed up" else "Settings backed up, but " + pictures(w.missing) + " could not be copied", ok = w.missing == 0)
             done.run()
         }
@@ -49,15 +50,17 @@ object BackupAsk {
 
     private fun pictures(n: Int) = if (n == 1) "1 picture" else "$n pictures"
 
-    /** The Hearth folder, then [go]. Two: the player says which. None: one can be made ([make]), on the internal storage or an SD card. Nothing is made before the yes. */
+    /** The Hearth folder, then [go]. Two: the player says which. None: one can be made ([make]), on the internal storage or an SD card. The card with it is out: that is said, and nothing else is offered. Nothing is made before the yes. */
     private fun hearth(a: Activity, make: Boolean, go: (File) -> Unit) {
         val there = SkewerBackup.folders(a)
-        SkewerBackup.folder(a, there)?.let { go(it); return }
+        val p = SkewerBackup.place(a, there)
+        if (p.lost) { SkewerMessage.show(LOST, ok = false); return }
+        p.folder?.let { go(it); return }
         if (there.isNotEmpty()) {
             choose(a, "Which Hearth folder?", "Skewer keeps its backups in it.", there.map { f -> Triple(where(a, f), place(f.path)) { SkewerBackup.chosen(a, f); go(f) } })
             return
         }
-        if (!make) { SkewerMessage.show("No Hearth folder found", ok = false); return }
+        if (!make) { SkewerMessage.show("There is no Hearth folder yet", ok = false); return }
         val roots = runCatching { a.getSystemService(android.os.storage.StorageManager::class.java).storageVolumes.filter { it.state == "mounted" }.sortedBy { !it.isPrimary }.mapNotNull { v -> v.directory?.let { it to v.isPrimary } } }.getOrDefault(emptyList())
         choose(a, "Make a Hearth folder?", "One folder for Hearth and its apps. Skewer keeps its backups in it, and nothing else changes.", roots.map { (r, own) ->
             Triple(if (own) "On internal storage" else "On the SD card", place(File(r, "Hearth").path)) { work(a, { SkewerBackup.make(r) }) { go(it) } }

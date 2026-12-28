@@ -1,6 +1,9 @@
 package app.hearth.skewer
 
 import android.content.Context
+import dev.peanuts.mii.MiiStore
+import dev.peanuts.mods.CheatSources
+import dev.peanuts.mods.ModStore
 import java.io.File
 import java.io.IOException
 import java.util.Date
@@ -25,6 +28,9 @@ class SkewerBackupTest {
     private val a = "0100000000010000"; private val b = "0100000000020000"
     private fun prefs(n: String) = c.getSharedPreferences(n, 0)
     private fun File.put(t: String): File { parentFile!!.mkdirs(); writeText(t); return this }
+    private val figure = "0000000000000002-04112233445566"
+    private fun mii(name: String) = MiiStore.fromDefault(0, name)
+    private fun miis() = MiiStore.load(c.filesDir).map { it.name }
     private fun inApp(p: String) = File(c.filesDir, p)
 
     @Before fun clean() {
@@ -37,7 +43,9 @@ class SkewerBackupTest {
         prefs("skewer").edit().putString("accent", "Flare").putBoolean("sounds", false).putLong("sounds_at", 1798470120123L).putInt("sound_volume", 40).putString("hearth_roms", "/here").commit()
         prefs("launcher").edit().putInt("fps_cap@$a", 30).putFloat("ndsr_sharp@$a", 0.25f).putString("game_env@$a", "A=1\nB=2 \u00e4").putString("gpu_driver@$a", "turnip-here").putString("folder_save_$a", "/here/saves").putString("users", "u1\tAnna\nu2\tBen\n").commit()
         prefs("peanuts").edit().putString("game_dir", "/here/games").putBoolean("beta_updates", true).putStringSet("a_set", setOf("x", "y")).commit()
-        inApp("peanuts-playtime.tsv").put("$a\t100"); inApp("mii/database.bin").put("\u0000mii"); inApp("cheats/$a/values.tsv").put("k\t5")
+        inApp("peanuts-playtime.tsv").put("$a\t100"); inApp("cheats/$a/values.tsv").put("k\t5"); inApp("cheats/$a/sources/.app.tsv").put("enabled\t0\n")
+        MiiStore.save(c.filesDir, listOf(mii("Nora"), mii("Otto")))
+        inApp("amiibo/own/$figure/tag.txt").put("id=${figure.substring(0, 16)}\nuid=${figure.substring(17)}\nfrom=list\nfile=\nadded=5\n"); inApp("amiibo/own/$figure/common.txt").put("writes=3\nwritten=2026-12-01\n"); inApp("amiibo/own/$figure/area-12345678.bin").put("three")
         inApp("touch-skins/Night/skin.json").put("{}"); inApp("touch-skins/Night/a.png").put("PNG a"); inApp("touch-frames/own.jpg").put("JPG own"); inApp("touch-frames/$a.jpg").put("a frame of a game")
         // Lanternfall: a cover of the player's; Night Ferry: one from a folder of pictures, and a banner of the player's
         inApp("icons/$a.png").put("PNG mine"); inApp("peanuts-pictures/$a/game-cover.png").put("PNG the game's"); inApp("peanuts-pictures/$a/cover.from").put("own")
@@ -48,7 +56,7 @@ class SkewerBackupTest {
 
     @Test fun thereAndBack() {
         fill()
-        val w = SkewerBackup.write(c, hearth)
+        val w = SkewerBackup.write(c, hearth)!!
         assertEquals(0, w.missing)
         assertTrue(w.file.path, w.file.path.replace('\\', '/').contains("/Hearth/Backups/skewer-backup-"))
         val text = w.file.readText()
@@ -71,18 +79,60 @@ class SkewerBackupTest {
         assertEquals("other", l.getString("gpu_driver@$a", "")); assertFalse(l.contains("folder_save_$a"))
         assertEquals("a player who is only here stays", "u1\tAnna\nu2\tBen\nu3\tCleo\n", l.getString("users", ""))
         assertEquals("/there/games", prefs("peanuts").getString("game_dir", "")); assertTrue(prefs("peanuts").getBoolean("beta_updates", false)); assertEquals(setOf("x", "y"), prefs("peanuts").getStringSet("a_set", null))
-        assertEquals("$a\t100", inApp("peanuts-playtime.tsv").readText()); assertEquals("\u0000mii", inApp("mii/database.bin").readText()); assertEquals("PNG a", inApp("touch-skins/Night/a.png").readText())
+        assertEquals("$a\t100", inApp("peanuts-playtime.tsv").readText()); assertEquals("PNG a", inApp("touch-skins/Night/a.png").readText())
         assertEquals("PNG mine", inApp("icons/$a.png").readText()); assertEquals("PNG the game's", inApp("peanuts-pictures/$a/game-cover.png").readText()); assertEquals("own", inApp("peanuts-pictures/$a/cover.from").readText())
         assertEquals("JPG mine", inApp("peanuts-pictures/$b/banner.jpg").readText())
     }
 
+    /** Nobody can get them back: the player's own Miis, and the amiibo with what games wrote on them. */
+    @Test fun miisAndAmiibo() {
+        fill(); val w = SkewerBackup.write(c, hearth)!!
+        assertFalse("database.bin is made from the Miis", "database.bin" in w.file.readText())
+        val nora = MiiStore.load(c.filesDir).first()
+        inApp("mii").deleteRecursively(); inApp("amiibo").deleteRecursively(); SkewerBackup.restore(c, w.file)
+        assertEquals(listOf("Nora", "Otto"), miis()); assertEquals("the games' list of them too", 12L + 2 * MiiStore.CHARINFO, inApp("mii/database.bin").length()); assertFalse(inApp("mii/restore").exists())
+        assertEquals("three", inApp("amiibo/own/$figure/area-12345678.bin").readText()); assertTrue(inApp("amiibo/own/$figure/tag.txt").isFile)
+        // what is only here stays, and what a game wrote since too
+        nora.name = "Changed"; MiiStore.save(c.filesDir, listOf(nora, mii("Pia")))
+        inApp("amiibo/own/$figure/common.txt").put("writes=4\nwritten=2026-12-20\n"); inApp("amiibo/own/$figure/area-12345678.bin").put("four"); inApp("amiibo/own/0000000000000003-04112233445566/tag.txt").put("other")
+        SkewerBackup.restore(c, w.file)
+        assertEquals(listOf("Nora", "Otto", "Pia"), miis()); assertEquals("four", inApp("amiibo/own/$figure/area-12345678.bin").readText()); assertEquals("other", inApp("amiibo/own/0000000000000003-04112233445566/tag.txt").readText())
+        inApp("amiibo/own/$figure/common.txt").put("writes=1\n"); SkewerBackup.restore(c, w.file); assertEquals("three", inApp("amiibo/own/$figure/area-12345678.bin").readText())
+        // room for a hundred: nobody who is only here is lost
+        MiiStore.save(c.filesDir, (1..99).map { mii("M$it") }); SkewerBackup.restore(c, w.file)
+        assertEquals(100, miis().size); assertTrue((1..99).all { "M$it" in miis() })
+    }
+
+    /** Which mods and cheat files are on is a setting; the mods and the files themselves are not in the backup. */
+    @Test fun switches() {
+        fill()
+        val builds = File(c.cacheDir, "builds").also { it.deleteRecursively() }; val mods = File(builds, "$a/mods"); val cheats = inApp("cheats/$a")
+        fun mod(n: String, order: Int) = File(mods, "$n/mod.json").put("{\"name\": \"$n\", \"version\": \"1\", \"enabled\": true, \"order\": $order, \"kind\": \"files\"}")
+        fun put() { mod("Lamp", 0); mod("Rope", 1); mod("Sail", 2) }
+        fun now() = ModStore.list(mods, a).map { it.dir.name + if (it.enabled) "" else " off" }
+        prefs("peanuts").edit().putString("build_dir", builds.path).commit(); put()
+        val code = "[Moon jump]\n04000000 00000000 00000001\n"
+        val on = CheatSources.add(cheats, "First", CheatSources.FROM_FILE, mapOf("00112233445566AA" to code), 1).id; val off = CheatSources.add(cheats, "Second", CheatSources.FROM_FILE, mapOf("00112233445566AA" to code), 2).id
+        ModStore.setOrder(mods, a, listOf("Sail", "Lamp", "Rope")); ModStore.setEnabled(mods, a, "Lamp", false); ModStore.setAddOn(mods, a, "Rope", 2); CheatSources.enabled(cheats, off, false); CheatSources.ownOnly(cheats, on, "Moon jump", true)
+        val w = SkewerBackup.write(c, hearth)!!
+        assertFalse("not the cheat files", "Moon jump]" in w.file.readText() || java.util.Base64.getEncoder().encodeToString(code.toByteArray()) in w.file.readText())
+        put(); mod("New", 3); ModStore.setAddOn(mods, a, "Rope", 0); CheatSources.enabled(cheats, off, true); CheatSources.enabled(cheats, on, false); CheatSources.ownOnly(cheats, on, "Moon jump", false); CheatSources.appEnabled(cheats, true)
+        SkewerBackup.restore(c, w.file)
+        assertEquals("a mod that is new here comes last", listOf("Sail", "Lamp off", "Rope", "New"), now()); assertEquals(2, ModStore.list(mods, a).first { it.dir.name == "Rope" }.filesAddOn())
+        assertEquals(listOf(true, false), CheatSources.list(cheats).map { it.enabled }); assertEquals(setOf("Moon jump"), CheatSources.find(cheats, on).ownOnly()); assertEquals(false, CheatSources.appEnabled(cheats))
+        File(mods, "Lamp").deleteRecursively(); SkewerBackup.restore(c, w.file); assertEquals("nothing is made for a mod that is not here", listOf("Sail", "Rope", "New"), now())
+        // the card with the game is out: the next backup still knows its mods
+        prefs("games").edit().putString("list", "[{\"title_id\":\"$a\",\"name\":\"Lanternfall\",\"game\":\"/gone/card/$a/game.nup\",\"pack\":\"\"}]").commit(); builds.deleteRecursively()
+        assertTrue("\"Lamp\"" in SkewerBackup.write(c, hearth, Date(System.currentTimeMillis() + 5000))!!.file.readText())
+    }
+
     /** The library has not looked through the games yet: the cover waits, so the game's own is never lost. */
     @Test fun coverWaits() {
-        fill(); val w = SkewerBackup.write(c, hearth)
+        fill(); val w = SkewerBackup.write(c, hearth)!!
         inApp("icons").deleteRecursively(); inApp("peanuts-pictures").deleteRecursively()
         SkewerBackup.restore(c, w.file)
         assertFalse(inApp("icons/$a.png").exists())
-        assertEquals("a backup made meanwhile still has it", 0, SkewerBackup.write(c, hearth, Date(w.file.lastModified() + 60_000)).missing)
+        assertEquals("a backup made meanwhile still has it", 0, SkewerBackup.write(c, hearth, Date(w.file.lastModified() + 60_000))!!.missing)
         assertTrue("games/$a/cover.png" in SkewerBackup.list(hearth).first().readText().replace("\\/", "/"))
         inApp("icons/$a.png").put("PNG the game's"); SkewerBackup.settle(c)
         assertEquals("PNG mine", inApp("icons/$a.png").readText()); assertEquals("PNG the game's", inApp("peanuts-pictures/$a/game-cover.png").readText())
@@ -105,7 +155,7 @@ class SkewerBackupTest {
     }
 
     @Test fun missingAndBroken() {
-        fill(); val w = SkewerBackup.write(c, hearth)
+        fill(); val w = SkewerBackup.write(c, hearth)!!
         File(hearth, "Backups/Artwork/skewer").listFiles()!!.first { it.readText() == "JPG own" }.delete()
         inApp("touch-frames/own.jpg").put("JPG here")
         assertEquals(1, SkewerBackup.restore(c, w.file)); assertEquals("a missing one changes nothing", "JPG here", inApp("touch-frames/own.jpg").readText())
@@ -126,6 +176,43 @@ class SkewerBackupTest {
         prefs("skewer").edit().putLong("last_backup", now - 7 * day).commit(); assertTrue(SkewerBackup.due(c, now))
         prefs("skewer").edit().putLong("last_backup", now + day).commit(); assertTrue("the clock was wrong", SkewerBackup.due(c, now))
         SkewerBackup.weekly(c, false); assertFalse(SkewerBackup.due(c, now))
+    }
+
+    @Test fun onlyWhenSomethingChanged() {
+        fill(); val t0 = 1798470120000L; val week = 7 * 24 * 3600 * 1000L
+        fun again(at: Long) = SkewerBackup.write(c, hearth, Date(at), changed = true)
+        assertTrue("the first one", again(t0) != null)
+        prefs("skewer").edit().putLong("last_backup", 5).putString("hearth_roms", "/moved").putBoolean("tour_due", true).commit(); prefs("peanuts").edit().putString("game_dir", "/moved").commit()
+        assertNull("what belongs only to this device is no change", again(t0 + week)); assertEquals(1, SkewerBackup.list(hearth).size)
+        prefs("launcher").edit().putInt("fps_cap@$a", 40).commit(); assertTrue(again(t0 + week) != null); assertNull(again(t0 + 2 * week))
+        inApp("touch-frames/own.jpg").put("JPG another"); assertTrue("a picture", again(t0 + 2 * week) != null)
+        inApp("amiibo/own/$figure/common.txt").put("writes=9\n"); assertTrue("an amiibo", again(t0 + 3 * week) != null)
+        File(hearth, "Backups/Artwork/skewer").listFiles()!!.first().delete(); assertTrue("a picture that is gone there", again(t0 + 4 * week) != null)
+        assertTrue("Back up now always makes one", SkewerBackup.write(c, hearth, Date(t0 + 5 * week)) != null)
+    }
+
+    /** The clock was wrong: ten backups from the future stand before the new one, which still stays. */
+    @Test fun backupsFromTheFuture() {
+        fill(); val now = 1798470120000L; val day = 24 * 3600 * 1000L
+        for (i in 1..10) SkewerBackup.write(c, hearth, Date(now + (1000 + i) * day))
+        assertTrue("a last backup in the future counts as due", SkewerBackup.due(c, now))
+        prefs("launcher").edit().putInt("fps_cap@$a", 40).commit()
+        val w = SkewerBackup.write(c, hearth, Date(now), changed = true)!!
+        assertTrue("the one just written stays", w.file.isFile); assertEquals(10, SkewerBackup.list(hearth).size); assertFalse(SkewerBackup.due(c, now))
+        assertNull("the next is compared with it, not with one from the future", SkewerBackup.write(c, hearth, Date(now + 8 * day), changed = true))
+    }
+
+    /** The card is out: nothing is written, no other Hearth folder is used and none is offered. */
+    @Test fun cardOut() {
+        val inner = File(c.cacheDir, "inner").also { it.deleteRecursively() }; val card = hearth.parentFile!!; val other = File(inner, "Hearth").also { it.mkdirs() }
+        fun at(there: List<File>, mounted: List<File>) = SkewerBackup.place(c, there, mounted).let { (it.folder?.path ?: "none") + if (it.lost) ", lost" else "" }
+        assertEquals("none", at(emptyList(), listOf(inner))); assertEquals("two: it has to be asked", "none", at(listOf(other, hearth), listOf(inner, card))); assertEquals(other.path, at(listOf(other), listOf(inner)))
+        SkewerBackup.write(c, hearth)   // the folder is known from now on
+        assertEquals(hearth.path, at(listOf(other, hearth), listOf(inner, card)))
+        card.deleteRecursively(); assertEquals("none, lost", at(listOf(other), listOf(inner)))
+        prefs("skewer").edit().putString("hearth_folder", other.path).commit(); assertEquals("Hearth moved it", other.path, at(listOf(other), listOf(inner)))
+        prefs("skewer").edit().putString("hearth_folder", hearth.path).putString("backup_folder", other.path).commit(); assertEquals("none, lost", at(listOf(other), listOf(inner)))
+        card.mkdirs(); assertEquals("its card is there, the folder is not any more", other.path, at(listOf(other), listOf(inner, card)))
     }
 
     @Test fun newFolder() {

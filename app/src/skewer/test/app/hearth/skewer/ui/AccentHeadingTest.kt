@@ -10,5 +10,6 @@ class AccentHeadingTest {
         assertEquals("the one with the focus", "Accent colour \u00B7 Teal", accentHeading("Accent colour", "Teal", "Blue"))
         assertEquals("only Flare says more", "Accent colour \u00B7 Flare, with grey surfaces", accentHeading("Accent colour", "Flare", "Blue"))
         assertEquals("Accent colour \u00B7 Flare, with grey surfaces", accentHeading("Accent colour", null, "Flare"))
+        for (at in listOf(null, "Teal")) assertEquals("Hearth sets it, whichever has the focus", "Accent colour \u00B7 Set in Hearth", accentHeading("Accent colour", at, "Flare", hearth = true))
     }
 }

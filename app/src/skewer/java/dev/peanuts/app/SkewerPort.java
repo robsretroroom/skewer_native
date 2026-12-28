@@ -26,6 +26,24 @@ public final class SkewerPort {
     /** How many saves a game has to go back to (off the UI thread) */
     public static int saves(Activity a, Object g) { return SaveStore.list(SaveUi.target(a, (Game) g)).size(); }
     public static java.io.File dir(Object g) { return new java.io.File(((Game) g).gameDir); }
+    /** Where each game's mods are, by title ID; null where the game is on a card that is out (SkewerSwitches) */
+    public static java.util.Map<String, java.io.File> mods(android.content.Context c) {
+        java.util.Map<String, java.io.File> out = new java.util.TreeMap<>();
+        for (Game g : Game.load(c)) {
+            if (!dev.peanuts.PeanutsPrefs.validTitleId(g.titleId)) continue;
+            String id = g.titleId.toUpperCase(java.util.Locale.ROOT);
+            java.io.File home = dev.peanuts.build.NspDirect.gameHome(new java.io.File(g.gameDir)), mods = home == null ? null : dev.peanuts.mods.ModRuntime.modsRoot(home);
+            if (mods != null && mods.isDirectory()) out.put(id, mods); else if (home == null || !home.isDirectory()) out.putIfAbsent(id, null);
+        }
+        for (String root : dev.peanuts.PeanutsPrefs.buildDirs(c)) {   // a game that is not built yet has its mods there
+            java.io.File[] l = new java.io.File(root).listFiles(java.io.File::isDirectory);
+            if (l != null) for (java.io.File d : l) {
+                java.io.File mods = dev.peanuts.mods.ModRuntime.modsRoot(d);
+                if (dev.peanuts.PeanutsPrefs.validTitleId(d.getName()) && mods.isDirectory()) out.putIfAbsent(d.getName().toUpperCase(java.util.Locale.ROOT), mods);
+            }
+        }
+        return out;
+    }
     /** The button map of every game */
     public static void mapping(Activity a, Runnable done) { ControllersBridge.editPadMap(a, done); }
     public static String mappingLabel(Activity a) { return ControllersBridge.ownPadMap(a) ? "Your own" : "Default"; }

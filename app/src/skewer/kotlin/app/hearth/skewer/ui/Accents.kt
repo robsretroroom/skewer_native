@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,14 +32,11 @@ import app.hearth.skewer.firelight.FireIcon
 import app.hearth.skewer.firelight.FireIcons
 import app.hearth.skewer.firelight.FireSettingGroup
 import app.hearth.skewer.firelight.FireSpec
-import app.hearth.skewer.firelight.FireType
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireFocusFill
-import app.hearth.skewer.firelight.fireInk
-import app.hearth.skewer.firelight.fireText
 
-/** "Accent colour \u00B7 Blue"; only Flare says more, because its surfaces are grey and not tinted. */
-internal fun accentHeading(title: String, focused: String?, chosen: String): String = title + " \u00B7 " + (focused ?: chosen).let { if (it == "Flare") "Flare, with grey surfaces" else it }
+/** "Accent colour \u00B7 Blue"; only Flare says more, because its surfaces are grey and not tinted. While Hearth sets the colour ([hearth]) it says that, whichever has the focus. */
+internal fun accentHeading(title: String, focused: String?, chosen: String, hearth: Boolean = false): String = title + " \u00B7 " + (if (hearth) "Set in Hearth" else focused ?: chosen).let { if (it == "Flare") "Flare, with grey surfaces" else it }
 
 /** Tells [to] while the colour [own] has the focus, and that it has gone. */
 @Composable
@@ -49,7 +45,7 @@ private fun Named(own: String, focused: Boolean, now: () -> String?, to: (String
 /**
  * The accent as in Hearth's settings: every colour stands on the page, a circle of 38 with 7 around it, the chosen one with a check; A takes one at once.
  * The heading names the one with the focus, else the chosen one ([accentHeading]).
- * While Skewer matches Hearth the block is one locked stop.
+ * While Skewer matches Hearth the block is one locked stop, and the heading says "Set in Hearth"; "About this setting" names the colour.
  */
 @Composable
 internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean) -> Unit, onFocus: () -> Unit) {
@@ -58,14 +54,13 @@ internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean
     val anim = LocalAnim.current
     val name = SkewerLook.accentName(c)
     var at by remember { mutableStateOf<String?>(null) }
-    FireSettingGroup(accentHeading(l.title, at.takeIf { !l.locked }, name), pal, lock = l.locked)
+    FireSettingGroup(accentHeading(l.title, at, name, l.locked), pal, lock = l.locked)
     if (l.locked) {
         Press({}, onFocus = onFocus, focus = focus, sound = null) { f ->
             ends(f)
             val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
             // as every locked row of the kit: greyed, and at full strength while it has the focus
             Column(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim).padding(vertical = 6.dp).alpha(if (f) 1f else FireSpec.LOCKED_ALPHA)) {
-                BasicText(l.sub.orEmpty(), Modifier.padding(start = 18.dp, end = 18.dp, bottom = 4.dp), style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
                 Circles { i, color -> Circle(color, SkewerLook.ACCENTS[i].first == name, pal.onAccent) }
             }
         }

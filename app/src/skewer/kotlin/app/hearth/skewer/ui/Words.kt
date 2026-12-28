@@ -243,9 +243,9 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("Check for updates"), R("Check automatically", sub = t("At most once a day"), about = "Looks for a newer version once a day, when Skewer starts or comes back to the front. Nothing is downloaded or installed without asking."),
             R("Beta updates", "Include pre-releases", t("Test versions count too"), about = "A pre-release comes out before a version is done and may still have faults."), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub.")),
         G("Backup",
-            R("Back up now", value = t(""), about = "Every setting, also those of single games, your players, Miis and play times, and the pictures you chose yourself. Not in it: games, builds, mods, keys, firmware, sign-ins and what belongs only to this device, such as folders and the driver. Your saves have a backup of their own, on a game\u2019s page."),
-            R("Weekly backup", sub = t("Keeps the newest ten"), about = "Once a week, when Skewer starts, in the Hearth folder."),
-            R("Restore", value = t(""), about = "Puts the settings of a backup in place of the ones you have now. Your games, builds and saves stay as they are.")),
+            R("Back up now", value = t(""), about = "Every setting, also those of single games and which mods and cheats are on, your players, your own Miis, your amiibo with what games wrote on them, play times, and the pictures you chose yourself. Not in it: games, builds, the mods themselves, cheat files, the amiibo files you imported, keys, firmware, sign-ins and what belongs only to this device, such as folders and the driver. Your saves have a backup of their own, on a game\u2019s page."),
+            R("Weekly backup", sub = t("Keeps the newest ten"), about = "Once a week, when Skewer starts, in the Hearth folder, and only when something changed. Without a Hearth folder there is none."),
+            R("Restore", value = t(""), about = "Puts the settings of a backup in place of the ones you have now. Your games, builds and saves stay as they are, and so does an amiibo that a game has written to since. Mods and cheats that are not installed here are left out.")),
         G("Help",
             R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
             R("Answers", "Questions and answers", { it.line }), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
@@ -506,6 +506,7 @@ internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: 
     "settings" -> Laid(p.title, "Settings", cardsFirst(order(SETTINGS[p.key].orEmpty(), own(p, if (p.key == "users") players(join(items, false), chosen) else join(items, false), follows)).map { l ->
         val x = l.item
         if (p.key == "users") card(l, items)
+        else if (follows && p.key == "look" && x.title == "Accent") Line(x, l.title, null, l.value, "Hearth\u2019s accent colour is ${l.value}. $IN_HEARTH", locked = true)   // its heading says "Set in Hearth"
         else if (follows && p.key == "look" && x.title in FOLLOWED) Line(x, l.title, "Set in Hearth", l.value, IN_HEARTH, locked = true)
         else if (p.key == "controls" && x.title in BY_BUTTONS && x.idle) Line(x, l.title, "Set in Hearth", l.value, "Skewer uses Hearth\u2019s button layout, so this is set there. To choose it here, turn that off on the Hearth page.", locked = true)
         else l

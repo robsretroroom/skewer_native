@@ -3,6 +3,7 @@ package app.hearth.skewer
 import android.content.Context
 import android.content.SharedPreferences
 import app.hearth.skewer.firelight.HearthFolder
+import dev.peanuts.mii.MiiStore
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -16,7 +17,7 @@ import org.json.JSONObject
 /**
  * The backup of Skewer's settings, as Hearth's and Cauldron's: one JSON file in Backups/ in the Hearth folder, the newest ten of them, and beside them in
  * Backups/Artwork/skewer/ the pictures the player chose or uploaded, each only once. It holds every setting, also those of single games, except what belongs only
- * to this device ([DEVICE], [STORES]). Never in it: games, builds, mods, the console's keys, the firmware, and the sign-ins, which are sealed with a key only this
+ * to this device ([DEVICE], [STORES]), which mods and cheats are on ([SkewerSwitches]), the player's own Miis and amiibo. Never in it: games, builds, mods, cheat files, the console's keys, the firmware, and the sign-ins, which are sealed with a key only this
  * device holds. Games' saves have a backup of their own. SkewerBackupTest fails when a new setting is in neither.
  */
 object SkewerBackup {
@@ -80,8 +81,12 @@ object SkewerBackup {
         "peanuts_smaller_app" to "a question about this installation",
     )
 
-    /** The small files that are settings too, in the app's own storage: play times, the players' pictures (which Mii or which of the console's, by name), the Miis, and the numbers of cheats. */
-    private val FILES = listOf(Regex("peanuts-playtime\\.tsv"), Regex("peanuts-recent\\.json"), Regex("users/pictures\\.tsv"), Regex("mii/(database\\.bin|miis\\.tsv)"), Regex("cheats/[0-9A-Fa-f]{16}/values\\.tsv"))
+    private const val MIIS = "mii/miis.tsv"
+    /** One amiibo's folder, as AmiiboStore keeps it. */
+    private val FIGURE = Regex("(amiibo/own/[0-9a-f]{16}-[0-9a-f]{14})/(tag\\.txt|common\\.txt|placed\\.tsv|area-[0-9a-f]{8}\\.(bin|title))")
+    /** The small files that are settings too, in the app's own storage: play times, the players' pictures (which Mii or which of the console's, by name), the player's own Miis (database.bin
+     *  is made from them), the player's amiibo with what games wrote on them, whether a game's own cheats are on, and the numbers of cheats. */
+    private val FILES = listOf(Regex("peanuts-playtime\\.tsv"), Regex("peanuts-recent\\.json"), Regex("users/pictures\\.tsv"), Regex(MIIS.replace(".", "\\.")), FIGURE, Regex("cheats/[0-9A-Fa-f]{16}/(values\\.tsv|sources/\\.app\\.tsv)"))
     private val SKIN = Regex("touch-skins/[^/]+/.+")
     private val PICTURE = Regex("(?i).+\\.(png|jpe?g|webp)")
 
@@ -96,17 +101,25 @@ object SkewerBackup {
 
     // ---- The place
 
+    /** The storages that are there now, the internal one first. */
+    private fun roots(c: Context): List<File> = runCatching { c.getSystemService(android.os.storage.StorageManager::class.java).storageVolumes.filter { it.state == "mounted" }.sortedBy { !it.isPrimary }.mapNotNull { it.directory } }.getOrDefault(emptyList())
     /** The Hearth folders there are on this device. */
-    fun folders(c: Context): List<File> = runCatching {
-        c.getSystemService(android.os.storage.StorageManager::class.java).storageVolumes.filter { it.state == "mounted" }.sortedBy { !it.isPrimary }.mapNotNull { v -> v.directory?.let { app.hearth.skewer.ui.SavesPlace.hearthIn(it) } }
-    }.getOrDefault(emptyList())
+    fun folders(c: Context): List<File> = runCatching { roots(c).mapNotNull { app.hearth.skewer.ui.SavesPlace.hearthIn(it) } }.getOrDefault(emptyList())
 
-    /** The Hearth folder: the one Hearth names, else the only one, else the one the player chose of two. Null: none, or it has to be asked. */
-    fun folder(c: Context, there: List<File> = folders(c)): File? {
+    /** Where the backups lie. [lost]: the folder is known, but the SD card it is on is out. Nothing is written then, no other Hearth folder is used and none is offered. */
+    class Place(@JvmField val folder: File?, @JvmField val lost: Boolean)
+
+    /** The Hearth folder: the one Hearth names, else the one used before (or chosen of two), else the only one. No folder and not lost: none, or it has to be asked. */
+    fun place(c: Context, there: List<File> = folders(c), mounted: List<File> = roots(c)): Place {
         val p = SkewerLook.prefs(c)
-        for (k in listOf("hearth_folder", "backup_folder")) { val f = p.getString(k, "").orEmpty(); if (f.isNotEmpty() && File(f).isDirectory) return File(f) }
-        return there.singleOrNull()
+        for (k in listOf("hearth_folder", "backup_folder")) {
+            val f = p.getString(k, null)?.takeIf { it.isNotEmpty() }?.let { File(it) } ?: continue
+            if (f.isDirectory) return Place(f, false)
+            if (mounted.none { f.startsWith(it) }) return Place(null, true)   // its storage is there, but the folder is not: it was taken away, and is forgotten
+        }
+        return Place(there.singleOrNull(), false)
     }
+    /** The folder is the one from now on, so it is missed when its card is out. */
     @JvmStatic fun chosen(c: Context, f: File) { SkewerLook.prefs(c).edit().putString("backup_folder", f.path).apply() }
 
     /** A new Hearth folder on [root], the internal storage or an SD card: only the folder and its marker (the guide's rules: nothing that is there is changed). */
@@ -129,14 +142,32 @@ object SkewerBackup {
     /** [missing]: so many of the player's own pictures could not be copied. */
     class Written(@JvmField val file: File, @JvmField val missing: Int)
 
-    /** Reads and writes files: off the main thread. The pictures first, so a backup never names one that is not there. */
-    @Synchronized fun write(c: Context, hearth: File, now: Date = Date()): Written {
+    /**
+     * Reads and writes files: off the main thread. The pictures first, so a backup never names one that is not there. [changed]: only when something is not as in the
+     * newest backup, else null; what belongs only to this device, such as the day of the last backup, is not in it and so does not count.
+     */
+    @Synchronized fun write(c: Context, hearth: File, now: Date = Date(), changed: Boolean = false): Written? {
+        val all = list(hearth)
+        // the clock may have been wrong once: a backup from the future is the newest only when there is no other
+        val newest = (all.firstOrNull { f -> made(f)?.let { it <= now } == true } ?: all.firstOrNull())?.let { runCatching { read(it) }.getOrNull() }
+        if (changed && newest != null && same(content(c, null, newest).first, newest, hearth)) return null
         val dir = backups(hearth)
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("No room or no access: ${dir.path}")
+        val (o, missing) = content(c, artwork(hearth), newest)
+        val file = File(dir, PREFIX + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(now) + ".json")
+        safely(file, o.toString(1).toByteArray())
+        list(hearth).filter { it.name != file.name }.drop(KEEP - 1).forEach { it.delete() }   // never the one just written, whatever the clock says
+        sweep(hearth)
+        SkewerLook.prefs(c).edit().putLong("last_backup", now.time).apply()
+        chosen(c, hearth)
+        return Written(file, missing)
+    }
+
+    /** What a backup holds, and how many pictures could not be read or copied. [art]: where the pictures go; null only names them. */
+    private fun content(c: Context, art: File?, newest: JSONObject?): Pair<JSONObject, Int> {
         val o = JSONObject().put("app", APP).put("format", FORMAT).put("version", dev.peanuts.app.BuildConfig.VERSION_NAME)
         o.put("settings", JSONObject().also { all -> STORES.keys.forEach { s -> all.put(s, settings(prefs(c, s).all, s)) } })
         val files = JSONObject()
-        val art = artwork(hearth)
         var missing = 0
         val pictures = JSONArray()
         fun picture(name: String, f: File) = try { pictures.put(JSONObject().put("path", name).put("file", keep(f, art))) } catch (e: IOException) { missing++ }
@@ -145,13 +176,15 @@ object SkewerBackup {
             if (PICTURE.matches(name)) picture(name, f) else files.put(name, Base64.getEncoder().encodeToString(f.readBytes()))
         }
         for ((name, f) in chosen(c.filesDir)) picture(name, f)
-        o.put("files", files).put("pictures", pictures)
-        val file = File(dir, PREFIX + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(now) + ".json")
-        safely(file, o.toString(1).toByteArray())
-        list(hearth).drop(KEEP).forEach { it.delete() }
-        sweep(hearth)
-        SkewerLook.prefs(c).edit().putLong("last_backup", now.time).apply()
-        return Written(file, missing)
+        o.put("files", files).put("pictures", pictures).put("switches", SkewerSwitches.read(c, newest?.optJSONObject("switches")))
+        return o to missing
+    }
+
+    private fun same(o: JSONObject, before: JSONObject, hearth: File): Boolean {
+        val now = JSONObject(o.toString())
+        val p = now.getJSONArray("pictures")
+        return listOf("settings", "files", "pictures", "switches").all { now.opt(it)?.toString() == before.opt(it)?.toString() } &&
+            (0 until p.length()).all { File(artwork(hearth), p.getJSONObject(it).getString("file")).isFile }
     }
 
     @Suppress("DEPRECATION") private fun prefs(c: Context, store: String): SharedPreferences = c.applicationContext.getSharedPreferences(store, Context.MODE_MULTI_PROCESS)   // the game's process writes some of them
@@ -175,7 +208,7 @@ object SkewerBackup {
 
     /** The small files, by their names in the app's storage. */
     private fun walk(root: File): List<Pair<String, File>> =
-        (listOf("peanuts-playtime.tsv", "peanuts-recent.json", "users", "mii", "cheats", "touch-skins", "touch-frames").flatMap { n -> File(root, n).walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath to it } })
+        (listOf("peanuts-playtime.tsv", "peanuts-recent.json", "users", "mii", "amiibo", "cheats", "touch-skins", "touch-frames").flatMap { n -> File(root, n).walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath to it } })
             .filter { mine(it.first) }.sortedBy { it.first }
 
     /** Covers and banners the player chose. One that came from a folder of pictures or from the game is found again by itself. */
@@ -187,10 +220,11 @@ object SkewerBackup {
         ).map { "games/${d.name}/" + (if (it.name == "banner.jpg") "banner.jpg" else "cover.png") to it }
     }
 
-    /** Into [art] under a name made of what it shows, so the same picture lies there once. */
-    private fun keep(f: File, art: File): String {
+    /** Into [art] (null: nowhere yet) under a name made of what it shows, so the same picture lies there once. */
+    private fun keep(f: File, art: File?): String {
         val b = f.readBytes()
         val name = hash(b) + "." + f.extension.lowercase(Locale.ROOT)
+        if (art == null) return name
         val to = File(art, name)
         if (!to.isFile || to.length() != b.size.toLong()) {
             if (!art.isDirectory && !art.mkdirs()) throw IOException("The pictures' folder can't be made")
@@ -230,7 +264,7 @@ object SkewerBackup {
 
     /**
      * Puts the backup's settings in place of the ones here. What belongs to this device stays, and a settings file the backup does not have stays as it is. The
-     * pictures come first. Returns how many of the player's pictures are not there any more. Off the main thread, and Skewer has to start anew afterwards.
+     * pictures come first. Players, Miis and amiibo that are only here stay, and so does an amiibo a game has written to since. Returns how many of the player's pictures are not there any more. Off the main thread, and Skewer has to start anew afterwards.
      */
     @Synchronized fun restore(c: Context, f: File): Int {
         val o = read(f)
@@ -251,10 +285,36 @@ object SkewerBackup {
         }
         val stores = o.getJSONObject("settings")
         val read = STORES.keys.filter { stores.has(it) }.associateWith { values(stores.getJSONObject(it), it) }
-        for ((name, b) in from) if (CHOSEN.matches(name)) game(root, name, b) else safely(File(root, name), b)
+        val switches = o.optJSONObject("switches")
+        val newer = from.filter { (n, b) -> n.endsWith("/common.txt") && writes(File(root, n).takeIf { it.isFile }?.readText()) > writes(String(b)) }.map { it.first.substringBeforeLast('/') }.toMutableSet()
+        // a figure no game had written to when it was backed up has no common.txt there
+        for (n in from.mapNotNull { FIGURE.matchEntire(it.first)?.groupValues?.get(1) }.toSet()) if (from.none { it.first == "$n/common.txt" } && File(root, "$n/common.txt").isFile) newer += n
+        for ((name, b) in from) when {
+            CHOSEN.matches(name) -> game(root, name, b)
+            name == MIIS -> miis(root, b)
+            FIGURE.matchEntire(name)?.let { it.groupValues[1] in newer } == true -> Unit
+            else -> safely(File(root, name), b)
+        }
         for ((store, values) in read) put(prefs(c, store), store, values)
+        SkewerSwitches.write(c, switches)
         settle(c)
         return missing
+    }
+
+    /** How often games have written to an amiibo, from its common.txt (AmiiboStore). */
+    private fun writes(common: String?): Int = common?.lines()?.firstOrNull { it.startsWith("writes=") }?.substring(7)?.trim()?.toIntOrNull() ?: 0
+
+    /** The backup's Miis and the ones that are only here. There is room for a hundred: the ones that are only here go first, the backup still has the others. Peanuts makes the games' database from them. */
+    private fun miis(root: File, b: ByteArray) {
+        val here = MiiStore.load(root)
+        val tmp = File(root, "mii/restore")
+        try {
+            safely(File(tmp, MIIS), b)
+            val backup = MiiStore.load(tmp)
+            val known = backup.map { MiiStore.hex(it.createId) }.toSet()
+            val only = here.filter { MiiStore.hex(it.createId) !in known }
+            MiiStore.save(root, backup.take(MiiStore.MAX_MIIS - only.size) + only)
+        } finally { tmp.deleteRecursively() }
     }
 
     internal fun values(o: JSONObject, store: String): Map<String, Any> {
@@ -323,12 +383,12 @@ object SkewerBackup {
     @JvmStatic fun weekly(c: Context, on: Boolean) { SkewerLook.prefs(c).edit().putBoolean("weekly_backup", on).apply() }
     fun due(c: Context, now: Long = System.currentTimeMillis()): Boolean = weekly(c) && now - SkewerLook.prefs(c).getLong("last_backup", 0) !in 0 until WEEK
 
-    /** The start of the app: covers that waited, and the backup of a new week. Only with a Hearth folder that is there; nothing is made or asked for it. */
+    /** The start of the app: covers that waited, and the backup of a new week. Only when something changed, and only with a Hearth folder that is there; nothing is made or asked for it. */
     @JvmStatic fun opened(c: Context, setupDone: Boolean) {
         val app = c.applicationContext
         Thread({
             runCatching { settle(app) }
-            if (setupDone && due(app)) runCatching { folder(app)?.let { write(app, it) } }.onFailure { android.util.Log.w("skewer", "weekly backup", it) }
+            if (setupDone) runCatching { place(app).folder?.let { chosen(app, it); if (due(app)) write(app, it, changed = true) } }.onFailure { android.util.Log.w("skewer", "weekly backup", it) }
         }, "skewer-backup").start()
     }
 }
