@@ -110,7 +110,7 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
     var query by remember { mutableStateOf("") }
     var typing by remember { mutableStateOf(false) }
     var at by remember { mutableStateOf<Figure?>(null) }
-    if (typing) { TextEntry("Search amiibo", query, setKeys, { query = it; typing = false }) { typing = false }; return }
+    if (typing) { TextEntry("Search amiibo", query, setKeys, { query = it; typing = false }, { typing = false }); return }
 
     val real = p.tabs.filter { it.second.isNotEmpty() }
     fun step(by: Int) { val i = real.indexOfFirst { it.first == p.key }; if (i >= 0 && real.size > 1) { FireSounds.play(FireSound.Tab); p.go.accept(real[(i + by + real.size) % real.size].first) } }

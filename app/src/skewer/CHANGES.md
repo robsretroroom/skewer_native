@@ -20,3 +20,7 @@ A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It 
 ## Fixed
 - The moving light of a loading line stays inside its popup.
 - Enter on a real keyboard closes a text of one line with "Done" instead of typing the key with the focus.
+
+## Known
+- Not tried yet on a real device: the unlocked rows, L2 and R2 in a text, and the way back to Hearth and to the library.
+- A choice of Skewer's settings is not in a backup yet. Your saves are.
