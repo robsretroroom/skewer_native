@@ -216,7 +216,7 @@ fun SecondGameScreen(n: SecondNumbers, h: SecondHost) {
     val paused = remember(tick) { h.paused() }
     val foot = listOfNotNull(
         Triple(if (swapped) "From the next start" else "Swap screens", SkewerIcons.screens as List<String>?, Runnable { h.swap(); swapped = !swapped }),
-        if (paused < 0) null else Triple(if (paused == 1) "Go on" else "Pause", if (paused == 1) FireIcons.play else SkewerIcons.pause, Runnable { h.pause(paused != 1); tick++ }),
+        if (paused < 0) null else Triple(if (paused == 1) "Resume" else "Pause", if (paused == 1) FireIcons.play else SkewerIcons.pause, Runnable { h.pause(paused != 1); tick++ }),
     )
     SecondFrame(n.name, n.line, foot = foot, main = foot.lastIndex, moved = { n.moved }) {
         val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
@@ -246,7 +246,7 @@ fun SecondGameScreen(n: SecondNumbers, h: SecondHost) {
             listOfNotNull(
                 h.mode()?.let { Quick(SkewerIcons.screens, "Console mode", it) { h.choose(0) } }, h.limit()?.let { Quick(SkewerIcons.gauge, "Limit", it) { h.choose(1) } },
                 Quick(FireIcons.layers, "Mods and cheats", h.mods() ?: "Opens in the quick menu") { h.menu("Mods and cheats") },
-                Quick(FireIcons.camera, "Take a picture", took ?: "Goes to Pictures, Skewer") { took = "Saving"; h.picture { ok -> took = if (ok) "Saved" else "It could not be saved" } },
+                Quick(FireIcons.camera, "Screenshot", took ?: "Goes to Pictures, Skewer") { took = "Saving"; h.picture { ok -> took = if (ok) "Saved" else "It could not be saved" } },
             )
         }
         val cols = if (LocalConfiguration.current.screenWidthDp >= 420) 2 else 1

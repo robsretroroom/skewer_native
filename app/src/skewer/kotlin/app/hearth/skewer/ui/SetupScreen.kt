@@ -1,7 +1,5 @@
 package app.hearth.skewer.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +35,6 @@ import app.hearth.skewer.firelight.FireSetupTask
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
-import app.hearth.skewer.firelight.fireSetupFlame
 import app.hearth.skewer.firelight.fireSetupNext
 
 /** What the first start still needs; Peanuts' setup knows it and does the choosing (SkewerBridge.setup). */
@@ -69,7 +66,7 @@ private val STEPS = listOf("Welcome", "From your console", "Folders", "Controls"
 /** One card of a step: what it is, its line, and for a task whether it is done. */
 private class Choice(val title: String, val sub: String, val done: Boolean? = null, val run: () -> Unit)
 
-/** The first start, in the kit's setup frame with Skewer's own logo, whose flame grows with each step. */
+/** The first start, in the kit's setup frame with Skewer's own logo, which grows with each step. */
 @Composable
 fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val c = LocalContext.current
@@ -120,11 +117,10 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } else if (s.leave != null) { FireSounds.play(FireSound.Back); s.leave?.run() } else Closing.back(SkewerPages.activity()) }
     SideEffect { setKeys(Keys(b = back)) }
     LaunchedEffect(step, s.access) { (if (open != null || step == 2) first else nextSpot).take() }
-    val flame by animateFloatAsState(fireSetupFlame(step, STEPS.size), tween(if (anim) 500 else 0), label = "setupFlame")
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
     Ground(over = { if (step == 0) Closing.Note(this) }) {
         FireSetupFrame(
-            FireApp.Skewer, pal, STEPS, step, title, text = text, compact = narrow, flame = flame,
+            FireApp.Skewer, pal, STEPS, step, title, text = text, compact = narrow, animate = anim,
             hints = shownHints(listOfNotNull(FireHint("A", "Select"), if (step > 0 || s.leave != null) FireHint("B", "Back", onClick = back) else null)),
             content = {
                 val per = if (upright()) 1 else 2

@@ -58,6 +58,8 @@ object Model {
     var games by mutableStateOf<List<HomeGame>>(emptyList())
     var scanning by mutableStateOf(false)
     var scanned by mutableStateOf(false)
+    /** The first page stands: the library with its games, or the setup. */
+    internal val ready get() = if (page == "home") scanned else page.isNotEmpty()
     var folders by mutableStateOf<List<String>>(emptyList())
     var accessNeeded by mutableStateOf(false)
     var queue by mutableStateOf<HomeQueue?>(null)

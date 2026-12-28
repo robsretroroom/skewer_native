@@ -125,11 +125,10 @@ object SkewerSplash {
                 owner.end()
             }
         })
-        view.setContent { Splash(if (full) FireSplashSpec.TOTAL_MS else SHORT_MS, if (full) 2 else 1) { end(view) } }
+        view.setContent { Splash(if (full) FireSplashSpec.TOTAL_MS else SHORT_MS, if (full) 2 else 1, { if (current === view) SkewerSounds.play(full) }) { end(view) } }
         current = view
         pressed = 0
         content.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        SkewerSounds.play(full)
         if (full) prefs(a).edit().putBoolean(FULL_SEEN, true).apply()
     }
 
@@ -142,12 +141,17 @@ object SkewerSplash {
 }
 
 @Composable
-private fun Splash(totalMs: Int, turns: Int, onEnd: () -> Unit) {
+private fun Splash(totalMs: Int, turns: Int, onStart: () -> Unit, onEnd: () -> Unit) {
     val c = androidx.compose.ui.platform.LocalContext.current
     val pal = remember { SkewerLook.palOf(c) }
     var t by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = withFrameMillis { it }
+        // the library underneath is found and drawn first, so nothing else is being built while the splash moves; never longer than two seconds
+        val from = last
+        var calm = 0
+        while (last - from < 2000 && calm < 4) withFrameMillis { now -> calm = if (!app.hearth.skewer.ui.Model.ready || now - last > 34) 0 else calm + 1; last = now }
+        onStart()
         while (t < 100f) withFrameMillis { now ->
             // Home is being built underneath: a long frame holds the picture instead of skipping a part of it
             t = (t + minOf(now - last, 48L) * 100f / totalMs).coerceAtMost(100f)

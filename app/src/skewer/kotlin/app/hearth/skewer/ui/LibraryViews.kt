@@ -282,7 +282,12 @@ internal fun ColumnScope.Showcase(list: List<HomeGame>, now: HomeGame, last: Hom
     val gap = with(LocalDensity.current) { 156.dp.roundToPx() }
     val i = list.indexOfFirst { it.id == now.id }.coerceAtLeast(0)
     // the one before stays in sight, so the row shows that it goes on to the left
-    LaunchedEffect(now.id) { if (i > 0) { if (state.layoutInfo.visibleItemsInfo.isNotEmpty()) state.animateScrollToItem(i, -gap / 6) } else state.animateScrollToItem(0) }
+    val glide = LocalAnim.current
+    LaunchedEffect(now.id) {
+        if (i > 0 && state.layoutInfo.visibleItemsInfo.isEmpty()) return@LaunchedEffect
+        val by = if (i > 0) -gap / 6 else 0
+        if (glide) state.animateScrollToItem(i, by) else state.scrollToItem(i, by)
+    }
     Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.Bottom) {
         Column(Modifier.padding(horizontal = side())) {
             BasicText(now.name, Modifier.padding(bottom = 8.dp), style = fireTitle(36.sp, pal.text).copy(lineHeight = 38.sp, letterSpacing = (-0.03).em), maxLines = 2, overflow = TextOverflow.Ellipsis)

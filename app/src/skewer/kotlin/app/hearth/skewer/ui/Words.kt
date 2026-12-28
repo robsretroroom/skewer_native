@@ -237,8 +237,8 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
     ),
     "app" to listOf(
         G("Updates",
-            R("Check for updates"), R("Check automatically", sub = t("Once a day, on GitHub"), about = "Looks for a newer version once a day, when Skewer starts or comes back to the front. Nothing is downloaded or installed without asking."),
-            R("Beta updates", "Include pre-releases", t("Get new versions early"), about = "A pre-release comes out before a version is done and may still have faults."), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub.")),
+            R("Check for updates"), R("Check automatically", sub = t("At most once a day"), about = "Looks for a newer version once a day, when Skewer starts or comes back to the front. Nothing is downloaded or installed without asking."),
+            R("Beta updates", "Include pre-releases", t("Test versions count too"), about = "A pre-release comes out before a version is done and may still have faults."), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub.")),
         G("Help",
             R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
             R("Answers", "Questions and answers", { it.line }), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),

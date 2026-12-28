@@ -28,10 +28,13 @@ for k in DPAD_DOWN DPAD_DOWN DPAD_DOWN BUTTON_A DPAD_DOWN DPAD_DOWN DPAD_RIGHT; 
 # an app that was set up before it had this splash: the full one, once
 printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="setup_done" value="true" /><string name="game_dir">/storage/emulated/0/Games</string></map>\n' > peanuts.xml
 "$adb" push peanuts.xml /data/local/tmp/peanuts.xml > /dev/null
-"$adb" shell "run-as $p mkdir -p shared_prefs; cat /data/local/tmp/peanuts.xml | run-as $p sh -c 'cat > shared_prefs/peanuts.xml'"
+# the app is a normal one, which run-as does not reach: the emulator's root writes into its storage
+"$adb" root > /dev/null; sleep 4; "$adb" wait-for-device
+prefs() { "$adb" shell "d=/data/data/$p; o=\$(stat -c %u:%g \$d); mkdir -p \$d/shared_prefs; cp /data/local/tmp/$1.xml \$d/shared_prefs/$1.xml; chown \$o \$d/shared_prefs \$d/shared_prefs/$1.xml; chmod 771 \$d/shared_prefs; chmod 660 \$d/shared_prefs/$1.xml; restorecon -R \$d/shared_prefs"; }
+prefs peanuts
 printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="tour_due" value="true" /></map>\n' > skewer.xml   # the tour of the library, as after the first setup
 "$adb" push skewer.xml /data/local/tmp/skewer.xml > /dev/null
-"$adb" shell "cat /data/local/tmp/skewer.xml | run-as $p sh -c 'cat > shared_prefs/skewer.xml'"
+prefs skewer
 "$adb" shell mkdir -p /sdcard/Games; "$adb" shell appops set --uid $p MANAGE_EXTERNAL_STORAGE allow
 film emu-full 2 26
 shot emu-home

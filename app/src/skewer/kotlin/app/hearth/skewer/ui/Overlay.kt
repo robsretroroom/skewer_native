@@ -57,7 +57,7 @@ internal fun skewerView(c: Context, content: @Composable () -> Unit): ComposeVie
     return v
 }
 
-/** The game waits: Go on, or the quick menu. The controller's focus is this screen's own, since the game's window never gives it to a view. */
+/** The game waits: Resume, or the quick menu. The controller's focus is this screen's own, since the game's window never gives it to a view. */
 object SkewerPaused {
     private var menu by mutableStateOf(false)
     /** A was pressed here: the release of the press that paused the game does not count. */
@@ -92,12 +92,12 @@ internal fun PausedScreen(name: String, onMenu: Boolean, go: () -> Unit, quick: 
     Box(Modifier.fillMaxSize().background(pal.scrim).clickable(remember { MutableInteractionSource() }, null, onClick = go)) {
         Column {
             Box(Modifier.weight(1f)) {
-                FireStateScreen("Paused", "$name waits until you go on.", pal, mark = { PauseMark(pal) }) {
-                    Box(Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = go)) { FireButton("Go on", pal, !onMenu, icon = FireIcons.play, animate = anim) }
+                FireStateScreen("Paused", "$name waits until you resume.", pal, mark = { PauseMark(pal) }) {
+                    Box(Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = go)) { FireButton("Resume", pal, !onMenu, icon = FireIcons.play, animate = anim) }
                     Box(Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = quick)) { FireButton("Quick menu", pal, onMenu, icon = FireIcons.quickMenu, animate = anim) }
                 }
             }
-            SkewerBar(pal, listOf(FireHint("A", if (onMenu) "Open" else "Go on", onClick = if (onMenu) quick else go), FireHint("Back", "Quick menu", onClick = quick)), side = side())
+            SkewerBar(pal, listOf(FireHint("A", if (onMenu) "Open" else "Resume", onClick = if (onMenu) quick else go), FireHint("Back", "Quick menu", onClick = quick)), side = side())
         }
     }
 }

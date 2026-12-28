@@ -138,7 +138,7 @@ jobs:
           sh ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx6g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer \
             -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native \
-            -PnxSiteLink=false -PnxPackStage="$RUNNER_TEMP/packer/stage" apk
+            -PnxSiteLink=false -PnxDebuggable=false -PnxPackStage="$RUNNER_TEMP/packer/stage" apk
           mv out/nxnative-android-peanuts.apk "out/Skewer-$(cat src/skewer/VERSION).apk"
       - name: Check the APK's name and key
         run: |
@@ -149,6 +149,9 @@ jobs:
           "$tools/aapt2" dump badging "$apk" | grep -q "^application-label:'Skewer'"
           "$tools/apksigner" verify --print-certs "$apk" | grep -E "SHA-256|DN"
           if [ "$SKEWER_SIGNED" = yes ]; then "$tools/apksigner" verify --print-certs "$apk" | grep -q "CN=Skewer"; fi
+          # a normal app, with its baseline profile
+          if "$tools/aapt2" dump badging "$apk" | grep -q "^application-debuggable"; then echo "::error::The APK is a test build (debuggable)"; exit 1; fi
+          unzip -l "$apk" | grep "assets/dexopt/baseline.prof"
           ls -l "$apk"
       - uses: actions/upload-artifact@v6
         if: env.SKEWER_SIGNED == 'yes'

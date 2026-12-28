@@ -34,8 +34,8 @@ abstract class MenuShots : Shots() {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 12, 24, 24) }
         scroll.addView(box)
         val g = GameRows(a, 78)
-        g.game("Lanternfall", "1.2.1", 0)
-        g.items(listOf("play" to "Back to the game", "pause" to "Pause the game", "history" to "Go back to a save", "save-up" to "Back up the save", "controller" to "Controllers", "camera" to "Take a picture", "log" to "Share log").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "history") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
+        g.game("Lanternfall", "1.2.1", android.os.SystemClock.elapsedRealtime() - 42 * 60_000L - 5_000)
+        g.items(listOf("play" to "Resume", "pause" to "Pause", "history" to "Go back to a save", "save-up" to "Back up the save", "camera" to "Screenshot").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "history") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
         val rail = Rail(a, sheet, tabs, scroll, {}, { false }, g)
         root.addView(sheet, FrameLayout.LayoutParams(675, FrameLayout.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
         rail.tabs(arrayOf("Performance", "Display", "Mods and cheats", "Controls", "General", "Peanuts"), 0) {}
@@ -48,8 +48,8 @@ abstract class MenuShots : Shots() {
         k.section("Picture")
         k.choice(4, "resolution", "Console mode", "", arrayOf("Docked", "Handheld"), 0) {}
         k.open(5, "sharpness", "Sharpening", "", "Medium") {}
-        if (onGame) rail.game()
         rail.help("The highest frame rate the game may reach")
+        if (onGame) rail.game()
         a.setContentView(root, FrameLayout.LayoutParams(1245, 700))
         settle(1200)
         val fire = app.hearth.skewer.FireFocus()
@@ -69,6 +69,24 @@ abstract class MenuShots : Shots() {
         }
         print(name, root, 1245, 700)
     }
+    /** The short choices of a row without the focus and with it: they turn with the row. */
+    protected fun choices(name: String) {
+        keysOnly()
+        val a = activity
+        dev.peanuts.ui.Themes.apply(a)
+        SkewerMenuLook.load(a)
+        val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24); setBackgroundColor(SkewerMenuLook.solid) }
+        val k = Cards(a, box, 1f, 78, 640) { }
+        k.section("On-screen controls")
+        val on = k.choice(1, "touch-controls", "Show", "", arrayOf("Auto", "On", "Off"), 0) {}
+        k.choice(2, "touch-controls", "Show", "", arrayOf("Auto", "On", "Off"), 0) {}
+        k.choice(3, "resolution", "Console mode", "", arrayOf("Docked", "Handheld"), 1) {}
+        a.setContentView(box, FrameLayout.LayoutParams(700, 360))
+        settle(600)
+        box.measure(View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 700, 360)
+        app.hearth.skewer.FireFocus().menu(on, Look.dp(a, 16f).toFloat())
+        print(name, box, 700, 360)
+    }
     private fun words(v: View): android.widget.TextView? = v as? android.widget.TextView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { words(g.getChildAt(it)) } }
     /** The row of these words */
     private fun View.findViewWithText(t: String): View? = if (this is android.view.ViewGroup) { if (contentDescription == t && isFocusable) this else (0 until childCount).firstNotNullOfOrNull { getChildAt(it).findViewWithText(t) } } else null
@@ -80,6 +98,16 @@ class MenuInGameShotsTest : MenuShots() {
 
     @Test fun game() = menu("menu-game", true)
     @Test fun performance() = menu("menu-performance", false)
+    @Test fun choicesDark() = choices("menu-choices")
+}
+
+/** The short choices on Light; a class of its own, as the menus read their colours once in a process. */
+class MenuChoicesLightTest : MenuShots() {
+    @Test fun light() {
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().putBoolean("follow_hearth", false).putString("mode", "light").commit()
+        choices("menu-choices-light")
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
+    }
 }
 
 /** The same with the accent Flare: its surfaces are grey. A look for each class, as Peanuts' menus read their colours once in a process. */
@@ -87,6 +115,7 @@ abstract class MenuFlareShots(private val mode: String) : MenuShots() {
     @Test fun flare() {
         app.hearth.skewer.SkewerLook.prefs(activity).edit().putBoolean("follow_hearth", false).putString("mode", mode).putString("accent", "Flare").commit()
         menu("menu-flare-$mode", true)
+        choices("menu-choices-flare-$mode")
         val v = object : View(activity) { override fun onDraw(c: android.graphics.Canvas) { c.drawColor(0xFF24485A.toInt()); app.hearth.skewer.SkewerChips.draw(c, activity, 622f, 40f, 1.5f, 1180f, true, arrayOf("D-pad", "Move"), arrayOf("X", "Hide"), arrayOf("Start", "Done")) } }
         print("chips-flare-$mode", v, 1245, 160)
         app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()

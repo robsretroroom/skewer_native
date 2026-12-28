@@ -74,13 +74,14 @@ internal fun Modifier.reads(state: ScrollState, focus: FocusRequester, onFocus: 
     val scope = rememberCoroutineScope()
     val far = with(LocalDensity.current) { 72.dp.toPx() }
     val to = remember(state) { intArrayOf(-1) }
+    val anim = LocalAnim.current
     this.pressed({}, focus = focus, sound = null) { on ->
         Focused.read = if (!on) null else ({ by ->
             if (if (by > 0) !state.canScrollForward else !state.canScrollBackward) false
             else {
                 val from = if (state.isScrollInProgress && to[0] >= 0) to[0] else state.value
                 to[0] = (from + by * far).toInt().coerceIn(0, state.maxValue)
-                scope.launch { state.animateScrollTo(to[0]) }
+                scope.launch { if (anim) state.animateScrollTo(to[0]) else state.scrollTo(to[0]) }
                 true
             }
         })

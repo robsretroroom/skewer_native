@@ -187,6 +187,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         controls.onSwitch = v -> handle.setVisibility(View.GONE);   // Skewer: no swipe opens the menu
         handle.setVisibility(View.GONE);
         controls.setMode(TouchControls.mode(this, titleId()));   // the game's own Show when it has one
+        if (dev.peanuts.ingame.Pop.padAttached()) controls.setGamepad(true);   // Skewer: Auto starts hidden with a controller connected or built in; a touch brings them back
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> handle.setTranslationY((b - t) * 0.3f - 70 * dp));
         InGamePanel.attach(this, root, panel);   // the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge
         // Paused (pause(): the in-game panel's Pause, or the screen coming back with pause-on-return on): the game is suspended until a tap, or A / Start on a gamepad.
@@ -2099,6 +2100,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (pads.isEmpty()) controls.setGamepad(false);   // the last one gone: Auto shows the on-screen controls again
             if (rumble != null) rumble.reroute(pads);
         }
+        if (pads.isEmpty() && !dev.peanuts.ingame.Pop.padAttached()) controls.setGamepad(false);   // Skewer: also when it was never used
         if (pads.isEmpty()) dev.peanuts.companion.CompanionBeside.gamepad(this, false);   // the last controller gone: the game full screen for the touch controls
     }
     private void padConnected(int id) {

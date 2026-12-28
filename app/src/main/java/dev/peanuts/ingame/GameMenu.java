@@ -93,7 +93,7 @@ public final class GameMenu extends FrameLayout {
         scrim = new View(c);
         scrim.setBackgroundColor(Look.SCRIM);
         scrim.setOnClickListener(v -> close(null));
-        scrim.setContentDescription("Back to the game");
+        scrim.setContentDescription("Resume");
         addView(scrim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         sheet = new LinearLayout(c);

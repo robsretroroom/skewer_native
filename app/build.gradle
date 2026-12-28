@@ -46,6 +46,8 @@ def signStore = System.getenv('NX_SIGN_STORE'), signAlias = System.getenv('NX_SI
 if (nxRelease && !(signStore && signAlias && signPass && new File(signStore).isFile()))
     throw new GradleException('nxRelease needs the release key: NX_SIGN_STORE (an existing keystore), NX_SIGN_ALIAS and NX_SIGN_PASS')
 // a fork's build (-PnxPackage) that is no -PnxRelease=true is signed with the same three variables' key when they are given, else with the debug key
+// a fork's own way to a normal app without the rest of nxRelease (-PnxDebuggable=false): Android then compiles it fully and uses its baseline profile
+def nxDebuggable = !nxRelease && providers.gradleProperty('nxDebuggable').getOrElse('true') == 'true'
 def nxLiveKey = nxRelease || (providers.gradleProperty('nxPackage').getOrElse('') && signStore && signAlias && signPass && new File(signStore).isFile())
 // Android 12 support (upstream v0.3.41's -PnxMinSdk switch, groundwork there): the APK's minSdk is 31 (Android 12/12L) by default here, where
 // upstream keeps 33. -PnxMinSdk=32 or 33 raises it again; only 31..33 are accepted. The launcher runs on 31/32 (every API 33 call has a SDK_INT guard, lint's
@@ -566,6 +568,7 @@ android {
         }
         if (nxApp == 'peanuts') { release { res.srcDirs += 'src/peanuts/res' }; debug { res.srcDirs += 'src/peanuts/res' } }   // the Peanuts app's clean launcher badge over variant-test's "T" (a build type's res overrides main's by name)
         test { kotlin.srcDirs += 'src/skewer/test' }
+        release { baselineProfiles.srcDir 'src/skewer/baseline' }   // what Android compiles ahead of the first start
         release { res.srcDirs += 'src/skewer/res' }; debug { res.srcDirs += 'src/skewer/res' }   // Skewer's icon, start window and font, over main's by name
         // The service and its permissions, merged over the main manifest (a build type's manifest is an overlay)
         release { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
@@ -578,7 +581,7 @@ android {
         debug { jniDebuggable true }
         release {
             minifyEnabled false
-            debuggable !nxRelease       // bring-up builds: run-as and the app's files stay reachable over adb; the release is not debuggable
+            debuggable nxDebuggable       // bring-up builds: run-as and the app's files stay reachable over adb; the release is not debuggable
             signingConfig nxLiveKey ? signingConfigs.live : signingConfigs.debug
         }
     }

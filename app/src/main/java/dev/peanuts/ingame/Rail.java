@@ -144,6 +144,7 @@ public final class Rail {
         title.setTextColor(Look.TEXT);
         Look.title(title, 24 * app.hearth.skewer.SkewerScale.of(c));
         title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);   // a long name of a game
         title.setPadding(Look.dp(c, game == null ? 12 : 3), 0, 0, 0);
         title.setIncludeFontPadding(false);
         sub = new TextView(c);
@@ -441,7 +442,7 @@ public final class Rail {
         buttons();
         gameRows.scrollTo(0, 0);
         said = "";
-        title.setText("Game");
+        title.setText(rowsOfGame != null ? rowsOfGame.name() : "Game");
         say();
         action(null, null, null);
         opened();

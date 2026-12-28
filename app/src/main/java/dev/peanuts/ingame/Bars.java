@@ -25,7 +25,7 @@ public final class Bars {
     private Bars() {}
 
     /** Whether the menus move: the system's animations are on and Reduced motion (Menu settings, Settings › App › Feel) is off. Fades stay */
-    public static boolean moves(Context c) { return android.animation.ValueAnimator.areAnimatorsEnabled() && !dev.peanuts.PeanutsPrefs.motionReduced(c); }
+    public static boolean moves(Context c) { return android.animation.ValueAnimator.areAnimatorsEnabled() && !dev.peanuts.PeanutsPrefs.motionReduced(c) && app.hearth.skewer.SkewerLook.animations(c); }
 
     static final int TRACK = app.hearth.skewer.SkewerMenuLook.c(0xFF5F6368), DARK = app.hearth.skewer.SkewerMenuLook.c(0xFF1B1C1F), OFF = app.hearth.skewer.SkewerMenuLook.c(0xFF3F4145), DOT = app.hearth.skewer.SkewerMenuLook.c(0xFF8E9196), HOT = 0xFFFF9E3D;
 
@@ -79,6 +79,7 @@ public final class Bars {
 
     /** A short choice on one track: the chosen part a peanut-brown block that slides to the next one */
     static final class Seg extends View {
+        private static final Typeface BOLD = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD), PLAIN = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Glide block = new Glide(this);
         private final String[] names;
@@ -92,7 +93,7 @@ public final class Bars {
             super(c);
             this.names = names; this.at = at; this.pick = pick;
             dp = c.getResources().getDisplayMetrics().density;
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            p.setTypeface(BOLD);   // the widest it gets
             p.setTextAlign(Paint.Align.CENTER);
             p.setTextSize(13 * text * c.getResources().getDisplayMetrics().scaledDensity);
             float w = 0;
@@ -117,14 +118,19 @@ public final class Bars {
         }
 
         @Override protected void onDraw(Canvas c) {
-            p.setColor(DARK);
+            // Skewer: the track and the chosen part turn with the row's focus; never the accent, which means "on"
+            boolean f = lit(this);
+            int ink = f ? app.hearth.skewer.SkewerMenuLook.onFill : app.hearth.skewer.SkewerMenuLook.text, quiet = f ? app.hearth.skewer.SkewerMenuLook.onFillSub : Look.QUIET;
+            int words = f ? app.hearth.skewer.SkewerMenuLook.fill : ink;
+            p.setColor(ink & 0xFFFFFF | (f ? 0x1A : 0x12) << 24);   // 10 % on the focus, 7 % without
             c.drawRoundRect(0, 0, getWidth(), getHeight(), 11 * dp, 11 * dp, p);
-            p.setColor(Look.PEANUT);
+            p.setColor(f ? ink : ink & 0xFFFFFF | 0x33 << 24);   // 20 % without the focus
             float x = 3 * dp + block.at * part;
             if (at >= 0) c.drawRoundRect(x, 3 * dp, x + part, 3 * dp + high, 9 * dp, 9 * dp, p);
             float base = getHeight() / 2f - (p.ascent() + p.descent()) / 2;
             for (int i = 0; i < names.length; i++) {
-                p.setColor(at < 0 ? Look.QUIET : mix(app.hearth.skewer.SkewerMenuLook.c(0xFFFFF1D2), Look.QUIET, Math.abs(block.at - i)));
+                p.setColor(at < 0 ? quiet : mix(words, quiet, Math.abs(block.at - i)));
+                p.setTypeface(i == at ? BOLD : PLAIN);
                 c.drawText(names[i], 3 * dp + (i + 0.5f) * part, base, p);
             }
         }

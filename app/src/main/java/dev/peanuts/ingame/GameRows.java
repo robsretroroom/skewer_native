@@ -83,7 +83,9 @@ public final class GameRows extends LinearLayout {
     }
 
     /** What the menu's header says under Game */
-    public String line() { return name.getText() + (time.getText().length() == 0 ? "" : ", " + time.getText().toString().replace("Playing for", "playing for").replace("Just started", "just started")); }
+    public String line() { return time.getText().toString(); }
+    /** ... and its title: the game's name */
+    public String name() { return name.getText().length() == 0 ? "Game" : name.getText().toString(); }
 
     /** Skewer: a card over the rows (LeftCard) */
     public void first(View v) {

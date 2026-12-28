@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import app.hearth.skewer.firelight.FireFlare
 import app.hearth.skewer.firelight.FireMode
 import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.FireSounds
@@ -40,7 +41,7 @@ object SkewerLook {
     val ACCENTS = listOf(
         "Amber" to Color(0xFFFFB454), "Mint" to Color(0xFF7CE0C3), "Blue" to Color(0xFF6AA9FF), "Violet" to Color(0xFFA58BFF),
         "Pink" to Color(0xFFFF7EB6), "Red" to Color(0xFFFF6B6B), "Orange" to Color(0xFFFFA24D), "Yellow" to Color(0xFFF2D14B), "Lime" to Color(0xFFA6E05A),
-        "Cyan" to Color(0xFF4DD6E8), "Grey" to Color(0xFFC8CDD6), "Flare" to Color(0xFFFF4D1C),   // with Flare the kit makes everything around the accent grey
+        "Cyan" to Color(0xFF4DD6E8), "Grey" to Color(0xFFC8CDD6), "Flare" to FireFlare,   // with Flare the kit makes everything around the accent grey
     )
     val MODES = listOf("dark", "light", "amoled", "system")
 
@@ -65,7 +66,7 @@ object SkewerLook {
 
     @JvmStatic fun volume(c: Context): Int = prefs(c).run { if (follows(c)) getInt("hearth_volume", 60) else getInt("sound_volume", 60) }
     @JvmStatic fun sounds(c: Context): Boolean = prefs(c).getBoolean("sounds", true)
-    fun animations(c: Context): Boolean = prefs(c).getBoolean("animations", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
+    @JvmStatic fun animations(c: Context): Boolean = prefs(c).getBoolean("animations", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
     @JvmStatic fun gamePageFirst(c: Context): Boolean = prefs(c).getBoolean("game_page_first", true)
 
     // ---- The controller in Skewer's own menus ----
@@ -126,6 +127,7 @@ object SkewerLook {
 
     /** The first time in a process, and after every choice or answer from Hearth. */
     @JvmStatic fun changed(c: Context) {
+        SkewerMotion.start(c)
         pal = palOf(c)
         startScreen(c)
         SkewerMenuLook.load(c)
@@ -156,6 +158,12 @@ object SkewerLook {
     /** Skewer's own volume; while it follows Hearth the row is locked, and this changes nothing else. */
     @JvmStatic fun keepVolume(c: Context, v: Int) = set(c) { putInt("sound_volume", v) }
     @JvmStatic fun hear(v: Int) { FireSounds.volume = v / 100f; FireSounds.play(app.hearth.skewer.firelight.FireSound.Move) }
+    /** The chime of a message: only while one of Skewer's own screens is in front, never over a running game (its process is named :game) or another app. */
+    @JvmStatic fun chime() {
+        if (android.app.Application.getProcessName().endsWith(":game")) return
+        val now = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }
+        if (now.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) FireSounds.play(app.hearth.skewer.firelight.FireSound.Notify)
+    }
     /** One of Peanuts' feedback words (UiTones) in Firelight's sounds; it skips the same sound in quick succession. */
     @JvmStatic fun word(name: String) {
         val s = when (name) {
@@ -163,7 +171,7 @@ object SkewerLook {
             "EDGE" -> app.hearth.skewer.firelight.FireSound.Edge
             "TAB" -> app.hearth.skewer.firelight.FireSound.Tab
             "BACK", "CLOSE" -> app.hearth.skewer.firelight.FireSound.Back
-            "DONE", "REJECT" -> app.hearth.skewer.firelight.FireSound.Notify
+            "DONE", "REJECT" -> { chime(); return }
             else -> app.hearth.skewer.firelight.FireSound.Select
         }
         FireSounds.play(s)

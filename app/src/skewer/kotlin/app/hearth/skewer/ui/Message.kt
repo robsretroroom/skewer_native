@@ -18,8 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.hearth.skewer.firelight.FireMessage
-import app.hearth.skewer.firelight.FireSound
-import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
 import kotlinx.coroutines.delay
 
@@ -28,7 +26,7 @@ object SkewerMessage {
     private class One(val text: String, val ok: Boolean, val ms: Long)
     private var now by mutableStateOf<One?>(null)
 
-    fun show(text: String, ms: Long = 3000, ok: Boolean = true) { FireSounds.play(FireSound.Notify); now = One(text, ok, ms) }
+    fun show(text: String, ms: Long = 3000, ok: Boolean = true) { SkewerLook.chime(); now = One(text, ok, ms) }
 
     /** In every screen of Skewer's ([Layer]). */
     @Composable
@@ -38,13 +36,12 @@ object SkewerMessage {
         if (m != null) FireMessage(m.text, LocalFire.current, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR + 12.dp), ok = m.ok)
     }
 
-    /** Over a running game, for five seconds. */
+    /** Over a running game, for five seconds; without a sound, which would lie over the game's. */
     @JvmStatic fun overGame(a: Activity, text: String) {
         val frame = a.findViewById<FrameLayout>(android.R.id.content) ?: return
         val v = skewerView(a) { Box(Modifier.fillMaxSize()) { FireMessage(text, LocalFire.current, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 24.dp)) } }
         v.isFocusable = false; v.isClickable = false
         frame.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        FireSounds.play(FireSound.Notify)
         v.postDelayed({ frame.removeView(v) }, 5000)
     }
 }

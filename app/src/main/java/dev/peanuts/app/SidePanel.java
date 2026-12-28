@@ -205,7 +205,7 @@ final class SidePanel extends FrameLayout {
         int fd = dir == PadPanel.UP ? View.FOCUS_UP : dir == PadPanel.DOWN ? View.FOCUS_DOWN : dir == PadPanel.LEFT ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
         View n = f.focusSearch(fd);
         if (n != null && n != f && inside(n) && !(fd == View.FOCUS_DOWN && under(f, box) && !under(n, box))) n.requestFocus();   // down from a tab's last row stays in the tab, not onto the rail beside it
-        else if (fd == View.FOCUS_UP || fd == View.FOCUS_DOWN) scroll.smoothScrollBy(0, (fd == View.FOCUS_UP ? -1 : 1) * scroll.getHeight() / 3);   // the notes past the last row
+        else if (fd == View.FOCUS_UP || fd == View.FOCUS_DOWN) { int by = (fd == View.FOCUS_UP ? -1 : 1) * scroll.getHeight() / 3; if (dev.peanuts.ingame.Bars.moves(act)) scroll.smoothScrollBy(0, by); else scroll.scrollBy(0, by); }   // the notes past the last row
     }
 
     /** Left / right on a radio group: the next choice that can be chosen, from the checked one in a list (vertical), from the focused one in a row */
@@ -255,7 +255,7 @@ final class SidePanel extends FrameLayout {
         if (now == null || !inside(now) || isInTouchMode()) { fire.off(); return; }
         boolean row = now instanceof dev.peanuts.ingame.Row;
         InGamePanel.help(this, row ? ((dev.peanuts.ingame.Row) now).help() : "");
-        if (row && now == firstRow()) scroll.smoothScrollTo(0, 0);   // the first row brings what stands over it back into sight
+        if (row && now == firstRow()) { if (dev.peanuts.ingame.Bars.moves(act)) scroll.smoothScrollTo(0, 0); else scroll.scrollTo(0, 0); }   // the first row brings what stands over it back into sight
         float dp = getResources().getDisplayMetrics().density;
         android.graphics.drawable.GradientDrawable own = now.getBackground() instanceof android.graphics.drawable.GradientDrawable ? (android.graphics.drawable.GradientDrawable) now.getBackground() : null;
         fire.menu(now, row ? 16 * dp : own != null && own.getCornerRadius() > 0 ? own.getCornerRadius() : -1);
@@ -820,7 +820,7 @@ final class SidePanel extends FrameLayout {
         ends[ends.length - 1] = "Fast";
         k.notches(0, "tilt", "Motion sensitivity", "How strongly the game answers when you tilt.", ends, Prefs.motionSens(act, g), i -> Prefs.MOTION_NAMES[i], i -> { Prefs.motionSens(act, g, i); Native.motionSens(Prefs.MOTION_PCT[i] / 100f); });
 
-        InGamePanel.moved(k, "Controllers");
+        InGamePanel.moved(k, "Connected controllers");
         TouchControls t = rows.touch();
         t.refreshPrefs();   // the rows show what the page may have changed since the game started
         k.section("On-screen controls");

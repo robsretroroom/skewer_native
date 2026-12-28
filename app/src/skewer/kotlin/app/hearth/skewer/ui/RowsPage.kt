@@ -423,7 +423,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     s.typing?.let { f -> TextEntry(f.title, f.line, setKeys, { t -> (f.view as? android.widget.EditText)?.setText(t); s.typing = null }) { s.typing = null }; return }
     val back = { FireSounds.play(FireSound.Back); if (s.menu != null) s.menu = null else p.back.run() }
     val real = p.tabs.filter { it.second.isNotEmpty() }
-    fun step(by: Int) { val i = real.indexOfFirst { it.first == p.key }; if (i >= 0 && real.size > 1) { FireSounds.play(FireSound.Tab); p.go.accept(real[(i + by + real.size) % real.size].first) } }
+    fun step(by: Int) { val i = real.indexOfFirst { it.first == p.key }; if (i >= 0 && real.size > 1) { FireSounds.play(FireSound.Tab); val to = real[(i + by + real.size) % real.size].first; if (p.kind == "settings") lastRow.remove(p.kind + "/" + to); p.go.accept(to) } }
     val turns: ((Int) -> Unit)? = if (real.size > 1) ::step else null
     rowKeys(s, setKeys, back, turns)
     var backOn by remember { mutableStateOf(false) }
@@ -444,16 +444,14 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     })
     val hints = hintsOf(s, back, turns)
     val rows: @Composable ColumnScope.() -> Unit = { RowList(s, if (wide) s.laid.lines else s.all, state, p.line) }
-    // held upright a settings page is put together here from the same parts of the kit: its own page always writes "Settings" beside the name, also where that is cut
-    if (p.kind == "settings" && !upright()) Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
+    if (p.kind == "settings") Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
         FireSettingsPage(
             FireApp.Hearth, "Skewer", p.title, tabs, active, pal, side = side(), animate = anim, headerRight = { Status() }, hints = shownHints(hints), keys = hinted(), tabModifier = tab,
             onBack = {}, backFocused = backOn, backModifier = onBack, listState = state, onL1 = { step(-1) }, onR1 = { step(1) }, about = about, rows = rows,
         )
     } else Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
         val g = Model.game
-        val card = p.kind == "settings"
-        PageFrame(if (card) p.title else g?.name ?: "", if (card) "Settings" else if (upright()) null else p.title, backOn, onBack, hints, tabs = { FireTabs(tabs, active, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim, tabModifier = tab, onL1 = { step(-1) }, onR1 = { step(1) }, scrolls = true) }) {
+        PageFrame(g?.name ?: "", if (upright()) null else p.title, backOn, onBack, hints, tabs = { FireTabs(tabs, active, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim, tabModifier = tab, onL1 = { step(-1) }, onR1 = { step(1) }, scrolls = true) }) {
             ListAndAside(state, about, rows = rows)
         }
     }
@@ -465,13 +463,7 @@ internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modif
     val pal = LocalFire.current
     Column(Modifier.fillMaxSize()) {
         FireHeader(side = side(), right = { Status() }) {
-            val name = @Composable { s: String? -> FireScreenTitle(title, pal, sub = s, onBack = {}, backFocused = backOn, backModifier = back, animate = LocalAnim.current) }
-            if (sub == null || !upright()) name(sub)
-            else androidx.compose.foundation.layout.BoxWithConstraints {   // the word beside the name shows in full or not at all
-                val text = androidx.compose.ui.text.rememberTextMeasurer()
-                val words = text.measure(title, fireTitle(FireType.SCREEN_TITLE, pal.text), maxLines = 1).size.width + text.measure(sub, fireText(FireType.BODY, pal.sub), maxLines = 1).size.width
-                name(sub.takeIf { words <= constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { (44 + 12 + 14).dp.toPx() } })   // the kit's back button and its gaps
-            }
+            FireScreenTitle(title, pal, sub = sub, onBack = {}, backFocused = backOn, backModifier = back, animate = LocalAnim.current)
         }
         tabs?.invoke()
         body()

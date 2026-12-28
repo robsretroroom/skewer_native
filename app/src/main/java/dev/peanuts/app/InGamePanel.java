@@ -81,8 +81,8 @@ public final class InGamePanel {
         String id = String.valueOf(a.getIntent().getStringExtra("title_id")), name = a.getIntent().getStringExtra("name");
         menu.game(name, null, dev.peanuts.companion.Companion::startedAt);   // read when the menu opens: Companion.start comes after attach
         List<GameMenu.Item> rows = new ArrayList<>();
-        rows.add(new GameMenu.Item("play", "Back to the game", false, () -> menu.close(null)));
-        rows.add(new GameMenu.Item("pause", "Pause the game", false, () -> menu.close(() -> { if (a instanceof GameActivity) ((GameActivity) a).pause(); })));
+        rows.add(new GameMenu.Item("play", "Resume", false, () -> menu.close(null)));
+        rows.add(new GameMenu.Item("pause", "Pause", false, () -> menu.close(() -> { if (a instanceof GameActivity) ((GameActivity) a).pause(); })));
         // the game's companion over the game, on a device with one screen (dev.peanuts.companion.Companion.inMenu, #1013). The row says why when it cannot open
         if (dev.peanuts.companion.Companion.inMenu(a)) {
             companionRow = new GameMenu.Item("display", "Companion", false, () -> {
@@ -114,7 +114,7 @@ public final class InGamePanel {
         // The game's players as tabs, Settings' Button mapping under each controller's; a change applies when the game is back on screen. The menu closes
         // first, as for the other pages, and the return does not pause the game (GameActivity.controllersOpened). Not in a local room: the page over the game
         // would stop this device's game while the others play on
-        controllersRow = new GameMenu.Item("controller", "Controllers", true, () -> {
+        controllersRow = new GameMenu.Item("controller", "Connected controllers", true, () -> {
             if (dev.peanuts.local.LocalStart.active()) { controllersRow.value("Not in a local room", false); return; }
             SidePanel open = one();
             if (open != null) open.close();
@@ -127,7 +127,7 @@ public final class InGamePanel {
         // Skewer: the way back to a save and a picture stand on Game too, and Hearth when it is on the device
         savesRow = new GameMenu.Item("history", "Go back to a save", true, () -> InGamePeanuts.saves(a));
         rows.add(rows.indexOf(backupRow), savesRow);
-        pictureRow = new GameMenu.Item("camera", "Take a picture", false, () -> { if (a instanceof GameActivity) { pictureRow.value("Saving", false); ((GameActivity) a).capture(ok -> pictureRow.value(ok ? "Saved" : "Not saved", !ok)); } });
+        pictureRow = new GameMenu.Item("camera", "Screenshot", false, () -> { if (a instanceof GameActivity) { pictureRow.value("Saving", false); ((GameActivity) a).capture(ok -> pictureRow.value(ok ? "Saved" : "Not saved", !ok)); } });
         rows.add(pictureRow);
         Intent hearth = a.getPackageManager().getLaunchIntentForPackage("app.hearth.home");
         if (hearth != null) rows.add(new GameMenu.Item("hearth", "Back to Hearth", false, () -> { SidePanel open = one(); if (open != null) open.close(); a.startActivity(hearth); }));
@@ -821,9 +821,9 @@ public final class InGamePanel {
         if (cover != null) g.cover(cover);
         List<GameMenu.Item> some = new ArrayList<>();
         for (GameMenu.Item it : menuRows) {
-            if (java.util.Arrays.asList("Quick menu", "Companion", "Arrange screens", "Controllers", "Share log").contains(it.title())) continue;   // Skewer: on Display, Controls and Menu settings
-            if ("Back to the game".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); }));
-            else if ("Pause the game".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); if (a instanceof GameActivity) ((GameActivity) a).pause(); }));
+            if (java.util.Arrays.asList("Quick menu", "Companion", "Arrange screens", "Connected controllers", "Share log").contains(it.title())) continue;   // Skewer: on Display, Controls and Menu settings
+            if ("Resume".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); }));
+            else if ("Pause".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); if (a instanceof GameActivity) ((GameActivity) a).pause(); }));
             else some.add(it);
         }
         InGamePeanuts.newest(a, when -> savesRow.value(when, false));

@@ -92,7 +92,7 @@ class FocusInkTest : Shots() {
         root.addView(box, FrameLayout.LayoutParams(675, -1, android.view.Gravity.END))
         val g = GameRows(a, 78)
         g.game("Lanternfall", "1.2.1", 0)
-        val save = GameMenu.Item("save-up", "Back up the save", false) {}; val shot = GameMenu.Item("camera", "Take a picture", false) {}
+        val save = GameMenu.Item("save-up", "Back up the save", false) {}; val shot = GameMenu.Item("camera", "Screenshot", false) {}
         g.items(listOf(save, shot), GameMenu.Item("stop", "Stop the game", false) {})
         box.addView(g)
         val search = EditText(a).apply { setSingleLine(true); hint = "Search all amiibo"; setTextColor(Look.TEXT); setHintTextColor(SkewerMenuLook.c(0xFF8E9196.toInt())); background = Look.round(Look.ROW, Look.dp(a, 12f).toFloat()); setPadding(18, 14, 18, 14)

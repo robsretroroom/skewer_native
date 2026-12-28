@@ -200,7 +200,7 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
     }
 
     boolean lit;   // the controller's focus fills the row (app.hearth.skewer.FireFocus): the slider's names read on that
-    @Override public void lit(boolean on) { lit = on; if (notch != null) notch.invalidate(); }
+    @Override public void lit(boolean on) { lit = on; if (notch != null) notch.invalidate(); if (seg != null) seg.invalidate(); }
 
     private Drawable glow() {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
