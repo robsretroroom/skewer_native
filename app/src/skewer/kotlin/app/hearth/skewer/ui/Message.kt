@@ -29,6 +29,9 @@ object SkewerMessage {
 
     fun show(text: String, ms: Long = 3000, ok: Boolean = true) { SkewerLook.chime(); now = One(text, ok, ms) }
 
+    /** For the pictures of the pages: the line of an earlier press is not part of the next one. */
+    internal fun gone() { now = null }
+
     /** In every screen of Skewer's ([Layer]). */
     @Composable
     internal fun Host(scope: BoxScope) = with(scope) {

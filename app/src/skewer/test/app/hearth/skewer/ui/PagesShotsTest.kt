@@ -159,6 +159,14 @@ class NamesShotsTest : Shots() {
         app.hearth.skewer.SkewerLook.prefs(c).edit().clear().commit()
     }
     @Test fun theme() = page("rows-theme", "look", "Look and sound", listOf(head("Look"), row("Look", "Dark"), row("Accent", "Amber"), row("Animations") { on = true; opens = false }, head("Sound"), row("Haptics", "System")))
+    /** The backup of the settings, and the line while the SD card with the Hearth folder is out. What the texts leave out has to be readable in full. */
+    @Test fun backup() {
+        fun l(line: String, newest: String) = listOf(head("Backup"), row("Back up now", line), row("Weekly backup", "Keeps the newest ten") { on = true; opens = false }, row("Restore", newest))
+        val out = "Hearth folder not found"
+        jumpTo = "Back up now"; page("rows-backup", "app", "System", l("Into Backups in the Hearth folder", "Newest: 28 Dec 2026, 16:10"))
+        jumpTo = "Restore"; page("rows-backup-restore", "app", "System", l("Into Backups in the Hearth folder", "Newest: 28 Dec 2026, 16:10"))
+        jumpTo = "Weekly backup"; page("rows-backup-card-out", "app", "System", l(out, out)); jumpTo = null
+    }
     @Test fun saves() = page("rows-saves", "users", "Players and saves", listOf(head("Users"), row("Add a user"), row("Who's playing?", "Asks at the start"), head("Saves"), row("Saves folder"), row(SAVES_ROW), head("amiibo"), row("amiibo", "None yet"))).also { jumpTo = null }
     @Test fun question() {
         val f = PopupFacts(SavesPlace.ASK, listOf(PageItem(PageItem.TEXT, "Skewer plays from this folder. Your saves are copied there and checked, and nothing is deleted.", "", View(activity)), row("In the Hearth folder", "Internal storage, Hearth, Saves, Skewer"), row("Another folder", "Choose one yourself")),

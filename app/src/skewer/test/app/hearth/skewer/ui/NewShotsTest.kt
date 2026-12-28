@@ -113,7 +113,7 @@ class RowsShotsTest : Shots() {
         p.edit().putString("accent", "Blue").commit(); jumpTo = "Accent"
         shot("rows-accent") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
         p.edit().clear().putBoolean("follow_hearth", true).putString("hearth_mode", "dark").putString("hearth_accent", "Amber").commit(); jumpTo = "Accent"
-        shot("rows-accent-locked") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l })) {} }
+        shot("rows-accent-locked") { RowsPage(RowsFacts("settings", "look", "Look and sound", "", tabs, {}, {}, { l.map { if (it.title == "Accent") row("Accent", "As in Hearth. Amber") else it } })) {} }
         p.edit().clear().commit()
     }
     @Test fun settings() = shot("rows-settings") { RowsPage(page("settings", "graphics", "Graphics", tabs)) {} }
