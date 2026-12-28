@@ -161,7 +161,7 @@ class NamesShotsTest : Shots() {
     @Test fun theme() = page("rows-theme", "look", "Look and sound", listOf(head("Look"), row("Look", "Dark"), row("Accent", "Amber"), row("Animations") { on = true; opens = false }, head("Sound"), row("Haptics", "System")))
     /** The backup of the settings, and the line while the SD card with the Hearth folder is out. What the texts leave out has to be readable in full. */
     @Test fun backup() {
-        fun l(line: String, newest: String) = listOf(head("Backup"), row("Back up now", line), row("Weekly backup") { on = true; opens = false }, row("Restore", newest))
+        fun l(line: String, newest: String) = listOf(head("Backup"), row("Back up now", line), row("Weekly backup").apply { on = true; opens = false }, row("Restore", newest))
         val out = "Hearth folder not found"
         jumpTo = "Back up now"; page("rows-backup", "app", "System", l("Into Backups in the Hearth folder", "Newest: 28 Dec 2026, 16:10"))
         jumpTo = "Restore"; page("rows-backup-restore", "app", "System", l("Into Backups in the Hearth folder", "Newest: 28 Dec 2026, 16:10"))
