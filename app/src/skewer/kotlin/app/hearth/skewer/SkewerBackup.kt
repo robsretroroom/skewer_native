@@ -1,0 +1,334 @@
+package app.hearth.skewer
+
+import android.content.Context
+import android.content.SharedPreferences
+import app.hearth.skewer.firelight.HearthFolder
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Base64
+import java.util.Date
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The backup of Skewer's settings, as Hearth's and Cauldron's: one JSON file in Backups/ in the Hearth folder, the newest ten of them, and beside them in
+ * Backups/Artwork/skewer/ the pictures the player chose or uploaded, each only once. It holds every setting, also those of single games, except what belongs only
+ * to this device ([DEVICE], [STORES]). Never in it: games, builds, mods, the console's keys, the firmware, and the sign-ins, which are sealed with a key only this
+ * device holds. Games' saves have a backup of their own. SkewerBackupTest fails when a new setting is in neither.
+ */
+object SkewerBackup {
+    const val KEEP = 10
+    const val FORMAT = 1
+    private const val APP = "skewer"
+    private const val WEEK = 7L * 24 * 3600 * 1000
+    private val PREFIX = HearthFolder.backupPrefix(APP)
+    private const val MOST = 8L shl 20   // a small file of the player's, not something that got there by mistake
+
+    /** The settings files that are in the backup, each with what in it belongs only to this device. One that ends in * stands for all that begin so. */
+    val STORES: Map<String, List<String>> = linkedMapOf(
+        // Skewer's own
+        "skewer" to listOf(
+            "hearth_mode", "hearth_accent", "hearth_dark", "hearth_roms", "hearth_confirm", "hearth_letter", "hearth_volume", "hearth_folder",   // what Hearth answered here
+            "backup_folder", "last_backup", "update_looked", "update_known", "setup_runs", "splash_full_seen", "tour_due", "menu_tour_seen", "buttons_note",
+        ),
+        "skewer_game" to emptyList(),
+        // Peanuts': the launcher and each game (<key>@<title ID>)
+        "launcher" to listOf(
+            "folder_*", "copied_from_*", "gpu_driver", "gpu_driver@*", "vk_facts@*", "vk_info@*",   // folders, and the drivers that are installed here
+            "pad_first", "advfix:*", "untested_version_skip@*", "readiness_seen@*", "adb_control",   // the controller that is here, what was said about files here, control over USB
+        ),
+        "peanuts" to listOf(
+            "game_dir", "game_dirs_extra", "update_dir", "dlc_dir", "addon_dirs_extra", "build_dir", "build_dirs_extra", "media_dirs", "frontend_dir", "save_dir",
+            "firmware_read", "setup_done", "setup_*", "picture_for", "local_player_id",
+        ),
+        "peanuts_panel" to listOf("save_keep_*", "menu_layout_asked"),   // which saves here are kept for good
+        "touch_controls" to emptyList(),
+        "controllers" to listOf("last:*", "page_left"),
+        "peanuts_users" to emptyList(),
+        "peanuts_beside" to emptyList(),
+        "peanuts_amiibo" to emptyList(),
+        "peanuts_online" to emptyList(),
+        "peanuts_online_choices" to emptyList(),
+        "peanuts_devview" to emptyList(),
+        "peanuts_unlocks" to emptyList(),
+        "peanuts_custom" to listOf("missing_told", "had_picture"),
+        "pnk_feed" to listOf("feed_base_url", "last_feed_serial", "last_generated_at", "last_fetched_ms", "last_error", "eval_app", "held_*"),
+    )
+
+    /** The settings files that belong only to this device, and why. */
+    val DEVICE: Map<String, String> = linkedMapOf(
+        "games" to "the builds that are here",
+        "picked" to "files picked here",
+        "packcheck" to "what was checked here",
+        "ondevice" to "the build that runs here",
+        "kit_file" to "the kit file being read",
+        "pnk_trust" to "the kits' signatures",
+        "pnk_migration" to "how far this installation is",
+        "peanuts_game_return" to "the game that runs here",
+        "peanuts_pc" to "the computer this device was connected to",
+        "peanuts_site" to "sealed with a key only this device holds",
+        "peanuts_site_send" to "a report on its way",
+        "peanuts_online_versions" to "what the servers answered",
+        "peanuts_update" to "this installation's updates",
+        "peanuts_shader_upgrade" to "the builds that are here",
+        "peanuts_pack" to "the builds that are here",
+        "peanuts_drivers" to "the drivers that are installed here",
+        "peanuts_buildlog" to "the build logs that are here",
+        "peanuts_smaller_app" to "a question about this installation",
+    )
+
+    /** The small files that are settings too, in the app's own storage: play times, the players' pictures (which Mii or which of the console's, by name), the Miis, and the numbers of cheats. */
+    private val FILES = listOf(Regex("peanuts-playtime\\.tsv"), Regex("peanuts-recent\\.json"), Regex("users/pictures\\.tsv"), Regex("mii/(database\\.bin|miis\\.tsv)"), Regex("cheats/[0-9A-Fa-f]{16}/values\\.tsv"))
+    private val SKIN = Regex("touch-skins/[^/]+/.+")
+    private val PICTURE = Regex("(?i).+\\.(png|jpe?g|webp)")
+
+    /** Whether [key] of a settings file belongs only to this device. */
+    fun device(store: String, key: String): Boolean = store !in STORES || STORES.getValue(store).any { if (it.endsWith("*")) key.startsWith(it.dropLast(1)) else key == it }
+
+    /** A path a backup may write to: one of ours, and never out of the app's storage. */
+    private fun mine(path: String) = ".." !in path.split('/') && !path.startsWith("/") && '\\' !in path && (FILES.any { it.matches(path) } || SKIN.matches(path) || path == OWN_BACKDROP || CHOSEN.matches(path))
+    private const val OWN_BACKDROP = "touch-frames/own.jpg"
+    /** A game's cover or banner: the names in a backup, not where Peanuts has them. */
+    private val CHOSEN = Regex("games/[0-9A-F]{16}/(cover\\.png|banner\\.jpg)")
+
+    // ---- The place
+
+    /** The Hearth folders there are on this device. */
+    fun folders(c: Context): List<File> = runCatching {
+        c.getSystemService(android.os.storage.StorageManager::class.java).storageVolumes.filter { it.state == "mounted" }.sortedBy { !it.isPrimary }.mapNotNull { v -> v.directory?.let { app.hearth.skewer.ui.SavesPlace.hearthIn(it) } }
+    }.getOrDefault(emptyList())
+
+    /** The Hearth folder: the one Hearth names, else the only one, else the one the player chose of two. Null: none, or it has to be asked. */
+    fun folder(c: Context, there: List<File> = folders(c)): File? {
+        val p = SkewerLook.prefs(c)
+        for (k in listOf("hearth_folder", "backup_folder")) { val f = p.getString(k, "").orEmpty(); if (f.isNotEmpty() && File(f).isDirectory) return File(f) }
+        return there.singleOrNull()
+    }
+    @JvmStatic fun chosen(c: Context, f: File) { SkewerLook.prefs(c).edit().putString("backup_folder", f.path).apply() }
+
+    /** A new Hearth folder on [root], the internal storage or an SD card: only the folder and its marker (the guide's rules: nothing that is there is changed). */
+    fun make(root: File): File {
+        val f = File(root, HearthFolder.NAME)
+        if (!f.isDirectory && !f.mkdirs()) throw IOException("The Hearth folder can't be made")
+        val m = File(f, HearthFolder.MARKER)
+        if (!m.exists()) safely(m, HearthFolder.write(null).toByteArray())
+        return f
+    }
+
+    private fun backups(hearth: File) = File(hearth, HearthFolder.BACKUPS)
+    private fun artwork(hearth: File) = File(hearth, HearthFolder.artwork(APP))
+    /** The newest first. */
+    fun list(hearth: File): List<File> = backups(hearth).listFiles { f -> f.isFile && Regex(Regex.escape(PREFIX) + "\\d{8}-\\d{6}\\.json").matches(f.name) }.orEmpty().sortedByDescending { it.name }
+    fun made(f: File): Date? = runCatching { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(f.name.removePrefix(PREFIX).removeSuffix(".json")) }.getOrNull()
+
+    // ---- Writing
+
+    /** [missing]: so many of the player's own pictures could not be copied. */
+    class Written(@JvmField val file: File, @JvmField val missing: Int)
+
+    /** Reads and writes files: off the main thread. The pictures first, so a backup never names one that is not there. */
+    @Synchronized fun write(c: Context, hearth: File, now: Date = Date()): Written {
+        val dir = backups(hearth)
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("No room or no access: ${dir.path}")
+        val o = JSONObject().put("app", APP).put("format", FORMAT).put("version", dev.peanuts.app.BuildConfig.VERSION_NAME)
+        o.put("settings", JSONObject().also { all -> STORES.keys.forEach { s -> all.put(s, settings(prefs(c, s).all, s)) } })
+        val files = JSONObject()
+        val art = artwork(hearth)
+        var missing = 0
+        val pictures = JSONArray()
+        fun picture(name: String, f: File) = try { pictures.put(JSONObject().put("path", name).put("file", keep(f, art))) } catch (e: IOException) { missing++ }
+        for ((name, f) in walk(c.filesDir)) {
+            if (f.length() > MOST) { if (PICTURE.matches(name)) missing++; continue }
+            if (PICTURE.matches(name)) picture(name, f) else files.put(name, Base64.getEncoder().encodeToString(f.readBytes()))
+        }
+        for ((name, f) in chosen(c.filesDir)) picture(name, f)
+        o.put("files", files).put("pictures", pictures)
+        val file = File(dir, PREFIX + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(now) + ".json")
+        safely(file, o.toString(1).toByteArray())
+        list(hearth).drop(KEEP).forEach { it.delete() }
+        sweep(hearth)
+        SkewerLook.prefs(c).edit().putLong("last_backup", now.time).apply()
+        return Written(file, missing)
+    }
+
+    @Suppress("DEPRECATION") private fun prefs(c: Context, store: String): SharedPreferences = c.applicationContext.getSharedPreferences(store, Context.MODE_MULTI_PROCESS)   // the game's process writes some of them
+
+    /** One settings file: each value with its kind, as Android tells a whole number from a long one. */
+    internal fun settings(all: Map<String, *>, store: String): JSONObject {
+        val o = JSONObject()
+        for (k in all.keys.sorted()) {
+            if (device(store, k)) continue
+            when (val v = all[k]) {
+                is Boolean -> o.put(k, JSONArray().put("b").put(v))
+                is Int -> o.put(k, JSONArray().put("i").put(v))
+                is Long -> o.put(k, JSONArray().put("l").put(v.toString()))
+                is Float -> o.put(k, JSONArray().put("f").put(v.toString()))
+                is String -> o.put(k, JSONArray().put("s").put(v))
+                is Set<*> -> o.put(k, JSONArray().put("set").put(JSONArray().also { a -> v.map { it.toString() }.sorted().forEach { x -> a.put(x) } }))
+            }
+        }
+        return o
+    }
+
+    /** The small files, by their names in the app's storage. */
+    private fun walk(root: File): List<Pair<String, File>> =
+        (listOf("peanuts-playtime.tsv", "peanuts-recent.json", "users", "mii", "cheats", "touch-skins", "touch-frames").flatMap { n -> File(root, n).walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath to it } })
+            .filter { mine(it.first) }.sortedBy { it.first }
+
+    /** Covers and banners the player chose. One that came from a folder of pictures or from the game is found again by itself. */
+    private fun chosen(root: File): List<Pair<String, File>> = File(root, PICTURES).listFiles { f -> f.isDirectory && Regex("[0-9A-F]{16}").matches(f.name) }.orEmpty().sortedBy { it.name }.flatMap { d ->
+        fun own(what: String) = File(d, "$what.from").let { !it.isFile || it.readText().trim() == "own" }   // no note: from before there were notes, the player's
+        listOfNotNull(
+            File(d, WAITING).takeIf { it.isFile } ?: File(root, "icons/${d.name}.png").takeIf { it.isFile && File(d, "game-cover.png").isFile && own("cover") },
+            File(d, "banner.jpg").takeIf { it.isFile && own("banner") },
+        ).map { "games/${d.name}/" + (if (it.name == "banner.jpg") "banner.jpg" else "cover.png") to it }
+    }
+
+    /** Into [art] under a name made of what it shows, so the same picture lies there once. */
+    private fun keep(f: File, art: File): String {
+        val b = f.readBytes()
+        val name = hash(b) + "." + f.extension.lowercase(Locale.ROOT)
+        val to = File(art, name)
+        if (!to.isFile || to.length() != b.size.toLong()) {
+            if (!art.isDirectory && !art.mkdirs()) throw IOException("The pictures' folder can't be made")
+            safely(to, b)
+        }
+        return name
+    }
+    private fun hash(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }.take(32)
+
+    /** Takes away the pictures no backup names any more. While one backup can't be read, none goes. */
+    private fun sweep(hearth: File) {
+        val named = HashSet<String>()
+        for (f in list(hearth)) { val o = runCatching { read(f) }.getOrNull() ?: return; val p = o.optJSONArray("pictures") ?: continue; for (i in 0 until p.length()) named += p.getJSONObject(i).getString("file") }
+        artwork(hearth).listFiles { f -> f.isFile && NAME.matches(f.name) && f.name !in named }.orEmpty().forEach { it.delete() }
+    }
+    private val NAME = Regex("[0-9a-f]{32}\\.[a-z]{3,4}")
+
+    /** A new file first, then its name: nothing half-written is ever read. */
+    private fun safely(f: File, b: ByteArray) {
+        f.parentFile?.mkdirs()
+        val tmp = File(f.path + ".tmp")
+        try {
+            java.io.FileOutputStream(tmp).use { it.write(b); it.fd.sync() }
+            if (!tmp.renameTo(f)) throw IOException("${f.name} can't be written")
+        } finally { tmp.delete() }
+    }
+
+    // ---- Restoring
+
+    /** The backup's text; an error when it is broken, not Skewer's, or from a Skewer that keeps more than this one knows. */
+    fun read(f: File): JSONObject {
+        val o = try { JSONObject(f.readText()) } catch (e: org.json.JSONException) { throw IOException("This backup is broken", e) }
+        if (o.optString("app") != APP) throw IOException("This is not a backup of Skewer")
+        if (o.optInt("format", 0) !in 1..FORMAT) throw IOException("This backup was made by a newer Skewer")
+        return o
+    }
+
+    /**
+     * Puts the backup's settings in place of the ones here. What belongs to this device stays, and a settings file the backup does not have stays as it is. The
+     * pictures come first. Returns how many of the player's pictures are not there any more. Off the main thread, and Skewer has to start anew afterwards.
+     */
+    @Synchronized fun restore(c: Context, f: File): Int {
+        val o = read(f)
+        val art = File(f.parentFile, HearthFolder.ARTWORK + "/" + APP)
+        val root = c.filesDir
+        var missing = 0
+        val pictures = o.optJSONArray("pictures") ?: JSONArray()
+        val files = o.optJSONObject("files") ?: JSONObject()
+        // everything is read before anything is written: a broken backup changes nothing
+        val from = ArrayList<Pair<String, ByteArray>>()
+        for (n in files.keys()) if (mine(n)) from += n to try { Base64.getDecoder().decode(files.getString(n)) } catch (e: IllegalArgumentException) { throw IOException("This backup is broken", e) }
+        for (i in 0 until pictures.length()) {
+            val p = pictures.getJSONObject(i)
+            val name = p.getString("path"); val file = p.getString("file")
+            if (!mine(name) || !NAME.matches(file)) continue
+            val b = File(art, file).takeIf { it.isFile }?.readBytes()?.takeIf { hash(it) == file.substringBefore('.') }
+            if (b == null) missing++ else from += name to b
+        }
+        val stores = o.getJSONObject("settings")
+        val read = STORES.keys.filter { stores.has(it) }.associateWith { values(stores.getJSONObject(it), it) }
+        for ((name, b) in from) if (CHOSEN.matches(name)) game(root, name, b) else safely(File(root, name), b)
+        for ((store, values) in read) put(prefs(c, store), store, values)
+        settle(c)
+        return missing
+    }
+
+    internal fun values(o: JSONObject, store: String): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        for (k in o.keys()) {
+            if (device(store, k)) continue
+            val v = o.getJSONArray(k)
+            when (v.getString(0)) {
+                "b" -> out[k] = v.getBoolean(1)
+                "i" -> out[k] = v.getInt(1)
+                "l" -> out[k] = v.getString(1).toLong()
+                "f" -> out[k] = v.getString(1).toFloat()
+                "s" -> out[k] = v.getString(1)
+                "set" -> out[k] = v.getJSONArray(1).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+            }
+        }
+        return out
+    }
+
+    private fun put(p: SharedPreferences, store: String, values: Map<String, Any>) {
+        val here = p.all
+        val e = p.edit()
+        for (k in here.keys) if (!device(store, k) && k !in values) e.remove(k)
+        for ((k, x) in values) {
+            val v = if (store == "launcher" && k == "users") players(x.toString(), here[k]?.toString().orEmpty()) else x
+            @Suppress("UNCHECKED_CAST")
+            when (v) { is Boolean -> e.putBoolean(k, v); is Int -> e.putInt(k, v); is Long -> e.putLong(k, v); is Float -> e.putFloat(k, v); is String -> e.putString(k, v); is Set<*> -> e.putStringSet(k, v as Set<String>) }
+        }
+        if (!e.commit()) throw IOException("The settings can't be written")
+    }
+
+    /** The backup's players, then the ones that are only here: their saves are here too. At most eight, as on the console. */
+    internal fun players(backup: String, here: String): String {
+        val b = backup.lines().filter { it.isNotBlank() }
+        val known = b.map { it.substringBefore('\t') }.toSet()
+        return (b + here.lines().filter { it.isNotBlank() && it.substringBefore('\t') !in known }).take(8).joinToString("") { it + "\n" }
+    }
+
+    // ---- A game's own pictures, as GamePictures keeps them
+
+    private const val PICTURES = "peanuts-pictures"
+    private const val WAITING = "restored-cover.png"
+
+    private fun game(root: File, name: String, b: ByteArray) {
+        val (_, id, what) = name.split('/')
+        val d = File(root, "$PICTURES/$id")
+        if (what == "banner.jpg") { safely(File(d, what), b); safely(File(d, "banner.from"), "own".toByteArray()) } else safely(File(d, WAITING), b)
+    }
+
+    /** A cover waits until the game's own is here: that one is kept beside it, so "From the game" still brings it back. After a restore and at each start. */
+    fun settle(c: Context) {
+        val root = c.filesDir
+        for (d in File(root, PICTURES).listFiles { f -> File(f, WAITING).isFile }.orEmpty()) runCatching {
+            val shown = File(root, "icons/${d.name}.png")
+            val own = File(d, "game-cover.png")
+            if (!own.isFile) { if (!shown.isFile) return@runCatching; safely(own, shown.readBytes()) }
+            safely(shown, File(d, WAITING).readBytes())
+            safely(File(d, "cover.from"), "own".toByteArray())
+            File(d, WAITING).delete()
+        }
+    }
+
+    // ---- By itself
+
+    @JvmStatic fun weekly(c: Context): Boolean = SkewerLook.prefs(c).getBoolean("weekly_backup", true)
+    @JvmStatic fun weekly(c: Context, on: Boolean) { SkewerLook.prefs(c).edit().putBoolean("weekly_backup", on).apply() }
+    fun due(c: Context, now: Long = System.currentTimeMillis()): Boolean = weekly(c) && now - SkewerLook.prefs(c).getLong("last_backup", 0) !in 0 until WEEK
+
+    /** The start of the app: covers that waited, and the backup of a new week. Only with a Hearth folder that is there; nothing is made or asked for it. */
+    @JvmStatic fun opened(c: Context, setupDone: Boolean) {
+        val app = c.applicationContext
+        Thread({
+            runCatching { settle(app) }
+            if (setupDone && due(app)) runCatching { folder(app)?.let { write(app, it) } }.onFailure { android.util.Log.w("skewer", "weekly backup", it) }
+        }, "skewer-backup").start()
+    }
+}

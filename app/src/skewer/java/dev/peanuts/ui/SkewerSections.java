@@ -62,6 +62,7 @@ final class SkewerSections {
                     new Group("In a game", r("Quick menu button", "menu"))),
             new Section("app", "System", "settings", "Updates, help and testing.",
                     new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Check automatically", "update"), r("Beta updates", "update"), r("Changelog", "log")),
+                    new Group("Backup", r("Back up now", "folder-saves"), r("Weekly backup", "folder-saves"), r("Restore", "folder-saves")),
                     new Group("Help", r("Tour of Skewer", "question"), r("Setup again", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Answers", "question"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info"), r("Licences", "info")),
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
             new Section("about", "About", "info", "Skewer, the games it supports and the people who made it.")));

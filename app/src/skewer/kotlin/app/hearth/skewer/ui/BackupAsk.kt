@@ -1,0 +1,100 @@
+package app.hearth.skewer.ui
+
+import android.app.Activity
+import android.content.Context
+import android.text.format.DateFormat
+import app.hearth.skewer.SkewerBackup
+import app.hearth.skewer.firelight.FireSound
+import app.hearth.skewer.firelight.FireSounds
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Settings, System, Backup: what its three rows say and do. The backup itself is [SkewerBackup]'s. */
+object BackupAsk {
+    // ---- What the rows say
+
+    @JvmStatic fun line(c: Context): String = if (SkewerBackup.folders(c).isEmpty() && SkewerBackup.folder(c) == null) "Needs a Hearth folder" else "Into Backups in the Hearth folder"
+    @JvmStatic fun newest(c: Context): String = SkewerBackup.folder(c)?.let { SkewerBackup.list(it).firstOrNull() }?.let { "Newest: " + day(c, it) } ?: "No backup yet"
+    /** "28 Dec 2026, 16:10", in the phone's 12 or 24 hours. */
+    internal fun day(c: Context, f: File): String = SkewerBackup.made(f)?.let { d -> SimpleDateFormat("d MMM yyyy, ", Locale.US).format(d) + DateFormat.getTimeFormat(c).format(d) } ?: f.name
+
+    // ---- What they do
+
+    @JvmStatic fun now(a: Activity, done: Runnable) = hearth(a, true) { f ->
+        work(a, { SkewerBackup.write(a, f) }) { w ->
+            SkewerMessage.show(if (w.missing == 0) "Settings backed up" else "Settings backed up, but " + pictures(w.missing) + " could not be copied", ok = w.missing == 0)
+            done.run()
+        }
+    }
+
+    @JvmStatic fun restore(a: Activity) {
+        dev.peanuts.app.SkewerRestart.busy(a)?.let { SkewerMessage.show(it, ok = false); return }
+        hearth(a, false) { f ->
+            val all = SkewerBackup.list(f)
+            if (all.isEmpty()) { SkewerMessage.show("No backup in the Hearth folder yet", ok = false); return@hearth }
+            choose(a, "Restore a backup", "", all.mapIndexed { i, b -> Triple(day(a, b), if (i == 0) "The newest" else "") { sure(a, b) } })
+        }
+    }
+
+    private fun sure(a: Activity, b: File) = question(a, "Restore this backup?", "From ${day(a, b)}. Your settings of now are replaced, and the pictures you chose come back. Games, builds and saves stay as they are. Skewer starts again.", "Restore") {
+        // a game may have been started while the question was open
+        val why = dev.peanuts.app.SkewerRestart.busy(a)
+        if (why != null) SkewerMessage.show(why, ok = false) else work(a, { SkewerBackup.restore(a, b) }) { missing ->
+            if (missing > 0) android.widget.Toast.makeText(a.applicationContext, "Restored, but " + pictures(missing) + (if (missing == 1) " is" else " are") + " not there any more", android.widget.Toast.LENGTH_LONG).show()
+            dev.peanuts.app.SkewerRestart.now(a)
+        }
+    }
+
+    private fun pictures(n: Int) = if (n == 1) "1 picture" else "$n pictures"
+
+    /** The Hearth folder, then [go]. Two: the player says which. None: one can be made ([make]), on the internal storage or an SD card. Nothing is made before the yes. */
+    private fun hearth(a: Activity, make: Boolean, go: (File) -> Unit) {
+        val there = SkewerBackup.folders(a)
+        SkewerBackup.folder(a, there)?.let { go(it); return }
+        if (there.isNotEmpty()) {
+            choose(a, "Which Hearth folder?", "Skewer keeps its backups in it.", there.map { f -> Triple(where(a, f), place(f.path)) { SkewerBackup.chosen(a, f); go(f) } })
+            return
+        }
+        if (!make) { SkewerMessage.show("No Hearth folder found", ok = false); return }
+        val roots = runCatching { a.getSystemService(android.os.storage.StorageManager::class.java).storageVolumes.filter { it.state == "mounted" }.sortedBy { !it.isPrimary }.mapNotNull { v -> v.directory?.let { it to v.isPrimary } } }.getOrDefault(emptyList())
+        choose(a, "Make a Hearth folder?", "One folder for Hearth and its apps. Skewer keeps its backups in it, and nothing else changes.", roots.map { (r, own) ->
+            Triple(if (own) "On internal storage" else "On the SD card", place(File(r, "Hearth").path)) { work(a, { SkewerBackup.make(r) }) { go(it) } }
+        })
+    }
+    private fun where(a: Activity, f: File) = if (f.path.startsWith(android.os.Environment.getExternalStorageDirectory().path)) "On internal storage" else "On the SD card"
+
+    /** Off the main thread, then the rest on it. What went wrong is said in its own words. */
+    private fun <T> work(a: Activity, job: () -> T, then: (T) -> Unit) {
+        Thread({
+            val r = runCatching(job)
+            a.runOnUiThread {
+                if (a.isDestroyed) return@runOnUiThread
+                r.onSuccess(then).onFailure { e -> android.util.Log.w("skewer", "backup", e); SkewerMessage.show(e.message?.takeIf { e is java.io.IOException && it.length < 60 } ?: "That did not work", ok = false) }
+            }
+        }, "skewer-backup").start()
+    }
+
+    // ---- The questions, as SavesPlace asks
+
+    private fun choose(a: Activity, title: String, text: String, rows: List<Triple<String, String, () -> Unit>>) {
+        val v = a.window.decorView
+        open(a, title, (if (text.isEmpty()) emptyList() else listOf(PageItem(PageItem.TEXT, text, "", v))), rows, emptyList())
+    }
+    private fun question(a: Activity, title: String, text: String, yes: String, go: () -> Unit) =
+        open(a, title, listOf(PageItem(PageItem.TEXT, text, "", a.window.decorView)), emptyList(), listOf(yes to go))
+
+    /** Every one starts on what changes nothing: Cancel, where a button does something. */
+    private fun open(a: Activity, title: String, head: List<PageItem>, rows: List<Triple<String, String, () -> Unit>>, buttons: List<Pair<String, () -> Unit>>) {
+        val v = a.window.decorView
+        var p: Popup? = null
+        val close = { p?.let { Popups.closed(it) }; Unit }
+        val back = { FireSounds.play(FireSound.Back); close() }
+        val items = head + rows.map { (name, line, run) -> PageItem(PageItem.ROW, name, line, v).also { it.opens = true; it.act = Runnable { close(); run() } } }
+        val all = listOf(PopupButton("Cancel", false, true, false) { back() }) + buttons.map { (name, run) -> PopupButton(name, true, true, true) { FireSounds.play(FireSound.Select); close(); run() } }
+        val facts = PopupFacts(title, items, all, -1)
+        p = Popup(a, { facts }) { back() }
+        Popups.open(p)
+    }
+}

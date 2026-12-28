@@ -1,0 +1,329 @@
+# Every place in the code that keeps something in Android's settings files (SkewerBackupTest.everySettingIsSorted).
+# File, the key as it is written in the code, the settings file, and where it goes:
+#   backup      in the backup of the settings (whatever SkewerBackup does not name is in it)
+#   device      belongs only to this device: SkewerBackup.STORES names the key, or SkewerBackup.DEVICE the whole file
+#   no setting  not kept in a settings file (a screen's state, a message between screens)
+AdvancedSettings.java	key(name, titleId)	launcher	backup
+AmiiboSwitch.java	ALL	peanuts_amiibo	backup
+AmiiboSwitch.java	PICTURES	peanuts_amiibo	backup
+AmiiboSwitch.java	key(titleId)	peanuts_amiibo	backup
+BuildLogShare.java	t	-	no setting
+BuildLogUi.java	SAVE	peanuts_buildlog	device
+CompanionSection.java	KEY_SECOND_SCREEN + titleId	peanuts	backup
+ControllersActivity.java	"mode"	-	no setting
+ControllersActivity.java	"player"	-	no setting
+Cracked.java	KEY	peanuts	backup
+Cracked.java	SEEN	peanuts	backup
+CrtFilter.java	"crt_bottom"	launcher	backup
+CrtFilter.java	"crt_mode"	launcher	backup
+CrtFilter.java	Prefs.gameKey("crt_mode", titleId)	launcher	backup
+CustomTheme.java	"accent"	peanuts_custom	backup
+CustomTheme.java	"both"	peanuts_custom	backup
+CustomTheme.java	"colour"	peanuts_custom	backup
+CustomTheme.java	"corners"	peanuts_custom	backup
+CustomTheme.java	"dim"	peanuts_custom	backup
+CustomTheme.java	"focus"	peanuts_custom	backup
+CustomTheme.java	"ground"	peanuts_custom	backup
+CustomTheme.java	"had_picture"	peanuts_custom	device
+CustomTheme.java	"kind"	peanuts_custom	backup
+CustomTheme.java	"missing_told"	peanuts_custom	device
+CustomTheme.java	"panels"	peanuts_custom	backup
+CustomTheme.java	key	peanuts_custom	backup
+DevView.java	KEY	peanuts_devview	backup
+DriverActivity.java	a.url	peanuts_drivers	device
+Edition.java	Prefs.gameKey("edition_program1", appId)	launcher	backup
+FixOffer.java	FixFinder.offeredKey(f.name, id)	launcher	device
+Game.java	"list"	games	device
+GameActivity.java	Prefs.gameKey("readiness_seen", id)	launcher	device
+GameCopy.java	"copied_from_" + dest.getName()	launcher	device
+GameLink.java	GameLive.EXTRA_ANSWER	-	no setting
+GameReturn.java	"display"	peanuts_game_return	device
+GameReturn.java	"game"	peanuts_game_return	device
+GameReturn.java	"name"	peanuts_game_return	device
+GameReturn.java	"pack"	peanuts_game_return	device
+GameReturn.java	"title_id"	peanuts_game_return	device
+GameScreen.kt	"favorites"	skewer	backup
+GameSettings.java	dev.peanuts.touch.KitLayouts.choiceKey(g.titleId)	touch_controls	backup
+GameUpscaler.java	"ndsr_choice2"	launcher	backup
+GameUpscaler.java	"ndsr_sharp"	launcher	backup
+GameUpscaler.java	Prefs.gameKey("dlss_mode", titleId)	launcher	backup
+GameUpscaler.java	Prefs.gameKey("dlss_sharp", titleId)	launcher	backup
+GameUpscaler.java	Prefs.gameKey("gsr2_clarity", titleId)	launcher	backup
+GameUpscaler.java	Prefs.gameKey("ndsr_choice2", titleId)	launcher	backup
+GameUpscaler.java	Prefs.gameKey("ndsr_sharp", titleId)	launcher	backup
+GameUpscaler.java	k	launcher	backup
+GpuDriver.java	"gpu_driver"	launcher	device
+GpuDriver.java	k	launcher	device
+HomeScreen.kt	"favorites"	skewer	backup
+HudSettings.java	"overlay"	launcher	backup
+HudSettings.java	"overlay_" + f.getKey()	launcher	backup
+HudSettings.java	"overlay_" + k	launcher	backup
+HudSettings.java	"overlay_" + key	launcher	backup
+HudSettings.java	"overlay_driver"	launcher	backup
+HudSettings.java	Hud.CORNER	launcher	backup
+HudSettings.java	Hud.HIDE_FOR_STATS	launcher	backup
+HudSettings.java	Hud.PRESET	launcher	backup
+HudSettings.java	Hud.SCALE	launcher	backup
+HudSettings.java	Hud.STYLE	launcher	backup
+HudSettings.java	OWN	launcher	backup
+HudSettings.java	to	launcher	backup
+InGamePeanuts.java	"note_" + id	peanuts_panel	backup
+KitFile.java	TITLE	kit_file	device
+KitsPage.java	"filter"	-	no setting
+KitsPage.java	"removing"	-	no setting
+LibraryViews.kt	"grid_size"	skewer	backup
+LinkPlay.java	k("addr", id)	launcher	backup
+LinkPlay.java	k("internet", id)	launcher	backup
+LinkPlay.java	k("mode", id)	launcher	backup
+LinkPlay.java	k("room", id)	launcher	backup
+LocalStart.java	PlayerId.PREF	peanuts	device
+Lsfg.java	"lsfg_flow"	launcher	backup
+Lsfg.java	"lsfg_mult"	launcher	backup
+Lsfg.java	"lsfg_target"	launcher	backup
+Lsfg.java	k	launcher	backup
+Lsfg.java	m.getKey()	launcher	backup
+MainActivity.java	"game_settings"	-	no setting
+MainActivity.java	"game_settings_id"	-	no setting
+MainActivity.java	"settings"	-	no setting
+MainActivity.java	rememberKey	launcher	device
+Nextendo.java	NextendoProvider.REJECTED	-	no setting
+Nextendo.java	NextendoProvider.UID	-	no setting
+Nextendo.java	SHOW_PLAYING + uid	peanuts_online_choices	backup
+NextendoStore.java	WAIT	peanuts_online_versions	device
+NextendoStore.java	k	peanuts_online_versions	device
+OnlineAccount.java	NOTICE_SEEN	peanuts	backup
+OnlineArea.java	key(titleId)	peanuts_online	backup
+PackCheck.java	k	packcheck	device
+PackUpgrade.java	key	peanuts_pack	device
+PadPrefs.java	"by:" + what + sent	controllers	backup
+PadPrefs.java	"last:" + what + sent	controllers	device
+PadPrefs.java	"page_left"	controllers	device
+PadPrefs.java	what + own	controllers	backup
+PadPrefs.java	what + sent	controllers	backup
+PcWatch.java	"ignore"	peanuts_pc	device
+PcWatch.java	"last_at"	peanuts_pc	device
+PcWatch.java	"last_pc"	peanuts_pc	device
+PeanutsPrefs.java	"amiibo_when"	peanuts_panel	backup
+PeanutsPrefs.java	"beta_updates"	peanuts	backup
+PeanutsPrefs.java	"bottom_screen"	peanuts	backup
+PeanutsPrefs.java	"bottom_screen_games"	peanuts	backup
+PeanutsPrefs.java	"bottom_screen_games_page"	peanuts	backup
+PeanutsPrefs.java	"build_dir"	peanuts	device
+PeanutsPrefs.java	"build_dirs_extra"	peanuts	device
+PeanutsPrefs.java	"build_only_charging"	peanuts	backup
+PeanutsPrefs.java	"build_overnight"	peanuts	backup
+PeanutsPrefs.java	"companion_beside"	peanuts_beside	backup
+PeanutsPrefs.java	"companion_brightness"	peanuts	backup
+PeanutsPrefs.java	"companions_auto"	peanuts	backup
+PeanutsPrefs.java	"developer_readout"	peanuts	backup
+PeanutsPrefs.java	"direct_nsp"	peanuts	backup
+PeanutsPrefs.java	"firmware_read"	peanuts	device
+PeanutsPrefs.java	"glass_panels"	peanuts	backup
+PeanutsPrefs.java	"home_view"	peanuts	backup
+PeanutsPrefs.java	"home_zoom_" + view	peanuts	backup
+PeanutsPrefs.java	"kits_ahead"	peanuts	backup
+PeanutsPrefs.java	"kits_mobile"	peanuts	backup
+PeanutsPrefs.java	"kits_next"	peanuts	backup
+PeanutsPrefs.java	"learn_shaders"	peanuts	backup
+PeanutsPrefs.java	"library_sort"	peanuts	backup
+PeanutsPrefs.java	"library_sort_grouped"	peanuts	backup
+PeanutsPrefs.java	"menu_layout"	peanuts_panel	backup
+PeanutsPrefs.java	"menu_layout_asked"	peanuts_panel	device
+PeanutsPrefs.java	"menu_layout_at"	peanuts_panel	backup
+PeanutsPrefs.java	"menu_layout_pick"	peanuts_panel	backup
+PeanutsPrefs.java	"menu_layout_pick_at"	peanuts_panel	backup
+PeanutsPrefs.java	"mix_audio"	peanuts	backup
+PeanutsPrefs.java	"mods_tab"	peanuts	backup
+PeanutsPrefs.java	"motion_reduced"	peanuts_panel	backup
+PeanutsPrefs.java	"motion_reduced_at"	peanuts_panel	backup
+PeanutsPrefs.java	"page_" + titleId	peanuts	backup
+PeanutsPrefs.java	"picture_for"	peanuts	device
+PeanutsPrefs.java	"quick_key"	peanuts	backup
+PeanutsPrefs.java	"save_dir"	peanuts	device
+PeanutsPrefs.java	"setup_" + what	peanuts	device
+PeanutsPrefs.java	"setup_done"	peanuts	device
+PeanutsPrefs.java	"smooth"	peanuts	backup
+PeanutsPrefs.java	"smooth_" + key	peanuts	backup
+PeanutsPrefs.java	"stats_brightness"	peanuts	backup
+PeanutsPrefs.java	"stats_graph_live"	peanuts	backup
+PeanutsPrefs.java	"stats_guard_" + guard	peanuts	backup
+PeanutsPrefs.java	"stats_guard_auto_dim"	peanuts	backup
+PeanutsPrefs.java	"stats_migrated"	peanuts	backup
+PeanutsPrefs.java	"stats_shown"	peanuts	backup
+PeanutsPrefs.java	"swap_screens"	peanuts	backup
+PeanutsPrefs.java	"tab"	peanuts_panel	backup
+PeanutsPrefs.java	"theme"	peanuts	backup
+PeanutsPrefs.java	"tv_companion"	peanuts	backup
+PeanutsPrefs.java	"tv_play"	peanuts	backup
+PeanutsPrefs.java	extraKey	peanuts	device
+PeanutsPrefs.java	k	peanuts	backup
+PeanutsPrefs.java	key(s.getKey(), "first_seen")	peanuts	backup
+PeanutsPrefs.java	key(titleId, "companion_kept")	peanuts	backup
+PeanutsPrefs.java	key(titleId, "dlc")	peanuts	backup
+PeanutsPrefs.java	key(titleId, "dlc_out")	peanuts	backup
+PeanutsPrefs.java	key(titleId, "install_companion")	peanuts	backup
+PeanutsPrefs.java	key(titleId, "kit_fix_seen")	peanuts	backup
+PeanutsPrefs.java	key(titleId, "mods_tab")	peanuts	backup
+PeanutsPrefs.java	key(titleId, "update_version")	peanuts	backup
+PeanutsPrefs.java	key(titleId, shape)	peanuts	backup
+PeanutsPrefs.java	singles[i]	peanuts	device
+PickedNup.java	key	picked	device
+PnkFeedClient.java	KEY_ALLOWED	pnk_feed	backup
+PnkFeedClient.java	KEY_BASE_URL	pnk_feed	device
+PnkFeedClient.java	KEY_EVAL_APP	pnk_feed	device
+PnkFeedClient.java	KEY_LAST_ERROR	pnk_feed	device
+PnkFeedClient.java	KEY_LAST_FETCHED_MS	pnk_feed	device
+PnkFeedClient.java	KEY_LAST_GENERATED_AT	pnk_feed	device
+PnkFeedClient.java	KEY_LAST_SERIAL	pnk_feed	device
+PnkFeedClient.java	KEY_PROMPT_SEEN	pnk_feed	backup
+PnkFeedClient.java	key	pnk_feed	device
+PnkMigration.java	KEY_DONE_VERSION	pnk_migration	device
+PnkTrust.java	KEY_DELEGATIONS_SERIAL	pnk_trust	device
+PnkTrust.java	KEY_LAST_ERROR	pnk_trust	device
+PnkTrust.java	KEY_LAST_UPDATED_MS	pnk_trust	device
+PnkTrust.java	KEY_REVOCATIONS_SERIAL	pnk_trust	device
+PnkTrust.java	KEY_ROOT_KEY_ID	pnk_trust	device
+Popups.java	key	peanuts	backup
+Power.java	"power_" + titleId	peanuts_panel	backup
+Prefs.java	"adb_control"	launcher	device
+Prefs.java	"bananas_popped"	launcher	backup
+Prefs.java	"drs2"	launcher	backup
+Prefs.java	"folder_" + key	launcher	device
+Prefs.java	"fps_cap"	launcher	backup
+Prefs.java	"keep_screen_preparing"	launcher	backup
+Prefs.java	"overlay"	launcher	backup
+Prefs.java	"overlay_" + key	launcher	backup
+Prefs.java	"pad_first"	launcher	device
+Prefs.java	"pad_map"	launcher	backup
+Prefs.java	"panel_hint"	launcher	backup
+Prefs.java	"panel_pad"	launcher	backup
+Prefs.java	"panel_size"	launcher	backup
+Prefs.java	"panel_text"	launcher	backup
+Prefs.java	"pin_threads"	launcher	backup
+Prefs.java	"rotation"	launcher	backup
+Prefs.java	"rumble"	launcher	backup
+Prefs.java	"tester_rows"	launcher	backup
+Prefs.java	"vk_facts@" + Recommend.SYSTEM	launcher	device
+Prefs.java	"vk_facts@" + driverChoice	launcher	device
+Prefs.java	"vk_info@" + driverChoice	launcher	device
+Prefs.java	"window"	launcher	backup
+Prefs.java	gameKey("cheats", titleId)	launcher	backup
+Prefs.java	gameKey("cheats_on", titleId)	launcher	backup
+Prefs.java	gameKey("decouple", titleId)	launcher	backup
+Prefs.java	gameKey("drs2", titleId)	launcher	backup
+Prefs.java	gameKey("fps_cap", titleId)	launcher	backup
+Prefs.java	gameKey("full_vegetation", titleId)	launcher	backup
+Prefs.java	gameKey("hold60", titleId)	launcher	backup
+Prefs.java	gameKey("host_rates", titleId)	launcher	backup
+Prefs.java	gameKey("motion_pct", titleId)	launcher	backup
+Prefs.java	gameKey("opt_" + env, titleId)	launcher	backup
+Prefs.java	gameKey("opt_" + o.env, titleId)	launcher	backup
+Prefs.java	gameKey("own_rate", titleId)	launcher	backup
+Prefs.java	gameKey("pause_return", titleId)	launcher	backup
+Prefs.java	gameKey("picture_size", titleId)	launcher	backup
+Prefs.java	gameKey("pin_threads", titleId)	launcher	backup
+Prefs.java	gameKey("ram_saver", titleId)	launcher	backup
+Prefs.java	gameKey("rumble", titleId)	launcher	backup
+Prefs.java	gameKey("scene_res", titleId)	launcher	backup
+Prefs.java	gameKey("stretch", titleId)	launcher	backup
+Prefs.java	gameKey("vk_classic_rp", titleId)	launcher	backup
+Prefs.java	gameKey("vk_instance", titleId)	launcher	backup
+Prefs.java	gameKey("vk_pso_async", titleId)	launcher	backup
+Prefs.java	gameKey("vk_skip_layers", titleId)	launcher	backup
+Prefs.java	gameKey(FPS_LIST, titleId)	launcher	backup
+Prefs.java	id == null ? "pad_map" : gameKey("pad_map", id)	launcher	backup
+Prefs.java	key	launcher	backup
+Prefs.java	marker	launcher	backup
+ResScale.java	KEY	launcher	backup
+ResScale.java	Prefs.gameKey(KEY, id)	launcher	backup
+SaveBack.java	"save_keep_" + id	peanuts_panel	device
+SaveGuard.java	"guard_" + titleId	peanuts_panel	backup
+ScreenMode.java	KEY	launcher	backup
+ScreenMode.java	Prefs.gameKey(KEY, id)	launcher	backup
+ShaderUpgradeUi.java	REFUSED	peanuts_shader_upgrade	device
+ShaderUpgradeUi.java	ShaderUpgrade.KEY_PACK	-	no setting
+ShaderUpgradeUi.java	ShaderUpgrade.KEY_TITLE	-	no setting
+ShaderWatch.java	"learn_" + titleId	peanuts_panel	backup
+SiteLink.java	"offset_s"	peanuts_site	device
+SiteReports.java	"daily"	peanuts_site	device
+SiteSend.java	"send_build"	peanuts_site_send	device
+SkewerBackup.kt	"backup_folder"	skewer	device
+SkewerBackup.kt	"last_backup"	skewer	device
+SkewerBackup.kt	"weekly_backup"	skewer	backup
+SkewerBackup.kt	k	-	no setting
+SkewerBridge.java	"second_black"	skewer	backup
+SkewerBridge.java	"setup_runs"	skewer	device
+SkewerFeel.kt	key	skewer	backup
+SkewerFeel.kt	key + AT	skewer	backup
+SkewerLook.kt	"accent"	skewer	backup
+SkewerLook.kt	"buttons_note"	skewer	device
+SkewerLook.kt	"controller"	skewer	backup
+SkewerLook.kt	"follow_hearth"	skewer	backup
+SkewerLook.kt	"hearth_accent"	skewer	device
+SkewerLook.kt	"hearth_confirm"	skewer	device
+SkewerLook.kt	"hearth_dark"	skewer	device
+SkewerLook.kt	"hearth_folder"	skewer	device
+SkewerLook.kt	"hearth_letter"	skewer	device
+SkewerLook.kt	"hearth_mode"	skewer	device
+SkewerLook.kt	"hearth_roms"	skewer	device
+SkewerLook.kt	"hearth_volume"	skewer	device
+SkewerLook.kt	"mode"	skewer	backup
+SkewerLook.kt	"print_swapped"	skewer	backup
+SkewerLook.kt	"sort"	skewer	backup
+SkewerLook.kt	"sound_volume"	skewer	backup
+SkewerLook.kt	"view"	skewer	backup
+SkewerLook.kt	key	skewer	backup
+SkewerSplash.kt	FULL_SEEN	skewer	device
+SmallerApp.java	"answered"	peanuts_smaller_app	device
+SmallerApp.java	"asked"	peanuts_smaller_app	device
+Sounds.java	KEY	peanuts_panel	backup
+Themes.java	k	peanuts_unlocks	backup
+TouchColors.java	"designs"	touch_controls	backup
+TouchColors.java	"layout.bak"	touch_controls	backup
+TouchColors.java	"layout.bak2"	touch_controls	backup
+TouchColors.java	GameLayouts.ALL	touch_controls	backup
+TouchControls.java	"grid"	touch_controls	backup
+TouchControls.java	"large_size"	touch_controls	backup
+TouchControls.java	"layout.bak"	touch_controls	backup
+TouchControls.java	"layout.bak2"	touch_controls	backup
+TouchControls.java	"log"	touch_controls	backup
+TouchControls.java	"picture@" + prof	touch_controls	backup
+TouchControls.java	"shown"	touch_controls	backup
+TouchControls.java	ControllerSettings.gameKey("mode", titleId)	touch_controls	backup
+TouchControls.java	ControllerSettings.gameKey("opacity", titleId)	touch_controls	backup
+TouchControls.java	ControllerSettings.gameKey("scale", titleId)	touch_controls	backup
+TouchControls.java	GameLayouts.ALL	touch_controls	backup
+TouchControls.java	KitLayouts.choiceKey(titleId)	touch_controls	backup
+TouchControls.java	Presets.key(titleId)	touch_controls	backup
+TouchControls.java	gameKey	touch_controls	backup
+TouchControls.java	right ? "stick_r" : "stick_l"	touch_controls	backup
+TouchPage.java	"grid_size"	touch_controls	backup
+TouchPage.java	"large_size"	touch_controls	backup
+TouchPage.java	EditorBackdrop.PREF	touch_controls	backup
+TouchPage.java	k("button")	touch_controls	backup
+TouchPage.java	k("hide_after")	touch_controls	backup
+TouchPage.java	k("mode")	touch_controls	backup
+TouchPage.java	k(PressFeel.FEEL)	touch_controls	backup
+TouchPage.java	k(PressFeel.OWN)	touch_controls	backup
+TouchPage.java	k(key)	touch_controls	backup
+TouchPage.java	k(right ? "stick_r" : "stick_l")	touch_controls	backup
+TouchPage.java	key	touch_controls	backup
+TouchPage.java	x.getKey()	touch_controls	backup
+TouchSkins.java	key()	touch_controls	backup
+Tour.kt	"menu_tour_seen"	skewer	device
+Tour.kt	"tour_due"	skewer	device
+Updates.java	"installing"	peanuts_update	device
+Updates.java	"installing_version"	peanuts_update	device
+Updates.java	"running"	peanuts_update	device
+Updates.java	"shown"	peanuts_update	device
+Updates.java	"skipped"	peanuts_update	device
+Updating.kt	"update_check"	skewer	backup
+Updating.kt	"update_known"	skewer	device
+Updating.kt	"update_looked"	skewer	device
+Upstream.java	"added"	ondevice	device
+Users.java	KEY	launcher	backup
+Users.java	KEY_DEFAULT	launcher	backup
+UsersPrefs.java	"always_" + titleId	peanuts_users	backup
+UsersPrefs.java	"last_" + titleId	peanuts_users	backup
+UsersPrefs.java	"who_plays"	peanuts_users	backup
+WhoPlaysActivity.java	"picked"	-	no setting

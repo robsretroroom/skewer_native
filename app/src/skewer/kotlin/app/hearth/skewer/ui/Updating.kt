@@ -59,6 +59,7 @@ object SkewerUpdate {
     @JvmStatic fun start(a: Activity): Boolean {
         if (!listens) { listens = true; val app = a.applicationContext; Updates.listen { heard(app) } }
         started = android.os.SystemClock.uptimeMillis()
+        app.hearth.skewer.SkewerBackup.opened(a, dev.peanuts.PeanutsPrefs.setupDone(a))
         return automatic(a) && due(a)
     }
 

@@ -702,6 +702,10 @@ public final class SkewerBridge {
         c.addView(new PUi.Setting(a, "", "Saves place", v -> savesPlace(a)).chevron(a).value(folder.isEmpty() ? "" : folder.get(0)).view);
         c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.BRING, v -> app.hearth.skewer.ui.Bring.open(a, null)).chevron(a).value("All games at once").view);
         c.addView(new PUi.Setting(a, "", "Check automatically", null).value("At most once a day").toggle(a, app.hearth.skewer.ui.SkewerUpdate.automatic(a), (b, on) -> app.hearth.skewer.ui.SkewerUpdate.automatic(a, on)).view);
+        PUi.Setting restore = new PUi.Setting(a, "", "Restore", v -> app.hearth.skewer.ui.BackupAsk.restore(a)).chevron(a).value(app.hearth.skewer.ui.BackupAsk.newest(a));
+        c.addView(new PUi.Setting(a, "", "Back up now", v -> app.hearth.skewer.ui.BackupAsk.now(a, () -> restore.value(app.hearth.skewer.ui.BackupAsk.newest(a)))).chevron(a).value(app.hearth.skewer.ui.BackupAsk.line(a)).view);
+        c.addView(new PUi.Setting(a, "", "Weekly backup", null).value("Keeps the newest ten").toggle(a, app.hearth.skewer.SkewerBackup.weekly(a), (b, on) -> app.hearth.skewer.SkewerBackup.weekly(a, on)).view);
+        c.addView(restore.view);
         String asHearth = there && follows ? "As in Hearth. " : "";
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
                 i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "Follow system" : up(mode))).view);
