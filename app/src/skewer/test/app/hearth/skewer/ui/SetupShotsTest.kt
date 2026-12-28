@@ -74,3 +74,27 @@ class SetupShotsTest : Shots() {
         prefs { clear() }
     }
 }
+
+/** The steps that hold the most, on a low screen with large letters: what they hold scrolls, the title and the buttons stay. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w740dp-h360dp-land-hdpi")
+class SetupLowShotsTest : Shots() {
+    @org.junit.Before fun letters() = org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+    @org.junit.After fun usual() = org.robolectric.RuntimeEnvironment.setFontScale(1f)
+    @Suppress("UNCHECKED_CAST")
+    @Test fun most() {
+        keysOnly()
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().putString("hearth_mode", "dark").putString("hearth_confirm", "bottom").commit()
+        val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
+        used.value = true
+        val one = { access: Boolean -> SetupFacts(access, false, false, false, null, emptyList(), 0, null, false, {}, {}, {}, {}, {}, "/storage/emulated/0/Hearth/Roms/switch", {}, {}, null, {}).also { it.hearthFound = 3; it.bringSaves = Runnable {} } }
+        shot("setup-low-1", w = 1110, h = 540) { SetupScreen(one(true), {}, 0) }
+        shot("setup-low-2", w = 1110, h = 540) { SetupScreen(one(true), {}, 1) }
+        shot("setup-low-3", w = 1110, h = 540) { SetupScreen(one(true), {}, 2) }
+        shot("setup-low-4", w = 1110, h = 540) { SetupScreen(one(true), {}, 3) }
+        shot("setup-low-5", w = 1110, h = 540) { SetupScreen(one(false), {}, 4) }
+        used.value = false
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
+    }
+}

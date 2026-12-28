@@ -63,7 +63,9 @@ abstract class WalkBase {
     protected fun tell() { for (x in wrong) println("STATE BAD " + x.replace("<", "(")); assertTrue(wrong.joinToString("\n"), wrong.isEmpty()) }
 }
 
-class WalkSetupTest : WalkBase() {
+open class WalkSetupTest : WalkBase() {
+    protected open val low = false
+    protected open val pic = "walk-setup-"
     /** The first setup with a controller: after Next the button has the focus on the new page too, and one press of the D-pad leaves it; the focus stays where it went. */
     @Test fun walk() {
         ready()
@@ -78,9 +80,15 @@ class WalkSetupTest : WalkBase() {
         println("STATE SETUP 1 ${at()} has=${l.view.hasFocus()}")
         fun next(step: Int) { for (i in 0 until 8) key(20); if (step > 2 && at()!!.left < 440) key(22); key(96, 1200); println("STATE SETUP $step ${at()}") }
         fun who() = app.hearth.skewer.ui.Focused.let { "${at()} who=${System.identityHashCode(it.who)} wanted=${System.identityHashCode(it.wanted)}" }
+        /** Down and up through a step: whatever gets the focus is in sight, and the button at the end stays above the bar. */
+        fun through(step: Int) {
+            for (k in List(9) { 20 } + List(9) { 19 }) { key(k, 300); val b = at()!!; assertTrue("step $step: in sight, $b of ${l.view.height}", b.height > 30 && b.top >= 0 && b.bottom <= l.view.height) }
+        }
+        if (low) through(1)
         for (step in 2..5) {
             next(step)
-            app.hearth.skewer.ui.Shots.put("walk-setup-$step", l.view)
+            app.hearth.skewer.ui.Shots.put("$pic$step", l.view)
+            if (low) { through(step); continue }
             // the page knows its item has the focus: else it asks for it on and on and pulls it back from the next press
             assertTrue("step $step: the page knows what has the focus, ${who()}", app.hearth.skewer.ui.Focused.let { it.who === it.wanted })
             val first = at()!!
@@ -90,6 +98,15 @@ class WalkSetupTest : WalkBase() {
             org.junit.Assert.assertEquals("step $step: the focus stays there", down, at())
         }
     }
+}
+
+/** The same on a low screen with Android's largest usual letters. */
+@Config(sdk = [34], qualifiers = "w740dp-h360dp-land-hdpi")
+class WalkSetupLowTest : WalkSetupTest() {
+    override val low = true
+    override val pic = "walk-setup-low-"
+    @org.junit.Before fun letters() = org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+    @org.junit.After fun usual() = org.robolectric.RuntimeEnvironment.setFontScale(1f)
 }
 
 class WalkLookTest : WalkBase() { @Test fun walk() = settings("hearth", "look", "library", "building") }

@@ -34,6 +34,11 @@ import app.hearth.skewer.firelight.FireSettingValue
 import app.hearth.skewer.firelight.FireSwitch
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireListFade
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import app.hearth.skewer.firelight.fireText
+import app.hearth.skewer.firelight.FireScrollEnds
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireApp
 import app.hearth.skewer.firelight.FireButton
@@ -166,19 +171,24 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); at = step - 1 } else if (s.leave != null) { FireSounds.play(FireSound.Back); s.leave?.run() } else Closing.back(SkewerPages.activity()) }
     SideEffect { setKeys(Keys(b = back)) }
     LaunchedEffect(name, s.access) { (if (open != null || name == "Folders" || name == LOOK) first else nextSpot).take() }
+    // a low screen or large letters: the step's words scroll with what it holds, so the title and the buttons keep their room
+    val low = LocalConfiguration.current.screenHeightDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 400
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
     Ground(over = { if (step == 0) Closing.Note(this) }) {
         FireSetupFrame(
-            FireApp.Skewer, pal, steps, step, title, text = text, compact = narrow, animate = anim,
+            FireApp.Skewer, pal, steps, step, title, text = if (low) null else text, compact = narrow, animate = anim,
             hints = shownHints(listOfNotNull(FireHint("A", "Select"), if (step > 0 || s.leave != null) FireHint("B", "Back", onClick = back) else null)),
             content = {
                 val per = if (upright()) 1 else 2
-                val scroll = androidx.compose.foundation.rememberScrollState()
+                val scroll = remember(name) { androidx.compose.foundation.ScrollState(0) }
                 val body: @Composable () -> Unit = {
-                    cards.chunked(per).forEach { row ->
+                    if (low) BasicText(text, style = fireText(16.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 24.sp))
+                    val lines = cards.chunked(per)
+                    lines.forEachIndexed { at, row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
                             row.forEach { o ->
                                 Press(o.run, Modifier.weight(1f).fillMaxHeight(), focus = if (o === (open ?: if (name == "Folders") cards[1] else null)) first else null) { f ->
+                                    FireScrollEnds(f, at == 0, at == lines.lastIndex && rows.isEmpty(), scroll, anim)
                                     FireOptionCard(o.title, o.sub, pal, f, Modifier.fillMaxWidth().fillMaxHeight(), animate = anim, task = o.done?.let { FireSetupTask(it, o === open) })
                                 }
                             }
@@ -188,15 +198,15 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         rows.forEachIndexed { i, r ->
                             Press(r.run, focus = if (name == LOOK && i == 0) first else null) { f ->
+                                FireScrollEnds(f, i == 0 && cards.isEmpty(), i == rows.lastIndex && name != LOOK, scroll, anim)
                                 FireSettingRow(r.title, pal, f, sub = r.sub, animate = anim) { if (r.on != null) FireSwitch(r.on, pal, onFocusFill = f) else FireSettingValue(r.value, pal, f, animate = anim) }
                             }
                         }
                         if (name == LOOK) AccentChoice()
                     }
                 }
-                // a step whose content may not fit scrolls it, not the words above; the room around keeps the focus's glow whole
-                if (rows.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(if (upright()) 12.dp else FireSpec.GAP)) { body() }
-                else Column(Modifier.weight(1f, fill = false).wider(10.dp).fireListFade(scroll).verticalScroll(scroll).padding(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { body() }
+                // what a step holds scrolls when it doesn't fit, never the title or the buttons; the room around keeps the focus's glow whole
+                Column(Modifier.weight(1f, fill = false).wider(10.dp).fireListFade(scroll).verticalScroll(scroll).padding(10.dp), verticalArrangement = Arrangement.spacedBy(if (upright() || rows.isNotEmpty()) 12.dp else FireSpec.GAP)) { body() }
             },
             buttons = {
                 if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
@@ -207,9 +217,9 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     }
 }
 
-/** As wide as its place and [by] more on each side, where only a glow lies. */
+/** As large as its place and [by] more on every side, where only a glow lies. */
 private fun Modifier.wider(by: androidx.compose.ui.unit.Dp) = layout { m, room ->
     val e = by.roundToPx()
-    val p = m.measure(room.copy(minWidth = 0, maxWidth = room.maxWidth + 2 * e))
-    layout(p.width - 2 * e, p.height) { p.place(-e, 0) }
+    val p = m.measure(room.copy(minWidth = 0, minHeight = 0, maxWidth = room.maxWidth + 2 * e, maxHeight = if (room.hasBoundedHeight) room.maxHeight + 2 * e else room.maxHeight))
+    layout(p.width - 2 * e, (p.height - 2 * e).coerceAtLeast(0)) { p.place(-e, -e) }
 }
