@@ -89,6 +89,11 @@ public final class Pop {
         up = new java.lang.ref.WeakReference<>(d);
         d.setOnKeyListener((x, k, e) -> {
             if (before != null && before.onKey(x, k, e)) return true;
+            View on = d.getCurrentFocus();
+            if (on instanceof Row && ((Row) on).free() && (k == keys.apply(e.getDeviceId())[1] || k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE)) {   // an unlocked row first: B puts its value back, the dialog stays
+                if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { MenuFeel.back(on); ((Row) on).cancel(); }
+                return true;
+            }
             if (!pad(e)) return false;
             int[] cb = keys.apply(e.getDeviceId());
             if (k == cb[1]) { if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { MenuFeel.back(d.getWindow().getDecorView()); d.cancel(); } return true; }
@@ -243,17 +248,29 @@ public final class Pop {
     }
 
     /** "A Select  B Back", with what is printed on the attached controller's own buttons */
-    static final String DOES_A = "does_a", DOES_B = "does_b";
+    static final String DOES_A = "does_a", DOES_B = "does_b", CHOOSES = "chooses", ARROWS = "\u25C0\uFE0E\u25B6\uFE0E";
     /** Skewer: what A and B do now, in the hints under this view; nothing without a controller, which has no hints */
     static void does(View in, String a, String b) {
         TextView x = in.findViewWithTag(DOES_A), y = in.findViewWithTag(DOES_B);
         if (x != null) x.setText(a);
         if (y != null) y.setText(b);
     }
+    /** ... and whether left and right choose (a row is unlocked) */
+    static void does(View in, String a, String b, boolean arrows) {
+        does(in, a, b);
+        View l = in.findViewWithTag(CHOOSES);
+        if (l != null) l.setVisibility(arrows ? View.VISIBLE : View.GONE);
+    }
     public static LinearLayout hints(Context c) {
         LinearLayout h = new LinearLayout(c);
         h.setOrientation(LinearLayout.HORIZONTAL);
         h.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout arrows = new LinearLayout(c);
+        arrows.setGravity(Gravity.CENTER_VERTICAL);
+        arrows.setTag(CHOOSES);
+        arrows.setVisibility(View.GONE);
+        hint(arrows, ARROWS, "Change");
+        h.addView(arrows);
         hint(h, app.hearth.skewer.SkewerLook.letter(c, true), "Select");
         h.getChildAt(h.getChildCount() - 1).setTag(DOES_A);
         hint(h, app.hearth.skewer.SkewerLook.letter(c, false), "Back");
@@ -262,15 +279,21 @@ public final class Pop {
         return h;
     }
 
-    /** Skewer: the quick menu's own bar, in the kit's sizes: A Select, L1 R1 Tab, B Close (or Back from a page of a tab) */
-    public static LinearLayout menuHints(Context c, String back, Runnable onBack, java.util.function.IntConsumer step) {
+    /** Skewer: the quick menu's own bar, in the kit's sizes: A Select (Change on a row with a value), L1 R1 Tab, B Close or Back; on an unlocked row Change, Confirm and Cancel */
+    public static LinearLayout menuHints(Context c, String a, String back, boolean free, Runnable onBack, java.util.function.IntConsumer step) {
         LinearLayout h = new LinearLayout(c);
         h.setGravity(Gravity.CENTER_VERTICAL);
-        big(h, app.hearth.skewer.SkewerLook.letter(c, true), "Select", null);
+        h.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        if (free) {
+            big(h, ARROWS, "Change", null);
+            big(h, app.hearth.skewer.SkewerLook.letter(c, true), "Confirm", null);
+            big(h, app.hearth.skewer.SkewerLook.letter(c, false), "Cancel", onBack);
+            return h;
+        }
+        big(h, app.hearth.skewer.SkewerLook.letter(c, true), a, null);
         big(h, "L1", null, () -> step.accept(-1));
         big(h, "R1", "Tab", () -> step.accept(1));
         big(h, app.hearth.skewer.SkewerLook.letter(c, false), back, onBack);
-        h.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return h;
     }
 
@@ -284,7 +307,8 @@ public final class Pop {
         k.setGravity(Gravity.CENTER);
         k.setIncludeFontPadding(false);
         k.setMinWidth(Look.dp(c, 40));
-        if (key.length() > 2) k.setPadding(Look.dp(c, 10), 0, Look.dp(c, 10), 0);
+        if (key.equals(ARROWS)) k.setLetterSpacing(-0.05f);
+        else if (key.length() > 2) k.setPadding(Look.dp(c, 10), 0, Look.dp(c, 10), 0);
         k.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.key, Look.dp(c, 20)));
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(c, 40));
         if (h.getChildCount() > 0) l.leftMargin = Look.dp(c, pair ? 8 : 18);
@@ -311,7 +335,7 @@ public final class Pop {
         GradientDrawable dot = Look.round(app.hearth.skewer.SkewerMenuLook.key, Look.dp(c, 14));
         k.setBackground(dot);
         LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(c, 28));
-        if (h.getChildCount() > 0) kl.leftMargin = Look.dp(c, 14);
+        if (h.getChildCount() > 0 && h.getChildAt(h.getChildCount() - 1).getVisibility() != View.GONE) kl.leftMargin = Look.dp(c, 14);
         h.addView(k, kl);
         TextView t = text(c, does, 13, Look.TEXT);
         t.setPadding(Look.dp(c, 7), 0, 0, 0);

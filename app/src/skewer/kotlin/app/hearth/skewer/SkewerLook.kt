@@ -66,8 +66,8 @@ object SkewerLook {
     private fun accentIndex(c: Context): Int = ACCENTS.indexOfFirst { it.first == accentName(c) }.coerceAtLeast(0)
 
     @JvmStatic fun volume(c: Context): Int = prefs(c).run { if (follows(c)) getInt("hearth_volume", 60) else getInt("sound_volume", 60) }
-    @JvmStatic fun sounds(c: Context): Boolean = prefs(c).getBoolean("sounds", true)
-    @JvmStatic fun animations(c: Context): Boolean = prefs(c).getBoolean("animations", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
+    @JvmStatic fun sounds(c: Context): Boolean = SkewerFeel.on(c, SkewerFeel.SOUNDS)
+    @JvmStatic fun animations(c: Context): Boolean = SkewerFeel.on(c, SkewerFeel.ANIMATIONS) && android.animation.ValueAnimator.areAnimatorsEnabled()
     @JvmStatic fun gamePageFirst(c: Context): Boolean = prefs(c).getBoolean("game_page_first", true)
 
     // ---- The controller in Skewer's own menus ----
@@ -168,7 +168,7 @@ object SkewerLook {
     }
 
     // the same for Peanuts' settings rows (SkewerBridge.rows)
-    @JvmStatic fun put(c: Context, key: String, on: Boolean) = set(c) { putBoolean(key, on) }
+    @JvmStatic fun put(c: Context, key: String, on: Boolean) = if (key == SkewerFeel.SOUNDS || key == SkewerFeel.ANIMATIONS) SkewerFeel.set(c, key, on) else set(c) { putBoolean(key, on) }
     /** An own look chosen while Skewer follows Hearth ends the following. */
     @JvmStatic fun choose(c: Context, key: String, value: String) = set(c) { putString(key, value); if (follows(c)) keepHearths(c, this, key); putBoolean("follow_hearth", false) }
     /** Skewer's own volume; while it follows Hearth the row is locked, and this changes nothing else. */

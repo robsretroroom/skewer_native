@@ -124,13 +124,17 @@ public final class InGamePanel {
             });
         });
         rows.add(controllersRow);
-        // Skewer: the way back to a save and a picture stand on Game too, and Hearth when it is on the device
+        // Skewer: the way back to a save and a picture stand on Game too, and the way back to where the game was started
         savesRow = new GameMenu.Item("history", "Go back to a save", true, () -> InGamePeanuts.saves(a));
         rows.add(savesRow);
         pictureRow = new GameMenu.Item("camera", "Screenshot", false, () -> { if (a instanceof GameActivity) { pictureRow.value("Saving", false); ((GameActivity) a).capture(ok -> pictureRow.value(ok ? "Saved" : "Not saved", !ok)); } });
         rows.add(pictureRow);
-        Intent hearth = a.getPackageManager().getLaunchIntentForPackage("app.hearth.home");
-        if (hearth != null) rows.add(new GameMenu.Item("hearth", "Back to Hearth", false, () -> { SidePanel open = one(); if (open != null) open.close(); a.startActivity(hearth); }));
+        Intent hearth = app.hearth.skewer.ui.Handover.home(a);   // null: not from Hearth. The game stays open either way
+        rows.add(new GameMenu.Item(hearth != null ? "hearth" : "library", hearth != null ? "Back to Hearth" : "Back to library", false, () -> {
+            SidePanel open = one();
+            if (open != null) open.close();
+            a.startActivity(hearth != null ? hearth : new Intent(a, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }));
         rows.add(new GameMenu.Item("log", "Share log", false, () -> {
             SidePanel open = one();
             if (open != null) open.close();
@@ -440,6 +444,7 @@ public final class InGamePanel {
      */
     static void back(Activity a) {
         SidePanel o = one();
+        if (o != null && o.unlocked() != null) { o.unlocked().cancel(); return; }   // Skewer: Back is Cancel on an unlocked row
         if (o != null) { o.close(); return; }
         SidePanel p = panel(a);
         if (p != null && p.isOpen()) { panelBack(p); return; }
@@ -625,7 +630,7 @@ public final class InGamePanel {
             if (newest == 0) return null;
             Calendar now = Calendar.getInstance(), then = Calendar.getInstance();
             then.setTimeInMillis(newest);
-            String hm = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(newest));
+            String hm = android.text.format.DateFormat.getTimeFormat(a).format(new Date(newest));   // Skewer: 12 or 24 hours, as the phone has it
             if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return "Today " + hm;
             now.add(Calendar.DAY_OF_YEAR, -1);
             if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return "Yesterday " + hm;

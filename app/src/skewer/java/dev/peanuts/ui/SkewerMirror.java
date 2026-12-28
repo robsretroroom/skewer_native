@@ -44,7 +44,16 @@ final class SkewerMirror {
         if (v instanceof SeekBar) { slider((SeekBar) v, null, out); return; }
         if (v instanceof android.widget.ProgressBar) { android.widget.ProgressBar b = (android.widget.ProgressBar) v; PageItem p = new PageItem(PageItem.PROGRESS, "", "", v); p.at = b.isIndeterminate() || b.getMax() <= 0 ? -1 : b.getProgress() / (float) b.getMax(); p.does = false; out.add(p); return; }
         if (drawing(v)) { if (v.getWidth() > 0 && v.getHeight() > 0) { PageItem p = new PageItem(PageItem.PICTURE, words(v.getContentDescription()), "", v); p.does = false; out.add(p); } return; }
-        if (v instanceof EditText) { EditText e = (EditText) v; out.add(new PageItem(PageItem.FIELD, words(e.getHint()).isEmpty() ? "Text" : words(e.getHint()), words(e.getText()), v)); return; }
+        if (v instanceof EditText) {
+            EditText e = (EditText) v;
+            String hint = words(e.getHint()), name = words(e.getContentDescription());
+            boolean lines = (e.getInputType() & android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+            if (name.isEmpty() && lines && hint.indexOf(": ") > 0) { name = hint.substring(0, hint.indexOf(": ")); hint = hint.substring(name.length() + 2); hint = hint.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + hint.substring(1); }   // "Notes: what you did"
+            PageItem p = new PageItem(PageItem.FIELD, name.isEmpty() ? hint.isEmpty() ? "Text" : hint : name, lines ? e.getText().toString() : words(e.getText()), v);
+            if (lines) p.example = hint;
+            out.add(p);
+            return;
+        }
         if (v instanceof CompoundButton) { CompoundButton b = (CompoundButton) v; if (!words(b.getText()).isEmpty()) {
                 String[] two = b.getText().toString().split("\n", 2);   // a choice and its line
                 PageItem p = new PageItem(PageItem.ROW, words(two[0]), two.length > 1 ? words(two[1]) : "", v);

@@ -219,7 +219,7 @@ final class KitFile {
                 PnkFeedClient.KitVersion w = e == null ? null : e.waiting();
                 String app = w != null && w.version.equals(p.version) ? w.minAppVersion : null;
                 boolean keep = w != null && w.version.equals(p.version);
-                ask("warning", "This kit needs a newer app", sub).say(app == null || app.isEmpty() ? "It uses something this app does not have yet." : "It works with app " + app + " or newer.")
+                ask("warning", "This kit needs a newer app", sub).say((app == null || app.isEmpty() ? "It is made for a newer Peanuts Native." : "It is made for Peanuts Native " + app + " or newer.") + " This app is built on " + dev.peanuts.app.BuildConfig.VERSION_NAME + " and does not have: " + String.join(", ", p.missing) + ".")
                         .note(keep ? "Kept for later, it waits on this device and is used after the app update." : NOTHING)
                         .show("Update the app", () -> { drop(); UpdatePage.open(a); }, keep ? "Keep it for later" : null, () -> { drop(); KitWork.ahead(a, e.titleId, w); if (then != null) then.run(); }, "Cancel", null);
             } else if (signed && now != null && now.tierLevel < 2 && PnkStore.compareVersions(p.version, now.version) < 0) {

@@ -156,8 +156,8 @@ object Bring {
                         a, "${j.row.name} has two saves",
                         "Game ${i + 1} of ${two.size}. Nothing is copied before your last answer." + stops(a) + "\n\nIf you replace it, the one in Skewer is backed up first. You find it on the game\u2019s page under \u201CBring one back\u201D.",
                         listOf(
-                            Triple("In Skewer now", "Last changed ${BringSaves.`when`(j.changed)}" + if (newer) " \u00B7 Newer" else "", null),
-                            Triple("From Peanuts", (if (live) "Last changed " else "Backup of ") + BringSaves.`when`(o.time) + if (!newer) " \u00B7 Newer" else "", null),
+                            Triple("In Skewer now", "Last changed ${dated(a, j.changed)}" + if (newer) " \u00B7 Newer" else "", null),
+                            Triple("From Peanuts", (if (live) "Last changed " else "Backup of ") + dated(a, o.time) + if (!newer) " \u00B7 Newer" else "", null),
                         ), null,
                         listOf(Triple("Cancel", false) { busy = false }, Triple("Take Peanuts\u2019 save", false) { ask(i + 1) }, Triple("Keep Skewer\u2019s save", true) { j.keep = true; ask(i + 1) }),
                     ) { busy = false }
@@ -183,7 +183,7 @@ object Bring {
                 val lines = jobs.sortedBy { if (it in all && it.why == null) 0 else 1 }.map { j ->
                     val o = j.row.chosen()!!
                     when {
-                        j in all && j.why == null -> Triple(j.row.label(), "Brought over \u00B7 from ${BringSaves.`when`(o.time)}", null)
+                        j in all && j.why == null -> Triple(j.row.label(), "Brought over \u00B7 from ${dated(a, o.time)}", null)
                         j.keep -> Triple(j.row.label(), "Not changed \u00B7 you kept the one in Skewer", null)
                         j.same -> Triple(j.row.label(), "Not changed \u00B7 the same save is in Skewer already", null)
                         j.uid == null -> Triple(j.row.label(), "Left out", null)
@@ -233,7 +233,7 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val tickable = rows.filter { !it.same && it.chosen() != null }
     val chosen = rows.count { it.ticked }
     fun older(r: BringSaves.Row) {
-        choose(a, "Backups of ${r.name}", r.all.mapIndexed { i, o -> (BringSaves.`when`(o.time) + if (i == 0) " \u00B7 Newest" else "") to made(o) + " \u00B7 " + (if (o.from.isNotEmpty()) "from ${place(o.from)}" else (if (o.files == 1) "1 file" else "${o.files} files") + ", ${o.size()}") }, r.pick) { i -> r.pick = i; Bring.compare(a, r, true) }
+        choose(a, "Backups of ${r.name}", r.all.mapIndexed { i, o -> (dated(a, o.time) + if (i == 0) " \u00B7 Newest" else "") to made(o) + " \u00B7 " + (if (o.from.isNotEmpty()) "from ${place(o.from)}" else (if (o.files == 1) "1 file" else "${o.files} files") + ", ${o.size()}") }, r.pick) { i -> r.pick = i; Bring.compare(a, r, true) }
     }
     val tap: (BringSaves.Row) -> Unit = { r -> if (r.same) FireSounds.play(FireSound.Edge) else if (r.chosen() == null) older(r) else { r.ticked = !r.ticked; Bring.turn++ } }
     val all: () -> Unit = { FireSounds.play(FireSound.Select); val on = tickable.any { !it.ticked }; tickable.forEach { it.ticked = on }; Bring.turn++ }
@@ -285,7 +285,7 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
                         val o = r.chosen()
                         Press({ tap(r) }, onFocus = { at = r; p.at = r.name }, focus = if (i == 0) start else null, sound = if (r.same) null else FireSound.Select) { on ->
                             FireScrollEnds(on, i == 0, i == rows.lastIndex, state, anim)
-                            val sub = if (r.same) "The same save is in Skewer already" else if (o == null) "Only Skewer\u2019s own backups" else if (f.live) "Last changed ${BringSaves.`when`(o.time)}" else "${BringSaves.`when`(o.time)} \u00B7 ${made(o)}"
+                            val sub = if (r.same) "The same save is in Skewer already" else if (o == null) "Only Skewer\u2019s own backups" else if (f.live) "Last changed ${dated(a, o.time)}" else "${dated(a, o.time)} \u00B7 ${made(o)}"
                             FireSettingRow(
                                 r.label(), pal, on,
                                 sub = sub + if (r.inLibrary) "" else " \u00B7 Not in your library yet", ember = r.ticked, animate = anim, locked = r.same, lock = false,
@@ -320,3 +320,6 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
         }
     }
 }
+
+/** A save's day and time, in the phone's 12 or 24 hours. */
+private fun dated(c: android.content.Context, t: Long): String = BringSaves.`when`(c, t)

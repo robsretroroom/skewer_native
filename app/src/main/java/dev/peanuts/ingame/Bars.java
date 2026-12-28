@@ -25,7 +25,7 @@ public final class Bars {
     private Bars() {}
 
     /** Whether the menus move: the system's animations are on and Reduced motion (Menu settings, Settings › App › Feel) is off. Fades stay */
-    public static boolean moves(Context c) { return android.animation.ValueAnimator.areAnimatorsEnabled() && !dev.peanuts.PeanutsPrefs.motionReduced(c) && app.hearth.skewer.SkewerLook.animations(c); }
+    public static boolean moves(Context c) { return android.animation.ValueAnimator.areAnimatorsEnabled() && app.hearth.skewer.SkewerLook.animations(c); }
 
     static final int TRACK = app.hearth.skewer.SkewerMenuLook.c(0xFF5F6368), DARK = app.hearth.skewer.SkewerMenuLook.c(0xFF1B1C1F), OFF = app.hearth.skewer.SkewerMenuLook.c(0xFF3F4145), DOT = app.hearth.skewer.SkewerMenuLook.c(0xFF8E9196), HOT = 0xFFFF9E3D;
 
@@ -110,6 +110,9 @@ public final class Bars {
         float room() { return part * names.length + 6 * dp; }
         void wide() { wide = true; }
 
+        private boolean ring;   // the row is unlocked: a ring around the chosen part
+        void ring(boolean on) { ring = on; invalidate(); }
+
         void set(int i) { if (at < 0) block.at = i; at = i; block.to(i, 200, false); }   // the first pick comes up in place
 
         @Override protected void onMeasure(int w, int h) {
@@ -127,6 +130,13 @@ public final class Bars {
             p.setColor(f ? ink : ink & 0xFFFFFF | 0x33 << 24);   // 20 % without the focus
             float x = 3 * dp + block.at * part;
             if (at >= 0) c.drawRoundRect(x, 3 * dp, x + part, 3 * dp + high, 9 * dp, 9 * dp, p);
+            if (ring && at >= 0) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2 * dp);
+                p.setColor(Look.YELLOW);
+                c.drawRoundRect(x - 3 * dp, 0, x + part + 3 * dp, 6 * dp + high, 12 * dp, 12 * dp, p);
+                p.setStyle(Paint.Style.FILL);
+            }
             float base = getHeight() / 2f - (p.ascent() + p.descent()) / 2;
             for (int i = 0; i < names.length; i++) {
                 p.setColor(at < 0 ? quiet : mix(words, quiet, Math.abs(block.at - i)));
@@ -184,6 +194,8 @@ public final class Bars {
         int steps() { return steps; }
         boolean[] can() { return can; }
         void can(boolean[] c) { can = c; invalidate(); }
+        private boolean free;   // the row is unlocked: the handle stands there
+        void free(boolean on) { free = on; invalidate(); }
         void set(int i) { if (i == at) return; at = i; thumb.to(i, dragging && names == null ? 0 : 240, names != null); }
         void own(boolean on) { if (own != on) { own = on; if (on && game == null) game = Look.icon(getContext(), "game", Look.Ink.MENU); invalidate(); } }
         void hot(boolean on) { if (hot != on) { hot = on; hotAt = SystemClock.uptimeMillis(); invalidate(); } }
@@ -221,6 +233,8 @@ public final class Bars {
                 p.setColor(!can[i] ? OFF : i <= thumb.at + 0.01f ? (own ? app.hearth.skewer.SkewerMenuLook.c(0xFFB79B45) : Look.YELLOW) : DOT);
                 c.drawCircle(x(i), y, 4 * dp, p);
             }
+            // Skewer: under a controller the handle is there only while the row is unlocked; a finger always has one to take
+            if (free || isInTouchMode()) {
             c.save();
             c.translate(tx, y);
             if (hot) {
@@ -263,7 +277,15 @@ public final class Bars {
                 p.setStyle(Paint.Style.FILL);
                 if (game != null) { int g = Math.round(8 * dp); game.setBounds(-g, -g, g, g); game.draw(c); }
             }
+            if (free && !own) {   // a white rim, so it stands off its track
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(3 * dp);
+                p.setColor(0xFFFFFFFF);
+                c.drawCircle(0, 0, r - 1.5f * dp, p);
+                p.setStyle(Paint.Style.FILL);
+            }
             c.restore();
+            }
             if (names != null) {
                 float base = 28 * dp - p.ascent();
                 for (int i = 0; i <= steps; i++) {

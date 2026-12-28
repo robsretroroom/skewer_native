@@ -44,6 +44,7 @@ final class Haptics {
     /** The settings read again (the app's row, the system's touch feedback, battery saver, heat, a screen reader): at every Home refresh and resume, not per call */
     @SuppressWarnings("deprecation")
     static void refresh(Context c) {
+        app.hearth.skewer.SkewerFeel.read(c);   // Skewer: what the other process wrote
         off = PeanutsPrefs.hapticsOff(c);
         try { systemOff = Settings.System.getInt(c.getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0; }
         catch (RuntimeException e) { systemOff = false; }

@@ -133,10 +133,15 @@ public final class GameRows extends LinearLayout {
         r.setMinimumHeight(rowPx);
         r.setPadding(Look.dp(c, 12), 0, Look.dp(c, 16), 0);
         r.setBackground(Look.round(Look.ROW, Look.dp(c, 16)));
-        ImageView ic = new ImageView(c);
-        Drawable d = Look.icon(c, it.icon(), Look.Ink.MENU);
-        if (d != null) ic.setImageDrawable(d);
-        ic.setScaleType(ImageView.ScaleType.CENTER);
+        View ic;
+        if (it.icon().equals("hearth")) ic = new app.hearth.skewer.ui.MarkIcon(c);   // Skewer: Hearth's own logo
+        else {
+            ImageView i = new ImageView(c);
+            Drawable d = Look.icon(c, it.icon(), Look.Ink.MENU);
+            if (d != null) i.setImageDrawable(d);
+            i.setScaleType(ImageView.ScaleType.CENTER);
+            ic = i;
+        }
         int is = Look.dp(c, 30);
         r.addView(ic, new LayoutParams(is, is));
         TextView t = text(c, 16, Look.TEXT, false);

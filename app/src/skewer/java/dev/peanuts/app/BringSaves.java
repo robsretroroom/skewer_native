@@ -149,8 +149,8 @@ public final class BringSaves {
         Date d = name.length() < STAMP.length() ? null : new SimpleDateFormat(STAMP, Locale.ROOT).parse(name.substring(0, STAMP.length()), new ParsePosition(0));
         return d != null ? d.getTime() : dir.lastModified();
     }
-    /** "28 Dec 2026, 00:12" */
-    public static String when(long t) { return new SimpleDateFormat("d MMM yyyy, HH:mm", Locale.US).format(new Date(t)); }
+    /** "28 Dec 2026, 00:12", or "12:12 am" where the phone has 12 hours */
+    public static String when(android.content.Context c, long t) { return new SimpleDateFormat("d MMM yyyy, ", Locale.US).format(new Date(t)) + android.text.format.DateFormat.getTimeFormat(c).format(new Date(t)); }
 
     private static void sum(File f, long[] s) {
         File[] l = f.listFiles();

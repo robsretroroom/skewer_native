@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,9 +29,12 @@ import app.hearth.skewer.firelight.FireField
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireKeyGrid
 import app.hearth.skewer.firelight.FireKeys
+import app.hearth.skewer.firelight.FireLines
+import app.hearth.skewer.firelight.FireLinesField
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
+import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireSolid
 import app.hearth.skewer.firelight.fireTitle
 import app.hearth.skewer.firelight.fireText
@@ -66,25 +71,34 @@ internal fun Modifier.touchedUpright(run: () -> Unit): Modifier = if (upright())
 /** X and Y only while they do something: nothing to delete, and no space before the first letter, in an empty field. */
 internal fun typeHints(text: String, type: (String) -> Unit): Array<FireHint> = if (text.isEmpty()) emptyArray() else arrayOf(FireHint("X", "Delete", onClick = { type("Delete") }), FireHint("Y", "Space", onClick = { type("Space") }))
 
-/** A line of text with Hearth's own keys, or Android's keyboard for a finger on a screen held upright. */
+/**
+ * A line of text with Hearth's own keys, or Android's keyboard for a finger on a screen held upright. With [example] a text of several lines, which stands
+ * quietly in the empty field: the keys have Enter, L2 and R2 move the caret, a finger puts it where it taps, and Enter on a real keyboard is a new line.
+ */
 @Composable
-fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String) -> Unit, close: () -> Unit) {
+fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String) -> Unit, close: () -> Unit, example: String? = null) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    var t by remember { mutableStateOf(was) }
+    var at by remember { mutableStateOf(FireLines(was)) }
+    val t = at.text
+    val several = example != null
     var finger by remember { mutableStateOf(Hand.touch) }
     val phone = upright() && finger
-    val keys = rememberTyping({ t }) { t = it }
-    val save = { FireSounds.play(FireSound.Select); done(t.trim()) }
+    val keys = remember { Typing({ at.text }, { at = FireLines(it) }, if (several) ({ at }) else null) { at = it } }
+    val save = { FireSounds.play(FireSound.Select); done(at.text.trim()) }
+    val step = { by: Int -> at.move(by).let { if (it.caret == at.caret) FireSounds.play(FireSound.Edge) else { at = it; FireSounds.play(FireSound.Move) } } }
     val leave = { FireSounds.play(FireSound.Back); close() }
-    SideEffect { setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, start = save, l1 = { keys.type("Shift") }, select = { keys.type("Clear") })) }
+    SideEffect { setKeys(Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, start = save, l1 = { keys.type("Shift") }, select = { keys.type("Clear") }, l2 = if (several) ({ step(-1) }) else null, r2 = if (several) ({ step(1) }) else null, held = several)) }
+    // Enter on a real keyboard: a new line where there are several, else Done
+    androidx.compose.runtime.DisposableEffect(Unit) { val mine = { if (several) keys.type("Enter") else save() }; GameKeys.enter = mine; onDispose { if (GameKeys.enter === mine) GameKeys.enter = null } }
     Screen(
         head = { if (!hinted()) Press(leave, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }; BasicText(title, style = fireTitle(24.sp, pal.text), maxLines = 1) },
         hints = listOf(FireHint("A", if (keys.on != null) "Type" else "Select"), *keys.hints(t), FireHint("Start", "Done", onClick = save), FireHint("B", "Cancel", onClick = leave)),
     ) {
         val right = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (phone) PhoneField(t, title, { t = it }, Modifier.fillMaxWidth()) else FireField(t, title, pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, icon = null, height = 42.dp, animate = anim)
+                if (several) { if (phone) PhoneLines(t, example.orEmpty()) { at = FireLines(it) } else FireLinesField(at, example.orEmpty(), pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, animate = anim, onPlace = { p -> at = at.copy(caret = p) }) }
+                else if (phone) PhoneField(t, title, { at = FireLines(it) }, Modifier.fillMaxWidth()) else FireField(t, title, pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, icon = null, height = 42.dp, animate = anim)
                 Press(save, sound = null) { f -> FireButton("Done", pal, f, style = FireButtonStyle.Primary, animate = anim) }
             }
         }
@@ -93,8 +107,22 @@ fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String
     }
 }
 
+/** Several lines for a finger on a screen held upright: the phone's own keyboard writes into them. */
+@Composable
+private fun PhoneLines(text: String, example: String, change: (String) -> Unit) {
+    val pal = LocalFire.current
+    val at = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { at.requestFocus() } }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(FireSpec.ROW_RADIUS)
+    val style = fireText(16.sp, pal.text).copy(lineHeight = 24.sp)
+    androidx.compose.foundation.text.BasicTextField(
+        text, change, Modifier.fillMaxWidth().height(200.dp).fireGlass(pal, shape).padding(horizontal = 18.dp, vertical = 12.dp).focusRequester(at), textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.accent),
+        decorationBox = { inner -> androidx.compose.foundation.layout.Box { if (text.isEmpty()) BasicText(example, style = style.copy(color = pal.sub)); inner() } },
+    )
+}
+
 /** Hearth's keys with their shift and their sounds, on any text. */
-class Typing(private val text: () -> String, private val set: (String) -> Unit) {
+class Typing(private val text: () -> String, private val set: (String) -> Unit, private val lines: (() -> FireLines)? = null, private val place: (FireLines) -> Unit = {}) {
     var shift by mutableStateOf(false)
     /** The key with the focus. */
     var on by mutableStateOf<Pair<Int, Int>?>(null)
@@ -102,6 +130,18 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit) 
     fun hints(t: String) = typeHints(t, ::type)
     fun type(k: String) {
         val q = text()
+        if (lines != null) {   // several lines: everything happens at the caret
+            val at = lines.invoke()
+            when (k) {
+                "Shift" -> shift = !shift
+                "Space" -> { if (q.isNotEmpty()) place(at.type(" ")); FireSounds.play(FireSound.KeySpace) }
+                "Delete" -> { place(at.delete()); FireSounds.play(FireSound.KeyDelete) }
+                "Clear" -> { place(FireLines("")); FireSounds.play(FireSound.KeyDelete) }
+                "Enter" -> { place(at.type("\n")); FireSounds.play(FireSound.Key) }
+                else -> { place(at.type(k)); shift = false; FireSounds.play(FireSound.Key) }
+            }
+            return
+        }
         when (k) {
             "Shift" -> shift = !shift
             "Space" -> { if (q.isNotEmpty()) set("$q "); FireSounds.play(FireSound.KeySpace) }
@@ -116,7 +156,7 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit) 
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { first.take() }
         androidx.compose.runtime.DisposableEffect(Unit) { val mine = ::type; GameKeys.letters = mine; onDispose { GameKeys.letters = null } }
-        FireKeyGrid(rows, LocalFire.current, on, key = FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = LocalAnim.current, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) { if (on == it) on = null } })
+        FireKeyGrid(rows, LocalFire.current, on, key = FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = LocalAnim.current, enter = lines != null, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) { if (on == it) on = null } })
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { on = null } }
     }
 }
@@ -150,6 +190,8 @@ object GameKeys {
         return d
     }
     internal var letters: ((String) -> Unit)? = null
+    /** What Enter on a real keyboard does while a text of the app's own is typed. */
+    internal var enter: (() -> Unit)? = null
 }
 
 @Composable

@@ -50,7 +50,7 @@ open class BringSavesTest : Shots() {
         assertFalse(f.live)
         assertEquals("one row for each game and player", 5, f.rows.size)
         val first = f.rows.first { it.id == a && it.uid == Users.FIRST }
-        assertEquals(2, first.all.size); assertTrue(first.ticked); assertEquals("27 Dec 2026, 21:14", BringSaves.`when`(first.chosen()!!.time))
+        assertEquals(2, first.all.size); assertTrue(first.ticked); assertEquals("27 Dec 2026, 21:14", BringSaves.`when`(org.robolectric.RuntimeEnvironment.getApplication(), first.chosen()!!.time))
         assertEquals(BringSaves.PEANUTS, first.chosen()!!.made)
         assertEquals(BringSaves.UNKNOWN, f.rows.first { it.id == c }.chosen()!!.made)
         val own = f.rows.first { it.id == d }

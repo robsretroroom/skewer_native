@@ -898,13 +898,15 @@ final class GameSettings {
         t.setMinLines(4);
         t.setTypeface(android.graphics.Typeface.MONOSPACE);
         t.setTextSize(13);
+        t.setContentDescription("Extra environment");   // Skewer: the field's name; its hint is only an example
         t.setHint("DM_WATCH_STALL=25");
-        t.setText(Prefs.gameEnv(a, g.titleId));
+        String own = app.hearth.skewer.OwnLines.hidden(Prefs.gameEnv(a, g.titleId));   // Skewer: PN_BUILD_ID, which the app writes itself at each start, is kept but not shown
+        t.setText(app.hearth.skewer.OwnLines.shown(Prefs.gameEnv(a, g.titleId)));
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         box.text("KEY=VALUE lines for the host, one a line (# starts a comment). They come after env.txt and win over it, for " + g.name + " only.");
         box.group(t);
-        Ui.sheet(a, "Extra environment · " + g.name, box).setPositiveButton("Save", (x, w) -> { Prefs.gameEnv(a, g.titleId, t.getText().toString()); done.run(); })
-                .setNeutralButton("Clear", (x, w) -> { Prefs.gameEnv(a, g.titleId, null); done.run(); }).setNegativeButton("Cancel", null).show();
+        Ui.sheet(a, "Extra environment · " + g.name, box).setPositiveButton("Save", (x, w) -> { Prefs.gameEnv(a, g.titleId, app.hearth.skewer.OwnLines.with(t.getText().toString(), own)); done.run(); })
+                .setNeutralButton("Clear", (x, w) -> { Prefs.gameEnv(a, g.titleId, own); done.run(); }).setNegativeButton("Cancel", null).show();
     }
 
     static String dflt(boolean own, String v) { return v; }   // a row shows the value alone; the list's first choice says Default (Settings: …)

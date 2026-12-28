@@ -291,6 +291,9 @@ private fun Loose(b: Line, s: RowsState, focus: FocusRequester?, modifier: Modif
     Press({ s.press(b) }, modifier, onFocus = { s.on(b) }, focus = focus) { f -> ends(f); FireButton(b.title, LocalFire.current, f, Modifier.alpha(if (b.item.view.isEnabled && b.item.enabled) 1f else 0.45f), icon = if (b.title == "From a file") FireIcons.folder else null, animate = LocalAnim.current) }
 }
 
+/** What the row of a field of several lines says: how many there are. */
+private fun linesOf(text: String): String = text.lines().count { it.isNotBlank() }.let { if (it == 0) "Write" else if (it == 1) "1 line" else "$it lines" }
+
 /** One row with the kit's own parts: a switch, a bar, swatches or a value at its right. */
 @Composable
 internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed: () -> Unit, ends: @Composable (Boolean) -> Unit = {}, onFocus: () -> Unit = {}) {
@@ -306,7 +309,7 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
         val b = x.picture
         val end: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             when {
-                x.kind == PageItem.FIELD -> FireSettingValue(x.line.ifEmpty { "Write" }, pal, f, animate = anim)
+                x.kind == PageItem.FIELD -> FireSettingValue(if (x.example != null) linesOf(x.line) else x.line.ifEmpty { "Write" }, pal, f, animate = anim)
                 x.title == "Sound volume" && l.value.endsWith("%") -> FireSettingBar((l.value.dropLast(1).toIntOrNull() ?: 0) / 100f, l.value, pal, f, anim)
                 x.on != null && l.ember != null -> FireSettingValue(l.value, pal, f, opens = false, animate = anim)
                 x.on != null -> FireSwitch(x.on == true, pal, onFocusFill = f)
@@ -420,7 +423,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val s = rememberRows(p)
-    s.typing?.let { f -> TextEntry(f.title, f.line, setKeys, { t -> (f.view as? android.widget.EditText)?.setText(t); s.typing = null }) { s.typing = null }; return }
+    s.typing?.let { f -> TextEntry(f.title, f.line, setKeys, { t -> (f.view as? android.widget.EditText)?.setText(t); s.typing = null }, { s.typing = null }, f.example); return }
     val back = { FireSounds.play(FireSound.Back); if (s.menu != null) s.menu = null else p.back.run() }
     val real = p.tabs.filter { it.second.isNotEmpty() }
     fun step(by: Int) { val i = real.indexOfFirst { it.first == p.key }; if (i >= 0 && real.size > 1) { FireSounds.play(FireSound.Tab); val to = real[(i + by + real.size) % real.size].first; if (p.kind == "settings") lastRow.remove(p.kind + "/" + to); p.go.accept(to) } }
@@ -574,7 +577,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
     val anim = LocalAnim.current
     val s = rememberRows(p)
     if (host != null) androidx.compose.runtime.SideEffect { host.title = s.laid.title; if (host.first == null) host.first = s.now?.title; host.at = if (Focused.who === s.start || Focused.wanted === s.start) RowsState.focused else host.at }
-    s.typing?.let { f -> TextEntry(f.title, f.line, setKeys, { t -> (f.view as? android.widget.EditText)?.setText(t); s.typing = null }) { s.typing = null }; return }
+    s.typing?.let { f -> TextEntry(f.title, f.line, setKeys, { t -> (f.view as? android.widget.EditText)?.setText(t); s.typing = null }, { s.typing = null }, f.example); return }
     val back = { FireSounds.play(FireSound.Back); if (s.menu != null) s.menu = null else if (s.inside) s.enter(false) else p.back.run() }
     val l = s.laid
     val lit = l.tabs.indexOfFirst { it.item.lit }.coerceAtLeast(0)

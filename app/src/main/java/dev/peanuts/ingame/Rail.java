@@ -66,6 +66,7 @@ public final class Rail {
         live.add(this);
         up = upright(c);
         leave = back;
+        sheetOf = sheet;
         rowsOfGame = game;
         this.touch = touch;
         this.c = c;
@@ -295,7 +296,8 @@ public final class Rail {
         buttons();
     }
 
-    private String said = "";
+    private String said = "", hinted = "";
+    private View sheetOf;
     /** The line under the tab's name */
     private void say() {
         if (sub == null) return;
@@ -309,12 +311,19 @@ public final class Rail {
     /** The foot's buttons show while a controller is in use, not under a finger. The foot itself keeps its place and height; only Game, whose rows have no line, has none without them */
     public void buttons() {
         boolean pad = Pop.padAttached();
+        // Skewer: what A and B do on the row with the focus: Change on a setting, Confirm and Cancel while it is unlocked, Back from a row to the tabs
+        View on = foot.getRootView().findFocus();
+        Row row = on instanceof Row ? (Row) on : null;
+        boolean free = row != null && row.free(), rows = on != null && !on.isInTouchMode() && inside(on, sheetOf) && !focused();
+        String a = row != null && row.changes() ? "Change" : "Select", b = onSession() || rows ? "Back" : "Close", now = a + b + free;
+        if (hints != null && !now.equals(hinted)) { foot.removeView(hints); hints = null; }
+        hinted = now;
         if (pad != (hints != null)) {
             if (hints != null) { foot.removeView(hints); hints = null; }
             else {
                 LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 l.leftMargin = Look.dp(c, 12);
-                foot.addView(hints = Pop.menuHints(c, onSession() ? "Back" : "Close", leave, this::step), l);
+                foot.addView(hints = Pop.menuHints(c, a, b, free, free ? row::cancel : leave, this::step), l);
             }
         }
         boolean used = pad && !touch.getAsBoolean();

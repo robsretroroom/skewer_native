@@ -70,6 +70,22 @@ abstract class MenuShots : Shots() {
         }
         print(name, root, 1245, 700)
     }
+    /** The way back out of a game: Hearth's own logo or the books, without the focus and with it. */
+    protected fun wayBack(name: String) {
+        keysOnly()
+        val a = activity
+        dev.peanuts.ui.Themes.apply(a)
+        SkewerMenuLook.load(a)
+        val g = GameRows(a, 78)
+        g.setBackgroundColor(SkewerMenuLook.solid)
+        g.items(listOf("hearth" to "Back to Hearth", "library" to "Back to library", "hearth" to "Back to Hearth ").map { (i, t) -> GameMenu.Item(i, t, false) {} }, GameMenu.Item("stop", "Stop the game", false) {})
+        a.setContentView(g, FrameLayout.LayoutParams(600, 400))
+        settle(600)
+        g.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY)); g.layout(0, 0, 600, 400)
+        app.hearth.skewer.FireFocus().menu(g.findViewWithText("Back to Hearth "), Look.dp(a, 16f).toFloat())
+        settle(400)
+        print(name, g, 600, 400)
+    }
     /** The short choices of a row without the focus and with it: they turn with the row. */
     protected fun choices(name: String) {
         keysOnly()
@@ -82,11 +98,11 @@ abstract class MenuShots : Shots() {
         val on = k.choice(1, "touch-controls", "Show", "", arrayOf("Auto", "On", "Off"), 0) {}
         k.choice(2, "touch-controls", "Show", "", arrayOf("Auto", "On", "Off"), 0) {}
         k.choice(3, "resolution", "Console mode", "", arrayOf("Docked", "Handheld"), 1) {}
-        a.setContentView(box, FrameLayout.LayoutParams(700, 360))
+        a.setContentView(box, FrameLayout.LayoutParams(700, 390))
         settle(600)
-        box.measure(View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 700, 360)
+        box.measure(View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(390, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 700, 390)
         app.hearth.skewer.FireFocus().menu(on, Look.dp(a, 16f).toFloat())
-        print(name, box, 700, 360)
+        print(name, box, 700, 390)
     }
     private fun words(v: View): android.widget.TextView? = v as? android.widget.TextView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { words(g.getChildAt(it)) } }
     /** The row of these words */
@@ -99,6 +115,7 @@ class MenuInGameShotsTest : MenuShots() {
 
     @Test fun game() = menu("menu-game", true)
     @Test fun performance() = menu("menu-performance", false)
+    @Test fun back() = wayBack("menu-back")
     @Test fun choicesDark() = choices("menu-choices")
 }
 

@@ -128,4 +128,17 @@ class RowsShotsTest : Shots() {
         app.hearth.skewer.firelight.FireLicences(app.hearth.skewer.firelight.FireApp.Skewer, listOf("Peanuts Native" to "GPL-3.0", "Fraunces" to "OFL-1.1").map { app.hearth.skewer.firelight.FireLicence(it.first, it.second, "Its authors", "The text of the licence.") }, 0, LocalFire.current, animate = false, onBack = {}, backFocused = true, hints = listOf(app.hearth.skewer.firelight.FireHint("A", "Select"), app.hearth.skewer.firelight.FireHint("B", "Back")))
     }
     @Test fun text() = shot("text-entry") { TextEntry("Name of the backup", "Before the lighthouse", {}, {}, {}) }
+    /** Several lines: long ones wrap, the caret moves with L2 and R2, Enter is a new line there and "Done" in a field of one line. */
+    @Test fun textLines() {
+        val some = "DM_ONE=1\nDM_TWO=2\nDM_THREE=3\nDM_FOUR=/storage/emulated/0/Skewer/fonts/a-long-name-that-needs-a-second-line.ttf\nDM_FIVE=5\nDM_SIX=6\nDM_SEVEN="
+        var k = Keys(); var got = ""
+        shot("text-lines") { TextEntry("Extra environment", some, { k = it }, { got = it }, {}, "DM_WATCH_STALL=25") }
+        shot("text-lines-empty") { TextEntry("Extra environment", "", {}, {}, {}, "DM_WATCH_STALL=25") }
+        shot("text-lines-upright", w = 700, h = 1245) { TextEntry("Extra environment", some, {}, {}, {}, "DM_WATCH_STALL=25") }
+        shot("text-lines-typed", before = { GameKeys.letters!!("7"); GameKeys.enter!!(); GameKeys.letters!!("A"); k.l2!!(); k.l2!!(); GameKeys.letters!!("9"); k.start!!() }) { TextEntry("Extra environment", some, { k = it }, { got = it }, {}, "DM_WATCH_STALL=25") }
+        org.junit.Assert.assertEquals(some + "79\nA", got)
+        got = ""
+        shot("text-one-line", before = { GameKeys.enter!!() }) { TextEntry("Name", "Before", { k = it }, { got = it }, {}) }
+        org.junit.Assert.assertEquals("Before", got); org.junit.Assert.assertNull(k.l2)
+    }
 }

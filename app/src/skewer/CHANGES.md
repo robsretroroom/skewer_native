@@ -1,31 +1,22 @@
-- **Bring saves from Peanuts:** the saves of all your games at once, in Settings, Players and saves.
-- **A shorter setup** that learns the button you confirm with, and the letter on it.
-- **Smoother:** this version is a normal app now, no longer a test build, so Android can prepare it fully.
+- **Quick menu:** left and right no longer change a setting by accident. A unlocks a row, A keeps the new value, B puts the old one back.
+- **Back to where you came from:** a game started in Hearth leads back to Hearth, any other to the library. The game stays open.
+- **Texts with several lines:** "Extra environment" and a report's notes show every line, and L2 and R2 move the caret.
 
-A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc4 and keeps your games, builds, saves and settings.
+A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc5 and keeps your games, builds, saves and settings.
 
 ## New
-- **Bring saves from Peanuts:** Skewer finds Peanuts' backups in your game and build folders, or in a folder you choose. You pick the games. If a game has a different save in Skewer, it asks, and the one it replaces is backed up first. Nothing changes in Peanuts' folders.
-- **Confirm button:** press it once, and Skewer knows it. "Letter on the button" makes every hint show what is printed on your controller. Both are in the setup and in Settings, Controls.
-- The setup has four steps with Hearth's look and five without. Every step can be skipped, and the last one names what is missing.
-- An empty library leads back to the setup.
-- "Interface sounds" is in the Start menu too.
+- "Back to library" in the quick menu, when the game was not started in Hearth. "Back to Hearth" has Hearth's logo.
+- An Enter key for texts with several lines. A finger puts the caret where it taps, and Enter on a real keyboard makes a new line there.
+- A switch for testing movies whose colours are wrong: `DM_MOVIE_NV12_COLORSPACE`, in a game's "More switches...". It is off and changes nothing by itself.
 
 ## Changed
-- The quick menu over a game has the game's name as its title, and shorter words: "Resume", "Pause", "Screenshot". "Back up the save" stands before "Go back to a save".
-- In the quick menu B goes to the open tab first, then closes. Select closes at once.
-- "On-screen controller" is now "Touch controls". Set to Auto, they start hidden when a controller is there; a touch brings them back.
-- The accent Flare is a warmer orange. The app icon has one flat color.
-- With "Animations" off everything stands still, and lists jump.
-- The chime sounds only while Skewer is on your screen, never over a game or another app.
-- L1 and R1 in Settings always start on the first row of the new page.
-- A saves folder with games or builds in it is explained, with both ways on.
+- **Quick menu:** a setting with two options changes with A. One with three or more, and a slider, is unlocked with A first; then left and right choose. A choice counts with the second A, a slider shows its effect at once. By touch everything is as before.
+- "Feel" in the quick menu has the same three settings as Skewer itself: Interface sounds, Animations and Vibration.
+- **Setup:** it starts on "Confirm button" until that button is learned, and the four themes stand side by side.
+- "Extra environment" no longer shows the line the app writes itself. It is still saved.
+- When a build kit needs a newer app, the message says what is missing.
+- Times beside the backup of a save and in "Bring saves from Peanuts" follow the 12 or 24 hours of your device.
 
 ## Fixed
-- Short choices in the quick menu are easy to read on the focused row, with every theme.
-- The splash waits until the library is ready, so it no longer stutters.
-
-## Known
-- Not tried yet on a real device: the learned confirm button, saves from a real Peanuts, and touch controls that start hidden.
-- The letter on the button comes from Hearth once Hearth sends it.
-- The pages behind Play together are still Peanuts' own.
+- The moving light of a loading line stays inside its popup.
+- Enter on a real keyboard closes a text of one line with "Done" instead of typing the key with the focus.

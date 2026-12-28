@@ -163,7 +163,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     LaunchedEffect(p) { while (true) { delay(200); val n = p.read.get(); if (!n.same(f)) f = n } }
     val cancel = { Popups.back(p) }
     var typing by remember { mutableStateOf<PageItem?>(null) }
-    typing?.let { x -> TextEntry(x.title, x.line, { setKeys(it) }, { t -> (x.view as? android.widget.EditText)?.setText(t); typing = null }) { typing = null }; return }
+    typing?.let { x -> TextEntry(x.title, x.line, { setKeys(it) }, { t -> (x.view as? android.widget.EditText)?.setText(t); typing = null }, { typing = null }, x.example); return }
     LaunchedEffect(Unit) { setKeys(Keys(b = cancel)) }
     var has by remember { mutableStateOf(false) }
     val start = remember { FocusRequester() }

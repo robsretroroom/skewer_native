@@ -8,8 +8,7 @@ import android.view.View;
  * How the in-game menus feel (dev.peanuts.ingame: the game menu, the quick menu, the bottom screen's menu), as a console's menus do: a fine tick of the
  * motor for each step of the focus and a firmer one for a choice ({@link Haptics}, the launcher's words, its gaps and its respect for the system's touch
  * feedback, battery saver and heat), and soft menu sounds ({@link Sounds}, the app's one place for them: these are its MOVE, TAB, SELECT, OPEN and BACK
- * tones, an edge its EDGE). Two settings in the menu's own settings: Vibrate on each step (on), kept in the game's prefs file (its process writes it), and
- * Menu sounds, which is the app's Sounds switch (Settings › App › Feel). Main thread only.
+ * tones, an edge its EDGE). Skewer: its own Interface sounds, Animations and Vibration, one setting each here and in the app (SkewerFeel). Main thread only.
  */
 public final class MenuFeel {
     private MenuFeel() {}
@@ -17,12 +16,10 @@ public final class MenuFeel {
     private static boolean ready, haptics = true;
     private static long lastMove, lastOther;   // a step's tick waits for neither a held direction nor the firmer word of the same press
 
-    private static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("peanuts_panel", Context.MODE_PRIVATE); }
-
-    public static boolean haptics(Context c) { return prefs(c).getBoolean("menu_haptics", true); }
+    public static boolean haptics(Context c) { return !dev.peanuts.PeanutsPrefs.hapticsOff(c); }   // Skewer: its own Vibration, one setting
     /** The app's Sounds switch (Sounds.on): the in-game menu's Menu sounds row and Settings › App › Feel › Sounds are one setting */
     public static boolean sounds(Context c) { return Sounds.on(c); }
-    public static void haptics(Context c, boolean on) { prefs(c).edit().putBoolean("menu_haptics", on).apply(); haptics = on; }
+    public static void haptics(Context c, boolean on) { dev.peanuts.PeanutsPrefs.hapticsOff(c, !on); haptics = on; }
     public static void sounds(Context c, boolean on) { Sounds.on(c, on); }
 
     /** A menu opens: the settings read again (the app's haptics row, the system's touch feedback, battery saver, heat, the sounds' setting and Android's) */

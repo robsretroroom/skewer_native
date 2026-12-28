@@ -501,7 +501,7 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
                 row("Theme", if (pal.isDark) FireIcons.moon else FireIcons.sun, if (follows) "Set in Hearth" else mode, null, true) {
                     if (!follows) SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] })
                 }
-                row("Interface sounds", if (sounds) FireIcons.volume else FireIcons.mute, if (sounds) "On" else "Off", null, true) { SkewerLook.set(c) { putBoolean("sounds", !SkewerLook.sounds(c)) } }
+                row("Interface sounds", if (sounds) FireIcons.volume else FireIcons.mute, if (sounds) "On" else "Off", null, true) { SkewerLook.put(c, app.hearth.skewer.SkewerFeel.SOUNDS, !SkewerLook.sounds(c)) }
             }
         }
     }

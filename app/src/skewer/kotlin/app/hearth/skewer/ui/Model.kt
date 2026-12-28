@@ -160,13 +160,15 @@ class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField v
     @JvmField var beside: PageItem? = null
     /** What it stands for is being downloaded: how far, 0 to 1, under 0 while the size is not known; null: no download. */
     @JvmField var loads: Float? = null
+    /** A field of several lines, and what stands quietly in it while it is empty; null: one line. */
+    @JvmField var example: String? = null
     /** Whether the same thing says the same as before: then nothing is drawn anew. */
     fun same(o: PageItem) = kind == o.kind && loads == o.loads && title == o.title && line == o.line && view === o.view && on == o.on && opens == o.opens && enabled == o.enabled && lit == o.lit && at == o.at && picture === o.picture && picked == o.picked && does == o.does && value == o.value && idle == o.idle && mark == o.mark && acts.size == o.acts.size
 
     /** The same thing under another name. */
-    fun named(title: String, line: String) = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.help = help; it.act = act; it.acts = acts; it.picture = picture; it.loads = loads }
+    fun named(title: String, line: String) = PageItem(kind, title, line, view).also { it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.help = help; it.act = act; it.acts = acts; it.picture = picture; it.loads = loads; it.example = example }
 
-    fun copy() = PageItem(kind, title, line, view).also { it.loads = loads; it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act; it.tint = tint; it.acts = acts; it.pick = pick; it.value = value; it.idle = idle; it.mark = mark; it.beside = beside }
+    fun copy() = PageItem(kind, title, line, view).also { it.example = example; it.loads = loads; it.on = on; it.flip = flip; it.opens = opens; it.does = does; it.enabled = enabled; it.lit = lit; it.at = at; it.help = help; it.picture = picture; it.picked = picked; it.act = act; it.tint = tint; it.acts = acts; it.pick = pick; it.value = value; it.idle = idle; it.mark = mark; it.beside = beside }
 
     fun press() {
         act?.let { it.run(); return }

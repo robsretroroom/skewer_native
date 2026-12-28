@@ -47,6 +47,7 @@ class SetupShotsTest : Shots() {
         used.value = true
         val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { SetupScreen(some(access = true), {}, 0); PopupHost(activity) {} } }
         shot("setup-confirm-row", content = page)
+        app.hearth.skewer.SkewerLook.setPrinted(activity, "A"); shot("setup-confirm-learned", content = page); prefs { clear() }
         ConfirmAsk.learn(activity); shot("setup-confirm-press", content = page)
         Popups.open.clear()
         ConfirmAsk.letter(activity); shot("setup-confirm-letter", content = page)

@@ -83,6 +83,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
         val down = e.action == KeyEvent.ACTION_DOWN
         // the first A after a touch only shows where the focus is, as Android's own first D-pad press does
         if (down && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_BUTTON_A && view.isInTouchMode) { view.requestFocusFromTouch(); return true }
+        if (e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) GameKeys.enter?.let { if (down && (e.repeatCount == 0 || (popup ?: keys).held)) it(); return true }   // a real keyboard in a text of ours
         when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (down && e.repeatCount == 0) { held = e.keyCode; fired = false; main.postDelayed(hold, 500) }
@@ -103,7 +104,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
         }
         val run = (popup ?: keys).of(e.keyCode)
         val own = run != null || e.keyCode in KeyEvent.KEYCODE_BUTTON_A..KeyEvent.KEYCODE_BUTTON_SELECT || popup != null && e.keyCode == KeyEvent.KEYCODE_BACK
-        if (own && down && e.repeatCount == 0) run?.invoke()
+        if (own && down && (e.repeatCount == 0 || (popup ?: keys).held && (e.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || e.keyCode == KeyEvent.KEYCODE_BUTTON_R2))) run?.invoke()
         return own
     }
 

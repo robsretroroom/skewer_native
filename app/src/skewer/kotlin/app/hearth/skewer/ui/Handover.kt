@@ -65,6 +65,14 @@ object Handover {
         val mode = text(i, MODE)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
         return FromHearth(text(i, TITLE).orEmpty(), mode, text(i, ACCENT))
     }
+    private var started: Boolean? = null
+    /** Where "Back to Hearth" leads, in the game's own process: Hearth, when the game was started from there and Hearth is still installed. The first start of a run counts. */
+    @JvmStatic fun home(game: Activity): Intent? {
+        val hearths = started ?: (look(game.intent) != null).also { started = it }
+        return if (hearths) game.packageManager.getLaunchIntentForPackage("app.hearth.home") else null
+    }
+    internal fun forget() { started = null }
+
     internal fun at(i: Intent?): Long = i?.getLongExtra(AT, 0L) ?: 0L
 
     /** FrontendLaunch.play: the game's start takes Hearth's name and look with it, whichever way it goes. */

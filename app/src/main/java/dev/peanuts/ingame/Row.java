@@ -21,8 +21,10 @@ import dev.peanuts.ui.MenuFeel;
 
 /**
  * One setting in the in-game menu ({@link Cards}): an icon, its name, and at the end a switch, a short choice, a value that opens a dialog, or a value over a slider.
- * A row is one stop for the controller: left and right change its value ({@link #step}), A presses it (a switch flips, a choice goes on to the next, a value opens its
- * dialog). help is the line the menu's foot shows while the row has the focus. For a screen reader a row is what it does: a switch, a slider or a button.
+ * A row is one stop for the controller. Skewer: left and right never change a locked row. A flips a switch or a choice of two and opens a value's dialog; a choice of
+ * three or more and a slider it unlocks: then left and right choose ({@link #step}), A keeps it and B puts back what was ({@link #cancel}). Such a choice counts only
+ * with the second A, a slider shows its effect at once. A finger changes a value directly, as before.
+ *  help is the line the menu's foot shows while the row has the focus. For a screen reader a row is what it does: a switch, a slider or a button.
  */
 public final class Row extends LinearLayout implements app.hearth.skewer.FireFocus.Lit {
     private static final int SWITCH = 0, CHOICE = 1, SLIDER = 2, OPEN = 3;
@@ -60,6 +62,7 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
         top.setOrientation(HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setMinimumHeight(Look.dp(c, 38));
+        top.setClipChildren(false);   // the ring around the chosen part of an unlocked choice
         Drawable d = Look.line(c, icon);
         if (d != null) {
             ImageView ic = new ImageView(c);
@@ -123,6 +126,8 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
         if (seg.room() + word <= in - Look.dp(c, 31 + 8 + 2)) end(seg, 8);
         else {
             seg.wide();
+            wide = true;
+            if (locks()) { end(value, 8); value.setVisibility(GONE); }
             LayoutParams l = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             l.bottomMargin = Look.dp(c, 5);
             addView(seg, l);
@@ -168,7 +173,7 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
     // ---- What a tab changes while it shows
 
     /** A line under the name ("From the next start"), null: none */
-    public Row sub(CharSequence s) { sub.setText(s); sub.setVisibility(s == null || s.length() == 0 ? GONE : VISIBLE); return this; }
+    public Row sub(CharSequence s) { line = s; if (free && !wide && kind == CHOICE) return this; sub.setText(s); sub.setVisibility(s == null || s.length() == 0 ? GONE : VISIBLE); return this; }
     /** What A or a tap does on a row that opens or does something */
     public Row act(Runnable run) { open = run; return this; }
     /** Whether the row leads somewhere (its arrow); a row that does something here has none */
@@ -181,7 +186,7 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
         at = i;
         if (toggle != null) toggle.set(i == 1);
         if (seg != null) seg.set(i);
-        if (notch != null) { notch.set(i); value.setText(words.apply(i)); }
+        if (notch != null) { notch.set(i); say(); }
         return this;
     }
     public int at() { return at; }
@@ -193,13 +198,18 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
     /** The strongest setting's effect */
     public Row hot(boolean on) {
         if (notch == null) return this;
+        hot = on;
         notch.hot(on);
         if (!lit) value.setTextColor(on ? Bars.HOT : Look.QUIET);
         if (on && Bars.moves(c) && isLaidOut()) { value.setScaleX(0.72f); value.setScaleY(0.72f); value.animate().scaleX(1).scaleY(1).setDuration(340).setInterpolator(Look.SPRING).start(); }
         return this;
     }
 
+    private boolean hot;
     boolean lit;   // the controller's focus fills the row (app.hearth.skewer.FireFocus): the slider's names read on that
+    /** The setting as it is now, asked when the row is unlocked: running the answer puts it back (a rate the game picks itself is no place on the slider) */
+    public Row restores(java.util.function.Supplier<Runnable> before) { this.before = before; return this; }
+
     @Override public void lit(boolean on) { lit = on; if (notch != null) notch.invalidate(); if (seg != null) seg.invalidate(); }
 
     private Drawable glow() {
@@ -219,28 +229,99 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
 
     // ---- What the player does
 
-    /** Left or right of the controller: true when the row used it (at its end too, so the focus does not leave a slider sideways) */
-    public boolean step(int dir) {
+    private boolean free, wide;   // unlocked: left and right choose; the choice stands on a line of its own
+    private int was;
+    private CharSequence line;    // the line under the name, back once the row is locked again
+    private java.util.function.Supplier<Runnable> before;
+    private Runnable restore;
+
+    /** Whether A unlocks this row instead of changing it at once */
+    private boolean locks() { return kind == SLIDER || kind == CHOICE && names.length > 2; }
+    /** Unlocked: left and right choose, up and down stay, A keeps, B puts back */
+    public boolean free() { return free; }
+    /** Whether A changes something here (a switch, a choice, a slider), not opens or does something */
+    public boolean changes() { return kind != OPEN && isEnabled(); }
+
+    private void free(boolean on) {
+        if (free == on) return;
+        if (on) { was = at; restore = before == null ? null : before.get(); }
+        free = on;
+        if (seg != null) seg.ring(on);
+        if (notch != null) notch.free(on);
+        say();
+        if (told != null) told.accept(this);
+        hint();
+    }
+
+    /** The words of a slider's place, and "A to confirm" while the row is unlocked */
+    private void say() {
+        String go = free ? app.hearth.skewer.SkewerLook.letter(c, true) + " to confirm" : "";
+        if (kind == SLIDER) {
+            value.setText(free ? words.apply(at) + "  \u00B7  " + go : words.apply(at));
+            value.setTextColor(free ? Look.YELLOW : hot ? Bars.HOT : Look.QUIET);
+        } else if (wide) {
+            value.setText(go);
+            value.setTextColor(Look.YELLOW);
+            value.setVisibility(free ? VISIBLE : GONE);
+        } else if (kind == CHOICE) {   // beside the name: under it, where there is room for a line
+            sub.setText(free ? go : line);
+            sub.setTextColor(free ? Look.YELLOW : Look.TAN);
+            sub.setVisibility(free || line != null && line.length() > 0 ? VISIBLE : GONE);
+        }
+    }
+
+    /** B, or the focus leaves: back to what was before the row was unlocked. False when it was not */
+    public boolean cancel() {
+        if (!free) return false;
+        boolean moved = at != was;
+        Runnable back = restore;
+        free(false);
+        if (moved) {
+            at(was);
+            if (kind == SLIDER) { if (back != null) back.run(); else if (changed != null) changed.accept(was); }   // a choice was never told
+        }
+        return true;
+    }
+
+    /** The hints of a dialog the row stands in; the menu's own foot asks the row (Rail) */
+    private void hint() { Pop.does(getRootView(), free ? "Confirm" : isFocused() && changes() ? "Change" : "Select", free ? "Cancel" : "Back", free); }
+
+    @Override protected void onFocusChanged(boolean on, int dir, android.graphics.Rect from) {
+        super.onFocusChanged(on, dir, from);
+        if (!on) cancel();
+        hint();
+    }
+    @Override protected void onDetachedFromWindow() { cancel(); super.onDetachedFromWindow(); }
+
+    /** Left or right of the controller: true when the row used it, which only an unlocked one does (at its end too, so the focus stays) */
+    public boolean step(int dir) { return free && by(dir); }
+
+    private boolean by(int dir) {
         if (!isEnabled() || kind == SWITCH) return false;
         int to;
         if (kind == CHOICE) to = Math.max(0, Math.min(names.length - 1, at + dir));
         else if (kind == SLIDER && names != null) to = Notches.step(notch.can(), at, dir);
         else if (kind == SLIDER) to = Math.max(0, Math.min(notch.steps(), at + dir * (notch.steps() >= 40 ? 5 : 1)));   // a long slider: 5 a press
         else return false;
-        if (to == at) { if (dir > 0 && kind != SLIDER) return false; MenuFeel.edge(this); return true; }   // right of the last choice: to the tabs, which stand at the right in Skewer
-        take(to);
+        if (to == at) { MenuFeel.edge(this); return true; }
+        if (free && kind == CHOICE) { at(to); MenuFeel.move(this); sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED); }   // it counts with A
+        else take(to);
         return true;
     }
 
     /** In a dialog the keys come to the row itself (in the menu SidePanel.move calls step) */
     @Override public boolean onKeyDown(int k, android.view.KeyEvent e) {
         if ((k == android.view.KeyEvent.KEYCODE_DPAD_LEFT || k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) && step(k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1)) return true;
+        if (free && (k == android.view.KeyEvent.KEYCODE_DPAD_UP || k == android.view.KeyEvent.KEYCODE_DPAD_DOWN)) return true;
         return super.onKeyDown(k, e);
     }
 
     private void press() {
         if (told != null) told.accept(this);
-        if (kind == SWITCH) take(1 - at);
+        if (locks() && !isInTouchMode()) {
+            if (free && kind == CHOICE && at != was) { int to = at; free(false); at = was; take(to); }
+            else { free(!free); MenuFeel.select(this); }
+        } else if (kind == SWITCH) take(1 - at);
         else if (kind == CHOICE) take((at + 1) % names.length);
         else if (kind == OPEN && open != null) open.run();
     }
@@ -273,8 +354,8 @@ public final class Row extends LinearLayout implements app.hearth.skewer.FireFoc
     }
 
     @Override public boolean performAccessibilityAction(int a, Bundle b) {
-        if (a == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return step(1);
-        if (a == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return step(-1);
+        if (a == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return by(1);
+        if (a == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return by(-1);
         return super.performAccessibilityAction(a, b);
     }
 }

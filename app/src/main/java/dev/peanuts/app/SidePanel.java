@@ -137,6 +137,7 @@ final class SidePanel extends FrameLayout {
 
     void close() {
         if (!open) return;
+        if (unlocked() != null) unlocked().cancel();
         open = false;
         heldDir = stickHeld = PadPanel.NONE;
         removeCallbacks(repeat);
@@ -158,6 +159,8 @@ final class SidePanel extends FrameLayout {
         int confirm = cb[0], back = cb[1];   // this controller's own
         if (ModsPanel.padKey(k, findFocus(), confirm)) return true;   // Y (details) and X (All off) on the Mods tab
         boolean lost = findFocus() == null || isInTouchMode();
+        dev.peanuts.ingame.Row free = unlocked();   // Skewer: an unlocked row takes A and B, the tabs wait
+        if (free != null) { if (k == back) { dev.peanuts.ui.MenuFeel.back(free); free.cancel(); return true; } if (k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1) return true; }
         if (k == KeyEvent.KEYCODE_BUTTON_SELECT) { InGamePanel.shut(this); return true; }   // Skewer: closes at once
         if (k == back) { if (lost || !InGamePanel.toTab(this)) InGamePanel.panelBack(this); }   // back to the game menu when that opened the quick menu, else to the game
         else if (k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1) { if (lost) ensureFocus(); showTab(PadPanel.tab(tab, k == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1, TAB_NAMES.length)); }
@@ -193,10 +196,14 @@ final class SidePanel extends FrameLayout {
         postDelayed(repeat, PadPanel.repeatDelay(++repeats));
     }
 
-    /** One step: left / right on a slider or a radio group change it, otherwise the focus moves to the nearest row that way (the ScrollView keeps it in sight) */
+    /** The row A has unlocked, null for none: left and right choose in it, up and down stay */
+    dev.peanuts.ingame.Row unlocked() { View f = findFocus(); return f instanceof dev.peanuts.ingame.Row && ((dev.peanuts.ingame.Row) f).free() ? (dev.peanuts.ingame.Row) f : null; }
+
+    /** One step: left / right on an unlocked row or a radio group change it, otherwise the focus moves to the nearest row that way (the ScrollView keeps it in sight) */
     private void move(int dir) {
         View f = findFocus();
         if (f == null || isInTouchMode()) { ensureFocus(); return; }
+        if ((dir == PadPanel.UP || dir == PadPanel.DOWN) && unlocked() != null) return;
         if (dir == PadPanel.LEFT || dir == PadPanel.RIGHT) {
             int code = dir == PadPanel.LEFT ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
             if (f instanceof dev.peanuts.ingame.Row && ((dev.peanuts.ingame.Row) f).step(dir == PadPanel.LEFT ? -1 : 1)) return;
@@ -450,7 +457,7 @@ final class SidePanel extends FrameLayout {
         for (int i = 0; i < rates.length; i++) { rates[i] = up.get(i); names[i] = String.valueOf(fps(rates[i])); }
         k.section("Frame rate");
         k.add(new dev.peanuts.ingame.NowCard(getContext()));   // Skewer: how it runs now
-        rateRow = k.notches(ID_RATE, "gauge", "Limit", "", names, 0, i -> (cap() == gameOwned ? "Game, " : "") + names[i] + " fps", i -> pickCap(rates[i]));
+        rateRow = k.notches(ID_RATE, "gauge", "Limit", "", names, 0, i -> (cap() == gameOwned ? "Game, " : "") + names[i] + " fps", i -> pickCap(rates[i])).restores(() -> { int was = cap(); return () -> pickCap(was); });
         ownRow = k.toggle(ID_OWN, "game", "Let the game decide", "The point moves to the rate the game picks itself.", cap() == gameOwned, on -> {
             int i = on || canRate == null ? rateRow.at() : dev.peanuts.ingame.Notches.nearest(canRate, rateRow.at() / (rates.length - 1f));   // off: the nearest rate this game takes
             if (on || i >= 0) pickCap(on ? gameOwned : rates[i]); else refresh();
@@ -884,9 +891,8 @@ final class SidePanel extends FrameLayout {
         k.choice(ID_TEXT, "text", "Text", "The size of the text in the menu.", PanelLook.NAMES, Prefs.panelText(act), i -> { Prefs.panelText(act, i); restyle(ID_TEXT); });
         InGamePanel.layoutRow(this, k, ID_LAYOUT, () -> restyle(ID_LAYOUT));
         k.section("Feel");
-        k.toggle(0, "haptics", "Vibrate on each step", "A short tick as you move through the menu.", dev.peanuts.ui.MenuFeel.haptics(act), on -> { dev.peanuts.ui.MenuFeel.haptics(act, on); if (on) dev.peanuts.ui.MenuFeel.select(box); });
-        k.toggle(0, "sound", "Menu sounds", "Soft sounds on each step and choice.", dev.peanuts.ui.MenuFeel.sounds(act), on -> { dev.peanuts.ui.MenuFeel.sounds(act, on); if (on) dev.peanuts.ui.MenuFeel.select(box); });
-        k.toggle(0, "motion", "Reduced motion", "Only gentle fades. The same setting as in the app.", dev.peanuts.PeanutsPrefs.motionReduced(act), on -> dev.peanuts.PeanutsPrefs.motionReducedInGame(act, on));
+        // Skewer: the same three as in its own settings, one setting each (SkewerFeel)
+        for (String[] f : app.hearth.skewer.SkewerFeel.ROWS) k.toggle(0, "settings", f[1], f[2], app.hearth.skewer.SkewerFeel.on(act, f[0]), on -> { app.hearth.skewer.SkewerFeel.set(act, f[0], on); dev.peanuts.ui.MenuFeel.refresh(act); if (on) dev.peanuts.ui.MenuFeel.select(box); });
         k.section("This game");
         k.toggle(0, "pause", "Start paused", "The game waits when you come back from another app.", Prefs.pauseOnReturn(act, game()), on -> Prefs.pauseOnReturn(act, game(), on));
         if (!ModsPanel.shows()) cheatRows(k);   // the cheat switches are in the Cheats tab when it shows

@@ -28,6 +28,8 @@ import dev.peanuts.app.R;
 public final class FireFocus {
     /** A view that draws something of its own on the focus */
     public interface Lit { void lit(boolean on); }
+    /** A part of a row that draws itself in a colour it is given: the one that reads on the focus, 0 for its own */
+    public interface Inked { void ink(int color); }
 
     private static final java.util.Set<View> RED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
@@ -51,6 +53,7 @@ public final class FireFocus {
     private View lit;
     private Drawable background, foreground, mine;
     private final List<Runnable> back = new ArrayList<>();
+    private final List<View> inked = new ArrayList<>();
     private int on;   // the colour that reads on the fill
     private final java.util.Map<TextView, ColorStateList[]> inks = new java.util.HashMap<>(), hints = new java.util.HashMap<>();   // the page's own colour and the one on the focus
     private final java.util.Map<Object, ColorFilter[]> icons = new java.util.HashMap<>();   // of a picture view, or of the icon beside a field's words
@@ -122,7 +125,8 @@ public final class FireFocus {
         inks.forEach((t, c) -> { if (t.getTextColors() == c[1]) t.setTextColor(c[0]); });
         hints.forEach((t, c) -> { if (t.getHintTextColors() == c[1]) t.setHintTextColor(c[0]); });
         icons.forEach((i, f) -> { if (i instanceof ImageView) ((ImageView) i).setColorFilter(f[0]); else ((Drawable) i).setColorFilter(f[0]); });
-        inks.clear(); hints.clear(); icons.clear();
+        for (View i : inked) ((Inked) i).ink(0);
+        inks.clear(); hints.clear(); icons.clear(); inked.clear();
         background = null; foreground = null; mine = null;
         if (v instanceof Lit) ((Lit) v).lit(false);
     }
@@ -161,6 +165,7 @@ public final class FireFocus {
     /** Words, hints and line icons take the colour that reads on the focus; each gets its own back unless the page changed it meanwhile */
     private void ink(View v) {
         if (v instanceof Switch) return;
+        if (v instanceof Inked) { if (!inked.contains(v)) { inked.add(v); ((Inked) v).ink(on); } return; }
         if (v != lit && ground(v)) return;   // it stands on a colour of its own, not on the focus
         if (v instanceof TextView) {
             TextView t = (TextView) v;

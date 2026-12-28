@@ -304,6 +304,8 @@ fun Ground(background: (@Composable BoxScope.() -> Unit)? = null, over: @Composa
 class Keys(
     val x: (() -> Unit)? = null, val y: (() -> Unit)? = null, val b: (() -> Unit)? = null, val start: (() -> Unit)? = null, val select: (() -> Unit)? = null,
     val l1: (() -> Unit)? = null, val r1: (() -> Unit)? = null, val l2: (() -> Unit)? = null, val r2: (() -> Unit)? = null,
+    /** L2 and R2 go on while they are held (the caret of a text). */
+    val held: Boolean = false,
 ) {
     fun of(code: Int): (() -> Unit)? = when (code) {
         KeyEvent.KEYCODE_BUTTON_X -> x
@@ -332,7 +334,7 @@ suspend fun FocusRequester.take() {
 
 /** The focus and the press of one key of the search's grid, which draws itself. */
 internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: FocusRequester?, at: (Pair<Int, Int>) -> Unit, type: (String) -> Unit, left: (Pair<Int, Int>) -> Unit = {}): Modifier = composed {
-    val label = rows.getOrNull(row)?.getOrNull(col)?.toString() ?: listOf("Shift", "Space", "Delete", "Clear").getOrElse(col) { "" }
+    val label = rows.getOrNull(row)?.getOrNull(col)?.toString() ?: if (row < rows.size) "Enter" else listOf("Shift", "Space", "Delete", "Clear").getOrElse(col) { "" }
     val now by rememberUpdatedState { type(label) }
     val press = remember { { now() } }
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)

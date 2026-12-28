@@ -284,8 +284,8 @@ public final class PeanutsPrefs {
     public static void statsBrightness(Context c, int pct) { of(c).edit().putInt("stats_brightness", pct).apply(); }
 
     /** Settings > Library > Haptics: false (default) = the launcher's haptics follow the system's touch feedback setting, true = none at all */
-    public static boolean hapticsOff(Context c) { return of(c).getBoolean("haptics_off", false); }
-    public static void hapticsOff(Context c, boolean off) { of(c).edit().putBoolean("haptics_off", off).apply(); }
+    public static boolean hapticsOff(Context c) { return !app.hearth.skewer.SkewerFeel.on(c, app.hearth.skewer.SkewerFeel.VIBRATION); }   // Skewer: one setting for the launcher and the menus over a game
+    public static void hapticsOff(Context c, boolean off) { app.hearth.skewer.SkewerFeel.set(c, app.hearth.skewer.SkewerFeel.VIBRATION, !off); }
     /** Settings > Library > Motion: false (default) = the launcher's animations follow the system's animator scale, true = fades and the progress fill only */
     /** Settings › App › Look › Theme (dev.peanuts.ui.Themes): the theme's key, "classic" when none was chosen */
     public static String theme(Context c) { return of(c).getString("theme", "classic"); }
@@ -301,6 +301,7 @@ public final class PeanutsPrefs {
 
     /** Settings › App › Feel › Motion, and the in-game menu's Reduced motion: one setting in two files, since each process writes its own; the newer choice counts (as menuLayout) */
     public static boolean motionReduced(Context c) {
+        if (true) return !app.hearth.skewer.SkewerFeel.on(c, app.hearth.skewer.SkewerFeel.ANIMATIONS);   // Skewer: its own Animations, one setting for the launcher and the menus over a game
         SharedPreferences game = panel(c), launcher = of(c);
         boolean inGame = game.contains("motion_reduced") && game.getLong("motion_reduced_at", 0) >= launcher.getLong("motion_reduced_at", 0);
         return (inGame ? game : launcher).getBoolean("motion_reduced", false);
