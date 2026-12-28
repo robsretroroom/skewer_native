@@ -48,7 +48,7 @@ final class SkewerSections {
                     new Group("Mods and cheats", r("Mods tab", "mods"), r("Mod kits", "kit"))),
             new Section("users", "Players and saves", "saves", "Who plays, where the saves are kept, and Miis and amiibo.",
                     new Group("Users", r("Users", "user")), new Group("Miis", r("Miis", "mii")),
-                    new Group("Saves", r("Saves folder", "folder-saves"), r("Saves place", "folder-saves")),
+                    new Group("Saves", r("Saves folder", "folder-saves"), r("Saves place", "folder-saves"), r("Bring saves from Peanuts", "folder-saves")),
                     new Group("amiibo", r("amiibo", "amiibo"), r("amiibo pictures", "amiibo"))),
             new Section("hearth", "Hearth", "external", "What Skewer shares with Hearth while Hearth is installed.",
                     new Group("Together with Hearth", r("Match Hearth", "contrast"), r("Use Hearth's button layout", "buttons"), r("Hearth's game folder", "folder-games"), r("Frontend folder", "external"), r("Open Hearth", "external"))),

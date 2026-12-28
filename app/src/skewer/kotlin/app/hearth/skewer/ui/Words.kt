@@ -209,7 +209,8 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
     "users" to listOf(
         G("Who plays", R("Add a user", "Add a player", t("Each has saves of their own")), R("Who's playing?", "Ask who plays", t("When there are two or more"), { if (it.line.startsWith("Asks")) "At the start" else it.line })),
         G("Saves", R(SAVES_ROW, "Saves folder", { if (it.line.startsWith("/")) place(it.line) else "In Skewer\u2019s own storage" }, { if (it.line.startsWith("/")) SavesPlace.count(it.line) else "" },
-            "In a folder of your own, your saves stay when Skewer is uninstalled, and other apps can reach them. Skewer copies them there; nothing is deleted.")),
+            "In a folder of your own, your saves stay when Skewer is uninstalled, and other apps can reach them. Skewer copies them there; nothing is deleted."),
+            R(BRING, sub = t("All games at once"), value = t(""), about = "Copies your games\u2019 saves from Peanuts\u2019 backups. Peanuts keeps its own; nothing there changes.")),
         G("amiibo", R("amiibo", sub = t("Games find yours, no figure needed"), about = "Files of figures you own. Skewer brings none. A game finds them from its next start."), R("amiibo pictures", sub = t("Loaded from the internet"))),
         G("Miis", R("Miis", sub = t("Shared by every player"), value = { Regex("^[0-9]+|^No").find(it.line)?.value?.let { n -> if (n == "No") "None yet" else n } ?: "" })),
     ),
@@ -586,7 +587,7 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
 internal fun door(p: RowsFacts, x: PageItem) = PAGES[p.key]?.fold?.title == x.title && x.opens
 
 /** Peanuts' popups that are whole pages here, by their titles (PAGES has their words). */
-internal fun isPage(title: String) = title in PAGES || title == MAPPING || title == CHANGES
+internal fun isPage(title: String) = title in PAGES || title == MAPPING || title == CHANGES || title == BRING
 
 internal class PopupWords(val title: String, val rows: List<Line>, val chosen: Line?, /** Its Cancel only closes it. */ val shuts: Boolean = false)
 

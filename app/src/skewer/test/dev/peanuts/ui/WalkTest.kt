@@ -76,7 +76,7 @@ class WalkSetupTest : WalkBase() {
         fun at() = app.hearth.skewer.ui.Focused.bounds
         assertTrue("the setup shows: ${l.place()}", l.place().startsWith("setup"))
         println("STATE SETUP 1 ${at()} has=${l.view.hasFocus()}")
-        fun next(step: Int) { for (i in 0 until 8) key(20); key(22); key(22); key(96, 1200); println("STATE SETUP $step ${at()}") }
+        fun next(step: Int) { for (i in 0 until 8) key(20); if (step > 2 && at()!!.left < 440) key(22); key(96, 1200); println("STATE SETUP $step ${at()}") }
         fun who() = app.hearth.skewer.ui.Focused.let { "${at()} who=${System.identityHashCode(it.who)} wanted=${System.identityHashCode(it.wanted)}" }
         for (step in 2..5) {
             next(step)

@@ -92,6 +92,8 @@ public final class FolderKinds {
                     String why = dev.peanuts.app.DefaultSaves.refuse(a, path);
                     if (why != null) {
                         PeanutsPrefs.saveDir(a, before);
+                        // Skewer: games or builds in it, not one game's save: said in its own words, with both ways on
+                        if (dev.peanuts.app.DefaultSaves.refuse(path) == null && app.hearth.skewer.ui.Bring.wrong(a, path, () -> dev.peanuts.ui.SkewerBridge.savesPlace(a), done)) return;
                         PUi.explain(a, "Not a saves folder", why, path).setPositiveButton("OK", null).setOnDismissListener(x -> done.run()).show();
                         return;
                     }
@@ -188,8 +190,19 @@ public final class FolderKinds {
         return null;
     }
 
+    /** Skewer: a folder that is only looked into for saves to bring over ("Bring saves from Peanuts"); it is kept in no list, so it is not in ALL */
+    public static final FolderKind BRING = new FolderKind("bring", "Saves to bring over", "Saves to bring over", "folder-saves", "", "", "Pick Peanuts' saves folder, or the one with its backups", 79, 0, false,
+            new FolderKind.Store() {
+                @Override public List<String> read(Context c) { return new ArrayList<>(); }
+                @Override public void write(Context c, List<String> dirs) { }
+            },
+            new FolderKind.Hooks() {
+                @Override public void added(Activity a, String path, Runnable done) { app.hearth.skewer.ui.Bring.open(a, path); }
+            });
+
     /** The kind whose picker this request code is, else null */
     public static FolderKind ofRequest(int request) {
+        if (request == BRING.request) return BRING;
         for (FolderKind k : ALL) if (k.request == request) return k;
         return null;
     }

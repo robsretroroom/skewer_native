@@ -238,6 +238,7 @@ public final class SkewerBridge {
         setup.open = open;
         setup.saves = saves.isEmpty() ? null : saves.get(0);
         setup.pickSaves = () -> savesPlace(a);
+        if (app.hearth.skewer.ui.Bring.installed(a)) setup.bringSaves = () -> app.hearth.skewer.ui.Bring.open(a, null);
         if (second) {
             setup.kitsNow = dev.peanuts.build.PnkFeedClient.feedAllowed(a);
             setup.leave = () -> { again = false; if (fromLibrary) { home(a); return; } dev.peanuts.app.SkewerPort.settings(a); SettingsPage.openKey("app"); };
@@ -270,6 +271,9 @@ public final class SkewerBridge {
         if (!l.isEmpty()) { LibraryFolders.folderSheet(a, k, l.get(0)); return; }
         app.hearth.skewer.ui.SavesPlace.ask(a, () -> LibraryFolders.pick(a, k, false), dir -> LibraryFolders.picked(a, k, dir, null));
     }
+
+    /** "Another folder" on the page that brings saves over */
+    public static void bringFolder(Activity a) { LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.BRING, false); }
 
     /** "14 games", "No games yet", "Not there now": a game folder's own */
     public static String gamesOf(String dir) {
@@ -696,6 +700,7 @@ public final class SkewerBridge {
         c.addView(print.view);
         List<String> folder = dev.peanuts.folders.FolderKinds.SAVES.list(a);
         c.addView(new PUi.Setting(a, "", "Saves place", v -> savesPlace(a)).chevron(a).value(folder.isEmpty() ? "" : folder.get(0)).view);
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.BRING, v -> app.hearth.skewer.ui.Bring.open(a, null)).chevron(a).value("All games at once").view);
         c.addView(new PUi.Setting(a, "", "Check automatically", null).value("At most once a day").toggle(a, app.hearth.skewer.ui.SkewerUpdate.automatic(a), (b, on) -> app.hearth.skewer.ui.SkewerUpdate.automatic(a, on)).view);
         String asHearth = there && follows ? "As in Hearth. " : "";
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),

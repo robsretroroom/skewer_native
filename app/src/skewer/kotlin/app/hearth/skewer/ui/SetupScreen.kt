@@ -138,8 +138,8 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
         }
         else -> {
             if (!s.access) missing += access
-            if (s.games.isEmpty()) missing += Choice("Choose your game folder", "The folder with the games you dumped", false) { s.pickGames.run() }
-            else if (s.found == 0 && !Model.scanning) missing += Choice("Choose another game folder", "Or put your games into the one you chose", false) { s.pickGames.run() }
+            if (s.games.isEmpty()) missing += Choice("Choose a folder", "The folder with the games you dumped", false) { s.pickGames.run() }
+            else if (s.found == 0 && !Model.scanning) missing += Choice("Another folder", "Or put your games into the one you chose", false) { s.pickGames.run() }
             val build = s.open > 0 || s.found == 0
             if (build && (!s.keys || s.keysWrong)) missing += keys
             if (build && !s.firmware) missing += firmware
