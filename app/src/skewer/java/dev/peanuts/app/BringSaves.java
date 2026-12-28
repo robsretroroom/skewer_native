@@ -54,6 +54,8 @@ public final class BringSaves {
         public int pick = -1;               // -1: none by itself (only Skewer's own backups)
         public boolean ticked, same;        // same: Skewer has this very save already
         Row(String id, String uid, String who) { this.id = id; this.uid = uid; this.who = who; }
+        /** The game, and whose save it is when it is not the first player's */
+        public String label() { return Users.FIRST.equals(uid) ? name : name + ", " + (who.isEmpty() ? "another player" : who); }
         public One chosen() { return pick < 0 || pick >= all.size() ? null : all.get(pick); }
     }
 
@@ -93,7 +95,7 @@ public final class BringSaves {
             compare(c, r);
             out.rows.add(r);
         }
-        out.rows.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+        out.rows.sort(java.util.Comparator.comparing((Row r) -> r.name, String.CASE_INSENSITIVE_ORDER).thenComparing(r -> !Users.FIRST.equals(r.uid)));
         return out;
     }
 

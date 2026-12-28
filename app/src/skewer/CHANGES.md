@@ -1,34 +1,31 @@
-A test build of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc3 and keeps your games, builds, saves and settings.
+- **Bring saves from Peanuts:** the saves of all your games at once, in Settings, Players and saves.
+- **A shorter setup** that learns the button you confirm with, and the letter on it.
+- **Smoother:** this version is a normal app now, no longer a test build, so Android can prepare it fully.
+
+A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc4 and keeps your games, builds, saves and settings.
 
 ## New
-- **Updates in one row:** look, download and install, in Settings, System.
-- **Touch buttons** on a phone without a controller, in place of button hints.
-- **One button layout** for every menu, now also over a running game.
-- **A confirms over a game now too,** whatever layout your controller has. Before, the menus over a game followed the game's own A and B. To let B confirm, go to Settings, Controls, "Button layout". What a game gets stays the layout of each controller, under "Connected controllers".
-- **Updates:** Skewer looks once a day and says a new version once, in one line. Its page no longer opens by itself. "Check automatically" and "Include pre-releases" (before: "Beta updates") are in Settings, System; your choice is kept.
-- **Saves folder:** the setup offers a place for your saves, and Settings, Players and saves always shows the place. With a Hearth folder on your device, Skewer can keep them in Hearth, Saves, Skewer. Saves are copied there and checked, and nothing is deleted.
-- **"Run the setup again"** in Settings, System. Nothing gets lost.
-- **"Controller"** in Settings, Controls: button hints or touch buttons on a narrow screen.
-- A new app icon in yellow gold.
+- **Bring saves from Peanuts:** Skewer finds Peanuts' backups in your game and build folders, or in a folder you choose. You pick the games. If a game has a different save in Skewer, it asks, and the one it replaces is backed up first. Nothing changes in Peanuts' folders.
+- **Confirm button:** press it once, and Skewer knows it. "Letter on the button" makes every hint show what is printed on your controller. Both are in the setup and in Settings, Controls.
+- The setup has four steps with Hearth's look and five without. Every step can be skipped, and the last one names what is missing.
+- An empty library leads back to the setup.
+- "Interface sounds" is in the Start menu too.
 
 ## Changed
-- "Go back to this save", "Reset to default", "Cancel the build" and "Restart online" ask first, and start on the button that changes nothing. So does "Reset the layout?" in a game.
-- Theme (before: "Look") is a list on the page: Light, Dark, AMOLED, Follow system. "Accent" is now "Accent colour".
-- Licences have a row of their own.
-- Rows set in Hearth show a small lock and are easier to read.
-- The frame rate overlay has your accent. Its warnings are yellow and red with every accent. Moving it: press the confirm button, move with the D-pad, press it again.
-- A game that only needs its build kit says "Kit available" on its page too.
-- Finished builds have an X beside each row.
+- The quick menu over a game has the game's name as its title, and shorter words: "Resume", "Pause", "Screenshot". "Back up the save" stands before "Go back to a save".
+- In the quick menu B goes to the open tab first, then closes. Select closes at once.
+- "On-screen controller" is now "Touch controls". Set to Auto, they start hidden when a controller is there; a touch brings them back.
+- The accent Flare is a warmer orange. The app icon has one flat color.
+- With "Animations" off everything stands still, and lists jump.
+- The chime sounds only while Skewer is on your screen, never over a game or another app.
+- L1 and R1 in Settings always start on the first row of the new page.
+- A saves folder with games or builds in it is explained, with both ways on.
 
 ## Fixed
-- Every game folder in Settings shows its own number of games.
-- With the Light theme, the words beside a save's picture are dark and easy to read.
-- In dialogs over a game, only one item looks chosen.
+- Short choices in the quick menu are easy to read on the focused row, with every theme.
+- The splash waits until the library is ready, so it no longer stutters.
 
 ## Known
-- Not tried yet on a real device: closing one game for another, the self-test, a whole build with the new pages, and the new questions over a game.
+- Not tried yet on a real device: the learned confirm button, saves from a real Peanuts, and touch controls that start hidden.
+- The letter on the button comes from Hearth once Hearth sends it.
 - The pages behind Play together are still Peanuts' own.
-
-Skewer only runs games you dumped yourself. It contains no games, keys or firmware.
-
-Skewer is a fork of [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6, davdxpx and its contributors, and is GPL-3.0. The source is the commit this release points to; all notices are in `app/NOTICE.md`. GitHub's ZIP of the source does not contain the Firelight kit. Its source is here: https://github.com/robsretroroom/firelight_kit/tree/1d50e37

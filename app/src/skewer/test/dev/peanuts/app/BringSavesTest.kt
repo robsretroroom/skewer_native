@@ -22,9 +22,9 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
-class BringSavesTest : Shots() {
+open class BringSavesTest : Shots() {
     private val a = "0100000000010000"; private val b = "0100000000020000"; private val c = "0100000000030000"; private val d = "0100000000040000"
-    private val names = mapOf(a to "Lanternfall", b to "Night Ferry", c to "Copper Tides")
+    protected val names = mapOf(a to "Lanternfall", b to "Night Ferry", c to "Copper Tides")
     private val anna = "0123456789abcdef0123456789abcdef"
     private fun File.put(text: String): File { parentFile!!.mkdirs(); writeText(text); return this }
     private val root by lazy { File(activity.cacheDir, "bring").also { it.deleteRecursively() } }
@@ -85,14 +85,17 @@ class BringSavesTest : Shots() {
         assertTrue(BringSaves.look(activity, File(root, "empty").also { it.mkdirs() }, names).rows.isEmpty())
     }
 
-    @Test fun page() {
+    protected fun library() {
+        keysOnly()   // before the first screen, which would stay in touch mode
         fill()
         app.hearth.skewer.ui.Model.home(names.map { (id, n) -> app.hearth.skewer.ui.Shots.games().first { it.name == n }.let { g -> app.hearth.skewer.ui.HomeGame(id, n, "Ready", 0, -1, false, 0, 0, null, true, g.actions) } }, false, true, emptyList(), false, null)
+    }
+    @Test open fun page() {
+        library()
         val p = Popup(activity, { PopupFacts(app.hearth.skewer.ui.BRING, emptyList(), emptyList(), -1) }) {}
         File(Folders.save(activity, a, "/none"), "slot1.bin").put("played here")
         Bring.found = BringSaves.look(activity, null, names)
         shot("bring") { BringPage(p) {} }
-        shot("up-bring", w = 616, h = 1245) { BringPage(p) {} }
         // the questions, one after the other, and what came of it
         fun wait() = repeat(30) { Thread.sleep(20); settle(16) }
         val both: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { BringPage(p) {}; PopupHost(activity) {} } }
@@ -109,5 +112,16 @@ class BringSavesTest : Shots() {
         shot("bring-folder") { BringPage(p) {} }
         Bring.found = BringSaves.look(activity, File(root, "empty").also { it.mkdirs() }, names)
         shot("bring-none") { BringPage(p) {} }
+    }
+}
+
+/** Held upright: what they are stands under the list, and the buttons in the bar. */
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h830dp-port-hdpi")
+class BringUprightTest : BringSavesTest() {
+    @Test override fun page() {
+        library()
+        val p = Popup(activity, { PopupFacts(app.hearth.skewer.ui.BRING, emptyList(), emptyList(), -1) }) {}
+        Bring.found = BringSaves.look(activity, null, names)
+        shot("up-bring", w = 616, h = 1245) { BringPage(p) {} }
     }
 }

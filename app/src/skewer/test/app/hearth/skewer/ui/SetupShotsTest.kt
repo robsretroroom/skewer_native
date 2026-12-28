@@ -53,7 +53,6 @@ class SetupShotsTest : Shots() {
         Popups.open.clear()
         prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom") }
         shot("setup-hearth-all") { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
-        shot("up-setup-hearth-all", w = 616, h = 1245) { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
         prefs { clear() }
         used.value = false
     }

@@ -159,7 +159,7 @@ object Bring {
                             Triple("In Skewer now", "Last changed ${BringSaves.`when`(j.changed)}" + if (newer) " \u00B7 Newer" else "", null),
                             Triple("From Peanuts", (if (live) "Last changed " else "Backup of ") + BringSaves.`when`(o.time) + if (!newer) " \u00B7 Newer" else "", null),
                         ), null,
-                        listOf(Triple("Cancel", false) { busy = false }, Triple("Take the one from Peanuts", false) { ask(i + 1) }, Triple("Keep the one in Skewer", true) { j.keep = true; ask(i + 1) }),
+                        listOf(Triple("Cancel", false) { busy = false }, Triple("Take Peanuts\u2019 save", false) { ask(i + 1) }, Triple("Keep Skewer\u2019s save", true) { j.keep = true; ask(i + 1) }),
                     ) { busy = false }
                 }
                 ask(0)
@@ -183,11 +183,11 @@ object Bring {
                 val lines = jobs.sortedBy { if (it in all && it.why == null) 0 else 1 }.map { j ->
                     val o = j.row.chosen()!!
                     when {
-                        j in all && j.why == null -> Triple(j.row.name, "Brought over \u00B7 from ${BringSaves.`when`(o.time)}", null)
-                        j.keep -> Triple(j.row.name, "Not changed \u00B7 you kept the one in Skewer", null)
-                        j.same -> Triple(j.row.name, "Not changed \u00B7 the same save is in Skewer already", null)
-                        j.uid == null -> Triple(j.row.name, "Left out", null)
-                        else -> Triple(j.row.name, "Not changed \u00B7 ${j.why}", null)
+                        j in all && j.why == null -> Triple(j.row.label(), "Brought over \u00B7 from ${BringSaves.`when`(o.time)}", null)
+                        j.keep -> Triple(j.row.label(), "Not changed \u00B7 you kept the one in Skewer", null)
+                        j.same -> Triple(j.row.label(), "Not changed \u00B7 the same save is in Skewer already", null)
+                        j.uid == null -> Triple(j.row.label(), "Left out", null)
+                        else -> Triple(j.row.label(), "Not changed \u00B7 ${j.why}", null)
                     }
                 }
                 if (all.isNotEmpty()) SkewerLook.chime()
@@ -287,7 +287,7 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
                             FireScrollEnds(on, i == 0, i == rows.lastIndex, state, anim)
                             val sub = if (r.same) "The same save is in Skewer already" else if (o == null) "Only Skewer\u2019s own backups" else if (f.live) "Last changed ${BringSaves.`when`(o.time)}" else "${BringSaves.`when`(o.time)} \u00B7 ${made(o)}"
                             FireSettingRow(
-                                r.name + if (r.who.isNotEmpty() && rows.any { it !== r && it.id == r.id }) ", ${r.who}" else "", pal, on,
+                                r.label(), pal, on,
                                 sub = sub + if (r.inLibrary) "" else " \u00B7 Not in your library yet", ember = r.ticked, animate = anim, locked = r.same, lock = false,
                             ) {
                                 if (hinted()) { if (r.all.size > 1) FireSettingValue("${r.all.size} backups", pal, on, opens = false, animate = anim) }
