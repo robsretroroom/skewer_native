@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
  * "Animations" off (or Android's "Remove animations") for everything Compose moves by itself, above all the list that follows the focus: every movement
  * takes no time then, so lists jump. What follows a finger is no such movement and stays.
  */
-@OptIn(InternalComposeUiApi::class)
+@OptIn(InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal object SkewerMotion {
     private var set = false
 
