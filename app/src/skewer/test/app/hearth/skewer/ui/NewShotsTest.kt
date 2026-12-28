@@ -134,7 +134,6 @@ class RowsShotsTest : Shots() {
         var k = Keys(); var got = ""
         shot("text-lines") { TextEntry("Extra environment", some, { k = it }, { got = it }, {}, "DM_WATCH_STALL=25") }
         shot("text-lines-empty") { TextEntry("Extra environment", "", {}, {}, {}, "DM_WATCH_STALL=25") }
-        shot("text-lines-upright", w = 700, h = 1245) { TextEntry("Extra environment", some, {}, {}, {}, "DM_WATCH_STALL=25") }
         shot("text-lines-typed", before = { GameKeys.letters!!("7"); GameKeys.enter!!(); GameKeys.letters!!("A"); k.l2!!(); k.l2!!(); GameKeys.letters!!("9"); k.start!!() }) { TextEntry("Extra environment", some, { k = it }, { got = it }, {}, "DM_WATCH_STALL=25") }
         org.junit.Assert.assertEquals(some + "79\nA", got)
         got = ""

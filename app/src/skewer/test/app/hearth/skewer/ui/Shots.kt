@@ -37,7 +37,7 @@ internal fun setStill() { stillClock = Clock("16:48", 82) }
 
 /** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
 abstract class Shots {
-    internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
+    internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get().also { android.provider.Settings.System.putString(it.contentResolver, android.provider.Settings.System.TIME_12_24, "24") } }
 
     protected fun print(name: String, v: View, w: Int, h: Int) {
         v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))

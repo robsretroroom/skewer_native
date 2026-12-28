@@ -270,6 +270,7 @@ public final class Pop {
         arrows.setTag(CHOOSES);
         arrows.setVisibility(View.GONE);
         hint(arrows, ARROWS, "Change");
+        arrows.setPadding(0, 0, Look.dp(c, 14), 0);
         h.addView(arrows);
         hint(h, app.hearth.skewer.SkewerLook.letter(c, true), "Select");
         h.getChildAt(h.getChildCount() - 1).setTag(DOES_A);

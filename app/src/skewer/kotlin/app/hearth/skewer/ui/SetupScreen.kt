@@ -205,7 +205,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                             repeat(per - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
-                    theme?.let { now -> ThemeRow(now, first); AccentChoice() }
+                    theme?.let { now -> ThemeRow(now, first); Column { AccentChoice() } }
                     if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         rows.forEachIndexed { i, r ->
                             Press(r.run, focus = if (r === learn) first else null) { f ->
@@ -235,21 +235,19 @@ private fun ThemeRow(now: String, focus: FocusRequester) {
     val anim = LocalAnim.current
     val pill = RoundedCornerShape(50)
     // too narrow for one line (a phone held upright, large letters): two and two
-    androidx.compose.foundation.layout.BoxWithConstraints {
-        val per = if (maxWidth.value / androidx.compose.ui.platform.LocalDensity.current.fontScale < 400) 2 else 4
-        Column(Modifier.fireGlass(pal, if (per == 4) pill else RoundedCornerShape(24.dp)).padding(3.dp)) {
-            THEMES.chunked(per).forEach { line ->
-                Row { line.forEach { name ->
-                    Press({ SkewerLook.choose(c, "mode", MODES.getValue(name)) }, focus = if (name == now) focus else null) { f ->
-                        androidx.compose.foundation.layout.Box(
-                            Modifier.height(40.dp).fireFocus(f, FireFocusKind.Dense, 20.dp, pal, anim).clip(pill)
-                                .fireFocusFill(f, pal, pill, anim, if (name == now) Modifier.background(pal.text.copy(alpha = 0.14f), pill) else Modifier)
-                                .padding(horizontal = 16.dp),
-                            contentAlignment = androidx.compose.ui.Alignment.Center,
-                        ) { BasicText(name, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), if (name == now) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1) }
-                    }
-                } }
-            }
+    val per = if (LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 380) 2 else 4
+    Column(Modifier.fireGlass(pal, if (per == 4) pill else RoundedCornerShape(24.dp)).padding(3.dp)) {
+        THEMES.chunked(per).forEach { line ->
+            Row { line.forEach { name ->
+                Press({ SkewerLook.choose(c, "mode", MODES.getValue(name)) }, focus = if (name == now) focus else null) { f ->
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.height(40.dp).fireFocus(f, FireFocusKind.Dense, 20.dp, pal, anim).clip(pill)
+                            .fireFocusFill(f, pal, pill, anim, if (name == now) Modifier.background(pal.text.copy(alpha = 0.14f), pill) else Modifier)
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) { BasicText(name, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), if (name == now) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1) }
+                }
+            } }
         }
     }
 }

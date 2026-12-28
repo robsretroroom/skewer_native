@@ -71,6 +71,7 @@ class UprightShotsTest : Shots() {
         shot("up-setup-look", w = 616, h = 1245) { SetupScreen(SetupShotsTest.facts(true), {}, 3) }
         p.edit().clear().commit()
     }
+    @Test fun textLines() = shot("up-text-lines", w = 616, h = 1245) { TextEntry("Extra environment", "DM_ONE=1\nDM_TWO=/storage/emulated/0/Skewer/fonts/a-long-name-of-a-file.ttf\nDM_THREE=", {}, {}, {}, "DM_WATCH_STALL=25") }
     @Test fun setup() { shot("up-setup-1", w = 616, h = 1245) { SetupScreen(SetupShotsTest.facts(false), {}, 0) }; shot("up-setup-2", w = 616, h = 1245) { SetupScreen(SetupShotsTest.facts(true), {}, 1) } }
     @Test fun selftest() = shot("up-selftest", w = 616, h = 1245) { Selftest.Page("PASS (return code 0)\nBack", {}, {}, {}, {}, {}) }
     @Test fun game() { fill(); shot("up-game", w = 616, h = 1245) { GameScreen(GameShotsTest.facts("Lanternfall")) {} } }

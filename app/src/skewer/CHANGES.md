@@ -23,4 +23,4 @@ A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It 
 
 ## Known
 - Not tried yet on a real device: the unlocked rows, L2 and R2 in a text, and the way back to Hearth and to the library.
-- A choice of Skewer's settings is not in a backup yet. Your saves are.
+- Skewer's settings are not in a backup yet. Your saves are.
