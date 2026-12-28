@@ -895,7 +895,7 @@ public final class ModsTab {
         String[][] k = cheats ? new String[][] {{"A", "Switch"}, {"Y", "Details"}, {"X", "All off"}, {"L R", "Tabs"}, {"B", "Close"}}
                 : new String[][] {{"A", "Switch"}, {"L R", "Tabs"}, {"B", "Close"}};   // Y and X act on cheats only (no All off without them)
         for (String[] x : k) {
-            TextView g = chip(c, x[0]);
+            TextView g = chip(c, app.hearth.skewer.SkewerLook.printed(c, x[0]));
             g.setTextColor(TEXT);
             l.addView(g);
             TextView t = new TextView(c);

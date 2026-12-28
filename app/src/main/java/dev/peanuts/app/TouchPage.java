@@ -82,8 +82,8 @@ public final class TouchPage extends Activity {
         LinearLayout content = PUi.page(this, frame, 900);
         titleId = getIntent().getStringExtra("title_id");
         String name = getIntent().getStringExtra("name");
-        content.addView(titleId == null ? PUi.header(this, PUi.back(this, v -> finish()), "On-screen controller", "For all games", null)
-                : PUi.header(this, PUi.back(this, v -> finish()), "On-screen controller", name != null ? name + ": its own settings" : "This game's own settings", null));
+        content.addView(titleId == null ? PUi.header(this, PUi.back(this, v -> finish()), "Touch controls", "For all games", null)
+                : PUi.header(this, PUi.back(this, v -> finish()), "Touch controls", name != null ? name + ": its own settings" : "This game's own settings", null));
         preview = TouchControls.withoutHost(this);
         if (titleId != null) preview.setGame(titleId);
         preview.onLaidOut = () -> preview.post(() -> shownRow.value(ControllerSettings.shownLabel(preview.laidOut())));   // after the layout pass it runs in
@@ -309,7 +309,7 @@ public final class TouchPage extends Activity {
                 super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.round(gameH * s), MeasureSpec.EXACTLY));
             }
         };
-        box.setContentDescription("Preview of the on-screen controller");
+        box.setContentDescription("Preview of the touch controls");
         box.setBackground(PUi.round(Color.BLACK, PUi.dp(a, 12), 0, 0));
         box.setClipToOutline(true);
         box.addView(preview, new FrameLayout.LayoutParams(gameW, gameH));
@@ -524,7 +524,7 @@ public final class TouchPage extends Activity {
                     byte[] f = bytes(u);
                     if (f == null) {   // over Pnc.MAX_FILE: only an ARMSX2 backup (save states and all) is read, streamed for its touch profiles
                         try (InputStream s = getContentResolver().openInputStream(u)) { f = s == null ? null : Pnc.armsx2Backup(s); }
-                        if (f == null) throw new IllegalArgumentException("It is larger than " + (Pnc.MAX_FILE >> 20) + " MB: not an on-screen controller's file.");
+                        if (f == null) throw new IllegalArgumentException("It is larger than " + (Pnc.MAX_FILE >> 20) + " MB: not a touch controls file.");
                     }
                     in.add(new Pnc.Input(fileName(u), f));
                 }

@@ -240,7 +240,7 @@ public final class SkewerBridge {
         setup.pickSaves = () -> savesPlace(a);
         if (second) {
             setup.kitsNow = dev.peanuts.build.PnkFeedClient.feedAllowed(a);
-            setup.leave = () -> { again = false; dev.peanuts.app.SkewerPort.settings(a); SettingsPage.openKey("app"); };
+            setup.leave = () -> { again = false; if (fromLibrary) { home(a); return; } dev.peanuts.app.SkewerPort.settings(a); SettingsPage.openKey("app"); };
         }
         if (h != null) {
             Library now = Library.now();
@@ -253,8 +253,12 @@ public final class SkewerBridge {
 
     /** "Run the setup again": it shows although nothing is missing (SetupPage.needed), until its end or the way back on its first step. Nothing is lost */
     static boolean again;
-    private static void setupAgain(Activity a) {
+    /** It was asked for in the empty library: its way back leads there */
+    private static boolean fromLibrary;
+    public static void setupAgain(Activity a) {
         again = true;
+        fromLibrary = "home".equals(app.hearth.skewer.ui.Model.INSTANCE.getPage());
+        if (fromLibrary) { setup(a); return; }
         SettingsPage.homeBuilt();
         a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); setup(a); });
     }
@@ -671,19 +675,28 @@ public final class SkewerBridge {
         String mode = SkewerLook.modeName(a), accent = SkewerLook.accentName(a);
         c.addView(new PUi.Setting(a, "", "Match Hearth", null).value(there ? "Colors, accent and sound volume" : "Hearth is not installed. Skewer uses its own look")
                 .toggle(a, follows, (b, on) -> SkewerLook.put(a, "follow_hearth", on)).view);
-        if (there && SkewerLook.prefs(a).contains("hearth_confirm")) c.addView(new PUi.Setting(a, "", "Use Hearth's button layout", null).value("The same button confirms in both apps")
+        if (SkewerLook.hearthConfirms(a)) c.addView(new PUi.Setting(a, "", "Use Hearth's button layout", null).value("The same button confirms in both apps")
                 .toggle(a, SkewerLook.hearthButtons(a), (b, on) -> SkewerLook.put(a, "hearth_buttons", on)).view);
         String[] shows = {"Auto\nHints while a controller is connected", "On\nAlways button hints", "Off\nTouch buttons on a narrow screen"}, showsNow = {"Auto", "On", "Off"};
         int show = SkewerLook.controller(a).ordinal();
         c.addView(new PUi.Setting(a, "", "Controller", v -> choose(a, "Controller", shows, show, i -> SkewerLook.controller(a, i))).chevron(a).value(showsNow[show]).view);
-        boolean hearths = SkewerLook.hearthButtons(a) && SkewerLook.prefs(a).contains("hearth_confirm");
-        String[] confirms = {"A confirms\nB leads back", "B confirms\nA leads back"};
-        PUi.Setting layout = new PUi.Setting(a, "", "Button layout", hearths ? null : v -> choose(a, "Button layout", confirms, SkewerLook.confirmB(a) ? 1 : 0, i -> SkewerLook.put(a, "confirm_b", i == 1))).value(SkewerLook.letter(a, true) + " confirms");
+        boolean hearths = SkewerLook.hearthButtons(a) && SkewerLook.hearthConfirms(a);
+        boolean swapped = SkewerLook.letters(a).getSwapped(), bFirst = swapped;   // the button printed A stands first
+        app.hearth.skewer.firelight.FireLetters one = new app.hearth.skewer.firelight.FireLetters(bFirst, swapped), two = new app.hearth.skewer.firelight.FireLetters(!bFirst, swapped);
+        String[] confirms = {one.getValue() + "\n" + one.getBack() + " leads back", two.getValue() + "\n" + two.getBack() + " leads back"};
+        PUi.Setting layout = new PUi.Setting(a, "", "Button layout", hearths ? null : v -> choose(a, "Button layout", confirms, SkewerLook.confirmB(a) == bFirst ? 0 : 1, i -> SkewerLook.put(a, "confirm_b", (i == 0) == bFirst))).value(SkewerLook.letter(a, true) + " confirms");
         if (hearths) layout.view.setEnabled(false); else layout.chevron(a);
         c.addView(layout.view);
+        PUi.Setting learn = new PUi.Setting(a, "", app.hearth.skewer.ui.ConfirmAskKt.LEARN_ROW, hearths ? null : v -> app.hearth.skewer.ui.ConfirmAsk.learn(a)).value("");
+        if (hearths) learn.view.setEnabled(false); else learn.chevron(a);
+        c.addView(learn.view);
+        boolean said = SkewerLook.hearthLetter(a);
+        PUi.Setting print = new PUi.Setting(a, "", app.hearth.skewer.ui.ConfirmAskKt.LETTER_ROW, said ? null : v -> app.hearth.skewer.ui.ConfirmAsk.letter(a)).value(SkewerLook.letterKnown(a) ? SkewerLook.letter(a, true) : "Not set");
+        if (said) print.view.setEnabled(false); else print.chevron(a);
+        c.addView(print.view);
         List<String> folder = dev.peanuts.folders.FolderKinds.SAVES.list(a);
         c.addView(new PUi.Setting(a, "", "Saves place", v -> savesPlace(a)).chevron(a).value(folder.isEmpty() ? "" : folder.get(0)).view);
-        c.addView(new PUi.Setting(a, "", "Check automatically", null).value("Once a day, on GitHub").toggle(a, app.hearth.skewer.ui.SkewerUpdate.automatic(a), (b, on) -> app.hearth.skewer.ui.SkewerUpdate.automatic(a, on)).view);
+        c.addView(new PUi.Setting(a, "", "Check automatically", null).value("At most once a day").toggle(a, app.hearth.skewer.ui.SkewerUpdate.automatic(a), (b, on) -> app.hearth.skewer.ui.SkewerUpdate.automatic(a, on)).view);
         String asHearth = there && follows ? "As in Hearth. " : "";
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
                 i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "Follow system" : up(mode))).view);
@@ -696,7 +709,7 @@ public final class SkewerBridge {
         PUi.Setting vol = new PUi.Setting(a, "", "Sound volume", null).chevron(a).value(asHearth + SkewerLook.volume(a) + "%");
         vol.view.setOnClickListener(v -> volume(a, vol));
         c.addView(vol.view);
-        c.addView(new PUi.Setting(a, "", "Open game page first", null).value("A on a game opens its page. Off: the game starts at once").toggle(a, SkewerLook.gamePageFirst(a), (b, on) -> SkewerLook.put(a, "game_page_first", on)).view);
+        c.addView(new PUi.Setting(a, "", "Open game page first", null).value(SkewerLook.letter(a, true) + " on a game opens its page. Off: the game starts at once").toggle(a, SkewerLook.gamePageFirst(a), (b, on) -> SkewerLook.put(a, "game_page_first", on)).view);
         String[] views = {"Grid", "List", "Showcase"}, viewLines = {"Grid\nAll covers with their names", "List\nNames, state and play time", "Showcase\nOne row of covers, the game's name above it"};
         PUi.Setting view = new PUi.Setting(a, "", "View", null).chevron(a).value(views[SkewerLook.view(a)]);
         view.view.setOnClickListener(v -> choose(a, "View", viewLines, SkewerLook.view(a), i -> { SkewerLook.view(a, i); view.value(views[i]); }));

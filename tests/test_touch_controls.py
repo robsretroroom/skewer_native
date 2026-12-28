@@ -85,7 +85,7 @@ class Wiring(unittest.TestCase):
         page = (VIEW.parent / 'TouchPage.java').read_text(encoding='utf-8')
         game = (VIEW.parent / 'GameActivity.java').read_text(encoding='utf-8')
         # the game page's Controls open the page for that game; what it sets is the game's own and the rest follows every game's
-        self.assertIn('"On-screen controller", v -> TouchPage.open(a, id, g.name)', (VIEW.parent / 'GameSettings.java').read_text(encoding='utf-8'))
+        self.assertIn('"Touch controls", v -> TouchPage.open(a, id, g.name)', (VIEW.parent / 'GameSettings.java').read_text(encoding='utf-8'))
         self.assertIn('private String k(String key) { return ControllerSettings.gameKey(key, titleId); }', page)
         self.assertIn('private String r(String key) { return ControllerSettings.own(prefs().getAll().keySet(), key, titleId); }', page)
         self.assertIn('for (String own : ControllerSettings.owned(prefs().getAll().keySet(), titleId)) e.remove(own);', page)
@@ -224,7 +224,7 @@ class Wiring(unittest.TestCase):
         self.assertNotIn('"Share"', colors)
         self.assertLess(page.index("if (titleId == null) {   // the editor's grid"), page.index('card(content, "Share")'))
         self.assertLess(page.index('card(content, "Share")'), page.index('card(content, "Show")'))
-        self.assertIn('"On-screen controller", "For all games", null)', page)
+        self.assertIn('"Touch controls", "For all games", null)', page)
         self.assertIn('"Colors", "For all games", null)', colors)
         # an import (Pnc: a .pnc, an ARMSX2 profile or skin, a RetroArch overlay, a skin) is read and its skins checked before the question, the prefs are
         # written only after yes, and the rows read their values again after it

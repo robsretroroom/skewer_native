@@ -24,6 +24,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.layout
+import app.hearth.skewer.firelight.FireController
+import app.hearth.skewer.firelight.FireSettingRow
+import app.hearth.skewer.firelight.FireSettingValue
+import app.hearth.skewer.firelight.FireSwitch
+import app.hearth.skewer.firelight.fireGlass
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireApp
 import app.hearth.skewer.firelight.FireButton
@@ -59,88 +68,147 @@ class SetupFacts(
     /** Run again from Settings: the way back there from the first step, and what the kits are set to now. */
     @JvmField var leave: Runnable? = null
     @JvmField var kitsNow = true
+    /** The page that brings saves over, null without Peanuts on this device. */
+    @JvmField var bringSaves: Runnable? = null
 }
-
-private val STEPS = listOf("Welcome", "From your console", "Folders", "Controls", "Hearth", "Done")
 
 /** One card of a step: what it is, its line, and for a task whether it is done. */
 private class Choice(val title: String, val sub: String, val done: Boolean? = null, val run: () -> Unit)
+/** One row under the cards: a switch ([on]) or something that opens and shows its [value]. */
+private class SetupRow(val title: String, val sub: String?, val on: Boolean? = null, val value: String = "", val run: () -> Unit)
 
-/** The first start, in the kit's setup frame with Skewer's own logo, which grows with each step. */
+private const val LOOK = "Look"
+private fun stepsOf(look: Boolean) = listOfNotNull("Welcome", "From your console", "Folders", if (look) LOOK else null, "Done")
+
+/** The first start, in the kit's setup frame: four steps with Hearth's look, five with Skewer's own. The kit's logo grows with each. */
 @Composable
 fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val c = LocalContext.current
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    var step by rememberSaveable { mutableStateOf(start) }
-    var kits by rememberSaveable { mutableStateOf(s.kitsNow) }
     val v = SkewerLook.version
-    val first = remember(step) { FocusRequester() }
-    val nextSpot = remember(step) { FocusRequester() }
-    val can = step != 0 || s.access
-    fun onOff(on: Boolean, yes: String, no: String) = if (on) "On. $yes" else "Off. $no"
+    val there = remember(v) { SkewerLook.hearthThere(c) }
+    val steps = stepsOf(look = !(there && remember(v) { SkewerLook.followsHearth(c) }))
+    var at by rememberSaveable { mutableStateOf(start) }
+    val step = at.coerceIn(steps.indices)
+    val name = steps[step]
+    val first = remember(name) { FocusRequester() }
+    val nextSpot = remember(name) { FocusRequester() }
     val usesHearth = s.hearthFolder != null && s.hearthFolder in s.games
-    val count = if (s.found == 1) "1 game found" else "${s.found} games found"
-    val (title, text, cards) = when (step) {
-        0 -> Triple("Welcome to Skewer", "Skewer turns Switch games you dumped yourself into Android games. It brings no games, keys or firmware, and never downloads any.",
-            listOf(Choice(if (s.access) "File access allowed" else "Allow file access", if (s.access) "Skewer can read your game folder" else "To read your game folder", s.access) { s.allow.run() }))
-        1 -> Triple("What comes from your console", "Skewer only builds games you dumped yourself. It brings no games, keys or firmware, and never downloads any.", listOf(
-            Choice("Keys", if (s.keysWrong) "No keys in that file. Choose another" else if (s.keys) "Set, from your own console" else "Choose your prod.keys", s.keys && !s.keysWrong) { s.pickKeys.run() },
-            Choice("Firmware", if (s.firmware) "Added, from your own console" else "Choose a folder or a zip", s.firmware) { s.pickFirmware.run() },
-            Choice("Games", if (s.games.isEmpty()) "Choose the folder with your games" else (if (usesHearth) "Hearth folder" else s.games.first().substringAfterLast('/')) + ", $count", s.games.isNotEmpty()) { s.pickGames.run() },
-        ))
-        2 -> Triple("Where things go", "Both are optional, and you can change them later in Settings.", listOf(
-            Choice("Build folder", s.builds?.let(::place) ?: "Else on this device, with Skewer") { s.pickBuilds.run() },
-            Choice("Saves folder", s.saves?.let(::place) ?: "Else in Skewer\u2019s storage, deleted when you uninstall it") { s.pickSaves?.run() },
-        ))
-        3 -> Triple("How it feels", "You can change all of this later in Settings.", listOf(
-            Choice("Game page first", onOff(remember(v) { SkewerLook.gamePageFirst(c) }, SkewerLook.letter(c, true) + " on a game opens its page", SkewerLook.letter(c, true) + " on a game starts it")) { SkewerLook.put(c, "game_page_first", !SkewerLook.gamePageFirst(c)) },
-            Choice("Interface sounds", if (remember(v) { SkewerLook.sounds(c) }) "On" else "Off") { SkewerLook.put(c, "sounds", !SkewerLook.sounds(c)) },
-            Choice("New build kits", onOff(kits, "Looked for once a day, each one signed", "Only when you look for them")) { kits = !kits },
-            Choice("Only while charging", onOff(remember(v) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c) }, "Builds wait for the charger", "Builds run on battery too")) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c, !dev.peanuts.PeanutsPrefs.buildOnlyCharging(c)); SkewerLook.changed(c) },
-        ))
-        4 -> if (remember(v) { SkewerLook.hearthThere(c) }) Triple("Together with Hearth", if (s.hearthFolder != null) "Hearth is installed. Skewer can match its look and use its games." else "Hearth is installed. Skewer can look and sound like it.", listOfNotNull(
-            Choice("Match Hearth", onOff(remember(v) { SkewerLook.followsHearth(c) }, "Colors, accent and sound volume", "Skewer has its own look")) { SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) },
-            if (s.hearthFolder != null) Choice("Hearth\u2019s game folder", if (usesHearth) "On. " + (when (s.hearthFound) { -1 -> "Looking for games"; 0 -> "No Switch games in it yet"; 1 -> "1 game in it"; else -> "${s.hearthFound} games in it" }) else "Off. Skewer can look for games there too") { if (usesHearth) s.dropHearth?.run() else s.useHearth.run() } else null,
-        )) else Triple("The look of Skewer", "Hearth is not installed, so Skewer uses its own look. If you add Hearth later, Skewer can match it. That is in Settings, Hearth.", listOf(
-            Choice("Theme", remember(v) { SkewerLook.modeName(c) }.let { if (it == "amoled") "AMOLED" else if (it == "system") "Follow system" else it.replaceFirstChar { x -> x.uppercase() } }) { SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] }) },
-        ))
-        else -> if (s.open > 0) Triple("The fire is lit", "${s.open} ${if (s.open == 1) "game is" else "games are"} waiting to be built." + (s.time?.let { " That takes $it in all, and you" } ?: " You") + " can play each one as soon as it is ready.",
-            listOf(Choice("Build all now", "Best while charging") { s.finish.accept(kits); s.buildAll.run() }, Choice("Choose later", "A game\u2019s own page builds it") { s.finish.accept(kits) }))
-        else if (s.found > 0) Triple("The fire is lit", if (s.found == 1) "Your game is built already and ready to play." else "Your ${s.found} games are built already and ready to play.", emptyList())
-        else Triple("The fire is lit", "Put your games into the folder you chose, and they show up in the library.", emptyList())
+    fun games(n: Int) = if (n == 1) "1 game" else "$n games"
+    val access = Choice("File access", if (s.access) "Allowed. Skewer can read your game folder" else "Allow it, so Skewer can read your game folder", s.access) { s.allow.run() }
+    val keys = Choice(if (name == "Done") "Choose your keys" else "Keys", if (s.keysWrong) "No keys in that file. Choose another" else if (s.keys) "Set, from your own console" else if (name == "Done") "Your prod.keys file" else "Choose your prod.keys", s.keys && !s.keysWrong) { s.pickKeys.run() }
+    val firmware = Choice(if (name == "Done") "Choose the firmware" else "Firmware", if (s.firmware) "Added, from your own console" else if (name == "Done") "A folder or a zip from your console" else "Choose a folder or a zip", s.firmware) { s.pickFirmware.run() }
+    val missing = ArrayList<Choice>()
+    var title = ""; var text = ""
+    var cards = emptyList<Choice>(); var rows = emptyList<SetupRow>()
+    when (name) {
+        "Welcome" -> {
+            title = "Welcome to Skewer"; text = "Skewer turns Switch games you dumped yourself into Android games."
+            cards = listOf(access)
+            val hearths = there && remember(v) { SkewerLook.hearthButtons(c) }
+            rows = listOfNotNull(
+                if (there) SetupRow("Match Hearth", "Colors, accent and sound volume come from Hearth", on = SkewerLook.followsHearth(c)) { SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) } else null,
+                if (there && SkewerLook.hearthConfirms(c)) SetupRow("Use Hearth\u2019s button layout", "The same button confirms in both apps", on = hearths) { SkewerLook.put(c, "hearth_buttons", !SkewerLook.hearthButtons(c)) } else null,
+                if (s.hearthFolder != null) SetupRow("Hearth\u2019s game folder", if (!usesHearth) "Use the same games" else when (s.hearthFound) { -1 -> "Looking for games"; 0 -> "No Switch games in it yet"; else -> "${games(s.hearthFound)} in it" }, on = usesHearth) { if (usesHearth) s.dropHearth?.run() else s.useHearth.run() } else null,
+                if (!FireController.inUse) null
+                else if (!hearths) SetupRow("Confirm button", "Press here, then press the button you use to confirm", value = if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) else "") { ConfirmAsk.learn(c) }
+                else if (!SkewerLook.hearthLetter(c)) SetupRow(LETTER_ROW, "As printed on the button you confirm with", value = if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) else "") { ConfirmAsk.letter(c) }
+                else null,
+            )
+        }
+        "From your console" -> {
+            title = "What comes from your console"; text = "Skewer only builds games you dumped yourself. It brings no games, keys or firmware, and never downloads any."
+            cards = listOf(keys, firmware, Choice("Games", if (s.games.isEmpty()) "Choose the folder with your games" else (if (usesHearth) "Hearth folder" else s.games.first().substringAfterLast('/')) + ", ${games(s.found)} found", s.games.isNotEmpty()) { s.pickGames.run() })
+        }
+        "Folders" -> {
+            title = "Where things go"; text = "All optional, and you can change them later in Settings."
+            cards = listOfNotNull(
+                Choice("Build folder", s.builds?.let(::place) ?: "On this device, with Skewer") { s.pickBuilds.run() },
+                Choice("Saves folder", s.saves?.let(::place) ?: "In Skewer\u2019s storage. Deleted if you uninstall Skewer") { s.pickSaves?.run() },
+                s.bringSaves?.let { b -> Choice(BRING, "All games at once, from its backups") { b.run() } },
+            )
+        }
+        LOOK -> {
+            title = "The look of Skewer"; text = if (there) "You find this in Settings too, and Match Hearth on its Hearth page." else "You find this in Settings too."
+            val mode = remember(v) { SkewerLook.modeName(c) }
+            val now = MODES.entries.firstOrNull { it.value == mode }?.key ?: "Dark"
+            rows = listOf(SetupRow("Theme", null, value = now) { choose(c, "Theme", THEMES.map { it to null }, THEMES.indexOf(now)) { SkewerLook.choose(c, "mode", MODES.getValue(THEMES[it])) } })
+        }
+        else -> {
+            if (!s.access) missing += access
+            if (s.games.isEmpty()) missing += Choice("Choose your game folder", "The folder with the games you dumped", false) { s.pickGames.run() }
+            else if (s.found == 0 && !Model.scanning) missing += Choice("Choose another game folder", "Or put your games into the one you chose", false) { s.pickGames.run() }
+            val build = s.open > 0 || s.found == 0
+            if (build && (!s.keys || s.keysWrong)) missing += keys
+            if (build && !s.firmware) missing += firmware
+            val what = listOfNotNull(if (keys in missing) "keys" else null, if (firmware in missing) "firmware" else null).joinToString(" and ")
+            title = if (missing.isEmpty()) "The fire is lit" else "Almost ready"
+            text = when {
+                !s.access -> "Skewer can\u2019t read your files yet."
+                s.games.isEmpty() -> "Skewer doesn\u2019t know yet where your games are."
+                s.found == 0 -> if (Model.scanning) "Skewer is looking through your game folder." else "There are no games in your folder yet."
+                missing.isNotEmpty() -> "${games(s.found)} found, but Skewer can only build ${if (s.found == 1) "it" else "them"} with the $what from your console."
+                s.open > 0 -> (if (s.open == 1) "1 game is" else "${s.open} games are") + " waiting to be built." + (s.time?.let { " That takes $it, and you" } ?: " You") + " can play each one as soon as it is ready."
+                s.found == 1 -> "Your game is built already and ready to play."
+                else -> "Your ${s.found} games are built already and ready to play."
+            }
+            cards = missing
+            if (missing.isEmpty() && s.open > 0) rows = listOf(SetupRow("Only while charging", "Builds wait for the charger", on = remember(v) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c) }) { dev.peanuts.PeanutsPrefs.buildOnlyCharging(c, !dev.peanuts.PeanutsPrefs.buildOnlyCharging(c)); SkewerLook.changed(c) })
+        }
     }
-    val tasks = cards.filter { it.done != null }
-    val open = tasks.firstOrNull { it.done == false }
-    val word = if (step == STEPS.lastIndex) "Show my games" else fireSetupNext(step == 1, open == null)
-    val next: () -> Unit = { if (can) { FireSounds.play(FireSound.Select); if (step == STEPS.lastIndex) s.finish.accept(kits) else step++ } else FireSounds.play(FireSound.Edge) }
-    val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); step-- } else if (s.leave != null) { FireSounds.play(FireSound.Back); s.leave?.run() } else Closing.back(SkewerPages.activity()) }
+    val last = step == steps.lastIndex
+    val open = cards.firstOrNull { it.done == false }
+    val choice = last && missing.isEmpty() && s.open > 0   // Build later or Build all now
+    val word = if (last) (if (choice) "Build all now" else "Show my games") else fireSetupNext(cards.any { it.done != null }, open == null)
+    val next: () -> Unit = { FireSounds.play(FireSound.Select); if (last) { s.finish.accept(s.kitsNow); if (choice) s.buildAll.run() } else at = step + 1 }
+    val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); at = step - 1 } else if (s.leave != null) { FireSounds.play(FireSound.Back); s.leave?.run() } else Closing.back(SkewerPages.activity()) }
     SideEffect { setKeys(Keys(b = back)) }
-    LaunchedEffect(step, s.access) { (if (open != null || step == 2) first else nextSpot).take() }
+    LaunchedEffect(name, s.access) { (if (open != null || name == "Folders" || name == LOOK) first else nextSpot).take() }
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
     Ground(over = { if (step == 0) Closing.Note(this) }) {
         FireSetupFrame(
-            FireApp.Skewer, pal, STEPS, step, title, text = text, compact = narrow, animate = anim,
+            FireApp.Skewer, pal, steps, step, title, text = text, compact = narrow, animate = anim,
             hints = shownHints(listOfNotNull(FireHint("A", "Select"), if (step > 0 || s.leave != null) FireHint("B", "Back", onClick = back) else null)),
             content = {
                 val per = if (upright()) 1 else 2
-                Column(verticalArrangement = Arrangement.spacedBy(if (upright()) 12.dp else FireSpec.GAP)) {
+                val scroll = androidx.compose.foundation.rememberScrollState()
+                val body: @Composable () -> Unit = {
                     cards.chunked(per).forEach { row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
                             row.forEach { o ->
-                                Press(o.run, Modifier.weight(1f).fillMaxHeight(), focus = if (o === (open ?: if (step == 2) cards.last() else cards.first())) first else null) { f ->
+                                Press(o.run, Modifier.weight(1f).fillMaxHeight(), focus = if (o === (open ?: if (name == "Folders") cards[1] else null)) first else null) { f ->
                                     FireOptionCard(o.title, o.sub, pal, f, Modifier.fillMaxWidth().fillMaxHeight(), animate = anim, task = o.done?.let { FireSetupTask(it, o === open) })
                                 }
                             }
                             repeat(per - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
+                    if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        rows.forEachIndexed { i, r ->
+                            Press(r.run, focus = if (name == LOOK && i == 0) first else null) { f ->
+                                FireSettingRow(r.title, pal, f, sub = r.sub, animate = anim) { if (r.on != null) FireSwitch(r.on, pal, onFocusFill = f) else FireSettingValue(r.value, pal, f, animate = anim) }
+                            }
+                        }
+                        if (name == LOOK) AccentChoice()
+                    }
                 }
+                // a step whose content may not fit scrolls it, not the words above; the room around keeps the focus's glow whole
+                if (rows.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(if (upright()) 12.dp else FireSpec.GAP)) { body() }
+                else Column(Modifier.weight(1f, fill = false).wider(10.dp).fireListFade(scroll).verticalScroll(scroll).padding(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { body() }
             },
             buttons = {
                 if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
-                Press(next, Modifier.alpha(if (can) 1f else 0.4f), focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip") FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
+                if (choice) Press({ s.finish.accept(s.kitsNow) }) { f -> FireButton("Build later", pal, f, animate = anim) }
+                Press(next, focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip" || last && missing.isNotEmpty()) FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
             },
         )
     }
+}
+
+/** As wide as its place and [by] more on each side, where only a glow lies. */
+private fun Modifier.wider(by: androidx.compose.ui.unit.Dp) = layout { m, room ->
+    val e = by.roundToPx()
+    val p = m.measure(room.copy(minWidth = 0, maxWidth = room.maxWidth + 2 * e))
+    layout(p.width - 2 * e, p.height) { p.place(-e, 0) }
 }

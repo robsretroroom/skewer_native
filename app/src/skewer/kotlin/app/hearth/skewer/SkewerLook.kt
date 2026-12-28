@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import app.hearth.skewer.firelight.FireFlare
+import app.hearth.skewer.firelight.FireLetters
 import app.hearth.skewer.firelight.FireMode
 import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.FireSounds
@@ -77,7 +78,22 @@ object SkewerLook {
     /** The keys that confirm and lead back. */
     @JvmStatic fun buttons(c: Context): IntArray = if (confirmB(c)) intArrayOf(android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BUTTON_A) else intArrayOf(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B)
     /** The letter of the button that confirms, or of the one that leads back. */
-    @JvmStatic fun letter(c: Context, confirms: Boolean): String = if (confirms != confirmB(c)) "A" else "B"
+    @JvmStatic fun letter(c: Context, confirms: Boolean): String = letters(c).let { if (confirms) it.confirm else it.back }
+    /** The print of the buttons: Hearth's while its button layout is used and it says it, else the player's own answer; without one, what Android reports. */
+    @JvmStatic fun letters(c: Context): FireLetters {
+        val b = confirmB(c)
+        return if (hearthLetter(c)) FireLetters.from(b, prefs(c).getString("hearth_letter", "A")!!) else FireLetters(b, prefs(c).getBoolean("print_swapped", false))
+    }
+    /** The key of a hint as it is printed: A stands for the button that confirms, B for the one that leads back. */
+    @JvmStatic fun printed(c: Context, key: String): String = letters(c).let { if (key == "A") it.confirm else if (key == "B") it.back else it.printed(key) }
+    /** Whether Hearth's button layout is used and Hearth knows the letter on that button (its column confirmLetter). */
+    @JvmStatic fun hearthLetter(c: Context): Boolean = hearthConfirms(c) && hearthButtons(c) && prefs(c).contains("hearth_letter")
+    /** Whether Hearth says which button confirms. */
+    @JvmStatic fun hearthConfirms(c: Context): Boolean = hearthThere(c) && prefs(c).contains("hearth_confirm")
+    /** Whether the letter was answered, here or in Hearth. */
+    @JvmStatic fun letterKnown(c: Context): Boolean = hearthLetter(c) || prefs(c).contains("print_swapped")
+    /** The player's answer: this letter is on the button that confirms. */
+    fun setPrinted(c: Context, letter: String) = set(c) { putBoolean("print_swapped", FireLetters.from(confirmB(c), letter).swapped) }
     /** A press as the menus take it: with "B confirms" A and B change places. */
     @JvmStatic fun own(c: Context, e: android.view.KeyEvent): android.view.KeyEvent {
         val to = when (e.keyCode) { android.view.KeyEvent.KEYCODE_BUTTON_A -> android.view.KeyEvent.KEYCODE_BUTTON_B; android.view.KeyEvent.KEYCODE_BUTTON_B -> android.view.KeyEvent.KEYCODE_BUTTON_A; else -> return e }
@@ -238,7 +254,7 @@ object SkewerLook {
                 app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
                     fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
                     if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
-                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty())
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty())
                 }
             }.getOrNull()
             main.removeCallbacks(stop)
@@ -250,6 +266,7 @@ object SkewerLook {
                         putString("hearth_mode", got[0]); putString("hearth_accent", accent); putBoolean("hearth_dark", got[2] == "1")
                         putString("hearth_roms", got[5])
                         if (got[6].isEmpty()) remove("hearth_confirm") else putString("hearth_confirm", got[6])
+                        if (got[7] == "A" || got[7] == "B") putString("hearth_letter", got[7]) else remove("hearth_letter")
                         putInt("hearth_volume", (got[3].toIntOrNull() ?: 60).coerceIn(0, 100))
                     }
                     if (observer == null) runCatching {
@@ -257,7 +274,7 @@ object SkewerLook {
                         app.contentResolver.registerContentObserver(uri, true, o)
                         observer = o
                     }
-                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_confirm") }
+                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_confirm"); remove("hearth_letter") }
             }
         }
     }

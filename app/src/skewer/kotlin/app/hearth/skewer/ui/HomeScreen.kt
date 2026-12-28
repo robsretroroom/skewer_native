@@ -130,6 +130,7 @@ interface HomeActions {
     fun addGames()
     fun access()
     fun rescan()
+    fun setup() {}
 }
 
 /** Kept while the app runs, so coming back from a game's page finds the same place. */

@@ -920,7 +920,7 @@ public final class CheatsPage {
     private static View key(Context c, String k, String what) {
         LinearLayout l = PUi.row(c);
         l.setPadding(0, 0, PUi.dp(c, 18), 0);
-        TextView g = PUi.text(c, k, 12, R.color.pn_text, 700);
+        TextView g = PUi.text(c, app.hearth.skewer.SkewerLook.printed(c, k), 12, R.color.pn_text, 700);
         g.setGravity(Gravity.CENTER);
         g.setIncludeFontPadding(false);
         g.setBackground(PUi.round(PUi.col(c, R.color.pn_tint), PUi.dp(c, 999), 0, 0));

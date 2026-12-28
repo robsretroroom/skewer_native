@@ -230,9 +230,11 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
         G("Controllers",
             R("Controller", sub = t("Shows button hints or touch buttons"), value = plain, about = "Shows button hints or touch buttons on a narrow screen. On a wide screen the hints always stay."),
             R("Button layout", sub = t("Which button confirms in Skewer\u2019s menus"), value = plain, about = "For all of Skewer\u2019s own menus, also over a running game. Which button a game gets is set for each controller, under Connected controllers."),
+            R(LEARN_ROW, sub = t("Press it once, and Skewer knows it"), value = t(""), about = "Press the button you use to confirm. Skewer then asks once which letter is on it, so the hints match your controller."),
+            R(LETTER_ROW, sub = t("As printed on the button you confirm with"), value = plain, about = "Some controllers have other letters than Android reports. With the right one here, every hint shows what you see on your buttons."),
             R("Controllers", "Connected controllers", sub = { if (it.line.startsWith("No controller")) "None connected" else it.line.substringAfter("connected: ", it.line) }, value = { if (it.line.startsWith("1 connected")) "Player 1" else "" }, about = "Buttons, sticks and rumble for each controller. Skewer remembers them for every kind."),
             R("Button mapping", value = plain, sub = t(null), about = "Which button of your controller presses which button of a game, for every game. A game can have its own, and so can a controller.")),
-        G("Touch", R("On-screen controller", "On-screen controls", t("Layout, size and look"))),
+        G("Touch", R("Touch controls", sub = t("Layout, size and look"))),
         G("In a game", R("Quick menu button", "Button for the quick menu", t("For controllers without Back"), { it.line.substringBefore(". ") })),
     ),
     "app" to listOf(
@@ -258,7 +260,7 @@ private val AREAS: Map<String, List<G>> = mapOf(
     ),
     "options" to listOf(G("Game options", R("Game language", value = { it.line.substringAfter(" \u00B7 ").replace("Phone's language", "As the device") }, sub = t(null), about = "The game speaks this language from its next start. Not every game has every language."), R("amiibo", sub = t("The game finds yours")), R("Full vegetation", sub = t("Heavier in the forest")), R("Link Play", "Link play", t("With a game on the same Wi-Fi"), before(" (")))),
     "controls" to listOf(G("Controls", R("Button mapping", sub = t("For this game"), value = { it.line.replace("Default", "As in Settings") }, about = "Which button of your controller presses which button of the game. Default follows Settings, Controls."), R("Rumble", sub = t(null)),
-        R("Motion sensitivity", sub = t("How strongly the game answers when you tilt"), value = before(" \u00B7 ")), R("On-screen controller", "On-screen controls", t("When they show, and where"), before(" \u00B7 ")))),
+        R("Motion sensitivity", sub = t("How strongly the game answers when you tilt"), value = before(" \u00B7 ")), R("Touch controls", sub = t("When they show, and where"), value = before(" \u00B7 ")))),
     "companion" to listOf(G("Companion", R("Companion", sub = t("A page that knows this game"), value = { it.line.takeIf { l -> l.length <= 24 } ?: "" }, about = "The companion follows you while you play."), R("Show the companion", "Where it shows", t(null), plain), R("Arrange screens", "Arrange the screens", t("Move the game and the companion")))),
     "saves" to listOf(
         G("The save timeline"),
@@ -318,7 +320,7 @@ private val PAGES: Map<String, PageWords> = mapOf(
         drop = setOf("Press anything to test it.")),
     "MiiActivity" to PageWords("Miis", { l -> l.firstOrNull { it.title.endsWith(" of 100") }?.let { "Shared by every player \u00B7 " + it.title } ?: "Shared by every player" }, emptyList(), "Edit", bar = listOf("Import Miis" to "Import\u2026"), grid = true),
     "PictureActivity" to PageWords("Picture", verb = "Choose", bar = listOf("Use this picture" to "Use this"), tabs = { it.title == "Miis" || it.title == "Firmware" || it.title == "Your pictures" }, grid = true, groups = listOf(G("", R("New Mii", "New")))),
-    "TouchPage" to PageWords("On-screen controls", { "For every game" }, listOf(
+    "TouchPage" to PageWords("Touch controls", { "For every game" }, listOf(
         G("", R("Show", sub = { x -> x.line.substringAfter(": ", "").replaceFirstChar { it.uppercase() }.ifEmpty { null } }, value = before(":")), R("Edit layout", "Edit the layout", t("Move and resize each button"), t("")), R("Size", sub = t(null), value = plain), R("Opacity", "Strength", t(null), plain), R("Vibrate on press", sub = t(null)))),
         bar = listOf("Import layout" to "Import\u2026", "Export layout" to "Export\u2026"), drop = setOf("Tap the preview")),
     "TouchColors" to PageWords("Colors of the buttons", { "For all games" }, verb = "Use",
@@ -488,15 +490,17 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
 /** Skewer's own row for the saves folder: always there, also while the saves are in its own storage. */
 const val SAVES_ROW = "Saves place"
-private val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
-private val MODES = mapOf("Light" to "light", "Dark" to "dark", "AMOLED" to "amoled", "Follow system" to "system")
+internal val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
+/** Locked while Skewer uses Hearth's button layout; the letter only once Hearth sends it. */
+private val BY_BUTTONS = setOf("Button layout", LEARN_ROW, LETTER_ROW)
+internal val MODES = mapOf("Light" to "light", "Dark" to "dark", "AMOLED" to "amoled", "Follow system" to "system")
 
 internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: Boolean = false, chosen: String? = null): Laid = when (p.kind) {
     "settings" -> Laid(p.title, "Settings", cardsFirst(order(SETTINGS[p.key].orEmpty(), own(p, if (p.key == "users") players(join(items, false), chosen) else join(items, false), follows)).map { l ->
         val x = l.item
         if (p.key == "users") card(l, items)
         else if (follows && p.key == "look" && x.title in FOLLOWED) Line(x, l.title, "Set in Hearth", l.value, IN_HEARTH, locked = true)
-        else if (p.key == "controls" && x.title == "Button layout" && x.idle) Line(x, l.title, "Set in Hearth", l.value, "Skewer uses Hearth\u2019s button layout, so this is set there. To choose it here, turn that off on the Hearth page.", locked = true)
+        else if (p.key == "controls" && x.title in BY_BUTTONS && x.idle) Line(x, l.title, "Set in Hearth", l.value, "Skewer uses Hearth\u2019s button layout, so this is set there. To choose it here, turn that off on the Hearth page.", locked = true)
         else l
     }), verbs = { x -> if (x.title == SAVES_ROW) (if (x.line.startsWith("/")) "Open" else "Choose") else null })
     "area" -> Laid(p.title, null, order(AREAS[p.key].orEmpty(), if (p.key == "build") join(items, true, true, 4) else join(items, false)))

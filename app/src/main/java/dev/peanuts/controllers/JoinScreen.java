@@ -212,10 +212,10 @@ public final class JoinScreen extends FrameLayout {
         if (joined) {
             PadKind k = slot.onScreen() ? PadKind.TOUCH : kind(slot.device, slot.name);
             card.addView(picture(c, k.art, Look.TEXT), pictureParams(c));
-            name = slot.onScreen() ? "On-screen controls" : k == PadKind.HANDHELD ? deviceName() : slot.name.isEmpty() ? "Controller" : slot.name;
+            name = slot.onScreen() ? "Touch controls" : k == PadKind.HANDHELD ? deviceName() : slot.name.isEmpty() ? "Controller" : slot.name;
         } else if (touch) {
             card.addView(picture(c, PadKind.TOUCH.art, Look.QUIET), pictureParams(c));
-            name = "On-screen controls";
+            name = "Touch controls";
         } else {
             LinearLayout keys = new LinearLayout(c);
             keys.setGravity(Gravity.CENTER);

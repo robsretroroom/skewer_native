@@ -126,7 +126,7 @@ public final class InGamePanel {
         rows.add(controllersRow);
         // Skewer: the way back to a save and a picture stand on Game too, and Hearth when it is on the device
         savesRow = new GameMenu.Item("history", "Go back to a save", true, () -> InGamePeanuts.saves(a));
-        rows.add(rows.indexOf(backupRow), savesRow);
+        rows.add(savesRow);
         pictureRow = new GameMenu.Item("camera", "Screenshot", false, () -> { if (a instanceof GameActivity) { pictureRow.value("Saving", false); ((GameActivity) a).capture(ok -> pictureRow.value(ok ? "Saved" : "Not saved", !ok)); } });
         rows.add(pictureRow);
         Intent hearth = a.getPackageManager().getLaunchIntentForPackage("app.hearth.home");
@@ -733,6 +733,12 @@ public final class InGamePanel {
     }
 
     /** SidePanel.padKey's back key, the header's back button: back to the game menu when that opened the quick menu, else to the game */
+    /** Skewer: B in the rows of a tab goes to that tab first. False when the focus is there already, or on a page of a tab, whose Back leads to the tab */
+    static boolean toTab(SidePanel p) { Rail r = rails.get(p); return r != null && !r.onSession() && !r.focused() && r.toTab(); }
+
+    /** Skewer: Select closes the menu, wherever the focus is */
+    static void shut(SidePanel p) { fromGame = false; p.close(); }
+
     static void panelBack(SidePanel p) {
         if (p == bottomPanel || p == rightPanel) {
             Rail r = rails.get(p);
@@ -826,7 +832,7 @@ public final class InGamePanel {
             else if ("Pause".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); if (a instanceof GameActivity) ((GameActivity) a).pause(); }));
             else some.add(it);
         }
-        InGamePeanuts.newest(a, when -> savesRow.value(when, false));
+        InGamePeanuts.newest(a, when -> backupRow.value(when, false));
         g.items(some, menuStop);
         g.first(dev.peanuts.ingame.LeftCard.make(a, InGamePeanuts.lastTime(a), InGamePeanuts.note(a), () -> { Rail r = rails.get(host.get()); if (r != null) r.session(); }));
         return g;

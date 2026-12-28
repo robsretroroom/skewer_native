@@ -33,9 +33,10 @@ abstract class MenuShots : Shots() {
         val scroll = android.widget.ScrollView(a)
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 12, 24, 24) }
         scroll.addView(box)
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofHours(1))
         val g = GameRows(a, 78)
         g.game("Lanternfall", "1.2.1", android.os.SystemClock.elapsedRealtime() - 42 * 60_000L - 5_000)
-        g.items(listOf("play" to "Resume", "pause" to "Pause", "history" to "Go back to a save", "save-up" to "Back up the save", "camera" to "Screenshot").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "history") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
+        g.items(listOf("play" to "Resume", "pause" to "Pause", "save-up" to "Back up the save", "history" to "Go back to a save", "camera" to "Screenshot").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "save-up") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
         val rail = Rail(a, sheet, tabs, scroll, {}, { false }, g)
         root.addView(sheet, FrameLayout.LayoutParams(675, FrameLayout.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
         rail.tabs(arrayOf("Performance", "Display", "Mods and cheats", "Controls", "General", "Peanuts"), 0) {}
@@ -77,7 +78,7 @@ abstract class MenuShots : Shots() {
         SkewerMenuLook.load(a)
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24); setBackgroundColor(SkewerMenuLook.solid) }
         val k = Cards(a, box, 1f, 78, 640) { }
-        k.section("On-screen controls")
+        k.section("Touch controls")
         val on = k.choice(1, "touch-controls", "Show", "", arrayOf("Auto", "On", "Off"), 0) {}
         k.choice(2, "touch-controls", "Show", "", arrayOf("Auto", "On", "Off"), 0) {}
         k.choice(3, "resolution", "Console mode", "", arrayOf("Docked", "Handheld"), 1) {}

@@ -281,7 +281,7 @@ public final class ControlsDoc {
         for (Map.Entry<String, Object> e : extra.entrySet()) to.putIfAbsent(e.getKey(), e.getValue());
     }
 
-    private static IllegalArgumentException bad() { return new IllegalArgumentException("This file is not an on-screen controller layout."); }
+    private static IllegalArgumentException bad() { return new IllegalArgumentException("This file is not a touch controls layout."); }
     private static IllegalArgumentException damaged(String what) { return new IllegalArgumentException("This layout cannot be used: " + what + "."); }
 
     /** A look from its JSON object (a document's or a saved design's); throws as read does */

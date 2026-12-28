@@ -441,15 +441,19 @@ internal fun ColumnScope.Empty(actions: HomeActions, focus: FocusRequester) {
     val none = Model.games.isEmpty()
     val (title, text) = when {
         none && Model.scanning -> "Looking for games" to "In your game folder"
+        none && Model.folders.isEmpty() -> "No game folder yet" to "The setup helps you to choose it. Skewer needs it, and the keys from your console, to build your games."
         none -> "No games yet" to "Put the files of games you dumped yourself into your game folder. Skewer brings none."
-        HomeState.tab == "favorites" -> "No favorites yet" to (if (hinted()) "Y on a game makes it a favorite" else "The star on a game makes it a favorite")
+        HomeState.tab == "favorites" -> "No favorites yet" to (if (hinted()) SkewerLook.printed(androidx.compose.ui.platform.LocalContext.current, "Y") + " on a game makes it a favorite" else "The star on a game makes it a favorite")
         HomeState.tab == "recent" -> "Nothing played yet" to "Games you play show up here"
         HomeState.tab == "ready" -> "Nothing is ready yet" to "Build a game first"
         else -> "Everything is built" to "New games show up here"
     }
     Box(Modifier.weight(1f).fillMaxWidth()) {
         FireStateScreen(title, text, pal, mark = { FireMark(FireApp.Skewer, pal.copy(mark = pal.markDim), 72.dp, label = null) }) {
-            if (none && !Model.scanning) {
+            if (none && !Model.scanning && Model.folders.isEmpty()) {
+                Press({ actions.setup() }, focus = focus) { f -> FireButton("Back to the setup", pal, f, style = FireButtonStyle.Primary, animate = anim) }
+                Press({ actions.addGames() }) { f -> FireButton("Choose a folder", pal, f, icon = FireIcons.folder, animate = anim) }
+            } else if (none && !Model.scanning) {
                 Press({ actions.addGames() }, focus = focus) { f -> FireButton("Choose a folder", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.folder, animate = anim) }
                 Press({ actions.rescan() }) { f -> FireButton("Look again", pal, f, icon = FireIcons.restart, animate = anim) }
             }

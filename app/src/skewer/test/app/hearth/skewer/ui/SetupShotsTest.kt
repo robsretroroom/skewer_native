@@ -10,24 +10,68 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class SetupShotsTest : Shots() {
-    companion object { fun facts(ready: Boolean) = SetupFacts(true, ready, false, false, null, if (ready) listOf("/storage/emulated/0/Games") else emptyList(), if (ready) 14 else 0, null, false, {}, {}, {}, {}, {}, null, {}, {}, "about 4 hours", {}) }
-    @Test fun welcome() = shot("setup-1") { SetupScreen(facts(false), {}, 0) }
-    @Test fun console() = shot("setup-2") { SetupScreen(facts(true), {}, 1) }
-    @Test fun feel() = shot("setup-3") { SetupScreen(facts(true), {}, 3) }
-    @Test fun folders() = shot("setup-folders") { SetupScreen(facts(true), {}, 2) }
-    @Test fun hearth() = shot("setup-4") { SetupScreen(facts(true), {}, 4) }
-    /** With Hearth on the device: its game folder on, with games and without, and off. */
+    companion object { fun facts(ready: Boolean) = SetupFacts(true, ready, false, ready, null, if (ready) listOf("/storage/emulated/0/Games") else emptyList(), if (ready) 14 else 0, null, false, {}, {}, {}, {}, {}, null, {}, {}, "about 4 hours", {}) }
+    private val roms = "/storage/emulated/0/Hearth/Roms/switch"
+    private fun some(access: Boolean = true, keys: Boolean = true, firmware: Boolean = true, games: List<String> = listOf("/storage/emulated/0/Games"), n: Int = 14, hearth: String? = null) =
+        SetupFacts(access, keys, false, firmware, null, games, n, null, false, {}, {}, {}, {}, {}, hearth, {}, {}, "about 4 hours", {})
+    private fun prefs(set: android.content.SharedPreferences.Editor.() -> Unit) = app.hearth.skewer.SkewerLook.prefs(activity).edit().apply(set).commit()
+    @Test fun welcome() = shot("setup-1") { SetupScreen(some(access = false, games = emptyList(), n = 0), {}, 0) }
+    @Test fun console() = shot("setup-2") { SetupScreen(some(firmware = false), {}, 1) }
+    @Test fun folders() { shot("setup-folders") { SetupScreen(some(), {}, 2) }; shot("setup-folders-peanuts") { SetupScreen(some().also { it.bringSaves = Runnable {} }, {}, 2) } }
+    @Test fun look() = shot("setup-look") { SetupScreen(some(), {}, 3) }
+    /** With Hearth on the device everything of it is on the first step, and Look goes while Skewer matches it. */
     @Test fun withHearth() {
-        val roms = "/storage/emulated/0/Hearth/Roms/switch"
-        app.hearth.skewer.SkewerLook.prefs(activity).edit().putString("hearth_mode", "dark").commit()
-        fun one(name: String, games: List<String>, n: Int) = shot(name) { SetupScreen(SetupFacts(true, true, false, false, null, games, 14, null, false, {}, {}, {}, {}, {}, roms, {}, {}, "about 4 hours", {}).also { it.hearthFound = n; it.dropHearth = Runnable {} }, {}, 4) }
-        one("setup-hearth-on", listOf("/storage/emulated/0/Games", roms), 3); one("setup-hearth-none", listOf("/storage/emulated/0/Games", roms), 0); one("setup-hearth-off", listOf("/storage/emulated/0/Games"), 0)
-        app.hearth.skewer.SkewerLook.prefs(activity).edit().remove("hearth_mode").commit()
+        prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom"); putBoolean("follow_hearth", true) }
+        shot("setup-hearth") { SetupScreen(some(hearth = roms, games = listOf("/storage/emulated/0/Games", roms)).also { it.hearthFound = 3; it.dropHearth = Runnable {} }, {}, 0) }
+        prefs { putBoolean("hearth_buttons", true) }
+        shot("setup-hearth-buttons") { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
+        shot("setup-hearth-done") { SetupScreen(some(), {}, 3) }
+        prefs { remove("hearth_mode"); remove("hearth_confirm"); remove("follow_hearth"); remove("hearth_buttons") }
     }
     @Test fun saves() {
         val l = listOf("Today, 14:02", "Yesterday, 22:10", "Yesterday, 21:26", "Tuesday, 19:48").mapIndexed { i, t -> SaveFacts("$i", t, if (i == 3) "Your own backup" else "Kept when the game saved", java.io.File("none"), i == 2, i != 3) }
         shot("saves") { SavesScreen(l, {}, { null }, {}, {}) }
         shot("saves-light", app.hearth.skewer.firelight.FireMode.Light) { SavesScreen(l, {}, { null }, {}, {}) }
     }
-    @Test fun done() = shot("setup-5") { SetupScreen(facts(true), {}, 5) }
+    @Test fun done() {
+        shot("setup-5") { SetupScreen(some(), {}, 4) }
+        shot("setup-done-keys") { SetupScreen(some(keys = false, firmware = false), {}, 4) }
+        shot("setup-done-none") { SetupScreen(some(n = 0), {}, 4) }
+        shot("setup-done-nothing") { SetupScreen(some(access = false, keys = false, firmware = false, games = emptyList(), n = 0), {}, 4) }
+        shot("setup-done-built") { SetupScreen(some().also { it.open = 0 }, {}, 4) }
+    }
+    /** With a controller: the row on the first step, the question for the button and the one for its letter; and the whole first step with Hearth. */
+    @Suppress("UNCHECKED_CAST")
+    @Test fun confirm() {
+        val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
+        used.value = true
+        val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { SetupScreen(some(access = true), {}, 0); PopupHost(activity) {} } }
+        shot("setup-confirm-row", content = page)
+        ConfirmAsk.learn(activity); shot("setup-confirm-press", content = page)
+        Popups.open.clear()
+        ConfirmAsk.letter(activity); shot("setup-confirm-letter", content = page)
+        Popups.open.clear()
+        prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom") }
+        shot("setup-hearth-all") { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
+        shot("up-setup-hearth-all", w = 616, h = 1245) { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
+        prefs { clear() }
+        used.value = false
+    }
+    /** The hints with other letters than Android reports, and Hearth's own. */
+    @Test fun letters() {
+        val c = activity; val l = app.hearth.skewer.SkewerLook
+        org.junit.Assert.assertEquals("A confirms", l.letters(c).value)
+        org.junit.Assert.assertFalse(l.letterKnown(c))
+        l.setPrinted(c, "B")   // Android reports A, the button says B
+        org.junit.Assert.assertEquals(listOf("B", "A", "Y", "X", "L1"), listOf("A", "B", "X", "Y", "L1").map { l.printed(c, it) })
+        prefs { putBoolean("confirm_b", true) }   // the other button of the same controller
+        org.junit.Assert.assertEquals("A confirms", l.letters(c).value)
+        prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom"); putBoolean("hearth_buttons", true) }
+        org.junit.Assert.assertFalse("an older Hearth: the own answer stays open", l.hearthLetter(c))
+        org.junit.Assert.assertEquals("B", l.letter(c, true))
+        prefs { putString("hearth_letter", "A") }
+        org.junit.Assert.assertTrue(l.hearthLetter(c))
+        org.junit.Assert.assertEquals(listOf("A", "B", "X", "Y"), listOf("A", "B", "X", "Y").map { l.printed(c, it) })
+        prefs { clear() }
+    }
 }

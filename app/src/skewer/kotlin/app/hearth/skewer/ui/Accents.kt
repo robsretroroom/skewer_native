@@ -81,3 +81,17 @@ private fun Circles(one: @Composable (Int, Color) -> Unit) = BoxWithConstraints(
 private fun Circle(color: Color, chosen: Boolean, ink: Color) = Box(Modifier.padding(7.dp).size(38.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
     if (chosen) FireIcon(FireIcons.check, ink, size = 20.dp, stroke = 3f)
 }
+
+/** The same in the setup: the heading and the colours. */
+@Composable
+internal fun AccentChoice() {
+    val c = LocalContext.current
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val name = SkewerLook.accentName(c)
+    FireSettingGroup("Accent colour \u00B7 $name", pal)
+    Circles { i, color ->
+        val own = SkewerLook.ACCENTS[i].first
+        Press({ SkewerLook.choose(c, "accent", own) }) { f -> Box(Modifier.fireFocus(f, FireFocusKind.Dense, 26.dp, pal, anim)) { Circle(color, own == name, pal.onAccent) } }
+    }
+}

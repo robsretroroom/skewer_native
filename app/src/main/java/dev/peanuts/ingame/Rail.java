@@ -384,7 +384,7 @@ public final class Rail {
         a.setPadding(Look.dp(c, 5), Look.dp(c, 4), Look.dp(c, 14), Look.dp(c, 4));
         a.setBackground(Look.round(Look.ROW, Look.dp(c, 999)));
         TextView k = new TextView(c);
-        k.setText(key);
+        k.setText(app.hearth.skewer.SkewerLook.printed(c, key));
         k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         k.setTypeface(Typeface.DEFAULT_BOLD);
         k.setTextColor(app.hearth.skewer.SkewerMenuLook.onKey);
@@ -416,6 +416,14 @@ public final class Rail {
         if (gameItem != null && gameItem.isFocused()) return true;
         for (View v : items) if (v.isFocused()) return true;
         return false;
+    }
+
+    /** The focus goes to the tab that is open */
+    public boolean toTab() {
+        View to = onGame && gameItem != null ? gameItem : selected >= 0 && selected < items.size() ? items.get(selected) : null;
+        if (to == null) return false;
+        focusable(true);
+        return to.requestFocus();
     }
 
     /** Whether the bottom screen's Game shows */

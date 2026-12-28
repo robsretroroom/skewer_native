@@ -158,7 +158,8 @@ final class SidePanel extends FrameLayout {
         int confirm = cb[0], back = cb[1];   // this controller's own
         if (ModsPanel.padKey(k, findFocus(), confirm)) return true;   // Y (details) and X (All off) on the Mods tab
         boolean lost = findFocus() == null || isInTouchMode();
-        if (k == back) InGamePanel.panelBack(this);   // back to the game menu when that opened the quick menu, else to the game
+        if (k == KeyEvent.KEYCODE_BUTTON_SELECT) { InGamePanel.shut(this); return true; }   // Skewer: closes at once
+        if (k == back) { if (lost || !InGamePanel.toTab(this)) InGamePanel.panelBack(this); }   // back to the game menu when that opened the quick menu, else to the game
         else if (k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1) { if (lost) ensureFocus(); showTab(PadPanel.tab(tab, k == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1, TAB_NAMES.length)); }
         else if (k == confirm || k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) { if (lost) ensureFocus(); else activate(); }   // the first press only shows where the focus is
         return true;
@@ -789,7 +790,7 @@ final class SidePanel extends FrameLayout {
             send.run();
         });
         say.run();
-        size[0] = k.slider(ID_PICTURE, "resize", "Size", "Smaller leaves room for the on-screen controls.", PictureFit.steps(), PictureFit.stepOfSize(sz), i -> PictureFit.sizeOfStep(i) + "%", i -> send.run());
+        size[0] = k.slider(ID_PICTURE, "resize", "Size", "Smaller leaves room for the touch controls.", PictureFit.steps(), PictureFit.stepOfSize(sz), i -> PictureFit.sizeOfStep(i) + "%", i -> send.run());
         TouchControls t = rows.touch();
         float y = t.picturePosition();
         k.choice(ID_PLACE, "place", "Position", "Where the picture sits in the free space of this screen.", new String[] {"Top", "Centre", "Bottom"}, Math.abs(y * 2 - Math.round(y * 2)) < 0.02f ? Math.round(y * 2) : -1, i -> t.setPicturePosition(i / 2f));   // -1: moved somewhere else (Arrange screens)
@@ -823,7 +824,7 @@ final class SidePanel extends FrameLayout {
         InGamePanel.moved(k, "Connected controllers");
         TouchControls t = rows.touch();
         t.refreshPrefs();   // the rows show what the page may have changed since the game started
-        k.section("On-screen controls");
+        k.section("Touch controls");
         k.choice(ID_TOUCH, "touch-controls", "Show", "Auto hides them while a controller is in use.", TouchControls.MODE_NAMES, t.mode(), i -> { boolean off = t.mode() == TouchControls.MODE_OFF; t.pickMode(i); if (off != (i == TouchControls.MODE_OFF)) restyle(ID_TOUCH); });
         if (t.mode() != TouchControls.MODE_OFF) {
             k.slider(0, "contrast", "Opacity", "How strongly the buttons cover the game.", 90, t.opacityPct() - 10, i -> i + 10 + "%", i -> t.opacityPct(i + 10));

@@ -183,7 +183,7 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     if (!hinted()) return emptyList()
     val c = LocalContext.current
     SkewerLook.version
-    return if (!SkewerLook.confirmB(c)) l else l.map { if (it.key == "A") it.copy(key = "B") else if (it.key == "B") it.copy(key = "A") else it }
+    return l.map { h -> SkewerLook.printed(c, h.key).let { if (it == h.key) h else h.copy(key = it) } }
 }
 /** The bar at the bottom of every screen: touch buttons at the left, the hints at the right. */
 @Composable internal fun SkewerBar(pal: FirePal, hints: List<FireHint>, side: Dp = side(), left: @Composable RowScope.() -> Unit = {}) = FireBottomBar(pal, shownHints(hints), side = side, left = left)

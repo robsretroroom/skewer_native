@@ -68,6 +68,7 @@ object SkewerPages {
         override fun addGames() { SkewerPort.settings(a); main.post { SkewerBridge.section(a, "library") } }
         override fun access() = SkewerBridge.access(a)
         override fun rescan() = SkewerBridge.rescan(a)
+        override fun setup() = SkewerBridge.setupAgain(a)
     }
 
     private class SettingsDo(val a: Activity) : SettingsActions {

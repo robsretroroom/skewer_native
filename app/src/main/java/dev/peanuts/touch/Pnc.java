@@ -268,7 +268,7 @@ public final class Pnc {
         for (Input f : files) one(b, f, land, w, h);
         if (skinBytes(b) > MAX_UNPACKED) throw new IllegalArgumentException("Their skins are larger than " + (MAX_UNPACKED >> 20) + " MB together: not a controller's.");
         if (b.layout == null && b.skins.isEmpty() && b.settings.isEmpty() && b.games.isEmpty())
-            throw new IllegalArgumentException("This file is not an on-screen controller layout.");
+            throw new IllegalArgumentException("This file is not a touch controls layout.");
         return b;
     }
 
@@ -300,7 +300,7 @@ public final class Pnc {
             return;
         }
         Object root;
-        try { root = Json.read(text); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("This file is not an on-screen controller layout."); }
+        try { root = Json.read(text); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("This file is not a touch controls layout."); }
         if (Armsx2Import.looksLike(root)) {
             if (land == null) throw new IllegalArgumentException("The preview is not ready yet. Try again.");
             Armsx2Import.Result r = Armsx2Import.read(text);
@@ -419,7 +419,7 @@ public final class Pnc {
         if (b.layout != null || b.whole) throw twoLayouts();
         Object root;
         try { root = Json.read(text(entries.get(ENTRY))); } catch (IllegalArgumentException e) { throw damaged("its controls.json is not readable"); }
-        if (!(root instanceof Map) || !ControlsDoc.FORMAT.equals(((Map<?, ?>) root).get("format"))) throw new IllegalArgumentException("This file is not an on-screen controller layout.");
+        if (!(root instanceof Map) || !ControlsDoc.FORMAT.equals(((Map<?, ?>) root).get("format"))) throw new IllegalArgumentException("This file is not a touch controls layout.");
         Map<?, ?> m = (Map<?, ?>) root;
         Object v = m.get("version");
         if (!(v instanceof Integer) || (Integer) v < 2) throw damaged("its version is not one");

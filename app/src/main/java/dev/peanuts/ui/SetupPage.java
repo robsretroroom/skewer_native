@@ -76,7 +76,7 @@ final class SetupPage {
     static boolean needed(Activity a) {
         boolean done = PeanutsPrefs.setupDone(a);
         if (SkewerBridge.again) return true;   // Skewer: Settings, "Run the setup again"
-        if (SetupSteps.needed(PeanutsPrefs.gameDirs(a).size(), done, listedGames(a))) return true;
+        if (SetupSteps.needed(Math.max(1, PeanutsPrefs.gameDirs(a).size()), done, listedGames(a))) return true;
         if (!done && app.hearth.skewer.SkewerLook.prefs(a).getBoolean("setup_runs", false)) return true;   // Skewer: a build folder with finished games lists them, and the setup still goes on
         if (!done) PeanutsPrefs.setupDone(a, true);   // an install from before the setup that has games: set up, so what waits for the setup (the update page, the start questions) comes too
         return false;
@@ -671,7 +671,7 @@ final class SetupPage {
 
     /** The setup is done: its marks go, Home shows the library */
     static void finish(Activity a) {
-        if (!SetupSteps.canFinish(state(a))) return;
+        // Skewer: also without a game folder; the empty library then leads back to the setup
         PeanutsPrefs.setupDone(a, true);
         app.hearth.skewer.SkewerSplash.afterSetup(owner != null ? owner : a);   // Skewer's full splash, once
         PeanutsPrefs.setupClear(a);

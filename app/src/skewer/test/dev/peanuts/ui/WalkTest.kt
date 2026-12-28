@@ -46,7 +46,7 @@ abstract class WalkBase {
         for (k in keys) try {
             val open = { if (Model.page != "rows" || Model.rows?.key != k) { dev.peanuts.app.SkewerPort.settings(a); Walk.idle(300); SettingsPage.openKey(k); Walk.idle(900) } }
             open()
-            val w = Walk("settings " + k, pictures); w.go(a, Regex("Light|Dark|AMOLED|Follow system|Show the tour|Run the setup again|Accent colour|Tour of Skewer|Setup again|Accent")) { open() }; wrong += w.wrong
+            val w = Walk("settings " + k, pictures); w.go(a, Regex("Light|Dark|AMOLED|Follow system|Show the tour|Run the setup again|Accent colour|Tour of Skewer|Setup again|Accent|Learn the confirm button")) { open() }; wrong += w.wrong
         } catch (t: Throwable) { failed(k, t) }
         tell()
     }
@@ -76,23 +76,18 @@ class WalkSetupTest : WalkBase() {
         fun at() = app.hearth.skewer.ui.Focused.bounds
         assertTrue("the setup shows: ${l.place()}", l.place().startsWith("setup"))
         println("STATE SETUP 1 ${at()} has=${l.view.hasFocus()}")
-        key(96, 1500); println("STATE SETUP 2 ${at()}")
-        for (i in 0 until 4) key(20); println("STATE SETUP 2 low ${at()}")
+        fun next(step: Int) { for (i in 0 until 8) key(20); key(22); key(22); key(96, 1200); println("STATE SETUP $step ${at()}") }
         fun who() = app.hearth.skewer.ui.Focused.let { "${at()} who=${System.identityHashCode(it.who)} wanted=${System.identityHashCode(it.wanted)}" }
-        key(96, 1200); println("STATE SETUP 3 ${at()}")   // the folders start on a card, the saves folder
-        app.hearth.skewer.ui.Shots.put("walk-setup-3", l.view)
-        for (i in 0 until 3) key(20)
-        for (step in 4..5) {
-            key(96, 160)
-            // the button keeps the focus under the new page's requester: else the page asks for it on and on and pulls it back from the next press
-            assertTrue("step $step: the page knows its button has the focus, ${who()}", app.hearth.skewer.ui.Focused.let { it.who === it.wanted })
-            val next = at()!!
-            key(19); val up = at()!!
+        for (step in 2..5) {
+            next(step)
             app.hearth.skewer.ui.Shots.put("walk-setup-$step", l.view)
-            assertTrue("step $step: one press leaves the button, $next to $up", up.top < next.top - 20)
+            // the page knows its item has the focus: else it asks for it on and on and pulls it back from the next press
+            assertTrue("step $step: the page knows what has the focus, ${who()}", app.hearth.skewer.ui.Focused.let { it.who === it.wanted })
+            val first = at()!!
+            key(20); val down = at()!!
+            assertTrue("step $step: one press leaves it, $first to $down", down.top > first.top + 20)
             Walk.idle(1200)
-            org.junit.Assert.assertEquals("step $step: the focus stays there", up, at())
-            for (i in 0 until 3) key(20)
+            org.junit.Assert.assertEquals("step $step: the focus stays there", down, at())
         }
     }
 }
