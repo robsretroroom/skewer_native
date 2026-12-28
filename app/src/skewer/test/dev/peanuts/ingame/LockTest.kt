@@ -9,6 +9,7 @@ import android.widget.TextView
 import app.hearth.skewer.FireFocus
 import app.hearth.skewer.OwnLines
 import app.hearth.skewer.SkewerFeel
+import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.SkewerMenuLook
 import app.hearth.skewer.ui.Shots
 import org.junit.Assert.assertEquals
@@ -100,7 +101,7 @@ class LockTest : Shots() {
         app.edit().putBoolean("sounds", false).putLong("sounds_at", 9).commit(); assertFalse(on())
         SkewerFeel.set(activity, SkewerFeel.VIBRATION, false); assertTrue(dev.peanuts.PeanutsPrefs.hapticsOff(activity))
         SkewerFeel.set(activity, SkewerFeel.VIBRATION, true); assertFalse(dev.peanuts.PeanutsPrefs.hapticsOff(activity))
-        app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
+        SkewerLook.prefs(activity).edit().clear().commit()
     }
 
     /** The line the app writes itself is kept and not shown. */
