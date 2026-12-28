@@ -27,6 +27,7 @@ import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.fireModeOf
 import app.hearth.skewer.firelight.firePal
+import app.hearth.skewer.firelight.HearthFolder
 import dev.peanuts.app.R
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -254,7 +255,7 @@ object SkewerLook {
                 app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
                     fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
                     if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
-                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(app.hearth.skewer.firelight.HearthFolder.COLUMN_FOLDER).orEmpty())
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(HearthFolder.COLUMN_FOLDER).orEmpty())
                 }
             }.getOrNull()
             main.removeCallbacks(stop)
