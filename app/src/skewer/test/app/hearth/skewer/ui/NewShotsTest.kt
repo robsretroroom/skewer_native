@@ -132,8 +132,10 @@ class RowsShotsTest : Shots() {
         val at = activity.window.decorView
         val f = PopupFacts("Reading the file", listOf(PageItem(PageItem.TEXT, "Lanternfall-1.0.0.pnk", "", at), PageItem(PageItem.PROGRESS, "", "", at).also { it.at = -1f }), listOf(PopupButton("Cancel", false, true, false) {}), -1)
         Popups.open(Popup(activity, { f }, {}))
-        shot("popup-reading") { androidx.compose.runtime.CompositionLocalProvider(LocalAnim provides true) { PopupHost(activity) {} } }
-        Popups.open.clear()
+        // the light moves for ever: frames come only as time goes on, else the test never ends
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+        try { shot("popup-reading") { androidx.compose.runtime.CompositionLocalProvider(LocalAnim provides true) { PopupHost(activity) {} } } }
+        finally { org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(1)); Popups.open.clear() }
     }
     @Test fun text() = shot("text-entry") { TextEntry("Name of the backup", "Before the lighthouse", {}, {}, {}) }
     /** Several lines: long ones wrap, the caret moves with L2 and R2, Enter is a new line there and "Done" in a field of one line. */
