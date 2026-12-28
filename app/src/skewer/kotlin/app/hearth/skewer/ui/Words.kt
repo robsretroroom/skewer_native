@@ -355,6 +355,8 @@ internal const val TVS = "TVs and monitors"
 internal const val FOLDERS = "Folders"
 internal const val PLAYED = "Play time"
 internal const val SPACE = "Free up space"
+/** The page that brings the saves of all games over from Peanuts ([BringPage]), and its row. */
+const val BRING = "Bring saves from Peanuts"
 internal const val CHANGES = "What changed"
 /** Every version of one game's build kit, or of its companion (dev.peanuts.ui.SkewerKitVersions). */
 const val VERSIONS = "Kit versions"

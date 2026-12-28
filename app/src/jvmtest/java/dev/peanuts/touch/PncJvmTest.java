@@ -268,8 +268,8 @@ public final class PncJvmTest {
             // ---- refused
             refused("These files hold more than one layout. Pick one layout, and its skin when it has one.", "a.touch.json", profile, "b.cfg", cfg);
             refused("This layout was made by a newer version of Peanuts. Update the app to use it.", "New.pnc", zip("controls.json", "{\"format\":\"peanuts-controls\",\"version\":3}"));
-            refused("This file is not an on-screen controller layout.", "x.json", "{\"hello\":1}");
-            refused("This file is not an on-screen controller layout.", "broken.pnc", new byte[] {'P', 'K', 3, 4, 1, 2});
+            refused("This file is not a touch controls layout.", "x.json", "{\"hello\":1}");
+            refused("This file is not a touch controls layout.", "broken.pnc", new byte[] {'P', 'K', 3, 4, 1, 2});
             refused("It has no pictures for the controls. A skin's pictures are named after the control (a.png, dpad.png, stick_knob.png), "
                     + "as an ARMSX2 skin's are (ic_controller_cross_button.png), or listed in its skin.json.", "Junk.zip", zip("cat.png", PNG));
             check(Pnc.turned("20x11").equals("11x20") && Pnc.stem("C:\\x/Thumbs.touch.json").equals("Thumbs") && Pnc.stem(".zip").equals("Skin"), "helpers");

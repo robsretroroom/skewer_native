@@ -39,8 +39,8 @@ public final class ControlsDocJvmTest {
         check(ControlsDoc.read(text.replace("\"name\":", "\"later\": {\"x\": [1, 2]}, \"name\":")).screens.size() == 2, "an unknown field is ignored");
 
         // ---- the format's limits
-        check(refused("not json").equals("This file is not an on-screen controller layout."), "not JSON: the player's words");
-        check(refused("{\"format\": \"something else\", \"version\": 1}").equals("This file is not an on-screen controller layout."), "another format");
+        check(refused("not json").equals("This file is not a touch controls layout."), "not JSON: the player's words");
+        check(refused("{\"format\": \"something else\", \"version\": 1}").equals("This file is not a touch controls layout."), "another format");
         check(refused("[1, 2]").startsWith("This file is not"), "not an object");
         check(refused("{\"format\": \"peanuts-controls\", \"version\": 2}").contains("newer version"), "a newer version is refused, saying so");
         check(refused(doc("{\"id\": \"a\", \"x\": 1.2, \"y\": 0.5}")).contains("outside the screen"), "x past the screen");
