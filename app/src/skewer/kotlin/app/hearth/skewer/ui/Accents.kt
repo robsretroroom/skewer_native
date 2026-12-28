@@ -13,6 +13,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -34,8 +39,16 @@ import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireInk
 import app.hearth.skewer.firelight.fireText
 
+/** "Accent colour \u00B7 Blue"; only Flare says more, because its surfaces are grey and not tinted. */
+internal fun accentHeading(title: String, focused: String?, chosen: String): String = title + " \u00B7 " + (focused ?: chosen).let { if (it == "Flare") "Flare, with grey surfaces" else it }
+
+/** Tells [to] while the colour [own] has the focus, and that it has gone. */
+@Composable
+private fun Named(own: String, focused: Boolean, now: () -> String?, to: (String?) -> Unit) = LaunchedEffect(focused) { if (focused) to(own) else if (now() == own) to(null) }
+
 /**
- * The accent as in Hearth's settings: every colour stands on the page, a circle of 38 with 7 around it, the chosen one with a check and by its name in the heading; A takes one at once.
+ * The accent as in Hearth's settings: every colour stands on the page, a circle of 38 with 7 around it, the chosen one with a check; A takes one at once.
+ * The heading names the one with the focus, else the chosen one ([accentHeading]).
  * While Skewer matches Hearth the block is one locked stop.
  */
 @Composable
@@ -44,7 +57,8 @@ internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val name = SkewerLook.accentName(c)
-    FireSettingGroup(l.title + " \u00B7 " + name, pal, lock = l.locked)
+    var at by remember { mutableStateOf<String?>(null) }
+    FireSettingGroup(accentHeading(l.title, at.takeIf { !l.locked }, name), pal, lock = l.locked)
     if (l.locked) {
         Press({}, onFocus = onFocus, focus = focus, sound = null) { f ->
             ends(f)
@@ -61,6 +75,7 @@ internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean
         val own = SkewerLook.ACCENTS[i].first
         Press({ SkewerLook.choose(c, "accent", own) }, onFocus = onFocus, focus = if (own == name) focus else null) { f ->
             ends(f)
+            Named(own, f, { at }) { at = it }
             Box(Modifier.fireFocus(f, FireFocusKind.Dense, 26.dp, pal, anim).clip(CircleShape).fireFocusFill(f, pal, CircleShape, anim)) { Circle(color, own == name, pal.onAccent) }
         }
     }
@@ -89,9 +104,13 @@ internal fun AccentChoice() {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val name = SkewerLook.accentName(c)
-    FireSettingGroup("Accent colour \u00B7 $name", pal)
+    var at by remember { mutableStateOf<String?>(null) }
+    FireSettingGroup(accentHeading("Accent colour", at, name), pal)
     Circles { i, color ->
         val own = SkewerLook.ACCENTS[i].first
-        Press({ SkewerLook.choose(c, "accent", own) }) { f -> Box(Modifier.fireFocus(f, FireFocusKind.Dense, 26.dp, pal, anim)) { Circle(color, own == name, pal.onAccent) } }
+        Press({ SkewerLook.choose(c, "accent", own) }) { f ->
+            Named(own, f, { at }) { at = it }
+            Box(Modifier.fireFocus(f, FireFocusKind.Dense, 26.dp, pal, anim)) { Circle(color, own == name, pal.onAccent) }
+        }
     }
 }
