@@ -127,6 +127,14 @@ class RowsShotsTest : Shots() {
     @Test fun licencesBack() = shot("licences-back") {   // the focus on the back button: the shown licence is only a quiet pill
         app.hearth.skewer.firelight.FireLicences(app.hearth.skewer.firelight.FireApp.Skewer, listOf("Peanuts Native" to "GPL-3.0", "Fraunces" to "OFL-1.1").map { app.hearth.skewer.firelight.FireLicence(it.first, it.second, "Its authors", "The text of the licence.") }, 0, LocalFire.current, animate = false, onBack = {}, backFocused = true, hints = listOf(app.hearth.skewer.firelight.FireHint("A", "Select"), app.hearth.skewer.firelight.FireHint("B", "Back")))
     }
+    /** The popup while a kit file is read: the moving light of its line ends where the line ends. */
+    @Test fun kitReading() {
+        val at = activity.window.decorView
+        val f = PopupFacts("Reading the file", listOf(PageItem(PageItem.TEXT, "Lanternfall-1.0.0.pnk", "", at), PageItem(PageItem.PROGRESS, "", "", at).also { it.at = -1f }), listOf(PopupButton("Cancel", false, true, false) {}), -1)
+        Popups.open(Popup(activity, { f }, {}))
+        shot("popup-reading") { androidx.compose.runtime.CompositionLocalProvider(LocalAnim provides true) { PopupHost(activity) {} } }
+        Popups.open.clear()
+    }
     @Test fun text() = shot("text-entry") { TextEntry("Name of the backup", "Before the lighthouse", {}, {}, {}) }
     /** Several lines: long ones wrap, the caret moves with L2 and R2, Enter is a new line there and "Done" in a field of one line. */
     @Test fun textLines() {
