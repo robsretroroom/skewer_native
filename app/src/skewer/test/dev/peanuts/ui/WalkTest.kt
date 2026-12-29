@@ -35,7 +35,7 @@ abstract class WalkBase {
         org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(20))   // as on a device: a frame, then a layout
         SkewerPages.app(app)
         setStill()
-        Walk.keys()
+        Walk.fresh(); Walk.keys()
     }
     protected fun name(n: String) = try { @Suppress("UNCHECKED_CAST") (Class.forName(n) as Class<Activity>) } catch (t: Throwable) { println("STATE PAGE $n missing"); null }
     protected fun failed(what: String, t: Throwable) = println("STATE FAILED $what: " + generateSequence(t) { it.cause }.joinToString(" <- ") { it.toString().replace("\n", " ").replace("<", "(").take(200) + " at " + it.stackTrace.filter { x -> "peanuts" in x.className || "skewer" in x.className }.take(6) })
