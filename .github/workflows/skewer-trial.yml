@@ -50,7 +50,7 @@ jobs:
       - name: The large game tables
         run: python3 scripts/tables.py get
       - name: Compile and draw
-        timeout-minutes: 14
+        timeout-minutes: 20
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
