@@ -16,7 +16,7 @@ object Room {
     private const val BUTTON = 43.5f
 
     private fun roots(v: View): List<RootForTest> = if (v is RootForTest) listOf(v) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { roots(g.getChildAt(it)) } }.orEmpty()
-    private fun nodes(v: View): List<SemanticsNode> = roots(v).flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }
+    private fun nodes(v: View): List<SemanticsNode> = roots(v).flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }.filter { it.layoutInfo.isPlaced }   // the kit's bar measures some hints a second time and shows them once
     private fun SemanticsNode.ups() = generateSequence(parent) { it.parent }
     private fun SemanticsNode.high() = size.height / layoutInfo.density.density
     private fun SemanticsNode.bottom() = positionInRoot.y + size.height

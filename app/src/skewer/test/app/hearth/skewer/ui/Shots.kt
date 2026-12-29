@@ -39,6 +39,7 @@ internal fun setStill() { stillClock = Clock("16:48", 82) }
 abstract class Shots {
     internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get().also { android.provider.Settings.System.putString(it.contentResolver, android.provider.Settings.System.TIME_12_24, "24") } }
 
+    @org.junit.Before fun standstill() { val m = Thread.currentThread(); Thread { Thread.sleep(200_000); java.io.File("build/test-results/testReleaseUnitTest/hang-${javaClass.simpleName}.txt").writeText((0 until 6).joinToString("\n") { Thread.sleep(300); "STATE HANG ${javaClass.simpleName} " + m.stackTrace.take(70).joinToString(" / ") { x -> x.className.substringAfterLast('.') + "." + x.methodName + ":" + x.lineNumber } }); Runtime.getRuntime().halt(1) }.also { it.isDaemon = true }.start() }
     protected fun print(name: String, v: View, w: Int, h: Int) {
         v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
         v.layout(0, 0, w, h)

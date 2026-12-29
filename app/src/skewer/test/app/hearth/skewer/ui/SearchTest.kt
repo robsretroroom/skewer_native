@@ -18,7 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class SearchTest : Shots() {
     @After fun clean() { SkewerLook.prefs(activity).edit().clear().commit(); HomeState.search = false; HomeState.words = "" }
-    private fun hints(v: android.view.View) = Room.labels(v).filter { Regex("(L\\d|R\\d|A|B|X|Y|Select|Start)( or \\w+)?, .*").matches(it) }.distinct()
+    private fun hints(v: android.view.View) = Room.labels(v).filter { Regex("(L\\d|R\\d|A|B|X|Y|Select|Start)( or \\w+)?, .*").matches(it) }
     private fun type(s: String) { for (c in s) { if (c == ' ') keys!!.y!!.invoke() else GameKeys.letters!!.invoke("$c"); settle(200) } }
     private var keys: Keys? = null
 
