@@ -17,13 +17,15 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
         private val paper = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888))
         /** The layout in the middle of a frame, after what moves and before what looks at the result, as Android does it: without it a list that jumps to the focus jumps twice as far. */
         private var asked = false
-        private val layout = Runnable { asked = false; view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } } }
+        private var drawn = false
+        private val layout = Runnable { asked = false; drawn = true; view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } } }
         private fun ask() { if (!asked) { asked = true; android.view.Choreographer::class.java.getMethod("postCallback", Int::class.javaPrimitiveType, Runnable::class.java, Any::class.java).invoke(android.view.Choreographer.getInstance(), 3, layout, null) } }
-        fun fresh() { asked = false }
+        fun fresh() { asked = false; drawn = false }
         fun idle(ms: Long) = repeat((ms / 20).toInt().coerceAtLeast(1)) {
             ask()
             val apply = { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
-            apply(); view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } }; apply()
+            apply(); if (!drawn) view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } }; apply()   // once for each step is enough, and twice takes too long
+            drawn = false
             shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(8)
         }
         fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(28)
