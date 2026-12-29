@@ -39,6 +39,7 @@ internal class SearchPlace {
  * keys and X opens its [options], and B always closes. [open]: what A does on a result, in the word of the library ("Play" or "Open"). [menu]: a menu lies over
  * the search and has the buttons, until its [shut]. [empty] stands in the box while there is nothing to show.
  */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun SearchPage(
     place: SearchPlace, words: String, type: (String) -> Unit, hint: String, count: String, found: Boolean, empty: FireSearchEmpty?, open: String, press: () -> Unit, options: (() -> Unit)?,
