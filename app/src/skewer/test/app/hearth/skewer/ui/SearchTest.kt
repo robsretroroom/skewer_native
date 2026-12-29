@@ -21,6 +21,8 @@ class SearchTest : Shots() {
     private fun hints(v: android.view.View) = Room.labels(v).filter { Regex("(L\\d|R\\d|A|B|X|Y|Select|Start)( or \\w+)?, .*").matches(it) }
     private fun type(s: String) { for (c in s) { if (c == ' ') keys!!.y!!.invoke() else GameKeys.letters!!.invoke("$c"); settle(200) } }
     private var keys: Keys? = null
+    /** A list has its rows only once it was drawn: a few frames, as on a device. */
+    private fun frames(v: android.view.View) { repeat(4) { settle(120); v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 1245, android.graphics.Bitmap.Config.ARGB_8888))) }; settle(300) }
 
     @Test fun library() {
         keysOnly(); fill(); HomeState.search = true
@@ -28,20 +30,20 @@ class SearchTest : Shots() {
         shot("home-search-focus", keep = false, look = { v ->
             assertTrue("the box while nothing is typed: ${Room.texts(v)}", "Search your games" in Room.texts(v))
             assertEquals(listOf("L1, Shift", "A, Type", "B, Back"), hints(v))
-            Focused.click!!.invoke(); settle(300); assertEquals("the focus starts on Q", "q", HomeState.words)
+            Focused.click!!.invoke(); frames(v); assertEquals("the focus starts on Q", "q", HomeState.words)
             keys!!.select!!.invoke(); type(" "); assertEquals("no space before the first letter", "", HomeState.words)
-            type("e "); type(" "); assertEquals("and only one after it", "e ", HomeState.words); keys!!.x!!.invoke(); settle(300)
+            type("e "); type(" "); assertEquals("and only one after it", "e ", HomeState.words); keys!!.x!!.invoke(); frames(v)
             assertEquals("names that begin with it come first", "Echo Harbor", Room.texts(v).filter { t -> Model.games.any { it.name == t } }.first())
             assertEquals(listOf("L1, Shift", "R1, Results", "A, Type", "X, Delete", "Y, Space", "B, Back", "Select, Clear"), hints(v))
             print("home-search-typed", v, 1245, 700)
-            keys!!.r1!!.invoke(); settle(600)
+            keys!!.r1!!.invoke(); frames(v)
             assertEquals("Echo Harbor", HomeState.words.let { Room.texts(v).first { t -> t == "Echo Harbor" } })
             assertEquals(listOf("L1, Keys", "A, Open", "X, Options", "B, Back"), hints(v))
             print("home-search-result", v, 1245, 700)
-            keys!!.x!!.invoke(); settle(600); assertTrue("X opens the options", "Mods and cheats" in Room.texts(v) || "Build" in Room.texts(v)); print("home-search-options", v, 1245, 700)
-            keys!!.b!!.invoke(); settle(600); assertTrue("B closes only the options", HomeState.search); assertEquals("and the result has the focus again", "L1, Keys", hints(v).first())
-            keys!!.l1!!.invoke(); settle(600); assertEquals("L1 leads back to the keys", "L1, Shift", hints(v).first())
-            keys!!.r1!!.invoke(); settle(600); keys!!.b!!.invoke(); settle(600); assertFalse("B closes the search, also from a result", HomeState.search)
+            keys!!.x!!.invoke(); frames(v); assertTrue("X opens the options", "Mods and cheats" in Room.texts(v) || "Build" in Room.texts(v)); print("home-search-options", v, 1245, 700)
+            keys!!.b!!.invoke(); frames(v); assertTrue("B closes only the options", HomeState.search); assertEquals("and the result has the focus again", "L1, Keys", hints(v).first())
+            keys!!.l1!!.invoke(); frames(v); assertEquals("L1 leads back to the keys", "L1, Shift", hints(v).first())
+            keys!!.r1!!.invoke(); frames(v); keys!!.b!!.invoke(); frames(v); assertFalse("B closes the search, also from a result", HomeState.search)
             assertEquals(played, "")
         }) { HomeScreen(home) { keys = it } }
     }
@@ -56,9 +58,9 @@ class SearchTest : Shots() {
         }
         shot("settings-search", look = { v ->
             assertTrue("Search the settings" in Room.texts(v)); assertEquals(listOf("L1, Shift", "A, Type", "B, Back"), hints(v))
-            type("t"); settle(400); assertTrue("2 SETTINGS" in Room.texts(v)); keys!!.r1!!.invoke(); settle(600)
+            type("t"); frames(v); assertTrue("2 SETTINGS" in Room.texts(v)); keys!!.r1!!.invoke(); frames(v)
             assertEquals(listOf("L1, Keys", "A, Open", "B, Back"), hints(v)); print("settings-search-result", v, 1245, 700)
-            keys!!.b!!.invoke(); settle(300); assertFalse(SettingsState.search)
+            keys!!.b!!.invoke(); frames(v); assertFalse(SettingsState.search)
         }) { SettingsScreen(emptyList(), act) { keys = it } }
         SettingsState.search = false
     }
