@@ -1,161 +1,76 @@
-<p align="center">
-  <img src="app/images/logo.svg" alt="Peanuts Native" width="128">
-</p>
+# Skewer
 
-<h1 align="center">Peanuts Native</h1>
+[![Latest release](https://img.shields.io/github/v/release/robsretroroom/skewer_native?include_prereleases&label=release)](../../releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/robsretroroom/skewer_native/skewer-trial.yml?branch=skewer-trial&label=build)](../../actions)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84)
 
-<p align="center">
-  Nintendo Switch games running natively on Android dual-screen handhelds, with a live companion on the second screen.
-</p>
+Runs Nintendo Switch games you dumped yourself on Android handhelds, made to go with [Hearth](https://github.com/robsretroroom/hearth_frontend) and just as usable on its own.
+Skewer is a fork of [Peanuts Native](https://github.com/igawa6/peanuts-native) in the Firelight design. It contains no games, keys or firmware, and is not affiliated with Nintendo.
 
-<p align="center">
-  <img alt="status" src="https://img.shields.io/badge/release-0.2.3-brightgreen">
-  <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue">
-  <img alt="platform" src="https://img.shields.io/badge/platform-Android%2013%2B-green">
-</p>
+> **Test versions.** 0.3.0 is out as test versions, based on Peanuts Native 0.2.3. There is no full version yet. Expect rough edges.
 
-<div align="center">
-  <a href="https://discord.gg/r6vBWKAqCK"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>&nbsp;<a href="https://ko-fi.com/igawa6"><img src="https://img.shields.io/badge/Support_me_on_Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
-</div>
+## What it does
 
-> [!NOTE]
-> Peanuts Native is in development. The current release is on the [releases page](https://github.com/igawa6/peanuts-native/releases). It is not affiliated with Nintendo.
+Skewer turns a dump of a Switch 1 game you own into an Android app on your device. It is not an emulator: the game's own ARM64 code is rewritten to run directly on the CPU, its graphics are replayed on Vulkan, and its shaders are translated on the device. All of that comes from Peanuts Native. Skewer adds:
 
-## Contents
+- **Firelight.** The library, the game page, the settings, the setup and the menus over a game in the design of the Firelight apps, for a controller first, held sideways or upright.
+- **Made for Hearth.** Hearth's Starting screen turns into Skewer's when a game starts. With Match Hearth on, Skewer follows Hearth's look and sound volume.
+- **Views.** Grid, list and Showcase, with four ways to sort.
+- **Your saves from Peanuts Native.** Skewer finds Peanuts' backups and brings the saves you pick. Nothing changes in Peanuts' folders.
 
-[Supported games](#supported-games) | [Features](#features) | [What you need](#what-you-need) | [Getting started](#getting-started) | [Settings](#settings-worth-knowing) | [Companions](#companions) | [FAQ](#faq) | [Contributing](#contributing) | [Credits](#credits-and-license)
-
-## What it is
-
-Peanuts Native turns a dump of a Switch 1 game you own into an Android app on your phone. It is not an emulator. The
-game's own ARM64 code is rewritten to run directly on the phone's CPU, its graphics are replayed on Vulkan, and its
-shaders are translated on the device. Everything happens on the phone: you pick the game file, tap Build, and play.
-
-On a dual-screen handheld such as the AYN Thor, the game plays on the top screen and the bottom screen shows a
-companion for that game: a map, your party, items or quests, read live from the running game and touchable. Companions
-use the same package format as [Eden Duo](https://github.com/igawa6/eden-duo), so every Eden Duo companion works here
-too.
+What everyone built for Peanuts Native, feature by feature: [CONTRIBUTORS.md, Features](peanuts-docs/project/CONTRIBUTORS.md#features).
 
 ## Supported games
 
-The full searchable table of supported games, with title IDs, supported updates, kit versions, companions, and contributors, is maintained in [peanuts-kits](https://github.com/davdxpx/peanuts-kits#supported-games). The local list for this release is also kept in [peanuts-docs/players/supported-games.md](peanuts-docs/players/supported-games.md).
-
-Highlights include:
-
-- Super Mario Odyssey (`0100000000010000`)
-- Mario Kart 8 Deluxe (`0100152000022000`)
-- The Legend of Zelda: Breath of the Wild (`01007EF00011E000`)
-- The Legend of Zelda: Tears of the Kingdom (`0100F2C0115B6000`)
-- Animal Crossing: New Horizons (`01006F8002326000`)
-- Metroid Dread (`010093801237C000`)
-- Super Smash Bros. Ultimate (`01006A800016E000`)
-- Persona 5 Royal (`01005CA01580E000`)
-- Hollow Knight: Silksong (`010013C00E930000`)
-
-0.2.3 was checked on an Anbernic RG406V (Mali-G57, PanVK): the update from 0.2.2.1 kept the built game, its save and the settings, and Super Mario Odyssey was built from its downloaded `.pnk` kit to the end and played into its opening. 0.2.2.1 was checked on an AYN Thor (Adreno 740): a build from scratch of DAVE THE DIVER, the game 0.2.2 stopped at "Making shaders for this phone", made its shaders and finished.
-
-## Features
-
-What Peanuts Native has beyond running a game, and who made it. Everyone's work is under [Credits](#credits-and-license).
-
-The features, each with what it is, who made it and its pull requests:
-[CONTRIBUTORS.md, Features](peanuts-docs/project/CONTRIBUTORS.md#features).
+The same as in Peanuts Native 0.2.3: [the list for this version](peanuts-docs/players/supported-games.md), and the searchable table in [peanuts-kits](https://github.com/davdxpx/peanuts-kits#supported-games).
 
 ## What you need
 
-- An Android phone or handheld. A dual-screen Android handheld is recommended: the companion runs on its second
-  screen. Peanuts Native is developed and tested on the AYN Thor. On a single-screen phone the game runs too, without
-  the companion.
-- Android 13 or later, a Snapdragon GPU with Vulkan 1.3, and 12 GB of RAM recommended (less is fine
-  when the game runs fine on your phone). A Turnip Vulkan driver is
-  recommended; the app can download one.
-- Android 12 (experimental): the app installs and opens, and the library, settings, imports and saves work, but games
-  need Android 13. Starting a game says so.
-- Free storage for the game and its build. Plan for the size of the game plus a few GB.
-- Your own `prod.keys`, your own firmware dump (a folder or a `.zip`) and your own game dump (NSP, XCI, either compressed
-  as NSZ or XCZ, or a dump folder), with its update.
+- An Android handheld or phone with a Snapdragon GPU and Vulkan 1.3; 12 GB of RAM are recommended. A second screen can show a companion for the game.
+- Android 13 or newer to play. On Android 12 the app opens, but games don't start.
+- Free storage for the size of the game plus a few GB.
+- Your own `prod.keys`, your own firmware dump and your own game dump, with its update.
 
 ## Your keys and games
 
-Peanuts Native only runs games you dumped from your own console, with keys from that console. It contains no Nintendo
-code, firmware or keys, never downloads any, and does not link to places that offer them. Nobody from this project
-will ever ask you for money, keys or game files.
+Skewer only runs games you dumped from your own console, with keys from that console. It never downloads games, firmware or keys and doesn't link to places that offer them.
 
-## Getting started
+## Install
 
-1. Install the APK and allow All files access when asked.
-2. On the first screen, add your **Keys** (`prod.keys`), pick your **Game folder**, and add your **Firmware**. Both
-   keys and firmware are needed before the first build. A build folder is optional (Settings, Library, **Build
-   folder**): pick one, on the phone or the microSD card, to keep every build there, organized by title ID.
-3. Open a game from the library and tap **Build**. The app imports the game, rewrites its code, translates its
-   shaders and installs its companion. Most games take 5 to 40 minutes on the Thor.
-4. Tap the game to play. The companion starts on the bottom screen.
+1. Open the [Releases page](../../releases) and download `Skewer-<version>.apk`.
+2. Allow installs from your browser or file manager when Android asks, then install.
+3. Allow **All files access** when asked, then add your keys, your game folder and your firmware in the setup.
+4. Open a game and choose **Build**. When it is done, play.
 
-Hold a game's cover to open its own page: picture and speed settings, mods, the companion, saves and storage.
-After an app update, rebuilding every game is strongly recommended: hold the cover, open **Storage**, tap
-**Build again**, then **Rebuild**.
-
-## Settings worth knowing
-
-- **Console mode**: Docked or Handheld, for all games in Settings and per game on its page. It can also be changed
-  while the game runs, from the in-game panel.
-- **Resolution scale** (first version): 0.5x to 2x of the size the game draws at. Not every effect follows it.
-- **Mods & Cheats**: hold the cover, then **Mods & Cheats**. Add cheats or mods from a file, zip or folder; each one
-  has its own switch, also in the in-game panel's **Mods** tab. A mod that changes the game's code gets its own build,
-  and **Play** waits for it, so a modded save never opens without its mod.
-- **Saves**: back up, restore, import and **Delete save data** on the game's **Saves** tab.
-- **Saves folder**: Settings › Library › Add folder › **Saves** puts every game's save in one folder you pick, each in a
-  folder named after its title ID (`0100…`), so a sync app such as Syncthing can reach them. Your saves are copied there first
-  (nothing is deleted), and a game with a different save in each place asks which one to keep. **Turn off** copies them back
-  the same way. A game with its own save folder (its **Folders**) keeps that one. Needs All files access. Beside each save the app
-  keeps working files that a sync app should leave out: `*.lock`, `*.work`, `*.new`, `*.re`, `*.restore`, `*.restore-set`, `*.old`,
-  `*.pend1`, `*.pend2` and `.*.copying` (in Syncthing, the folder's Ignore Patterns).
-
-A game can also be built on a computer and copied to the device. On Windows and Linux,
-[Peanuts Native Builder](https://github.com/davdxpx/peanuts-native-builder), the official Peanuts Native Builder, does it
-in one window: drop the game on it, and it builds the game and copies it to the device over USB. Get it from its
-[latest release](https://github.com/davdxpx/peanuts-native-builder/releases/latest). On macOS a script does the
-same: see [BUILDER.md](peanuts-docs/development/BUILDER.md).
-
-## Companions
-
-Open Settings, then App, then Companions, to see every companion and every release of it. You can install, update, remove or
-roll back to an earlier release, and each download is checked against its published checksum before it is used.
-Without the internet, **Install from file** there takes a companion's `.dsmod.zip` from the device, with the same checks. A
-game without a companion shows its live stats on the bottom screen, or its cover, or leaves the screen to Android
-(Settings, Screens, **Games without a companion**). Companion screens give haptic feedback when you
-tap them.
-
-The companions themselves are published in
-[eden-duo-companions](https://github.com/igawa6/eden-duo-companions), with screenshots and what each one shows.
+Skewer is an app of its own and installs beside Peanuts Native.
 
 ## FAQ
 
-**Is this piracy?** No. It runs only a dump of a game you own, made from your own console, and ships no game code,
-firmware or keys.
+Peanuts Native's [questions and answers](peanuts-docs/players/faq/README.md) mostly hold for Skewer too. Please don't report problems with Skewer to Peanuts Native: its makers don't work on Skewer.
 
-**My game update is different from [the table](https://github.com/davdxpx/peanuts-kits#supported-games). Will it work?** The game's page tells you. Some games support more than
-one update; others need the exact one listed. For an unsupported update the app asks before building, and the result
-may not start.
+## The Firelight family
 
-**Can I share my built game or its shaders?** No. Both are made from your own game's files. Share nothing derived
-from a game, and point other players to their own dump instead.
+Skewer is one of six Android apps that share one design, Firelight, and all work with a controller. Each one also works without the others.
 
-**Does the companion slow the game down?** Very little. The [supported games](https://github.com/davdxpx/peanuts-kits#supported-games) hold
-their frame rate with the companion running.
+| App | What it is |
+| --- | --- |
+| [Hearth](https://github.com/robsretroroom/hearth_frontend) | Launcher and library for retro games |
+| [Cauldron](https://github.com/robsretroroom/cauldron_emulator) | Emulator for classic systems |
+| **Skewer** | Runs Switch games you dumped yourself, a fork of Peanuts Native |
+| [Ember](https://github.com/robsretroroom/ember_keyboard) | On-screen keyboard |
+| [Wildfire](https://github.com/robsretroroom/wildfire_browser) | Web browser |
+| [Woodpile](https://github.com/robsretroroom/woodpile_files) | File app |
 
-More questions and troubleshooting: [Questions and answers](peanuts-docs/players/faq/README.md).
+The design guide and the shared building blocks have their own repository, [firelight_kit](https://github.com/robsretroroom/firelight_kit).
 
-## Contributing
+## Build
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting problems, fixing bugs, and testing on a device.
-Game profiles, game-specific issues, and build kits are managed in [peanuts-kits](https://github.com/davdxpx/peanuts-kits).
-Run `sh scripts/install-hooks.sh` once after cloning.
-
-Which folder holds what: the table in [AGENTS.md](AGENTS.md#the-repository). Every doc, for players and for developers, is in
-`peanuts-docs/` ([the index](peanuts-docs/README.md)).
+The code of Skewer is on the branch [`skewer-trial`](../../tree/skewer-trial); `main` holds Peanuts Native 0.2.3, which it is based on. After cloning that branch, fetch the Firelight kit with `git submodule update --init firelight_kit`: the build needs it, and GitHub's ZIP files don't contain it. Skewer's own files are in `app/src/skewer`. Which folder holds what: [AGENTS.md](AGENTS.md#the-repository).
 
 ## Credits and license
+
+Skewer is a fork of [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6, davdxpx and its contributors, and nearly everything that makes the games run is their work. To support them: [Discord](https://discord.gg/r6vBWKAqCK), [Ko-fi](https://ko-fi.com/igawa6). The rest of this section is Peanuts Native's own.
 
 Peanuts Native is based on [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) by moceure, built on
 [nxnative](https://github.com/seedds/nxnative) by seedds (MIT). The companion runtime and package format come from
