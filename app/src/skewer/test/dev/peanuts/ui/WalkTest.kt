@@ -100,32 +100,39 @@ open class WalkSetupTest : WalkBase() {
     }
 }
 
-/** Where the first step of the setup starts: on what comes next, never on what is done. */
-class SetupStartTest : WalkBase() {
-    private fun starts(restored: Boolean, pad: Boolean, learned: Boolean): String {
+/** Where the first step of the setup starts: on what comes next, never on what is done. One class for each start: Compose keeps the first one's main thread. */
+abstract class SetupStart : WalkBase() {
+    @Suppress("UNCHECKED_CAST") private val used get() = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
+    protected fun pad(on: Boolean) { used.value = on; Walk.idle(800) }
+    /** [pad]: a controller is there from the start, as on a handheld. */
+    protected fun start(restored: Boolean, pad: Boolean): Activity {
         ready()
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         ctx.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", false).commit()
         val hearth = java.io.File(ctx.cacheDir, "Hearth"); val file = "skewer-backup-20261226-180400.json"
         java.io.File(hearth, "Backups").mkdirs(); java.io.File(hearth, "Backups/$file").writeText("{\"app\":\"skewer\",\"format\":1,\"settings\":{}}")
-        SkewerLook.prefs(ctx).edit().putBoolean("setup_runs", true).putString("hearth_folder", hearth.path).apply { if (restored) putString("setup_restored", file); if (learned) putBoolean("print_swapped", false) }.commit()
+        SkewerLook.prefs(ctx).edit().putBoolean("setup_runs", true).putString("hearth_folder", hearth.path).apply { if (restored) putString("setup_restored", file) }.commit()
+        app.hearth.skewer.firelight.FireController.start(ctx); used.value = pad
         app.hearth.skewer.ui.RowsState.focused = ""
         val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get()
-        @Suppress("UNCHECKED_CAST") val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
-        used.value = pad
         val l = app.hearth.skewer.ui.Layers.of(a)!!
         Walk.view = l.view; Walk.idle(1500)
-        used.value = false
         assertTrue("the setup shows: ${l.place()}", l.place().startsWith("setup"))
-        assertTrue("the page knows what has the focus", app.hearth.skewer.ui.Focused.let { it.who != null && it.who === it.wanted })
-        return app.hearth.skewer.ui.RowsState.focused
+        return a
     }
-    private fun same(what: String, is_: String) = org.junit.Assert.assertEquals(what, is_)
-    @Test fun found() = same("Restore a backup", starts(restored = false, pad = true, learned = false))
-    @Test fun restored() = same("Next", starts(restored = true, pad = false, learned = false))
-    @Test fun restoredNotLearned() = same("Confirm button", starts(restored = true, pad = true, learned = false))
-    @Test fun restoredAndLearned() = same("Next", starts(restored = true, pad = true, learned = true))
+    protected fun on(what: String) {
+        val f = app.hearth.skewer.ui.Focused
+        org.junit.Assert.assertEquals("${f.bounds}", what, app.hearth.skewer.ui.RowsState.focused)
+        assertTrue("$what: the page knows what has the focus, ${f.who} wanted ${f.wanted}", f.who != null && f.who === f.wanted)
+    }
+    @org.junit.After fun gone() { used.value = false }
 }
+/** After a restore: "Confirm button" while it is not learned, then "Next". */
+class SetupStartRestoredTest : SetupStart() { @Test fun start() { val a = start(restored = true, pad = true); on("Confirm button"); SkewerLook.setPrinted(a, "A"); Walk.idle(800); on("Next") } }
+/** After a restore without a controller: "Next". One that is noticed later brings the question. */
+class SetupStartTouchTest : SetupStart() { @Test fun start() { start(restored = true, pad = false); on("Next"); pad(true); on("Confirm button") } }
+/** A backup that was found comes before the confirm button. */
+class SetupStartFoundTest : SetupStart() { @Test fun start() { start(restored = false, pad = true); on("Restore a backup") } }
 
 /** The same on a low screen with Android's largest usual letters. */
 @Config(sdk = [34], qualifiers = "w740dp-h360dp-land-hdpi")
