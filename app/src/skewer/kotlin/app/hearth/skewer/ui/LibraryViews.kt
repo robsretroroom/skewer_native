@@ -101,6 +101,12 @@ import app.hearth.skewer.firelight.FireMark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** The library's views as the window "View" lists them, by the number they are stored under ([SkewerLook.view]): their name and what they show. Hearth and Cauldron say the same. */
+internal val VIEWS = listOf("Grid" to "Covers with their names", "List" to "Names, state and play time", "Showcase" to "One row of covers over the game\u2019s picture")
+fun viewName(c: android.content.Context): String = VIEWS[SkewerLook.view(c)].first
+/** The window "View": from the Start menu and from Settings, Library. */
+fun chooseView(c: android.content.Context, then: Runnable?) = choose(c, "View", VIEWS, SkewerLook.view(c)) { SkewerLook.view(c, it); then?.run() }
+
 internal fun viewIcon(view: Int): List<String> = when (view) { 1 -> SkewerIcons.rows; 2 -> SkewerIcons.showcase; else -> FireIcons.grid }
 
 /** What a game's state is called, only where it is not simply ready. */

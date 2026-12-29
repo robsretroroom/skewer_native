@@ -29,7 +29,7 @@ class HomeShotsTest : Shots() {
     @Test fun showcase() { fill(); view(2); shot("home-showcase") { HomeScreen(home) {} } }
     @Test fun next() { fill(); view(2); HomeState.at = "Dustline Rally: Championship Edition"; shot("home-showcase-next") { HomeScreen(home) {} } }
     @Test fun showLight() { fill(); view(2); shot("home-showcase-light", FireMode.Light) { HomeScreen(home) {} } }
-    @Test fun choice() { fill(); shot("home-view-choice", before = { choose(activity, "View", listOf("Grid" to "All covers with their names", "List" to "Names, state and play time", "Showcase" to "One row of covers"), 0) {} }) { HomeScreen(home) {}; PopupHost(activity) {} } }
+    @Test fun choice() { fill(); shot("home-view-choice", before = { chooseView(activity, null) }) { HomeScreen(home) {}; PopupHost(activity) {} } }
     @Test fun empty() { fill(); Model.home(emptyList(), false, true, listOf("/storage/games"), true, null); shot("home-empty") { HomeScreen(home) {} } }
 }
 
@@ -38,6 +38,33 @@ class HomeShotsTest : Shots() {
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class MenuShotsTest : Shots() {
     @Test fun options() { fill(); HomeState.at = "Bramble & Bone"; shot("home-options", before = { HomeState.options = Model.games.first { it.id == "Bramble & Bone" } }) { HomeScreen(home) {} } }
+    /** The Start menu's first rows, in every view; "View" opens its window there, also in Showcase. Without a controller "Menu" is in the bar on every shape of screen, and no "View". */
+    private fun walk(w: Int, h: Int) {
+        for (v in 0..2) {
+            fill(); view(v); HomeState.start = true
+            shot("view-$v", w = w, h = h, keep = false, look = { x ->
+                val words = Room.texts(x); val at = words.indexOf("Settings")
+                org.junit.Assert.assertTrue("the rows: $words", at >= 0 && "View" in words.drop(at + 1).take(2)); org.junit.Assert.assertTrue(words.indexOf("Sort by") > words.indexOf("View")); org.junit.Assert.assertTrue(words.indexOf("Builds") > words.indexOf("Sort by"))
+                org.junit.Assert.assertEquals("it says the view of now", listOf("Grid", "List", "Showcase")[v], words[words.indexOf("View") + 1])
+                org.junit.Assert.assertTrue(Room.press(x, "View")); settle(800)
+                val open = Room.texts(x)
+                org.junit.Assert.assertTrue("the window: $open", listOf("Covers with their names", "Names, state and play time", "One row of covers over the game\u2019s picture").let { l -> l.all { it in open } && l.map { open.indexOf(it) } == l.map { open.indexOf(it) }.sorted() })
+                Popups.open.clear()
+            }) { HomeScreen(home) {}; PopupHost(activity) {} }
+            HomeState.start = false
+            fill(); view(v); Hand.touched()
+            shot("view-touch-$v", w = w, h = h, keep = false, look = { x ->
+                org.junit.Assert.assertFalse("no View in the bar", Room.texts(x, x.height * 0.85f).contains("View") || Room.labels(x).contains("View"))
+                org.junit.Assert.assertTrue("Menu in the bar: ${Room.texts(x, x.height * 0.85f)}", Room.press(x, "Menu", x.height * 0.85f)); settle(400)
+                org.junit.Assert.assertTrue("it opens the Start menu", HomeState.start)
+            }) { HomeScreen(home) {} }
+            HomeState.start = false
+        }
+    }
+    @Test fun viewWide() = walk(1245, 700)
+    @Test @Config(qualifiers = "w740dp-h360dp-land-hdpi") fun viewSmall() = walk(1110, 540)
+    @Test @Config(qualifiers = "w600dp-h340dp-land-hdpi") fun viewNarrow() = walk(900, 510)
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun viewUpright() { walk(616, 1245); fill(); Hand.touched(); shot("up-home-touch", w = 616, h = 1245) { HomeScreen(home) {} } }
     @Test fun start() { fill(); shot("home-start", before = { HomeState.start = true }) { HomeScreen(home) {} } }
     @Test fun search() { fill(); HomeState.search = true; shot("home-search") { HomeScreen(home) {} } }
 }

@@ -1,7 +1,7 @@
 package app.hearth.skewer.ui
 
 /** The most letters a text of Peanuts' may have to stand in "About this setting" as it is. That panel does not scroll; AboutTest measures every text. */
-internal const val ABOUT_MOST = 140
+internal const val ABOUT_MOST = 125
 
 /** Peanuts' longer texts in short, by the title of their row, where Skewer has no text of its own ([R.about]). */
 internal val ABOUTS: Map<String, String> = mapOf(
@@ -32,7 +32,9 @@ internal val ABOUTS: Map<String, String> = mapOf(
     "Place in games" to "Where small messages show over a game: from the top, or from the left or right at the bottom. In Skewer they show at the top.",
     "Pop-up time" to "How long a message stays. A warning stays half as long again. With TalkBack on, Android's own time counts.",
     "Build kits" to "What Skewer needs to know of a game to build it. New games and fixes come as new kits. Each is signed, and Skewer checks it.",
-    "Mod kits" to "They fit a whole mod to your version of the game. Skewer looks for newer ones on GitHub. An installed mod changes only when you update it.",
+    "Mod kits" to "They fit a mod to your version of the game. An installed mod changes only when you update it.",
+    "Frame generation options" to "The frame rate to reach and how many frames are added. LSFG's Lossless.dll is chosen here too.",
+    "Saves folder" to "One folder for the saves of all games. They are copied there and stay when Skewer is uninstalled. Nothing is deleted.",
     "Smooth Experience" to "A game starts and plays without technical details or notices over it. The log keeps every detail.",
     "Preparing graphics notice" to "No notice while a game makes graphics in the background. At first parts of the picture may be missing for a moment.",
     "Play with other apps' sound" to "Off, starting a game pauses music or a video. On, they go on. A phone call always pauses the game. From the next game start.",

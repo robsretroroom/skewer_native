@@ -20,11 +20,10 @@ final class SkewerSections {
     private static SettingsSections.Row r(String title, String icon) { return new SettingsSections.Row(title, icon); }
 
     static final List<Section> ALL = Collections.unmodifiableList(Arrays.asList(
-            new Section("library", "Library", "library", "Your console's keys and firmware, where Skewer finds your games, and the time you played.",
+            new Section("library", "Library", "library", "How your games are shown, your console's keys and firmware, where Skewer finds your games, and the time you played.",
+                    new Group("View", r("View", "library"), r("Open game page first", "game"), r("Sort by", "library")),
                     new Group("From your console", r("Keys", "key"), r("Firmware", "firmware")),
                     new Group("Folders", r("Game folder", "folder-games"), r("Add folder", "add"), r("Update and DLC folder", "addons"), r("Folders", "folder"), r("Rescan", "search")),
-                    new Group("Home", r("View", "library"), r("Sort by", "library")),
-                    new Group("Games", r("Open game page first", "game")),
                     new Group("Pictures", r("Frontend pictures", "picture")),
                     new Group("Play time", r("Played", "clock"))),
             new Section("building", "Building", "build", "How games are built, where they go and the space they take.",

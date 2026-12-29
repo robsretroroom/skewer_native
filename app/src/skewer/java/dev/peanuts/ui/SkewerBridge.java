@@ -728,9 +728,8 @@ public final class SkewerBridge {
         vol.view.setOnClickListener(v -> volume(a, vol));
         c.addView(vol.view);
         c.addView(new PUi.Setting(a, "", "Open game page first", null).value(SkewerLook.letter(a, true) + " on a game opens its page. Off: the game starts at once").toggle(a, SkewerLook.gamePageFirst(a), (b, on) -> SkewerLook.put(a, "game_page_first", on)).view);
-        String[] views = {"Grid", "List", "Showcase"}, viewLines = {"Grid\nAll covers with their names", "List\nNames, state and play time", "Showcase\nOne row of covers, the game's name above it"};
-        PUi.Setting view = new PUi.Setting(a, "", "View", null).chevron(a).value(views[SkewerLook.view(a)]);
-        view.view.setOnClickListener(v -> choose(a, "View", viewLines, SkewerLook.view(a), i -> { SkewerLook.view(a, i); view.value(views[i]); }));
+        PUi.Setting view = new PUi.Setting(a, "", "View", null).chevron(a).value(app.hearth.skewer.ui.LibraryViewsKt.viewName(a));
+        view.view.setOnClickListener(v -> app.hearth.skewer.ui.LibraryViewsKt.chooseView(a, () -> view.value(app.hearth.skewer.ui.LibraryViewsKt.viewName(a))));
         c.addView(view.view);
         String[] sorts = {"Last played", "A to Z", "Recently added", "Play time"}, sortLines = {"Last played\nMost recent first", "A to Z", "Recently added\nNewest in the library first", "Play time\nMost hours first"};
         PUi.Setting sort = new PUi.Setting(a, "", "Sort by", null).chevron(a).value(sorts[SkewerLook.sort(a)]);

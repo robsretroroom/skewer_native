@@ -52,7 +52,7 @@ key BUTTON_B; shot emu-back
 key BUTTON_Y; sleep 1; for k in C H A R G; do "$adb" shell input keyevent "KEYCODE_$k"; done; shot emu-search
 key BUTTON_R1 BUTTON_A; sleep 1; shot emu-after-search; key BUTTON_B
 key BUTTON_B BUTTON_B; shot emu-home-again
-key BUTTON_START DPAD_DOWN BUTTON_A; sleep 1; shot emu-builds
+key BUTTON_START DPAD_DOWN BUTTON_A; sleep 1; shot emu-view; key DPAD_DOWN DPAD_DOWN BUTTON_A; sleep 2; shot emu-view-showcase; key DPAD_DOWN DPAD_DOWN BUTTON_A; sleep 1; shot emu-builds
 key BUTTON_Y BUTTON_X; shot emu-builds-keys
 key BUTTON_B; shot emu-end; sleep 2
 # the touch buttons by the controller: Settings, Controls, Touch controls, its editor

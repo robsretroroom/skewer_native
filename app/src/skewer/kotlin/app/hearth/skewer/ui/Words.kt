@@ -149,6 +149,10 @@ private const val IN_HEARTH = "Skewer matches Hearth, so this is set there. To c
 /** The settings pages, by the key of Peanuts' section. */
 internal val SETTINGS: Map<String, List<G>> = mapOf(
     "library" to listOf(
+        G("View",
+            R("View", sub = t("How your games are shown"), value = plain, about = "A grid of covers, a list or the showcase. In the library, the menu has it too."),
+            R("Open game page first", sub = { SkewerPages.letter() + " opens the page, not the game" }, about = "On, the button that confirms opens a game's page. Off, the game starts at once, and its page is in its options."),
+            R("Sort by", sub = t("Recent always goes by last played"), value = plain, about = "The order of your games. What cannot be played yet stands at the end. In the library, the menu has it too.")),
         G("From your console",
             R("Keys", sub = { if (it.line.startsWith("Needed")) "From your own console" else "Set, from your own console" }, value = { if (it.line.startsWith("Needed")) "Not set" else "" }, about = "The prod.keys of your own console. Skewer needs them to read your games. They never leave this device."),
             R("Firmware", sub = { if (it.line.startsWith("Used by")) "From your own console" else it.line.substringBefore(". ") }, value = { if (it.line.startsWith("Used by")) "Not added" else "" })),
@@ -157,10 +161,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
             R("Game folder*", "Game folder", { place(it.line).ifEmpty { "Not chosen yet" } }, { x -> x.line.takeIf { it.startsWith("/") }?.let(dev.peanuts.ui.SkewerBridge::gamesOf) ?: "" }, "Where Skewer looks for the games you dumped yourself. As many folders as you like, also on an SD card."),
             R("Add folder", "Add a folder", t("Games, updates, builds or saves")), R("Rescan", "Look for new games", t(null), t("")),
             R("Folders", "All folders", t("What each one is used for")), R("Update and DLC folder*", sub = { place(it.line) }, value = t(""))),
-        G("Home",
-            R("View", sub = t("Showcase, a grid or a list"), value = plain, about = "How the library shows your games. The button at the bottom left of the library switches it too."),
-            R("Sort by", sub = t("Recent always goes by last played"), value = plain, about = "The order of your games in the library. What cannot be played yet stands at the end.")),
-        G("Games", R("Open game page first", sub = { SkewerPages.letter() + " opens the page, not the game" }, about = "On, the button that confirms opens a game's page. Off, the game starts at once, and its page is in its options."), R("Played", "Play time", value = plain, sub = t(null))),
+        G("Games", R("Played", "Play time", value = plain, sub = t(null))),
         G("Pictures", R("Frontend pictures", "Pictures from ES-DE or Cocoon", sub = { it.line.takeIf { l -> l.startsWith("/") }?.let(::place) ?: it.line })),
     ),
     "building" to listOf(
@@ -191,7 +192,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
     "screens" to listOf(
         G("Second screen",
             R("Bottom screen", "While you are in the app", t("The game you are on, with Play"), about = "The second screen shows the chosen game with Play and its page. Off leaves it to Android."),
-            R("Games without a companion", value = { it.line.let { l -> if (l.startsWith("Stats")) "Frame rate" else if (l.startsWith("Android")) "Android's own" else if (l.startsWith("Needs")) "" else "The cover" } }, sub = { if (it.line.startsWith("Needs")) "Needs the row above" else null }, about = "What the second screen shows while you play a game that has no companion: the frame rate and a few buttons, the game's cover, or Android's own screen."), R("Swap screens", "Swap the screens", t(null)), R("Match main screen brightness", "Same brightness", t("Follows the main screen while a companion shows"))),
+            R("Games without a companion", value = { it.line.let { l -> if (l.startsWith("Stats")) "Frame rate" else if (l.startsWith("Android")) "Android's own" else if (l.startsWith("Needs")) "" else "The cover" } }, sub = { if (it.line.startsWith("Needs")) "Needs the row above" else null }, about = "In a game that has no companion: its frame rate and a few buttons, its cover, or Android's own screen."), R("Swap screens", "Swap the screens", t(null)), R("Match main screen brightness", "Same brightness", t("Follows the main screen while a companion shows"))),
         G("While you play",
             R("Second screen brightness", "Brightness", t(null), about = "How bright the page with the frame rate is. The main screen stays as it is. From the next game start."),
             R("Black background", sub = t("Spares an OLED screen"), about = "The page with the frame rate stands on pure black, whatever Skewer's look is. From the next game start."),
@@ -538,7 +539,7 @@ private fun card(l: Line, items: List<PageItem>): Line {
     val add = items.indexOfFirst { it.title == "Add a user" }
     val at = items.indexOfFirst { it.title == l.item.title }
     if (l.kind != PageItem.ROW || add < 0 || at < 0 || at > add) return l
-    return Line(l.item, if (at == add) "Add" else l.title, if (at == add) null else l.sub ?: l.value.ifEmpty { null }, "", "Every player has saves of their own. Up to eight.", l.name, null, false, l.acts, card = true)
+    return Line(l.item, if (at == add) "Add" else l.title, if (at == add) null else l.sub ?: l.value.ifEmpty { null }, "", "Has saves of their own.", l.name, null, false, l.acts, card = true)
 }
 
 /** One of the deeper pages: Peanuts' header (Back, the name) is Skewer's own; drawings and longer texts go beside the list, loose buttons into the bar. */

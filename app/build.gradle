@@ -596,7 +596,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     lint { abortOnError false; checkReleaseBuilds false }
-    testOptions { unitTests { includeAndroidResources = true; all { maxParallelForks = Math.max(1, Math.min(4, Runtime.runtime.availableProcessors())); forkEvery = 1; maxHeapSize = '2g'
+    testOptions { unitTests { includeAndroidResources = true; all { maxParallelForks = Math.max(1, Math.min(4, Runtime.runtime.availableProcessors())); forkEvery = 1; maxHeapSize = '2g'; testLogging { exceptionFormat = 'full' }
         // Skewer's tests in three groups, which GitHub runs side by side (-PskewerTests): the walks, the walks on the smallest screen, and everything else with the pictures
         def group = findProperty('skewerTests')
         filter {

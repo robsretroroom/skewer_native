@@ -246,6 +246,19 @@ class SkewerBackupTest {
         assertNull("the next is compared with it, not with one from the future", SkewerBackup.write(c, hearth, Date(now + 8 * day), changed = true))
     }
 
+    /** The view of the games keeps its place and its numbers, also from a backup made before the window had these words: 0 Grid, 1 List, 2 Showcase. */
+    @Test fun viewStays() {
+        for ((n, name) in listOf("Grid", "List", "Showcase").withIndex()) {
+            prefs("skewer").edit().clear().putInt("view", n).commit()
+            assertEquals(n, app.hearth.skewer.SkewerLook.view(c)); assertEquals(name, app.hearth.skewer.ui.viewName(c))
+            val old = File(hearth, "Backups/skewer-backup-20261226-18040$n.json").put("{\"app\":\"skewer\",\"format\":1,\"settings\":{\"skewer\":{\"view\":[\"i\",$n],\"sort\":[\"i\",1],\"game_page_first\":[\"b\",false]}}}")
+            prefs("skewer").edit().clear().putInt("view", (n + 1) % 3).commit(); SkewerBackup.restore(c, old)
+            assertEquals("$name comes back from an older backup", n, prefs("skewer").getInt("view", -1)); assertEquals(1, app.hearth.skewer.SkewerLook.sort(c)); assertFalse(app.hearth.skewer.SkewerLook.gamePageFirst(c))
+            app.hearth.skewer.SkewerLook.view(c, n); assertTrue("a choice is stored as before", prefs("skewer").all["view"] == n)
+        }
+        assertEquals("nothing chosen is Grid", 0, prefs("skewer").edit().clear().commit().let { app.hearth.skewer.SkewerLook.view(c) })
+    }
+
     /** The card is out: nothing is written, no other Hearth folder is used and none is offered. */
     @Test fun cardOut() {
         val inner = File(c.cacheDir, "inner").also { it.deleteRecursively() }; val card = hearth.parentFile!!; val other = File(inner, "Hearth").also { it.mkdirs() }

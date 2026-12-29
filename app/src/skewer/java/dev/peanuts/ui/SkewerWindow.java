@@ -62,7 +62,7 @@ final class SkewerWindow {
         }
     }
 
-    /** Several can be chosen: a lit ember or a coal at the end of every row, in place of Android's boxes */
+    /** Several can be chosen: a lit ember or a coal at the start of every row, in place of Android's boxes */
     private static void embers(Activity a, android.widget.ListView l) {
         l.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
             @Override public void onChildViewAdded(android.view.View in, android.view.View v) {
@@ -70,7 +70,8 @@ final class SkewerWindow {
                 android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
                 s.addState(new int[] {android.R.attr.state_checked}, new Ember(a, true));
                 s.addState(new int[0], new Ember(a, false));
-                ((android.widget.CheckedTextView) v).setCheckMarkDrawable(s);
+                ((android.widget.CheckedTextView) v).setCheckMarkDrawable(null);
+                ((android.widget.CheckedTextView) v).setCompoundDrawablesRelativeWithIntrinsicBounds(s, null, null, null);
             }
             @Override public void onChildViewRemoved(android.view.View in, android.view.View v) { }
         });

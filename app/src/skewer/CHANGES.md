@@ -1,3 +1,4 @@
+- **View:** how your games are shown is chosen in the menu now, right under Settings, and in Settings, Library, at the top. The round button at the bottom left of the library is gone. What you had chosen stays.
 - **The setup held sideways:** Back, Skip and Next stand in the line of the hints, at the same place in every step.
 - **Windows on a small screen:** the buttons always keep their full height, and the list above them gives way.
 - **"About this setting":** every text fits. The longer ones are shorter now.
@@ -9,6 +10,7 @@ A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It 
 - Where several can be chosen, as the DLC that goes into a build, every row has a lit ember or a coal. The number chosen stands beside the buttons, and Start is "Done".
 
 ## Changed
+- The menu starts with Settings, View and Sort by. Without a controller, "Menu" is also in the bar of a phone held upright.
 - Every list that scrolls ends in a soft fade, also in the controller pages, the builds, the second screen, the searches and the saves of a game. The library's covers stay as they were.
 - The icons on a game's page have the colour of the words beside them.
 

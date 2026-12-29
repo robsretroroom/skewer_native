@@ -245,8 +245,6 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val game = shown.find { it.id == focused } ?: last.takeIf { focused == "continue" } ?: shown.firstOrNull().takeIf { upShow }
     val menus = HomeState.options != null || HomeState.start
     val a = LocalContext.current
-    fun turnView() { SkewerLook.view(c, (view + 1) % 3) }
-    val chooseView = { choose(a, "View", listOf("Grid" to "All covers with their names", "List" to "Names, state and play time", "Showcase" to "One row of covers, the game\u2019s name above it"), view) { SkewerLook.view(c, it) } }
     val chooseSort = { choose(a, "Sort by", listOf("Last played" to "Most recent first", "A to Z" to null, "Recently added" to "Newest in the library first", "Play time" to "Most hours first"), sort) { SkewerLook.sort(c, it) } }
     SideEffect {
         if (!HomeState.search && !SkewerTour.on) setKeys(
@@ -310,8 +308,9 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                 Press({ HomeState.start = true }) { f -> FireIconButton(FireIcons.list, "Menu", pal, f, animate = anim) }
             }
         },
+        // a finger on a small screen has no hints: "Menu" stands there as a button, on every screen's shape
         barLeft = {
-            if (games.isNotEmpty() && !SkewerTour.on) Press({ turnView() }, onHold = chooseView) { f -> FireIconButton(viewIcon(view), "View", pal, f, animate = anim) }
+            if (!hinted() && !SkewerTour.on) { ToTheRight(); Press({ HomeState.start = true }) { f -> FireButton("Menu", pal, f, animate = anim) } }
         },
         hints = if (SkewerTour.on) emptyList() else buildList {
             if (many) add(FireHint("L2/R2", "Letter", onClick = { letter(1) }))
@@ -325,7 +324,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         over = {
             if (!menus) Closing.Note(this)
             HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, { favorite(g) }) }
-            if (HomeState.start) StartMenu(actions, { closeMenus() }, view, chooseView, sort, chooseSort)
+            if (HomeState.start) StartMenu(actions, { closeMenus() }, view, sort, chooseSort)
             if (SkewerTour.on) {
                 val touch = androidx.compose.ui.platform.LocalView.current.isInTouchMode
                 Tour(SkewerTour.steps(games.isNotEmpty(), touch, queue != null) { actions.addGames() }, SkewerTour.at, { SkewerTour.at = it }, { SkewerTour.on = false; back(HomeState.at) }, setKeys)
@@ -464,7 +463,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
 
 /** Start: the app's own things, at the bottom right above its hint. */
 @Composable
-private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: Int, chooseView: () -> Unit, sort: Int, chooseSort: () -> Unit) {
+private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: Int, sort: Int, chooseSort: () -> Unit) {
     val c = LocalContext.current
     val pal = LocalFire.current
     val anim = LocalAnim.current
@@ -492,12 +491,12 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
                     }
                 }
                 row("Settings", FireIcons.settings, null, first, false) { actions.settings() }
+                row("View", viewIcon(view), VIEWS[view].first, null, true) { chooseView(c, null) }
+                row("Sort by", FireIcons.sliders, listOf("Last played", "A to Z", "Recently added", "Play time")[sort], null, true) { chooseSort() }
                 row("Builds", FireIcons.layers, Model.queue?.let { "${it.count} waiting" }, null, false) { actions.builds() }
                 if (Model.games.any { it.kind == 1 }) row("Build all", FireIcons.play, null, null, false) { actions.buildAll() }
                 row("Game folder", FireIcons.folder, null, null, false) { actions.addGames() }
                 row("Look for new games", FireIcons.search, null, null, false) { actions.rescan() }
-                row("View", viewIcon(view), listOf("Grid", "List", "Showcase")[view], null, true) { chooseView() }
-                row("Sort by", FireIcons.sliders, listOf("Last played", "A to Z", "Recently added", "Play time")[sort], null, true) { chooseSort() }
                 row("Theme", if (pal.isDark) FireIcons.moon else FireIcons.sun, if (follows) "Set in Hearth" else mode, null, true) {
                     if (!follows) SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] })
                 }

@@ -101,7 +101,7 @@ object SkewerTour {
         TourStep("Your games", (if (touch) "The tabs" else "L1 and R1 switch the tabs") + (if (touch) " show " else ": ") + "all games, your favorites, the ones you played last, the ones ready to play and the ones still to build.", "tabs", 23.dp),
         if (!games) null else TourStep("One game", if (touch) "Tap it to open its page, where you play or build it. Hold it for its options." else SkewerPages.letter() + " opens its page, where you play or build it. X opens its options. Y makes it a favorite. L2 and R2 jump to the next letter.", "game", 14.dp),
         TourStep("Each game is built once", "That takes a few minutes, and you can play other games meanwhile. " + if (queue) "Here you see what waits, and open it for all builds." else "What waits shows up here in the library.", if (queue) "queue" else null, 22.dp),
-        TourStep("Search and menu", "Search finds a game by its name. " + (if (touch) "The button beside it" else "Start") + " opens the menu, with Settings, your builds and your game folder.", "buttons", 22.dp),
+        TourStep("Search and menu", "Search finds a game by its name. " + (if (touch) "The button beside it" else "Start") + " opens the menu, with Settings, the view of your games, your builds and your game folder.", "buttons", 22.dp),
         if (games) TourStep("You\u2019re set", "If a game doesn\u2019t start, its page has Help with the log. In a game, the quick menu has everything else. It has a tour of its own.", skip = null, next = "Start playing")
         else TourStep("Now add your games", "Choose the folder with the games you dumped yourself. Skewer finds them there, and builds them when you say so.", skip = "Later", next = "Choose a folder", done = choose),
     )

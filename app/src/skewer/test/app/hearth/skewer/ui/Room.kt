@@ -22,6 +22,16 @@ object Room {
     private fun SemanticsNode.bottom() = positionInRoot.y + size.height
     private fun SemanticsNode.words(all: List<SemanticsNode>): String = all.filter { it === this || it.ups().any { u -> u.id == id } }.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString(" ").take(40)
 
+    /** Every text that shows, from [below] on, in the order of the screen. */
+    fun texts(v: View, below: Float = 0f): List<String> = nodes(v).filter { it.positionInRoot.y >= below }.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+    fun labels(v: View): List<String> = nodes(v).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+    /** Presses what says [text]; false when there is nothing to press. */
+    fun press(v: View, text: String, below: Float = 0f): Boolean {
+        val n = nodes(v).lastOrNull { it.positionInRoot.y >= below && it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true } ?: return false
+        val run = (sequenceOf(n) + n.ups()).firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action } ?: return false
+        return run()
+    }
+
     /** The windows that show, by their title. */
     fun windows(v: View): List<String> = nodes(v).mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
 
