@@ -190,7 +190,8 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val learned = name == "Welcome" && learn == null && rows.any { it.title == CONFIRM }
     val knew = remember(name) { learned }
     val offered = backup?.takeIf { name == "Welcome" && it.done == null }
-    LaunchedEffect(name, s.access, learned, offered == null) { (if (offered != null && learned == knew) first else if (learn != null) first else if (learned) nextSpot else if (open != null || name == "Folders" || name == LOOK) first else nextSpot).take() }
+    // a controller that is noticed later brings its row, and the focus goes there too
+    LaunchedEffect(name, s.access, learned, offered == null, FireController.inUse) { (if (offered != null && learned == knew) first else if (learn != null) first else if (learned) nextSpot else if (open != null || name == "Folders" || name == LOOK) first else nextSpot).take() }
     // a low screen or large letters: the step's words scroll with what it holds, so the title and the buttons keep their room
     val low = LocalConfiguration.current.screenHeightDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 400
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
@@ -207,7 +208,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     lines.forEachIndexed { at, row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
                             row.forEach { o ->
-                                Press(o.run, Modifier.weight(1f).fillMaxHeight(), focus = if (o === (offered ?: if (learn != null) null else open ?: if (name == "Folders") cards[1] else null)) first else null) { f ->
+                                Press(o.run, Modifier.weight(1f).fillMaxHeight(), onFocus = { RowsState.focused = o.title }, focus = if (o === (offered ?: if (learn != null) null else open ?: if (name == "Folders") cards[1] else null)) first else null) { f ->
                                     FireScrollEnds(f, at == 0, at == lines.lastIndex && rows.isEmpty(), scroll, anim)
                                     FireOptionCard(o.title, o.sub, pal, f, Modifier.fillMaxWidth().fillMaxHeight(), animate = anim, task = o.done?.let { FireSetupTask(it, o === open) })
                                 }
@@ -218,7 +219,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     theme?.let { now -> ThemeRow(now, first); Column { AccentChoice() } }
                     if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         rows.forEachIndexed { i, r ->
-                            Press(r.run, focus = if (offered == null && r === learn) first else null) { f ->
+                            Press(r.run, onFocus = { RowsState.focused = r.title }, focus = if (offered == null && r === learn) first else null) { f ->
                                 FireScrollEnds(f, i == 0 && cards.isEmpty(), i == rows.lastIndex, scroll, anim)
                                 FireSettingRow(r.title, pal, f, sub = r.sub, animate = anim) { if (r.on != null) FireSwitch(r.on, pal, onFocusFill = f) else FireSettingValue(r.value, pal, f, animate = anim) }
                             }
@@ -231,7 +232,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
             buttons = {
                 if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
                 if (choice) Press({ s.finish.accept(s.kitsNow) }) { f -> FireButton("Build later", pal, f, animate = anim) }
-                Press(next, focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip" || last && missing.isNotEmpty()) FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
+                Press(next, onFocus = { RowsState.focused = word }, focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip" || last && missing.isNotEmpty()) FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
             },
         )
     }

@@ -248,7 +248,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
             R("Restore", sub = { it.line }, value = t(""), about = "Puts a backup\u2019s settings in place of yours. Games, builds and saves stay, and so does an amiibo a game wrote to since. Mods and cheats must be installed here.")),
         G("Help",
             R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
-            R("Answers", "Questions and answers", { it.line }), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
+            R("Answers", "Questions and answers", { it.line }, t("")), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
         G("About", R("About, licences and credits", "About", t("What Skewer is built on"), t("")), R("Licences", sub = t("Fraunces, ZeroFG, Eden and the others"), value = t(""))),
         G("For finding faults", R("Graphics self-test", sub = t("About 10 seconds"), value = t("Start")), R("Tester settings", sub = t("More rows in a game's settings")), R("Developer view", sub = t("Messages for testers over the game")), R("ADB control (debug)", "Control over USB", t("For tools on a computer")), R("Advanced", sub = t("Every switch, with a search"), value = { if ("set" in it.line) it.line else "" })),
     ),

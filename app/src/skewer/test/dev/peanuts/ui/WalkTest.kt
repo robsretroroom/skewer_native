@@ -100,6 +100,33 @@ open class WalkSetupTest : WalkBase() {
     }
 }
 
+/** Where the first step of the setup starts: on what comes next, never on what is done. */
+class SetupStartTest : WalkBase() {
+    private fun starts(restored: Boolean, pad: Boolean, learned: Boolean): String {
+        ready()
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        ctx.getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", false).commit()
+        val hearth = java.io.File(ctx.cacheDir, "Hearth"); val file = "skewer-backup-20261226-180400.json"
+        java.io.File(hearth, "Backups").mkdirs(); java.io.File(hearth, "Backups/$file").writeText("{\"app\":\"skewer\",\"format\":1,\"settings\":{}}")
+        SkewerLook.prefs(ctx).edit().putBoolean("setup_runs", true).putString("hearth_folder", hearth.path).apply { if (restored) putString("setup_restored", file); if (learned) putBoolean("print_swapped", false) }.commit()
+        app.hearth.skewer.ui.RowsState.focused = ""
+        val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get()
+        @Suppress("UNCHECKED_CAST") val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
+        used.value = pad
+        val l = app.hearth.skewer.ui.Layers.of(a)!!
+        Walk.view = l.view; Walk.idle(1500)
+        used.value = false
+        assertTrue("the setup shows: ${l.place()}", l.place().startsWith("setup"))
+        assertTrue("the page knows what has the focus", app.hearth.skewer.ui.Focused.let { it.who != null && it.who === it.wanted })
+        return app.hearth.skewer.ui.RowsState.focused
+    }
+    private fun same(what: String, is_: String) = org.junit.Assert.assertEquals(what, is_)
+    @Test fun found() = same("Restore a backup", starts(restored = false, pad = true, learned = false))
+    @Test fun restored() = same("Next", starts(restored = true, pad = false, learned = false))
+    @Test fun restoredNotLearned() = same("Confirm button", starts(restored = true, pad = true, learned = false))
+    @Test fun restoredAndLearned() = same("Next", starts(restored = true, pad = true, learned = true))
+}
+
 /** The same on a low screen with Android's largest usual letters. */
 @Config(sdk = [34], qualifiers = "w740dp-h360dp-land-hdpi")
 class WalkSetupLowTest : WalkSetupTest() {

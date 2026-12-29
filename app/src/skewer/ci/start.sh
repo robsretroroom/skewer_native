@@ -110,7 +110,7 @@ page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell "echo '{\"app\":\"skewer\",\"format\":1,\"settings\":{\"skewer\":{\"mode\":[\"s\",\"amoled\"],\"accent\":[\"s\",\"Blue\"]}}}' > /sdcard/Hearth/Backups/skewer-backup-20261226-180400.json"
 "$adb" shell am force-stop $p; "$adb" shell "sed -i 's/name=\"setup_done\" value=\"true\"/name=\"setup_done\" value=\"false\"/' /data/data/$p/shared_prefs/peanuts.xml"
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 6; shot emu-setup-1
-key DPAD_RIGHT; shot emu-backup-found; key BUTTON_A; sleep 1; shot emu-backup-question; key DPAD_RIGHT; was=$("$adb" shell pidof $p); key BUTTON_A; sleep 9; key DPAD_UP; shot emu-backup-restored; echo "STATE RESTARTED from $was to $("$adb" shell pidof $p)"
+key DPAD_RIGHT; shot emu-backup-found; key BUTTON_A; sleep 1; shot emu-backup-question; key DPAD_RIGHT; was=$("$adb" shell pidof $p); key BUTTON_A; sleep 9; shot emu-backup-restored; echo "STATE RESTARTED from $was to $("$adb" shell pidof $p)"
 for i in 2 3 4 5; do key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; [ $i -gt 2 ] && key DPAD_LEFT DPAD_LEFT DPAD_RIGHT; key BUTTON_A; sleep 1; shot "emu-setup-$i"; done
 key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT BUTTON_A; sleep 2; shot emu-setup-done
 # B on the library: a message first, which goes by itself; twice closes Skewer
