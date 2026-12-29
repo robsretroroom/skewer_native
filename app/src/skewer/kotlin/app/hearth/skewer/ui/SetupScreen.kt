@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.FireScrollEnds
+import app.hearth.skewer.SetupMarks
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireApp
 import app.hearth.skewer.firelight.FireButton
@@ -82,7 +83,12 @@ class SetupFacts(
     @JvmField var kitsNow = true
     /** The page that brings saves over, null without Peanuts on this device. */
     @JvmField var bringSaves: Runnable? = null
+    /** The newest backup of Skewer's settings that was found, or the one this setup restored. */
+    @JvmField var backup: SetupBackup? = null
 }
+
+/** [day]: when it was made; pressing asks which one, and before anything is replaced. */
+class SetupBackup(@JvmField val day: String, @JvmField val restored: Boolean, @JvmField val press: Runnable)
 
 /** One card of a step: what it is, its line, and for a task whether it is done. */
 private class Choice(val title: String, val sub: String, val done: Boolean? = null, val run: () -> Unit)
@@ -112,20 +118,22 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val access = Choice("File access", if (s.access) "Allowed. Skewer can read your game folder" else "Allow it, so Skewer can read your game folder", s.access) { s.allow.run() }
     val keys = Choice(if (name == "Done") "Choose your keys" else "Keys", if (s.keysWrong) "No keys in that file. Choose another" else if (s.keys) "Set, from your own console" else if (name == "Done") "Your prod.keys file" else "Choose your prod.keys", s.keys && !s.keysWrong) { s.pickKeys.run() }
     val firmware = Choice(if (name == "Done") "Choose the firmware" else "Firmware", if (s.firmware) "Added, from your own console" else if (name == "Done") "A folder or a zip from your console" else "Choose a folder or a zip", s.firmware) { s.pickFirmware.run() }
+    // offered before anything it would replace is chosen; what was chosen by hand here stays all the same (SetupMarks)
+    val backup = s.backup?.let { b -> if (b.restored) Choice("Restored", "From ${b.day}. Press to choose another", true) { b.press.run() } else Choice("Restore a backup", "Found: ${b.day}") { b.press.run() } }
     val missing = ArrayList<Choice>()
     var title = ""; var text = ""; var theme: String? = null
     var cards = emptyList<Choice>(); var rows = emptyList<SetupRow>()
     when (name) {
         "Welcome" -> {
             title = "Welcome to Skewer"; text = "Skewer turns Switch games you dumped yourself into Android games."
-            cards = listOf(access)
+            cards = listOfNotNull(access, backup)
             val hearths = there && remember(v) { SkewerLook.hearthButtons(c) }
             rows = listOfNotNull(
-                if (there) SetupRow("Match Hearth", "Theme, accent colour and sound volume come from Hearth", on = SkewerLook.followsHearth(c)) { SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) } else null,
-                if (there && SkewerLook.hearthConfirms(c)) SetupRow("Use Hearth\u2019s button layout", "The same button confirms in both apps", on = hearths) { SkewerLook.put(c, "hearth_buttons", !SkewerLook.hearthButtons(c)) } else null,
+                if (there) SetupRow("Match Hearth", "Theme, accent colour and sound volume come from Hearth", on = SkewerLook.followsHearth(c)) { SetupMarks.choose(c, SetupMarks.MATCH); SkewerLook.put(c, "follow_hearth", !SkewerLook.followsHearth(c)) } else null,
+                if (there && SkewerLook.hearthConfirms(c)) SetupRow("Use Hearth\u2019s button layout", "The same button confirms in both apps", on = hearths) { SetupMarks.choose(c, SetupMarks.LAYOUT); SkewerLook.put(c, "hearth_buttons", !SkewerLook.hearthButtons(c)) } else null,
                 if (s.hearthFolder != null) SetupRow("Hearth\u2019s game folder", if (!usesHearth) "Use the same games" else when (s.hearthFound) { -1 -> "Looking for games"; 0 -> "No Switch games in it yet"; else -> "${games(s.hearthFound)} in it" }, on = usesHearth) { if (usesHearth) s.dropHearth?.run() else s.useHearth.run() } else null,
                 if (!FireController.inUse) null
-                else if (!hearths) SetupRow(CONFIRM, "Press here, then press the button you use to confirm", value = if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) else "") { ConfirmAsk.learn(c) }
+                else if (!hearths) SetupRow(CONFIRM, "Press here, then press the button you use to confirm", value = if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) else "") { ConfirmAsk.learn(c, setup = true) }
                 else if (!SkewerLook.hearthLetter(c)) SetupRow(LETTER_ROW, "As printed on the button you confirm with", value = if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) else "") { ConfirmAsk.letter(c) }
                 else null,
             )
@@ -177,10 +185,12 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     val next: () -> Unit = { FireSounds.play(FireSound.Select); if (last) { s.finish.accept(s.kitsNow); if (choice) s.buildAll.run() } else at = step + 1 }
     val back: () -> Unit = { if (step > 0) { FireSounds.play(FireSound.Back); at = step - 1 } else if (s.leave != null) { FireSounds.play(FireSound.Back); s.leave?.run() } else Closing.back(SkewerPages.activity()) }
     SideEffect { setKeys(Keys(b = back)) }
-    // Welcome starts on "Confirm button" until that button is learned, then on Next
+    // Welcome starts on a backup that was found, then on "Confirm button" until that button is learned, then on Next
     val learn = rows.firstOrNull { it.title == CONFIRM }?.takeIf { it.value.isEmpty() }
     val learned = name == "Welcome" && learn == null && rows.any { it.title == CONFIRM }
-    LaunchedEffect(name, s.access, learned) { (if (learn != null) first else if (learned) nextSpot else if (open != null || name == "Folders" || name == LOOK) first else nextSpot).take() }
+    val knew = remember(name) { learned }
+    val offered = backup?.takeIf { name == "Welcome" && it.done == null }
+    LaunchedEffect(name, s.access, learned, offered == null) { (if (offered != null && learned == knew) first else if (learn != null) first else if (learned) nextSpot else if (open != null || name == "Folders" || name == LOOK) first else nextSpot).take() }
     // a low screen or large letters: the step's words scroll with what it holds, so the title and the buttons keep their room
     val low = LocalConfiguration.current.screenHeightDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 400
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
@@ -197,7 +207,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     lines.forEachIndexed { at, row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
                             row.forEach { o ->
-                                Press(o.run, Modifier.weight(1f).fillMaxHeight(), focus = if (learn == null && o === (open ?: if (name == "Folders") cards[1] else null)) first else null) { f ->
+                                Press(o.run, Modifier.weight(1f).fillMaxHeight(), focus = if (o === (offered ?: if (learn != null) null else open ?: if (name == "Folders") cards[1] else null)) first else null) { f ->
                                     FireScrollEnds(f, at == 0, at == lines.lastIndex && rows.isEmpty(), scroll, anim)
                                     FireOptionCard(o.title, o.sub, pal, f, Modifier.fillMaxWidth().fillMaxHeight(), animate = anim, task = o.done?.let { FireSetupTask(it, o === open) })
                                 }
@@ -208,7 +218,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     theme?.let { now -> ThemeRow(now, first); Column { AccentChoice() } }
                     if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         rows.forEachIndexed { i, r ->
-                            Press(r.run, focus = if (r === learn) first else null) { f ->
+                            Press(r.run, focus = if (offered == null && r === learn) first else null) { f ->
                                 FireScrollEnds(f, i == 0 && cards.isEmpty(), i == rows.lastIndex, scroll, anim)
                                 FireSettingRow(r.title, pal, f, sub = r.sub, animate = anim) { if (r.on != null) FireSwitch(r.on, pal, onFocusFill = f) else FireSettingValue(r.value, pal, f, animate = anim) }
                             }

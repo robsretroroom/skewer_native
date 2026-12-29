@@ -34,6 +34,8 @@ object SkewerBackup {
         "skewer" to listOf(
             "hearth_mode", "hearth_accent", "hearth_dark", "hearth_roms", "hearth_confirm", "hearth_letter", "hearth_volume", "hearth_folder",   // what Hearth answered here
             "backup_folder", "last_backup", "update_looked", "update_known", "setup_runs", "splash_full_seen", "tour_due", "menu_tour_seen", "buttons_note",
+            "print_swapped",   // the letters printed on this device's controller
+            "setup_chosen", "setup_restored", "setup_again",   // the setup that runs here
         ),
         "skewer_game" to emptyList(),
         // Peanuts': the launcher and each game (<key>@<title ID>)
@@ -144,16 +146,16 @@ object SkewerBackup {
 
     /**
      * Reads and writes files: off the main thread. The pictures first, so a backup never names one that is not there. [changed]: only when something is not as in the
-     * newest backup, else null; what belongs only to this device, such as the day of the last backup, is not in it and so does not count.
+     * newest backup, else null. Pictures that are missing there are copied first, so one that still can't be copied is no change; what belongs only to this device, such as the day of the last backup, is not in it and so does not count.
      */
     @Synchronized fun write(c: Context, hearth: File, now: Date = Date(), changed: Boolean = false): Written? {
         val all = list(hearth)
         // the clock may have been wrong once: a backup from the future is the newest only when there is no other
         val newest = (all.firstOrNull { f -> made(f)?.let { it <= now } == true } ?: all.firstOrNull())?.let { runCatching { read(it) }.getOrNull() }
-        if (changed && newest != null && same(content(c, null, newest).first, newest, hearth)) return null
         val dir = backups(hearth)
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("No room or no access: ${dir.path}")
         val (o, missing) = content(c, artwork(hearth), newest)
+        if (changed && newest != null && same(o, newest)) return null
         val file = File(dir, PREFIX + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(now) + ".json")
         safely(file, o.toString(1).toByteArray())
         list(hearth).filter { it.name != file.name }.drop(KEEP - 1).forEach { it.delete() }   // never the one just written, whatever the clock says
@@ -163,8 +165,8 @@ object SkewerBackup {
         return Written(file, missing)
     }
 
-    /** What a backup holds, and how many pictures could not be read or copied. [art]: where the pictures go; null only names them. */
-    private fun content(c: Context, art: File?, newest: JSONObject?): Pair<JSONObject, Int> {
+    /** What a backup holds, and how many pictures could not be read or copied. [art]: where the pictures go. */
+    private fun content(c: Context, art: File, newest: JSONObject?): Pair<JSONObject, Int> {
         val o = JSONObject().put("app", APP).put("format", FORMAT).put("version", dev.peanuts.app.BuildConfig.VERSION_NAME)
         o.put("settings", JSONObject().also { all -> STORES.keys.forEach { s -> all.put(s, settings(prefs(c, s).all, s)) } })
         val files = JSONObject()
@@ -180,11 +182,9 @@ object SkewerBackup {
         return o to missing
     }
 
-    private fun same(o: JSONObject, before: JSONObject, hearth: File): Boolean {
+    private fun same(o: JSONObject, before: JSONObject): Boolean {
         val now = JSONObject(o.toString())
-        val p = now.getJSONArray("pictures")
-        return listOf("settings", "files", "pictures", "switches").all { now.opt(it)?.toString() == before.opt(it)?.toString() } &&
-            (0 until p.length()).all { File(artwork(hearth), p.getJSONObject(it).getString("file")).isFile }
+        return listOf("settings", "files", "pictures", "switches").all { now.opt(it)?.toString() == before.opt(it)?.toString() }
     }
 
     @Suppress("DEPRECATION") private fun prefs(c: Context, store: String): SharedPreferences = c.applicationContext.getSharedPreferences(store, Context.MODE_MULTI_PROCESS)   // the game's process writes some of them
@@ -220,11 +220,10 @@ object SkewerBackup {
         ).map { "games/${d.name}/" + (if (it.name == "banner.jpg") "banner.jpg" else "cover.png") to it }
     }
 
-    /** Into [art] (null: nowhere yet) under a name made of what it shows, so the same picture lies there once. */
-    private fun keep(f: File, art: File?): String {
+    /** Into [art] under a name made of what it shows, so the same picture lies there once. */
+    private fun keep(f: File, art: File): String {
         val b = f.readBytes()
         val name = hash(b) + "." + f.extension.lowercase(Locale.ROOT)
-        if (art == null) return name
         val to = File(art, name)
         if (!to.isFile || to.length() != b.size.toLong()) {
             if (!art.isDirectory && !art.mkdirs()) throw IOException("The pictures' folder can't be made")
@@ -265,8 +264,9 @@ object SkewerBackup {
     /**
      * Puts the backup's settings in place of the ones here. What belongs to this device stays, and a settings file the backup does not have stays as it is. The
      * pictures come first. Players, Miis and amiibo that are only here stay, and so does an amiibo a game has written to since. Returns how many of the player's pictures are not there any more. Off the main thread, and Skewer has to start anew afterwards.
+     * [stay]: Skewer's own settings that stay as they are here ([SetupMarks]).
      */
-    @Synchronized fun restore(c: Context, f: File): Int {
+    @Synchronized fun restore(c: Context, f: File, stay: Set<String> = emptySet()): Int {
         val o = read(f)
         val art = File(f.parentFile, HearthFolder.ARTWORK + "/" + APP)
         val root = c.filesDir
@@ -295,7 +295,7 @@ object SkewerBackup {
             FIGURE.matchEntire(name)?.let { it.groupValues[1] in newer } == true -> Unit
             else -> safely(File(root, name), b)
         }
-        for ((store, values) in read) put(prefs(c, store), store, values)
+        for ((store, values) in read) put(prefs(c, store), store, values, if (store == "skewer") stay else emptySet())
         SkewerSwitches.write(c, switches)
         settle(c)
         return missing
@@ -334,11 +334,12 @@ object SkewerBackup {
         return out
     }
 
-    private fun put(p: SharedPreferences, store: String, values: Map<String, Any>) {
+    private fun put(p: SharedPreferences, store: String, values: Map<String, Any>, stay: Set<String>) {
         val here = p.all
         val e = p.edit()
-        for (k in here.keys) if (!device(store, k) && k !in values) e.remove(k)
+        for (k in here.keys) if (!device(store, k) && k !in values && k !in stay) e.remove(k)
         for ((k, x) in values) {
+            if (k in stay) continue
             val v = if (store == "launcher" && k == "users") players(x.toString(), here[k]?.toString().orEmpty()) else x
             @Suppress("UNCHECKED_CAST")
             when (v) { is Boolean -> e.putBoolean(k, v); is Int -> e.putInt(k, v); is Long -> e.putLong(k, v); is Float -> e.putFloat(k, v); is String -> e.putString(k, v); is Set<*> -> e.putStringSet(k, v as Set<String>) }

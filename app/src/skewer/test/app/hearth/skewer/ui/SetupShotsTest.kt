@@ -28,6 +28,30 @@ class SetupShotsTest : Shots() {
         shot("setup-hearth-done") { SetupScreen(some(), {}, 3) }
         prefs { remove("hearth_mode"); remove("hearth_confirm"); remove("follow_hearth"); remove("hearth_buttons") }
     }
+    /** A backup was found: before anything it would replace. Then its question, and the step after the restart, with Look left out as the backup had Match Hearth on. */
+    @Suppress("UNCHECKED_CAST")
+    @Test fun backup() {
+        val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
+        used.value = true
+        prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom"); putBoolean("follow_hearth", false) }
+        val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { SetupScreen(some(hearth = roms, games = emptyList(), n = 0).also { it.backup = SetupBackup("26 Dec 2026, 18:04", false) {} }, {}, 0); PopupHost(activity) {} } }
+        shot("setup-backup", content = page)
+        BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0); shot("setup-backup-question", content = page)
+        Popups.open.clear()
+        prefs { putBoolean("follow_hearth", true); putBoolean("print_swapped", false) }
+        shot("setup-backup-restored") { SetupScreen(some(hearth = roms, games = emptyList(), n = 0).also { it.backup = SetupBackup("26 Dec 2026, 18:04", true) {} }, {}, 0) }
+        prefs { clear() }
+        used.value = false
+    }
+    /** Set by hand in the setup: only that stays when a backup is restored (SkewerBackupTest.restoredInTheSetup). */
+    @Test fun byHand() {
+        val m = app.hearth.skewer.SetupMarks
+        ConfirmAsk.learn(activity); Popups.open.last().let { p -> org.junit.Assert.assertTrue(p.rawKey!!.test(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BUTTON_B))) }
+        org.junit.Assert.assertEquals("in Settings nothing is noted", emptySet<String>(), m.chosen(activity)); Popups.open.clear()
+        ConfirmAsk.learn(activity, setup = true); Popups.open.last().let { p -> p.rawKey!!.test(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BUTTON_B)) }
+        org.junit.Assert.assertEquals("the learned button, and that it is not Hearth's", setOf(m.CONFIRM, m.LAYOUT), m.chosen(activity)); Popups.open.clear()
+        prefs { clear() }
+    }
     @Test fun saves() {
         val l = listOf("Today, 14:02", "Yesterday, 22:10", "Yesterday, 21:26", "Tuesday, 19:48").mapIndexed { i, t -> SaveFacts("$i", t, if (i == 3) "Your own backup" else "Kept when the game saved", java.io.File("none"), i == 2, i != 3) }
         shot("saves") { SavesScreen(l, {}, { null }, {}, {}) }

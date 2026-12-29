@@ -39,10 +39,43 @@ object BackupAsk {
         }
     }
 
-    private fun sure(a: Activity, b: File) = question(a, "Restore this backup?", "From ${day(a, b)}. Your settings of now are replaced, and the pictures you chose come back. Games, builds and saves stay as they are. Skewer starts again.", "Restore") {
+    // ---- In the setup
+
+    /** Every backup there is, the newest first; with two Hearth folders the ones of both. None while the card with the folder is out. */
+    private fun all(c: Context): List<File> {
+        val there = SkewerBackup.folders(c)
+        val p = SkewerBackup.place(c, there)
+        return if (p.lost) emptyList() else (p.folder?.let { listOf(it) } ?: there).flatMap { SkewerBackup.list(it) }.sortedByDescending { it.name }
+    }
+
+    /** The card of the setup's first step, null without a backup. [again]: see [SetupMarks.restored]. */
+    @JvmStatic fun offer(a: Activity, again: Int): SetupBackup? {
+        val l = all(a)
+        if (l.isEmpty()) return null
+        val done = app.hearth.skewer.SetupMarks.restored(a)
+        return SetupBackup(day(a, if (done != null) File(done) else l.first()), done != null) {
+            val now = all(a)
+            val why = dev.peanuts.app.SkewerRestart.busy(a)
+            when {
+                why != null -> SkewerMessage.show(why, ok = false)
+                now.isEmpty() -> SkewerMessage.show("The backup is not there any more", ok = false)
+                now.size == 1 -> inSetup(a, now[0], again)
+                else -> choose(a, "Restore a backup", "", now.mapIndexed { i, b -> Triple(day(a, b), if (i == 0) "The newest" else "") { inSetup(a, b, again) } })
+            }
+        }
+    }
+
+    /** What was chosen by hand in this setup stays, and the setup goes on after the restart. */
+    internal fun inSetup(a: Activity, b: File, again: Int) = question(a, "Restore this backup?", "From ${day(a, b)}. Your settings, players, Miis and amiibo come back. Games, builds and saves stay as they are. Skewer starts again, and the setup goes on.", "Restore") {
+        go(a, b, app.hearth.skewer.SetupMarks.chosen(a)) { app.hearth.skewer.SetupMarks.restored(a, b.name, again) }
+    }
+
+    private fun sure(a: Activity, b: File) = question(a, "Restore this backup?", "From ${day(a, b)}. Your settings of now are replaced, and the pictures you chose come back. Games, builds and saves stay as they are. Skewer starts again.", "Restore") { go(a, b, emptySet()) {} }
+
+    private fun go(a: Activity, b: File, stay: Set<String>, done: () -> Unit) {
         // a game may have been started while the question was open
         val why = dev.peanuts.app.SkewerRestart.busy(a)
-        if (why != null) SkewerMessage.show(why, ok = false) else work(a, { SkewerBackup.restore(a, b) }) { missing ->
+        if (why != null) SkewerMessage.show(why, ok = false) else work(a, { SkewerBackup.restore(a, b, stay).also { done() } }) { missing ->
             if (missing > 0) android.widget.Toast.makeText(a.applicationContext, "Restored, but " + pictures(missing) + (if (missing == 1) " is" else " are") + " not there any more", android.widget.Toast.LENGTH_LONG).show()
             dev.peanuts.app.SkewerRestart.now(a)
         }

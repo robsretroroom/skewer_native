@@ -240,6 +240,9 @@ SaveBack.java	"save_keep_" + id	peanuts_panel	device
 SaveGuard.java	"guard_" + titleId	peanuts_panel	backup
 ScreenMode.java	KEY	launcher	backup
 ScreenMode.java	Prefs.gameKey(KEY, id)	launcher	backup
+SetupMarks.kt	"setup_again"	skewer	device
+SetupMarks.kt	"setup_chosen"	skewer	device
+SetupMarks.kt	"setup_restored"	skewer	device
 ShaderUpgradeUi.java	REFUSED	peanuts_shader_upgrade	device
 ShaderUpgradeUi.java	ShaderUpgrade.KEY_PACK	-	no setting
 ShaderUpgradeUi.java	ShaderUpgrade.KEY_TITLE	-	no setting
@@ -268,7 +271,7 @@ SkewerLook.kt	"hearth_mode"	skewer	device
 SkewerLook.kt	"hearth_roms"	skewer	device
 SkewerLook.kt	"hearth_volume"	skewer	device
 SkewerLook.kt	"mode"	skewer	backup
-SkewerLook.kt	"print_swapped"	skewer	backup
+SkewerLook.kt	"print_swapped"	skewer	device
 SkewerLook.kt	"sort"	skewer	backup
 SkewerLook.kt	"sound_volume"	skewer	backup
 SkewerLook.kt	"view"	skewer	backup

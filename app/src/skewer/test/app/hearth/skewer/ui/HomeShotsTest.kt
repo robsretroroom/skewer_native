@@ -68,6 +68,7 @@ class UprightShotsTest : Shots() {
         val p = app.hearth.skewer.SkewerLook.prefs(activity)
         p.edit().putString("hearth_mode", "dark").putString("hearth_confirm", "bottom").commit()
         shot("up-setup-hearth-all", w = 616, h = 1245) { SetupScreen(SetupFacts(true, true, false, true, null, listOf("/storage/emulated/0/Games"), 14, null, false, {}, {}, {}, {}, {}, "/storage/emulated/0/Hearth/Roms/switch", {}, {}, "about 4 hours", {}).also { it.hearthFound = 3 }, {}, 0) }
+        shot("up-setup-backup", w = 616, h = 1245) { SetupScreen(SetupShotsTest.facts(true).also { it.backup = SetupBackup("26 Dec 2026, 18:04", false) {} }, {}, 0) }
         shot("up-setup-look", w = 616, h = 1245) { SetupScreen(SetupShotsTest.facts(true), {}, 3) }
         p.edit().clear().commit()
     }

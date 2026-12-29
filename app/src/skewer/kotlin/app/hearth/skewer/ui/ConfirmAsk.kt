@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.KeyEvent
+import app.hearth.skewer.SetupMarks
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
@@ -16,7 +17,8 @@ const val LETTER_ROW = "Letter on the button"
 object ConfirmAsk {
     private fun activity(c: Context): Activity? { var x: Context? = c; while (x is ContextWrapper && x !is Activity) x = x.baseContext; return x as? Activity }
 
-    @JvmStatic fun learn(c: Context) {
+    /** [setup]: chosen by hand there, so a backup restored in it leaves the button, and whose layout counts, as they are. */
+    @JvmStatic @JvmOverloads fun learn(c: Context, setup: Boolean = false) {
         val a = activity(c) ?: return
         var p: Popup? = null
         val close = { p?.let { Popups.closed(it) }; Unit }
@@ -27,7 +29,7 @@ object ConfirmAsk {
             it.plain = true
             it.setRaw { e ->
                 if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) when (e.keyCode) {
-                    KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B -> { FireSounds.play(FireSound.Select); close(); SkewerLook.put(a, "confirm_b", e.keyCode == KeyEvent.KEYCODE_BUTTON_B); letter(a) }
+                    KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B -> { FireSounds.play(FireSound.Select); close(); if (setup) SetupMarks.choose(a, SetupMarks.CONFIRM, SetupMarks.LAYOUT); SkewerLook.put(a, "confirm_b", e.keyCode == KeyEvent.KEYCODE_BUTTON_B); letter(a) }
                     KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> cancel.run()
                     else -> FireSounds.play(FireSound.Edge)
                 }

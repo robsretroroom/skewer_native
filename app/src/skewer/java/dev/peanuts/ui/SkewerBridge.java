@@ -227,6 +227,7 @@ public final class SkewerBridge {
                 () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.GAMES, false), () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.BUILDS, false),
                 h == null ? null : h.getPath(), () -> { if (h != null) LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, h.getPath(), null); },
                 kits -> {
+                    app.hearth.skewer.SetupMarks.end(a);
                     if (second) again = false; else app.hearth.skewer.ui.SkewerTour.due(a);
                     dev.peanuts.build.KitsAhead.allow(a, kits);
                     dev.peanuts.build.KitsAhead.schedule(a);
@@ -239,9 +240,10 @@ public final class SkewerBridge {
         setup.saves = saves.isEmpty() ? null : saves.get(0);
         setup.pickSaves = () -> savesPlace(a);
         if (app.hearth.skewer.ui.Bring.installed(a)) setup.bringSaves = () -> app.hearth.skewer.ui.Bring.open(a, null);
+        if (st.access) setup.backup = app.hearth.skewer.ui.BackupAsk.offer(a, !second ? 0 : fromLibrary ? 2 : 1);
         if (second) {
             setup.kitsNow = dev.peanuts.build.PnkFeedClient.feedAllowed(a);
-            setup.leave = () -> { again = false; if (fromLibrary) { home(a); return; } dev.peanuts.app.SkewerPort.settings(a); SettingsPage.openKey("app"); };
+            setup.leave = () -> { again = false; app.hearth.skewer.SetupMarks.end(a); if (fromLibrary) { home(a); return; } dev.peanuts.app.SkewerPort.settings(a); SettingsPage.openKey("app"); };
         }
         if (h != null) {
             Library now = Library.now();
@@ -253,10 +255,17 @@ public final class SkewerBridge {
     }
 
     /** "Run the setup again": it shows although nothing is missing (SetupPage.needed), until its end or the way back on its first step. Nothing is lost */
-    static boolean again;
+    private static boolean again;
+    /** Whether it runs now, also after a backup was restored in it and Skewer started anew */
+    static boolean again(Activity a) {
+        int r = again ? 0 : app.hearth.skewer.SetupMarks.again(a);
+        if (r != 0) { again = true; fromLibrary = r == 2; }
+        return again;
+    }
     /** It was asked for in the empty library: its way back leads there */
     private static boolean fromLibrary;
     public static void setupAgain(Activity a) {
+        app.hearth.skewer.SetupMarks.end(a);
         again = true;
         fromLibrary = "home".equals(app.hearth.skewer.ui.Model.INSTANCE.getPage());
         if (fromLibrary) { setup(a); return; }

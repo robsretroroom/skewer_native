@@ -187,8 +187,51 @@ class SkewerBackupTest {
         prefs("launcher").edit().putInt("fps_cap@$a", 40).commit(); assertTrue(again(t0 + week) != null); assertNull(again(t0 + 2 * week))
         inApp("touch-frames/own.jpg").put("JPG another"); assertTrue("a picture", again(t0 + 2 * week) != null)
         inApp("amiibo/own/$figure/common.txt").put("writes=9\n"); assertTrue("an amiibo", again(t0 + 3 * week) != null)
-        File(hearth, "Backups/Artwork/skewer").listFiles()!!.first().delete(); assertTrue("a picture that is gone there", again(t0 + 4 * week) != null)
+        File(hearth, "Backups/Artwork/skewer").listFiles()!!.first().delete(); assertNull("a picture that is gone there comes back, and that is no change", again(t0 + 4 * week)); assertEquals(4, File(hearth, "Backups/Artwork/skewer").listFiles()!!.size)
         assertTrue("Back up now always makes one", SkewerBackup.write(c, hearth, Date(t0 + 5 * week)) != null)
+    }
+
+    /** A picture that can't be copied: it is tried again each time, and only when it worked there is something new. */
+    @Test fun pictureThatCannotBeCopied() {
+        fill(); val t0 = 1798470120000L; val week = 7 * 24 * 3600 * 1000L
+        fun again(at: Long) = SkewerBackup.write(c, hearth, Date(at), changed = true)
+        val art = File(hearth, "Backups/Artwork/skewer").put("a file where the folder should be")
+        assertEquals(4, again(t0)!!.missing)
+        assertNull("it failed again and nothing else changed", again(t0 + week)); assertNull(again(t0 + 2 * week)); assertEquals(1, SkewerBackup.list(hearth).size)
+        prefs("launcher").edit().putInt("fps_cap@$a", 40).commit(); assertEquals("something else changed", 4, again(t0 + 3 * week)!!.missing)
+        art.delete(); assertEquals("now it works", 0, again(t0 + 4 * week)!!.missing); assertEquals(4, art.listFiles()!!.size); assertNull(again(t0 + 5 * week))
+    }
+
+    /** The letters printed on the controller belong to this device; a backup from before that has them is not listened to. */
+    @Test fun printedLetter() {
+        prefs("skewer").edit().putBoolean("print_swapped", true).putString("accent", "Teal").commit()
+        val w = SkewerBackup.write(c, hearth)!!; assertFalse("print_swapped" in w.file.readText())
+        val o = JSONObject(w.file.readText()); o.getJSONObject("settings").getJSONObject("skewer").put("print_swapped", org.json.JSONArray().put("b").put(false))
+        val older = File(hearth, "Backups/skewer-backup-20260101-000000.json").put(o.toString())
+        SkewerBackup.restore(c, older); assertTrue(prefs("skewer").getBoolean("print_swapped", false))
+        prefs("skewer").edit().clear().commit(); SkewerBackup.restore(c, older); assertFalse("it is still asked for", prefs("skewer").contains("print_swapped")); assertEquals("Teal", prefs("skewer").getString("accent", ""))
+    }
+
+    /** What was chosen by hand in the setup stays, each for itself; about what was never touched the backup decides. */
+    @Test fun restoredInTheSetup() {
+        val keys = listOf(SetupMarks.MATCH, SetupMarks.LAYOUT, SetupMarks.CONFIRM)
+        for (saved in listOf(true, false)) {
+            prefs("skewer").edit().clear().commit(); keys.forEach { prefs("skewer").edit().putBoolean(it, saved).commit() }
+            val w = SkewerBackup.write(c, hearth)!!
+            fun restored(vararg hand: String): Map<String, Boolean> {
+                prefs("skewer").edit().clear().commit(); keys.forEach { prefs("skewer").edit().putBoolean(it, !saved).commit() }
+                SetupMarks.choose(c, *hand); SkewerBackup.restore(c, w.file, SetupMarks.chosen(c)); SetupMarks.restored(c, w.file.name, 1)
+                assertEquals("they still count when another backup is restored", hand.toSet(), SetupMarks.chosen(c)); assertEquals(w.file.name, SetupMarks.restored(c))
+                return keys.associateWith { prefs("skewer").getBoolean(it, !saved) }
+            }
+            assertEquals("never touched", keys.associateWith { saved }, restored())
+            for (k in keys) assertEquals("$k by hand", keys.associateWith { if (it == k) !saved else saved }, restored(k))
+        }
+        assertEquals(1, SetupMarks.again(c)); assertEquals("once", 0, SetupMarks.again(c))
+        SetupMarks.end(c); assertTrue(SetupMarks.chosen(c).isEmpty()); assertNull(SetupMarks.restored(c))
+        // chosen by hand on an install that never had the setting: the backup without it takes nothing away
+        prefs("skewer").edit().clear().commit(); val none = SkewerBackup.write(c, hearth, Date(1798470120000L))!!
+        prefs("skewer").edit().putBoolean(SetupMarks.LAYOUT, true).commit(); SkewerBackup.restore(c, none.file, setOf(SetupMarks.LAYOUT)); assertTrue(prefs("skewer").getBoolean(SetupMarks.LAYOUT, false))
     }
 
     /** The clock was wrong: ten backups from the future stand before the new one, which still stays. */

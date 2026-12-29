@@ -103,9 +103,12 @@ page catalog dev.peanuts.ui.GameCatalogPage --es title_id 01003FC01670C000; key 
 page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 3
 "$adb" shell am start -W -n "$p/dev.peanuts.app.SelftestActivity" > /dev/null 2>&1; shot dev-selftest; sleep 1; shot dev-selftest-2; sleep 12; shot dev-selftest-done
-# the setup from its start to the library, every step passed as it stands
+# the setup from its start to the library, every step passed as it stands; on its first step it finds a backup and restores it, which starts Skewer anew
+"$adb" shell mkdir -p /sdcard/Hearth/Backups; "$adb" shell "echo '{\"format\":1}' > /sdcard/Hearth/suite.json"
+"$adb" shell "echo '{\"app\":\"skewer\",\"format\":1,\"settings\":{\"skewer\":{\"mode\":[\"s\",\"amoled\"],\"accent\":[\"s\",\"Blue\"]}}}' > /sdcard/Hearth/Backups/skewer-backup-20261226-180400.json"
 "$adb" shell am force-stop $p; "$adb" shell "sed -i 's/name=\"setup_done\" value=\"true\"/name=\"setup_done\" value=\"false\"/' /data/data/$p/shared_prefs/peanuts.xml"
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 6; shot emu-setup-1
+key DPAD_RIGHT; shot emu-backup-found; key BUTTON_A; sleep 1; shot emu-backup-question; key DPAD_RIGHT; was=$("$adb" shell pidof $p); key BUTTON_A; sleep 9; key DPAD_UP; shot emu-backup-restored; echo "STATE RESTARTED from $was to $("$adb" shell pidof $p)"
 for i in 2 3 4 5; do key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; [ $i -gt 2 ] && key DPAD_LEFT DPAD_LEFT DPAD_RIGHT; key BUTTON_A; sleep 1; shot "emu-setup-$i"; done
 key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT BUTTON_A; sleep 2; shot emu-setup-done
 # B on the library: a message first, which goes by itself; twice closes Skewer
@@ -116,6 +119,7 @@ front() { echo "STATE FRONT $1 $("$adb" shell dumpsys activity activities | grep
 for f in $("$adb" shell ls /data/anr); do "$adb" shell "sed -n '/\"main\" prio/,/^$/p' /data/anr/$f" | grep -v native: | head -45 | sed "s/^/STATE ANR /"; done   # where the main thread stood when it did not answer
 "$adb" shell dumpsys activity exit-info $p | grep -E "timestamp|reason|description" | head -40 | sed "s/^/STATE EXIT /"   # when and why it ended, also without a crash
 for f in $("$adb" shell ls /data/anr); do "$adb" shell "grep -m1 Subject /data/anr/$f; sed -n '/\"RenderThread\"/,/^$/p' /data/anr/$f" | head -40 | sed "s/^/STATE DRAWS /"; done
+"$adb" shell ls -l /sdcard/Hearth/Backups | sed "s/^/STATE BACKUPS /"
 "$adb" shell pidof $p || { echo "::error::Skewer is not running any more"; "$adb" logcat -d | grep -E "AndroidRuntime|DEBUG|$p" | tail -60; exit 1; }
 "$adb" logcat -d -b crash | tail -60
 # the self-test draws with the real renderer, which the emulator ends (SIGILL in vk-enc, before and after Skewer got its page): only a device can run it
