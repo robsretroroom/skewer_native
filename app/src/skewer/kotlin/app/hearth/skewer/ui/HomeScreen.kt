@@ -540,7 +540,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     val go = { g: HomeGame -> close(); open(g) }
     val shut = { val g = menu; menu = null; scope.launch { spot.spot(g?.id.orEmpty(), hits.indexOfFirst { it.id == g?.id }).take() }; Unit }
     SearchPage(
-        spot, q, { HomeState.words = it }, "Type a title", if (hits.size == 1) "1 game" else "${hits.size} games", hits.isNotEmpty(),
+        spot, { HomeState.words }, { HomeState.words = it }, "Type a title", if (hits.size == 1) "1 game" else "${hits.size} games", hits.isNotEmpty(),
         if (q.isBlank()) FireSearchEmpty("Search your games", pickLetters()) else if (hits.isEmpty()) FireSearchEmpty("Nothing found", "No game has \u201C${q.trim()}\u201D in its name.") else null,
         now?.let(word) ?: "Open", { now?.let(go) }, { now?.let { FireSounds.play(FireSound.Select); menu = it } }, setKeys, close, menu != null, { FireSounds.play(FireSound.Back); shut() },
         over = { menu?.let { g -> OptionsMenu(g, g.id, 1, shut, { favorite(g) }) } },

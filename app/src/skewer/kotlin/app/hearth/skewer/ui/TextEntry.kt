@@ -160,7 +160,7 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit, 
         val rows = if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
         val key = if (search) app.hearth.skewer.firelight.fireSearchKey(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp) else FireKeys.KEY
         LaunchedEffect(Unit) { first.take() }
-        androidx.compose.runtime.DisposableEffect(Unit) { val mine = ::type; GameKeys.letters = mine; onDispose { GameKeys.letters = null } }
+        androidx.compose.runtime.DisposableEffect(Unit) { val mine = ::type; GameKeys.letters = mine; onDispose { if (GameKeys.letters === mine) GameKeys.letters = null } }
         FireKeyGrid(rows, LocalFire.current, on, key = key, gap = if (key < FireKeys.KEY) FireKeys.GAP_SMALL else FireKeys.GAP, shift = shift, animate = LocalAnim.current, enter = lines != null, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (home == r to k) first else null, { on = it }, ::type) { home = it; if (on == it) on = null } })
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { on = null } }
     }

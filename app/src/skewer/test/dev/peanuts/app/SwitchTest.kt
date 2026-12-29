@@ -3,6 +3,7 @@ package dev.peanuts.app
 import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Intent
+import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.ui.HomeScreen
 import app.hearth.skewer.ui.Layer
 import app.hearth.skewer.ui.Popups
@@ -42,6 +43,7 @@ class SwitchTest : Shots() {
 
     @Test fun library() {
         app.hearth.skewer.ui.setStill()
+        SkewerLook.prefs(activity).edit().putBoolean("animations", false).commit()   // as every walk: the ember of the build breathes on and on, and this clock would never come to rest
         fill(); runs(4711); Walk.keys(); activity.setContentView(android.widget.FrameLayout(activity))
         val l = Layer(activity, { "home" }) { set -> HomeScreen(home, set) }
         l.attach(1); Walk.view = l.view; Walk.idle(600); l.view.requestFocusFromTouch(); Walk.idle(300)

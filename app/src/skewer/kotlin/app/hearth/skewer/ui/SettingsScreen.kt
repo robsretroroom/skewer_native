@@ -122,7 +122,7 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     val open = { x: PageItem -> jumpTo = x.title; x.press(); close() }
     SearchPage(
-        spot, q, { q = it }, "Type a name", if (rows.size == 1) "1 setting" else "${rows.size} settings", rows.isNotEmpty(),
+        spot, { q }, { q = it }, "Type a name", if (rows.size == 1) "1 setting" else "${rows.size} settings", rows.isNotEmpty(),
         if (q.isBlank()) FireSearchEmpty("Search the settings", pickLetters()) else if (rows.isEmpty()) FireSearchEmpty("Nothing found", "No setting has \u201C${q.trim()}\u201D in its name or its text.") else null,
         "Open", { spot.at?.toIntOrNull()?.let(rows::getOrNull)?.let(open) }, null, setKeys, close,
     ) {

@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -42,15 +41,15 @@ internal class SearchPlace {
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun SearchPage(
-    place: SearchPlace, words: String, type: (String) -> Unit, hint: String, count: String, found: Boolean, empty: FireSearchEmpty?, open: String, press: () -> Unit, options: (() -> Unit)?,
+    place: SearchPlace, read: () -> String, type: (String) -> Unit, hint: String, count: String, found: Boolean, empty: FireSearchEmpty?, open: String, press: () -> Unit, options: (() -> Unit)?,
     setKeys: (Keys) -> Unit, close: () -> Unit, menu: Boolean = false, shut: () -> Unit = {}, over: @Composable BoxScope.() -> Unit = {}, results: @Composable () -> Unit,
 ) {
     val pal = LocalFire.current
     val scope = rememberCoroutineScope()
     // a space only after a letter
-    val now by rememberUpdatedState(words)
-    val set by rememberUpdatedState(type)
-    val keys = rememberTyping({ now }) { if (!it.endsWith("  ")) set(it) }
+    // [read] asks for the text itself: two buttons can come before the next frame
+    val keys = rememberTyping(read) { if (!it.endsWith("  ")) type(it) }
+    val words = read()
     var backOn by remember { mutableStateOf(false) }
     // held upright a finger gets Android's keyboard, a controller's button the app's own keys (the guide, "Search")
     var finger by remember { mutableStateOf(Hand.touch) }
