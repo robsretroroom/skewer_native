@@ -59,7 +59,7 @@ class GameWindowTest : Shots() {
         l.requestFocus(); l.setSelection(l.selectedItemPosition.coerceAtLeast(0)); settle(); d.window!!.decorView.let { it.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(840, 560, android.graphics.Bitmap.Config.ARGB_8888))); it.viewTreeObserver.dispatchOnPreDraw() }
         val v = l.selectedView as TextView
         assertTrue("$look: the row is filled", filled(v)); assertEquals("$look: its words", SkewerMenuLook.onFill, v.currentTextColor)
-        assertTrue("$look: clear of the edges", v.left >= PUi.dp(activity, 20) && l.width - v.right >= PUi.dp(activity, 20))
+        assertTrue("$look: clear of the edges", v.left >= PUi.dp(activity, 20f) && l.width - v.right >= PUi.dp(activity, 20f))
         assertEquals("$look: only one", 1, (0 until l.childCount).count { filled(l.getChildAt(it)) })
     }
 }
