@@ -159,8 +159,9 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                 Press({ b.setOvernight.run() }) { f -> Switchy("Overnight", b.overnight, f) }
             } else Row(Modifier.fillMaxSize().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 logo(Modifier.width(240.dp).fillMaxHeight())
-                steps(Modifier.weight(1.1f).fillMaxHeight().verticalScroll(rememberScrollState()))
-                queue(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 12.dp))
+                val one = rememberScrollState(); val two = rememberScrollState()
+                steps(Modifier.weight(1.1f).fillMaxHeight().wider(12.dp).fireListFade(one).verticalScroll(one).padding(12.dp))
+                queue(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(two).verticalScroll(two).padding(12.dp).padding(bottom = 12.dp))
             }
         }
     }
@@ -223,7 +224,7 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
     }
     val whole = rememberScrollState()
     if (upright()) Column(Modifier.fillMaxSize().fireListFade(whole).verticalScroll(whole).padding(horizontal = side(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) { logo(Modifier.fillMaxWidth().height(240.dp)); words(Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxSize().padding(horizontal = side() + 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) { logo(Modifier.width(240.dp).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 10.dp)) }
+    else Row(Modifier.fillMaxSize().padding(horizontal = side() + 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) { logo(Modifier.width(240.dp).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(whole).verticalScroll(whole).padding(12.dp).padding(top = 4.dp, bottom = 10.dp)) }
 }
 
 @Composable
@@ -292,6 +293,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
     val now = h.list.getOrNull(at.coerceAtMost(h.list.lastIndex))
     val drop: (() -> Unit)? = now?.let { n -> { FireSounds.play(FireSound.Back); n.remove.run() } }
     val first = remember { FocusRequester() }
+    val ended = androidx.compose.foundation.lazy.rememberLazyListState()
     SideEffect { setKeys(if (clear) Keys(b = back) else Keys(x = drop, b = back)) }
     LaunchedEffect(h.list.size) { first.take() }
     Screen(
@@ -308,7 +310,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
     ) {
         if (h.list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText("The builds that end on this device show up here.", style = fireText(15.sp, pal.sub)) }
         else androidx.compose.foundation.lazy.LazyColumn(
-            Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE).fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE).fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)).fireListFade(ended), ended, contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             h.list.forEachIndexed { i, x ->
                 if (i == 0 || h.list[i - 1].day != x.day) item(key = "day" + x.day) { app.hearth.skewer.firelight.FireSettingGroup(x.day, pal) }

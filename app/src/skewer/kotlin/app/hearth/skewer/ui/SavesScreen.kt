@@ -65,6 +65,7 @@ import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireHalos
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.onArt
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.hearth.skewer.firelight.fireInk
@@ -163,7 +164,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                     if (c.battery != null) BasicText("${c.battery}%", Modifier.padding(start = 8.dp), style = fireText(13.sp, pal.sub, FontWeight.SemiBold))
                 }
                 if (saves.isEmpty()) BasicText("When the game saves, Skewer keeps a copy with its picture. It shows up here.", Modifier.padding(22.dp).weight(1f), style = fireText(15.sp, pal.sub, FontWeight.Normal))
-                else LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(start = 18.dp, end = 20.dp, top = 12.dp + FireSkewerRailSpec.TOP, bottom = FireSkewerRailSpec.BOTTOM), verticalArrangement = Arrangement.spacedBy(gap)) {
+                else LazyColumn(Modifier.weight(1f).fillMaxWidth().fireListFade(list), list, contentPadding = PaddingValues(start = 18.dp, end = 20.dp, top = 12.dp + FireSkewerRailSpec.TOP, bottom = FireSkewerRailSpec.BOTTOM), verticalArrangement = Arrangement.spacedBy(gap)) {
                     itemsIndexed(saves, key = { _, s -> s.name }) { i, s ->
                         val open = i == at
                         Row(Modifier.drawBehind {

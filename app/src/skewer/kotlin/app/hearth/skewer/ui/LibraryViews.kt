@@ -88,11 +88,11 @@ import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireStateScreen
 import app.hearth.skewer.firelight.FireType
 import app.hearth.skewer.firelight.fireCaps
-import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireInk
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireLongName
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
@@ -216,7 +216,7 @@ internal fun ColumnScope.GameList(list: List<HomeGame>, chosen: () -> HomeGame?,
     val phone = upright()
     val shape = RoundedCornerShape(FireSpec.TILE_RADIUS)
     Row(Modifier.weight(1f).fillMaxWidth().padding(start = side(), end = side(), top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        LazyColumn(Modifier.weight(1f).fillMaxHeight().fireGlass(pal, shape).padding(8.dp).lazyFade(state).clip(RoundedCornerShape(16.dp)), state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxHeight().fireGlass(pal, shape).padding(8.dp).fireListFade(state).clip(RoundedCornerShape(16.dp)), state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             itemsIndexed(list, key = { _, g -> g.id }) { i, g ->
                 Press({ tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot() }, onHold = { options(g) }, onFocus = { on(g) }, focus = spot(g.id)) { f ->
                     app.hearth.skewer.firelight.FireScrollEnds(f, i == 0, i == list.lastIndex, state, anim)
@@ -247,9 +247,6 @@ private fun ListAside(chosen: () -> HomeGame?) {
         }
     }
 }
-
-/** The soft ends of a list that is laid out lazily. */
-private fun Modifier.lazyFade(state: LazyListState): Modifier = this.fireEdgeFade({ if (state.canScrollBackward) 9999 else 0 }, { if (state.canScrollForward) 9999 else 0 })
 
 @Composable
 private fun GameRow(g: HomeGame, f: Boolean, phone: Boolean) {

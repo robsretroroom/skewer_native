@@ -23,12 +23,19 @@ env:
   NDK_VERSION: 28.2.13676358
 
 # Every push runs only the quick check: Skewer's and Peanuts' app code compiles and the pictures of Skewer's screens are drawn, several groups at a time
-# (one test class is one group). The whole app with its native parts, and its start on an emulator, only when the commit message has [apk] or [pre-release].
+# (one test class is one group), in three jobs side by side: the pictures, the walks with a controller, and the walks on the smallest screen. The whole app with its native parts, and its start on an emulator, only when the commit message has [apk] or [pre-release].
 jobs:
   quick:
-    name: Code and pictures
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: pictures, name: Code and pictures }
+          - { group: walks, name: Walks }
+          - { group: small, name: Walks on the smallest screen }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,21 +63,44 @@ jobs:
         run: |
           cd app
           only="$(printf %s "$MESSAGE" | grep -oE "\[only [A-Za-z*]+\]" | head -1 | sed -E "s/\[only (.*)\]/\1/" || true)"   # a commit may ask for one group of tests
+          if [ -n "$only" ] && [ "${{ matrix.group }}" != pictures ]; then echo "Only $only: it runs in the first job"; exit 0; fi
           sh ./gradlew --no-daemon --build-cache --stacktrace -Dorg.gradle.jvmargs=-Xmx5g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer -PnxPackEngine=fake \
             -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native -PnxSiteLink=false \
-            testReleaseUnitTest ${only:+--tests "$only"} -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
+            $([ -n "$only" ] || echo "-PskewerTests=${{ matrix.group }}") testReleaseUnitTest ${only:+--tests "$only"} -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
       - name: Pictures
         if: always()
         run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+|STATE [^<]*" app/build/test-results/testReleaseUnitTest/ || true
-      # What changed on screen since the saved references (app/src/skewer/pictures). A run of one group of tests has too few pictures to compare.
-      - name: Compare the pictures
+      - name: Keep the pictures
         if: always() && !contains(github.event.head_commit.message, '[only ')
-        continue-on-error: true
-        run: |
+        run: python3 app/src/skewer/ci/pictures.py collect app/build/test-results/testReleaseUnitTest "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v6
+        if: always() && !contains(github.event.head_commit.message, '[only ')
+        with:
+          name: pictures-${{ matrix.group }}
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # What changed on screen since the saved references (app/src/skewer/pictures), over all three groups. A run of one group of tests has too few pictures to compare.
+  compare:
+    name: Compare the pictures
+    needs: quick
+    if: always() && !contains(github.event.head_commit.message, '[only ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: pictures-*
+          merge-multiple: true
+          path: pictures
+      - run: |
           python3 -m pip install --quiet pillow
-          python3 app/src/skewer/ci/pictures.py collect app/build/test-results/testReleaseUnitTest "$RUNNER_TEMP/pictures"
-          python3 app/src/skewer/ci/pictures.py compare "$RUNNER_TEMP/pictures" app/src/skewer/pictures
+          python3 app/src/skewer/ci/pictures.py compare pictures app/src/skewer/pictures
 
   apk:
     name: Skewer APK
@@ -198,7 +228,7 @@ jobs:
 
   publish:
     name: Pre-release
-    needs: [quick, apk, start]
+    needs: [quick, compare, apk, start]
     if: contains(github.event.head_commit.message, '[pre-release]')
     runs-on: ubuntu-24.04
     permissions:

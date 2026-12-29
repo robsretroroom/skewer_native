@@ -100,7 +100,7 @@ private fun a0(c: android.content.Context) = android.view.View(c)
 private fun iconOf(area: String): List<String> = when (area) {
     "graphics" -> FireIcons.display
     "mods" -> FireIcons.layers
-    "saves" -> SkewerIcons.save
+    "saves" -> FireIcons.save
     "options" -> FireIcons.sliders
     "controls" -> FireIcons.pad
     "companion" -> SkewerIcons.screens
@@ -255,7 +255,7 @@ private fun AreaTile(t: GameTile, focused: Boolean, notice: Boolean = false) {
         Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(50.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape).then(if (notice) Modifier.border(1.dp, pal.accent.copy(alpha = 0.6f), shape) else Modifier)).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        FireIcon(iconOf(t.key), fireInk(focused, pal.onFocusAccent, pal.accent, anim), size = 18.dp)
+        FireIcon(iconOf(t.key), fireInk(focused, pal.onFocusAccent, pal.text, anim), size = 18.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText(t.label, style = fireText(16.sp, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!t.line.isNullOrBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (t.lit) FireEmberDot(true, pal, size = 7.dp); BasicText(t.line, style = fireText(13.sp, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }

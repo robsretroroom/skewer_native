@@ -52,11 +52,11 @@ import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireSwitch
 import app.hearth.skewer.firelight.FireTab
 import app.hearth.skewer.firelight.FireTabs
-import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireInk
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireText
 import kotlinx.coroutines.delay
 import java.util.function.Consumer
@@ -144,7 +144,7 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
                 }
                 val first = rows.firstOrNull { it.cards.isNotEmpty() || it.add }
                 LazyColumn(
-                    Modifier.fillMaxSize().fireEdgeFade({ if (list.canScrollBackward) 999 else 0 }, { if (list.canScrollForward) 999 else 0 }, 20.dp), list,
+                    Modifier.fillMaxSize().fireListFade(list), list,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = side(), end = side(), top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(rows.size) { i ->

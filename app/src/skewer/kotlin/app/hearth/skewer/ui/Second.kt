@@ -56,6 +56,7 @@ import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireStatus
 import app.hearth.skewer.firelight.fireGlass
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import app.hearth.skewer.firelight.FireApp
@@ -136,7 +137,8 @@ fun SecondCardScreen(k: SecondCard, icon: Bitmap?) {
             }
         }
         val art = @Composable { m: Modifier -> if (icon != null) Image(icon.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop) else Box(m.fireGlass(pal, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { FireMark(FireApp.Skewer, pal, 72.dp, label = null) } }
-        if (upright()) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) { art(Modifier.size(220.dp)); rows(Modifier.fillMaxWidth()) }
+        val whole = rememberScrollState()
+        if (upright()) Column(Modifier.fillMaxSize().fireListFade(whole).verticalScroll(whole), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) { art(Modifier.size(220.dp)); rows(Modifier.fillMaxWidth()) }
         else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) { art(Modifier.weight(0.8f, fill = false).widthIn(max = 280.dp).aspectRatio(0.75f)); rows(Modifier.weight(1f).fillMaxHeight()) }
     }
 }
@@ -216,7 +218,7 @@ fun SecondGameScreen(n: SecondNumbers, h: SecondHost) {
     val paused = remember(tick) { h.paused() }
     val foot = listOfNotNull(
         Triple(if (swapped) "From the next start" else "Swap screens", SkewerIcons.screens as List<String>?, Runnable { h.swap(); swapped = !swapped }),
-        if (paused < 0) null else Triple(if (paused == 1) "Resume" else "Pause", if (paused == 1) FireIcons.play else SkewerIcons.pause, Runnable { h.pause(paused != 1); tick++ }),
+        if (paused < 0) null else Triple(if (paused == 1) "Resume" else "Pause", if (paused == 1) FireIcons.play else FireIcons.pause, Runnable { h.pause(paused != 1); tick++ }),
     )
     SecondFrame(n.name, n.line, foot = foot, main = foot.lastIndex, moved = { n.moved }) {
         val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)

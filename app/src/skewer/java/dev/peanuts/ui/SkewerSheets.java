@@ -32,6 +32,17 @@ final class SkewerSheets {
     /** Words that make a yes something to think about: the focus starts on Cancel */
     static boolean careful(String yes) { return yes.matches("(?i)(delete|remove|reset|clear|stop|forget|erase|replace|restore|overwrite|build anyway|try anyway|get it anyway|play anyway|turn on|yes|leave|sign out|disconnect|go back|cancel the build|restart online).*"); }
 
+    /** Whether several entries of its list can be chosen */
+    static boolean several(AlertDialog d) { return d.getListView() != null && d.getListView().getChoiceMode() == ListView.CHOICE_MODE_MULTIPLE; }
+
+    /** Start is the main button of a window where several can be chosen; true when the key was that */
+    static boolean start(AlertDialog d, int key, android.view.KeyEvent e) {
+        if (key != android.view.KeyEvent.KEYCODE_BUTTON_START || !several(d)) return false;
+        Button b = d.getButton(DialogInterface.BUTTON_POSITIVE);
+        if (e.getAction() == android.view.KeyEvent.ACTION_UP && b != null && b.isEnabled()) b.performClick();
+        return true;
+    }
+
     static void made(Context c, AlertDialog d, TextView title, TextView message, View content) {
         android.app.Activity a = activity(c);
         Window w = d.getWindow();
@@ -74,7 +85,7 @@ final class SkewerSheets {
         List<PageItem> items = content instanceof ViewGroup ? SkewerMirror.read((ViewGroup) content, 0) : new ArrayList<>();
         ListView l = d.getListView();
         int chosen = -1;
-        boolean choice = false;
+        boolean choice = false, several = several(d);
         if (l != null && l.getAdapter() != null) {
             ListAdapter ad = l.getAdapter();
             if (rows[0] == null || count[0] != ad.getCount()) {
@@ -85,7 +96,7 @@ final class SkewerSheets {
             choice = l.getChoiceMode() == ListView.CHOICE_MODE_SINGLE;
             for (int i = 0; i < rows[0].size(); i++) {
                 PageItem p = rows[0].get(i).copy();
-                if (l.getChoiceMode() != ListView.CHOICE_MODE_NONE) { boolean on = l.isItemChecked(i); if (choice) { p.picked = on; if (on) chosen = items.size(); } else p.on = on; }
+                if (l.getChoiceMode() != ListView.CHOICE_MODE_NONE) { boolean on = l.isItemChecked(i); if (choice) { p.picked = on; if (on) chosen = items.size(); } else p.picked = on; }   // several can be chosen: a lit ember or a coal on every row
                 items.add(p);
             }
         }
@@ -95,7 +106,9 @@ final class SkewerSheets {
             String s = b == null || b.getVisibility() != View.VISIBLE ? "" : SkewerMirror.words(b.getText());
             if (!s.isEmpty()) buttons.add(new PopupButton(choice && s.equals("Cancel") ? "Close" : s, which == DialogInterface.BUTTON_POSITIVE, b.isEnabled(), which == DialogInterface.BUTTON_POSITIVE && (careful(s) || title != null && String.valueOf(title.getText()).endsWith(app.hearth.skewer.ui.WordsKt.RUNS)), b::performClick));
         }
-        return new PopupFacts(title == null ? "" : SkewerMirror.words(title.getText()), items, buttons, chosen);
+        PopupFacts f = new PopupFacts(title == null ? "" : SkewerMirror.words(title.getText()), items, buttons, chosen);
+        f.several = several;
+        return f;
     }
 
     static android.app.Activity activity(Context c) {

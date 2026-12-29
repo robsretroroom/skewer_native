@@ -7,9 +7,10 @@ import org.robolectric.Shadows.shadowOf
 
 /**
  * Goes through a page of Skewer's as a player with a controller does: down to its end, A on every row. Each popup that opens must have the focus on the
- * right button within a moment, keep it inside, and give it back to its row. What went wrong comes back as a list; every popup is printed (STATE POPUP).
+ * right button within a moment, keep it inside, give it back to its row, and show every button in its full height; and the text beside the rows has to fit. [small]: on the smallest
+ * screen, where only that is looked at and no picture is kept. What went wrong comes back as a list; every popup is printed (STATE POPUP).
  */
-class Walk(private val page: String, private val pictures: MutableSet<String>) {
+class Walk(private val page: String, private val pictures: MutableSet<String>, private val small: Boolean = false) {
     val wrong = ArrayList<String>()
     companion object {
         /** The view whose frames are drawn: Compose lays out as it draws, and no window draws here. */
@@ -35,11 +36,11 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
     private fun Layer.send(code: Int) { key(KeyEvent(KeyEvent.ACTION_DOWN, code)); idle(20); key(KeyEvent(KeyEvent.ACTION_UP, code)); idle(80) }
     /** Pages with the names of real games, or with what a server says today: walked through like the others, but no picture of them is kept. */
     private val unseen = Regex("(page|end)-(gamecatalogpage|kitspage-companions|readinessactivity).*|end-(driveractivity|settings-about)|pop-mod-kits|pop-make-a-hearth-folder|pop-what-changed|page-driveractivity-.*")
-    private fun picture(name: String, l: Layer) { if (!unseen.matches(name) && pictures.add(name)) runCatching { Shots.put(name, l.view) }.onFailure { println("STATE NOPIC $name $it") } }
+    private fun picture(name: String, l: Layer) { if (!small && !unseen.matches(name) && pictures.add(name)) runCatching { Shots.put(name, l.view) }.onFailure { println("STATE NOPIC $name $it") } }
 
     private val dumped = HashSet<String>()
     /** Peanuts' own rows of a page or a popup, as Skewer reads them. */
-    private fun say(name: String, l: List<PageItem>) { if (dumped.add(name)) for (i in l) println("STATE ROW $name | ${listOf("HEAD", "ROW", "TEXT", "BUTTON", "SLIDER", "FIELD", "PROGRESS", "PICTURE").getOrElse(i.kind) { "?" }} | ${i.title.replace("<", "(").take(160)} | ${i.line.replace("<", "(").take(120)} | on=${i.on} lit=${i.lit} picked=${i.picked} pic=${i.picture != null} ${i.view.javaClass.simpleName}") }
+    private fun say(name: String, l: List<PageItem>) { if (!small && dumped.add(name)) for (i in l) println("STATE ROW $name | ${listOf("HEAD", "ROW", "TEXT", "BUTTON", "SLIDER", "FIELD", "PROGRESS", "PICTURE").getOrElse(i.kind) { "?" }} | ${i.title.replace("<", "(").take(160)} | ${i.line.replace("<", "(").take(120)} | on=${i.on} lit=${i.lit} picked=${i.picked} pic=${i.picture != null} ${i.view.javaClass.simpleName}") }
     private fun dump(name: String, a: Activity) { (a.findViewById<android.view.ViewGroup>(android.R.id.content)?.getChildAt(0) as? android.view.ViewGroup)?.let { if (a.javaClass.simpleName != "MainActivity") say(name, dev.peanuts.ui.SkewerBridge.page(it)) } }
 
     /** [again]: opens the page anew when a press led away from it. */
@@ -52,7 +53,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
         Popups.top(a)?.let { p ->   // a page that is only a question
             println("STATE POPUP $page | | ${p.title} | wants ${p.first} | has ${p.at} | ${if (p.at == p.first) "ok" else "WRONG"}")
             if (p.at != p.first) wrong += "$page: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
-            picture("pop-" + slug(p.title), l); return
+            wrong += Room.squashed(l.view).map { "$page: $it" }; picture("pop-" + slug(p.title), l); return
         }
         RowsState.focused = ""; RowsState.fade = { null }
         dump(page, a)
@@ -73,6 +74,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                 while (RowsState.fade() != null && waits++ < 30) idle(40)
                 RowsState.fade()?.let { wrong += "$page, $title: the row with the focus stands in the fade: $it" }
                 if (!RowsState.inSight()) println("STATE SIGHT $page | $title | ${RowsState.where()}")
+                Room.about(l.view)?.let { wrong += "$page, $title: beside it $it" }
                 SkewerMessage.gone(); l.send(KeyEvent.KEYCODE_BUTTON_A)
                 idle(500)
                 var deep = 0
@@ -84,7 +86,8 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
                     if (!ok) wrong += "$page, $title: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
                     picture("pop-" + slug(p.title.ifEmpty { title }), l)
                     p.read.get().let { f -> say("pop " + p.title, f.items); println("STATE BUTTONS ${p.title} | " + f.buttons.joinToString { it.label }) }
-                    repeat(3) { l.send(KeyEvent.KEYCODE_DPAD_UP) }; repeat(12) { l.send(KeyEvent.KEYCODE_DPAD_DOWN) }
+                    wrong += Room.squashed(l.view).map { "$page, $title: $it" }
+                    if (!small) repeat(3) { l.send(KeyEvent.KEYCODE_DPAD_UP) }; if (!small) repeat(12) { l.send(KeyEvent.KEYCODE_DPAD_DOWN) }
                     // Peanuts' own window stays unseen under the popup: with the focus it would swallow every button
                     org.robolectric.shadows.ShadowDialog.getShownDialogs().filter { it.isShowing && it.window?.attributes?.alpha == 0f }.forEach { d ->
                         if (d.window!!.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0) wrong += "$page, $title: the unseen window of ${p.title} can take the focus"

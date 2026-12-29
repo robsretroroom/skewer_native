@@ -98,7 +98,7 @@ fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String
         val right = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (several) { if (phone) PhoneLines(t, example.orEmpty()) { at = FireLines(it) } else FireLinesField(at, example.orEmpty(), pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, animate = anim, onPlace = { p -> at = at.copy(caret = p) }) }
-                else if (phone) PhoneField(t, title, { at = FireLines(it) }, Modifier.fillMaxWidth()) else FireField(t, title, pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, icon = null, height = 42.dp, animate = anim)
+                else if (phone) PhoneField(t, title, { at = FireLines(it) }, Modifier.fillMaxWidth()) else FireField(t, title, pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, icon = null, height = 42.dp, animate = anim, typing = keys.on != null)
                 Press(save, sound = null) { f -> FireButton("Done", pal, f, style = FireButtonStyle.Primary, animate = anim) }
             }
         }
@@ -210,7 +210,7 @@ internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: In
                 Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BasicText(title.ifEmpty { "Enter text" }, style = fireTitle(24.sp, pal.text), maxLines = 2)
                     if (sub.isNotBlank()) BasicText(sub, style = fireText(14.sp, pal.sub), maxLines = 3)
-                    FireField(t, "", pal, false, Modifier.fillMaxWidth().touchedUpright(box), icon = null, height = 42.dp, animate = anim)
+                    FireField(t, "", pal, false, Modifier.fillMaxWidth().touchedUpright(box), icon = null, height = 42.dp, animate = anim, typing = keys.on != null)
                     BasicText(when { t.length < min -> "At least $min letters"; max > 0 -> "${t.length} of $max letters"; else -> "${t.length} letters" }, style = fireText(13.sp, pal.sub))
                 }
             }

@@ -530,6 +530,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     val rows = if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
     var on by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val result = remember { FocusRequester() }
+    val found = rememberLazyListState()
     val toResults = { if (hits.isNotEmpty()) { FireSounds.play(FireSound.Move); scope.launch { result.take() } } }
     // held upright a finger gets Android's keyboard, a controller's button these keys (the guide, "Search")
     var finger by remember { mutableStateOf(Hand.touch) }
@@ -543,7 +544,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
             BasicText((if (q.isBlank()) "Your games" else if (hits.size == 1) "1 game" else "${hits.size} games").uppercase(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = fireCaps(pal.sub))
             if (q.isBlank()) BasicText("Type a part of a game's name", Modifier.padding(horizontal = 16.dp), style = fireText(15.sp, pal.sub))
             else if (hits.isEmpty()) BasicText("Nothing found", Modifier.padding(horizontal = 16.dp), style = fireText(15.sp, pal.sub))
-            LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.weight(1f, fill = false).fireListFade(found), found, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 itemsIndexed(hits, key = { _, g -> g.id }) { i, g ->
                     Press({ close(); open(g) }, onFocus = { on = null }, focus = if (i == 0) result else null) { f ->
                         FireRow(g.name, pal, f, sub = if (g.kind == 0) "Ready" + (if (g.used > 0) " \u00B7 Played " + ago(g.used) else "") else g.state, animate = anim, leading = { Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))) { Art(g) } })
@@ -558,7 +559,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
         head = {
             if (hinted()) FireMark(FireApp.Skewer, pal, 30.dp, label = null) else Press(leave, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
             if (phone) PhoneField(q, "Search your games", { q = it }, Modifier.weight(1f))
-            else FireField(q, "Search your games", pal, false, Modifier.weight(1f, fill = false).width(640.dp).touchedUpright { finger = true }, height = 42.dp, animate = anim)
+            else FireField(q, "Search your games", pal, false, Modifier.weight(1f, fill = false).width(640.dp).touchedUpright { finger = true }, height = 42.dp, animate = anim, typing = on != null)
         },
         hints = listOfNotNull(if (on != null) FireHint("A", "Type") else if (hits.isNotEmpty()) FireHint("A", "Open") else null, *typeHints(q, ::type), if (hits.isNotEmpty()) FireHint("R1", "Results", onClick = toResults) else null, FireHint("B", "Back", onClick = leave)),
     ) {

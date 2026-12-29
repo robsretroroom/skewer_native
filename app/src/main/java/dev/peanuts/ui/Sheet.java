@@ -156,6 +156,7 @@ public class Sheet extends AlertDialog.Builder {
         DialogInterface.OnKeyListener own = keys;
         d.setOnKeyListener((di, k, e) -> {
             if (own != null && own.onKey(di, k, e)) return true;
+            if (SkewerSheets.start(d, k, e)) return true;   // Skewer: Start in a choice of several
             int[] cb = app.hearth.skewer.SkewerLook.buttons(d.getContext());   // Skewer: its own button layout
             if (k == cb[0] && k != KeyEvent.KEYCODE_BUTTON_A) { d.dispatchKeyEvent(new KeyEvent(e.getAction(), KeyEvent.KEYCODE_DPAD_CENTER)); return true; }
             if (k != cb[1]) return false;

@@ -147,7 +147,7 @@ internal fun splitLine(line: String): Pair<String?, String> {
 private const val IN_HEARTH = "Skewer matches Hearth, so this is set there. To choose it here, turn off Match Hearth on the Hearth page."
 
 /** The settings pages, by the key of Peanuts' section. */
-private val SETTINGS: Map<String, List<G>> = mapOf(
+internal val SETTINGS: Map<String, List<G>> = mapOf(
     "library" to listOf(
         G("From your console",
             R("Keys", sub = { if (it.line.startsWith("Needed")) "From your own console" else "Set, from your own console" }, value = { if (it.line.startsWith("Needed")) "Not set" else "" }, about = "The prod.keys of your own console. Skewer needs them to read your games. They never leave this device."),
@@ -255,7 +255,7 @@ private val SETTINGS: Map<String, List<G>> = mapOf(
 )
 
 /** A game's tabs, by the key of Peanuts' area. */
-private val AREAS: Map<String, List<G>> = mapOf(
+internal val AREAS: Map<String, List<G>> = mapOf(
     "graphics" to listOf(
         G("Picture",
             R("Console mode", sub = t("Sharper on a TV, faster in the hand"), value = before(" ("), about = "Docked draws the picture larger, handheld runs lighter. From the next start."),
@@ -377,7 +377,7 @@ internal fun key(p: RowsFacts) = p.kind + "/" + p.key
 
 private fun line(r: R?, x: PageItem): Line {
     if (x.kind == PageItem.HEAD || x.kind == PageItem.TEXT) return Line(x, say(x.title))
-    val help = x.help?.let(::say)
+    val help = x.help?.let { ABOUTS[x.title]?.takeIf { _ -> say(it).length > ABOUT_MOST } ?: say(it) }
     if (x.title == "Check for updates") SkewerPages.activity()?.let { a -> val u = SkewerUpdate.now(a); return Line(x, u.title, u.sub, "", u.about) }
     val acts = x.acts.map { b -> Line(b, ACTS[b.title] ?: say(b.title)) }
     if (r == null) {
@@ -632,7 +632,7 @@ private fun another(f: PopupFacts): PopupWords = PopupWords("Add a folder", f.it
 /** Peanuts' folder for the covers of two other frontends. Hearth keeps its own to itself, so Skewer does not ask for one; a folder set before stays in Settings. */
 private const val NO_FOLDER = "Frontend pictures"
 private val KINDS = listOf(Triple("Games", "Games", "NSP, XCI and dump folders"), Triple("Updates and DLC", "Updates and DLC", null), Triple("Builds", "Builds", "Where built games go"), Triple("Saves", "Saves", null), Triple("Frontend", "Show built games in Hearth", "A small file for each"))
-private val FOLDER_ICONS = mapOf("Games" to FireIcons.pad, "Updates and DLC" to FireIcons.plus, "Builds" to FireIcons.layers, "Saves" to SkewerIcons.save, "Frontend" to FireIcons.page, "Allow file access" to FireIcons.lock)
+private val FOLDER_ICONS = mapOf("Games" to FireIcons.pad, "Updates and DLC" to FireIcons.plus, "Builds" to FireIcons.layers, "Saves" to FireIcons.save, "Frontend" to FireIcons.page, "Allow file access" to FireIcons.lock)
 
 /** What goes when Skewer's data is deleted: a row for each, with its size; all of it is named, the keys and settings too. */
 private fun clearing(f: PopupFacts): PopupWords? {

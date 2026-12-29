@@ -227,7 +227,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     }
                 }
                 // what a step holds scrolls when it doesn't fit, never the title or the buttons; the room around keeps the focus's glow whole
-                Column(Modifier.weight(1f, fill = false).wider(10.dp).fireListFade(scroll).verticalScroll(scroll).padding(10.dp), verticalArrangement = Arrangement.spacedBy(if (upright() || rows.isNotEmpty()) 12.dp else FireSpec.GAP)) { body() }
+                Column(Modifier.weight(1f, fill = false).wider(12.dp).fireListFade(scroll).verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(if (upright() || rows.isNotEmpty()) 12.dp else FireSpec.GAP)) { body() }
             },
             buttons = {
                 if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
@@ -261,11 +261,4 @@ private fun ThemeRow(now: String, focus: FocusRequester) {
             } }
         }
     }
-}
-
-/** As large as its place and [by] more on every side, where only a glow lies. */
-private fun Modifier.wider(by: androidx.compose.ui.unit.Dp) = layout { m, room ->
-    val e = by.roundToPx()
-    val p = m.measure(room.copy(minWidth = 0, minHeight = 0, maxWidth = room.maxWidth + 2 * e, maxHeight = if (room.hasBoundedHeight) room.maxHeight + 2 * e else room.maxHeight))
-    layout(p.width - 2 * e, (p.height - 2 * e).coerceAtLeast(0)) { p.place(-e, -e) }
 }

@@ -63,6 +63,8 @@ class PopupButton(@JvmField val label: String, @JvmField val main: Boolean, @Jvm
 
 /** What a popup shows now. [chosen]: the place in [items] of the current choice, -1 without one. */
 class PopupFacts(@JvmField val title: String, @JvmField val items: List<PageItem>, @JvmField val buttons: List<PopupButton>, @JvmField val chosen: Int) {
+    /** Several of [items] can be chosen: A changes one and the popup stays, Start is the main button, and their number stands beside the buttons. */
+    @JvmField var several = false
     fun same(o: PopupFacts) = title == o.title && chosen == o.chosen && items.size == o.items.size && buttons.size == o.buttons.size && items.indices.all { items[it].same(o.items[it]) } && buttons.indices.all { buttons[it].same(o.buttons[it]) }
 }
 
@@ -164,7 +166,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val cancel = { Popups.back(p) }
     var typing by remember { mutableStateOf<PageItem?>(null) }
     typing?.let { x -> TextEntry(x.title, x.line, { setKeys(it) }, { t -> (x.view as? android.widget.EditText)?.setText(t); typing = null }, { typing = null }, x.example); return }
-    LaunchedEffect(Unit) { setKeys(Keys(b = cancel)) }
+    LaunchedEffect(Unit) { setKeys(Keys(b = cancel, start = if (f.several) ({ f.buttons.lastOrNull { it.main && it.enabled }?.let { FireSounds.play(FireSound.Select); it.run.run() } }) else null)) }
     var has by remember { mutableStateOf(false) }
     val start = remember { FocusRequester() }
     val fm = LocalFocusManager.current
@@ -182,11 +184,12 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val rows = say.rows
     val texts = rows.filter { it.kind == PageItem.TEXT }
     // the text stands over the rows as the kit's own; a long one scrolls, a paragraph at a time
-    val long = texts.sumOf { it.title.length } > 320 || rows.any { it.kind == PageItem.PICTURE } || rows.indexOfLast { it.kind == PageItem.TEXT } > rows.indexOfFirst { it.stops }.let { if (it < 0) 999 else it }
+    val low = LocalConfiguration.current.screenHeightDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 460   // there the rows need the room
+    val long = texts.sumOf { it.title.length } > (if (low && rows.any { it.stops }) 120 else 320) || rows.any { it.kind == PageItem.PICTURE } || rows.indexOfLast { it.kind == PageItem.TEXT } > rows.indexOfFirst { it.stops }.let { if (it < 0) 999 else it }
     val head = if (long || texts.isEmpty()) null else texts.joinToString("\n\n") { it.title }
     val body = if (head != null) rows.filter { it.kind != PageItem.TEXT } else rows
     val stops = body.filter { it.stops || it.kind == PageItem.TEXT }
-    val first = say.chosen ?: body.firstOrNull { it.item.picked == true } ?: body.firstOrNull { it.stops && (it.item.does || f.buttons.none { b -> b.careful }) }
+    val first = say.chosen ?: body.firstOrNull { it.item.picked == true && !f.several } ?: body.firstOrNull { it.stops && (it.item.does || f.buttons.none { b -> b.careful }) }
     val main = f.buttons.lastOrNull { it.main }
     val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main   // careful: Cancel first
     SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
@@ -196,11 +199,11 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
             say.title.ifEmpty { "Skewer" }, pal,
             Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
                 .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
-            text = head, maxWidth = if (long || body.any { (it.sub?.length ?: 0) > 40 || it.title.length > 34 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
+            text = head, maxWidth = if (long || f.several || body.any { (it.sub?.length ?: 0) > 40 || it.title.length > 34 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
             content = if (body.isEmpty()) null else ({
                 val state = rememberScrollState()
-                val high = (LocalConfiguration.current.screenHeightDp - 190 - if (head != null) 60 else 0).coerceAtLeast(120).dp
-                Column(Modifier.heightIn(max = high).fireListFade(state).verticalScroll(state), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // the buttons keep their height and the rows get what is left (the kit's window)
+                Column(Modifier.weight(1f, fill = false).wider(12.dp).fireListFade(state).verticalScroll(state).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     body.forEach { x ->
                         val ends: @Composable (Boolean) -> Unit = { on -> FireScrollEnds(on, x === stops.first(), x === stops.last(), state, anim) }
                         when (x.kind) {
@@ -214,6 +217,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                 }
             }),
         ) {
+            if (f.several) BasicText("${body.count { it.item.picked == true }} selected", Modifier.weight(1f), style = fireText(14.sp, pal.sub), maxLines = 1)
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
                     FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)

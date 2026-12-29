@@ -84,5 +84,11 @@ class BuildPartsTest : Shots() {
         print("card-start", d.window!!.decorView, 840, 330); d.dismiss()
         val two = Sheet(activity, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game).setTitle("Load this moment?").setMessage("The game goes back to 14:02. What you did since is kept as its own moment.").setPositiveButton("Load", null).setNegativeButton("Cancel", null).show()
         settle(); print("card-game", two.window!!.decorView, 840, 330); two.dismiss()
+        // several can be chosen in a window over a game: embers and coals, and Start is its main button
+        var done = 0
+        val many = Sheet(activity, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game).setTitle("Presses").setMultiChoiceItems(arrayOf("A", "B", "X"), booleanArrayOf(true, false, true)) { _, _, _ -> }.setPositiveButton("OK") { _, _ -> done++ }.setNegativeButton("Cancel", null).show()
+        settle(); print("card-several", many.window!!.decorView, 840, 480)
+        for (act in 0..1) many.dispatchKeyEvent(android.view.KeyEvent(act, android.view.KeyEvent.KEYCODE_BUTTON_START)); settle()
+        org.junit.Assert.assertEquals("Start is OK", 1, done)
     }
 }

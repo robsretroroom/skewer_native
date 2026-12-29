@@ -2,6 +2,7 @@ package app.hearth.skewer.ui
 
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
+import app.hearth.skewer.firelight.fireListFade
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +63,7 @@ private fun iconOf(key: String): List<String> = when (key) {
     "graphics" -> FireIcons.display
     "screens" -> SkewerIcons.screens
     "mods" -> FireIcons.layers
-    "users" -> SkewerIcons.save
+    "users" -> FireIcons.save
     "hearth" -> FireIcons.home
     "look" -> FireIcons.theme
     "controls" -> FireIcons.pad
@@ -117,6 +118,7 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
     val rows = hits.count { it.kind == PageItem.ROW }
     val keys = rememberTyping({ q }) { q = it }
     val result = remember { FocusRequester() }
+    val found = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val leave = { FireSounds.play(FireSound.Back); close() }
     val toResults: () -> Unit = { if (rows > 0) { FireSounds.play(FireSound.Move); scope.launch { result.take() } } }
@@ -127,12 +129,12 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
         head = {
             if (hinted()) FireMark(FireApp.Skewer, pal, 30.dp, label = null) else Press(leave, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
             if (phone) PhoneField(q, "Search every setting", { q = it }, Modifier.weight(1f))
-            else app.hearth.skewer.firelight.FireField(q, "Search every setting", pal, false, Modifier.weight(1f, fill = false).widthIn(max = 640.dp).fillMaxWidth().touchedUpright { finger = true }, height = 42.dp, animate = anim)
+            else app.hearth.skewer.firelight.FireField(q, "Search every setting", pal, false, Modifier.weight(1f, fill = false).widthIn(max = 640.dp).fillMaxWidth().touchedUpright { finger = true }, height = 42.dp, animate = anim, typing = keys.on != null)
         },
         hints = listOfNotNull(if (keys.on != null) FireHint("A", "Type") else if (rows > 0) FireHint("A", "Open") else null, *keys.hints(q), if (rows > 0) FireHint("R1", "Results", onClick = toResults) else null, FireHint("B", "Back", onClick = leave)),
     ) {
         val list = @Composable { m: Modifier ->
-            androidx.compose.foundation.lazy.LazyColumn(m.fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentPadding = PaddingValues(8.dp)) {
+            androidx.compose.foundation.lazy.LazyColumn(m.fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)).fireListFade(found), found, contentPadding = PaddingValues(8.dp)) {
                 if (q.isBlank()) item { app.hearth.skewer.firelight.FireSettingGroup("Every setting", pal); BasicText("A name, a word of what it does, or its value.", Modifier.padding(horizontal = 18.dp), style = fireText(15.sp, pal.sub)) }
                 else if (rows == 0) item { app.hearth.skewer.firelight.FireSettingGroup("Nothing found", pal) }
                 else item { app.hearth.skewer.firelight.FireSettingGroup(if (rows == 1) "1 setting" else "$rows settings", pal) }

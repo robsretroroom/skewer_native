@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.SkewerFraunces
 import app.hearth.skewer.SkewerLook
@@ -147,24 +148,14 @@ fun Press(
     Box(modifier.pressed(onClick, onHold, focus, sound, onStep) { on = it; if (it) onFocus?.invoke() }) { content(on) }
 }
 
-private const val AIR = 26f
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable private fun rememberAir(margin: Float) = remember(margin) { object : androidx.compose.foundation.gestures.BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = airScroll(offset, size, containerSize, margin)
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = app.hearth.skewer.firelight.fireAirScroll(offset, size, containerSize, margin)
 } }
-/** The library's covers have no fade at their edges: only the ring needs room there (Hearth's own margin). */
+/** The library's covers have no fade at their edges (Paul's decision): only the ring needs room there (Hearth's own margin). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable internal fun CoversAir(content: @Composable () -> Unit) =
     CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rememberAir(12f * androidx.compose.ui.platform.LocalDensity.current.density), content = content)
-/** How far a list scrolls for an item of [size] at [offset]: with [margin] around it; one too large for that stands in the middle, one larger than the list at its start. */
-internal fun airScroll(offset: Float, size: Float, room: Float, margin: Float): Float = when {
-    size > room -> offset
-    size + 2 * margin > room -> offset - (room - size) / 2
-    offset < margin -> offset - margin
-    offset + size > room - margin -> offset + size - (room - margin)
-    else -> 0f
-}
-
 /** The palette, the fonts and the font size every Skewer screen starts with. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -174,8 +165,8 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     val d = androidx.compose.ui.platform.LocalDensity.current
     val k = app.hearth.skewer.SkewerScale.of(conf.screenWidthDp, conf.screenHeightDp)
     val units = remember(conf, k) { android.content.res.Configuration(conf).apply { screenWidthDp = (conf.screenWidthDp / k).toInt(); screenHeightDp = (conf.screenHeightDp / k).toInt(); smallestScreenWidthDp = minOf(screenWidthDp, screenHeightDp) } }
-    // every scrolling list leaves air around the focused item: it stands clear of the soft fade at the edge (24 high) with its ring, as in Hearth's and Cauldron's lists that fade
-    val air = rememberAir(AIR * d.density * k)
+    // every scrolling list leaves air around the focused item: it stands clear of the soft fade at the edge with its ring (the kit's room)
+    val air = rememberAir(FireSpec.LIST_AIR.value * d.density * k)
     CompositionLocalProvider(
         androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides air, LocalConfiguration provides units, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale),
         LocalFire provides pal, LocalAnim provides animate, LocalFireSerif provides SkewerFraunces, LocalFireBand provides false,
@@ -360,4 +351,11 @@ internal fun Modifier.searchKey(row: Int, col: Int, rows: List<String>, focus: F
             } else left(row to col)
         }
         .clickable(remember { MutableInteractionSource() }, null, onClick = press)
+}
+
+/** As large as its place and [by] more on every side, where only a glow lies: a list that scrolls and fades leaves the focus this room (12). */
+internal fun Modifier.wider(by: Dp) = layout { m, room ->
+    val e = by.roundToPx()
+    val p = m.measure(room.copy(minWidth = 0, minHeight = 0, maxWidth = room.maxWidth + 2 * e, maxHeight = if (room.hasBoundedHeight) room.maxHeight + 2 * e else room.maxHeight))
+    layout(p.width - 2 * e, (p.height - 2 * e).coerceAtLeast(0)) { p.place(-e, -e) }
 }

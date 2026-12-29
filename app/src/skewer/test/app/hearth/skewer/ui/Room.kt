@@ -1,0 +1,62 @@
+package app.hearth.skewer.ui
+
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+
+/** Reads from a drawn screen whether everything on it has the room it needs: the buttons of a window, and the text beside a page's rows. */
+object Room {
+    /** The kit's button is 44 high; half a unit is rounding. */
+    private const val BUTTON = 43.5f
+
+    private fun roots(v: View): List<RootForTest> = if (v is RootForTest) listOf(v) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { roots(g.getChildAt(it)) } }.orEmpty()
+    private fun nodes(v: View): List<SemanticsNode> = roots(v).flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }
+    private fun SemanticsNode.ups() = generateSequence(parent) { it.parent }
+    private fun SemanticsNode.high() = size.height / layoutInfo.density.density
+    private fun SemanticsNode.bottom() = positionInRoot.y + size.height
+    private fun SemanticsNode.words(all: List<SemanticsNode>): String = all.filter { it === this || it.ups().any { u -> u.id == id } }.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString(" ").take(40)
+
+    /** The windows that show, by their title. */
+    fun windows(v: View): List<String> = nodes(v).mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
+
+    /** What is squashed in the windows that show: a button lower than the kit's or beyond the window's edge, and a list without room for a row. */
+    fun squashed(v: View): List<String> {
+        val all = nodes(v)
+        val out = ArrayList<String>()
+        for (card in all) {
+            val title = card.config.getOrNull(SemanticsProperties.PaneTitle) ?: continue
+            for (n in all) {
+                val up = n.ups().takeWhile { it.id != card.id }.toList()
+                if (n.ups().none { it.id == card.id }) continue
+                val list = n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                if (list != null && list.maxValue() > 0f && n.high() < 48f) out += "$title: its list has only ${n.high()} of height"
+                if (SemanticsActions.OnClick !in n.config || up.any { SemanticsProperties.VerticalScrollAxisRange in it.config }) continue
+                if (n.high() < BUTTON) out += "$title: \"${n.words(all)}\" is only ${n.high()} high"
+                if (n.bottom() > card.bottom() + 1f || n.bottom() > v.height + 1f) out += "$title: \"${n.words(all)}\" ends at ${n.bottom()}, the window at ${card.bottom()}, the screen at ${v.height}"
+            }
+        }
+        return out
+    }
+
+    /** What does not fit in "About this setting": that panel does not scroll. Null without the panel or when all fits. */
+    fun about(v: View): String? {
+        val all = nodes(v)
+        val head = all.firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "ABOUT THIS SETTING" } == true } ?: return null
+        val x = head.positionInRoot
+        for (n in all) {
+            val at = n.positionInRoot
+            if (at.y <= x.y || at.x < x.x - 1f || n.size.width > 300 * n.layoutInfo.density.density) continue
+            val text = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            val said = n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
+            if (text != null && n.ups().none { SemanticsActions.OnClick in it.config }) { val r = ArrayList<TextLayoutResult>(); text(r); if (r.any { it.didOverflowHeight }) return "\"${said.take(60)}\", ${said.length} letters, is cut off" }
+            if (SemanticsActions.OnClick in n.config && at.y < v.height * 0.86f && n.high() < BUTTON) return "the button \"${n.words(all)}\" is only ${n.high()} high"
+        }
+        return null
+    }
+}

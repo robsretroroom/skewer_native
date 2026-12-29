@@ -596,7 +596,16 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     lint { abortOnError false; checkReleaseBuilds false }
-    testOptions { unitTests { includeAndroidResources = true; all { maxParallelForks = Math.max(1, Math.min(4, Runtime.runtime.availableProcessors())); forkEvery = 1; maxHeapSize = '2g' } } }
+    testOptions { unitTests { includeAndroidResources = true; all { maxParallelForks = Math.max(1, Math.min(4, Runtime.runtime.availableProcessors())); forkEvery = 1; maxHeapSize = '2g'
+        // Skewer's tests in three groups, which GitHub runs side by side (-PskewerTests): the walks, the walks on the smallest screen, and everything else with the pictures
+        def group = findProperty('skewerTests')
+        filter {
+            if (group == 'walks') { includeTestsMatching '*.Walk*'; includeTestsMatching '*.SetupStart*' }
+            else if (group == 'small') includeTestsMatching '*.Small*'
+            else if (group == 'pictures') { excludeTestsMatching '*.Walk*'; excludeTestsMatching '*.SetupStart*'; excludeTestsMatching '*.Small*' }
+            else if (group != null) throw new GradleException("skewerTests: $group is no group")
+        }
+    } } }
 }
 // The Firelight kit (../firelight_kit, a Git submodule): written into the build with Skewer's package before Kotlin is compiled
 ext.firelightPackage = 'app.hearth.skewer.firelight'

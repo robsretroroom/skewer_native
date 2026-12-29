@@ -54,7 +54,7 @@ abstract class Shots {
 
     protected fun settle(ms: Long = 400) { repeat(8) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 8)) } }
 
-    protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, content: @Composable () -> Unit) {
+    protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, keep: Boolean = true, look: (View) -> Unit = {}, content: @Composable () -> Unit) {
         keysOnly()
         val o = SplashOwner()
         val v = ComposeView(activity)
@@ -72,7 +72,8 @@ abstract class Shots {
         repeat(3) { v.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))); settle(16) }   // Compose lays out as it draws: a menu exists only after a frame
         settle(700)
         println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} got=${Focused.who === Focused.wanted}")
-        print(name, v, w, h)
+        if (keep) print(name, v, w, h)
+        look(v)   // [keep]: false where a test only looks at what was drawn
         running.cancel(); recomposer.cancel()
         activity.setContentView(View(activity))
         o.end()

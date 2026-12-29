@@ -61,11 +61,11 @@ import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireSwitch
 import app.hearth.skewer.firelight.FireTab
 import app.hearth.skewer.firelight.FireTabs
-import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireFocusFill
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireInk
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireText
 import kotlinx.coroutines.delay
 import java.util.function.Consumer
@@ -281,7 +281,7 @@ private fun ColumnScope.Tiles(m: MiiDo, l: Look, colors: Boolean, stamp: Int, be
             }
             LaunchedEffect(field) { val i = rows.indexOfFirst { opened in it.picks }; if (i > 0) list.scrollToItem((i - 1).coerceAtLeast(0)); start.take() }
             LazyColumn(
-                Modifier.fillMaxSize().fireEdgeFade({ if (list.canScrollBackward) 999 else 0 }, { if (list.canScrollForward) 999 else 0 }, 20.dp), list,
+                Modifier.fillMaxSize().fireListFade(list), list,
                 contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(rows.size) { i ->

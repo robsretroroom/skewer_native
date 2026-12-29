@@ -1,22 +1,16 @@
-- **Backup of your settings:** in Settings, System, with "Back up now", "Weekly backup" and "Restore". It lies in Backups in the Hearth folder.
-- **It holds what you can't get back otherwise:** every setting, your players, your own Miis, your amiibo with what games wrote on them, and the pictures you chose.
-- **The setup finds it:** "Restore a backup" stands on its first step, before anything it would replace.
+- **The setup held sideways:** Back, Skip and Next stand in the line of the hints, at the same place in every step.
+- **Windows on a small screen:** the buttons always keep their full height, and the list above them gives way.
+- **"About this setting":** every text fits. The longer ones are shorter now.
 
-A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc6 and keeps your games, builds, saves and settings.
+A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc7 and keeps your games, builds, saves and settings.
 
 ## New
-- "Weekly backup" is on at first and keeps the newest ten. It makes one when Skewer starts and something changed. Without a Hearth folder there is none; "Back up now" can make the folder.
-- Not in the backup: games, builds, saves, keys, firmware, sign-ins, mods, cheat files, imported amiibo files, and what belongs only to this device, such as folders and the driver. Which mods and cheats are on is in it. Saves keep their own backup, on a game's page.
-- "Restore" puts a backup's settings in place of yours, and Skewer starts again. Players, Miis and amiibo that are only on this device stay, and so does an amiibo a game has written to since. Mods and cheats have to be installed to get their switch back.
-- While the SD card with the Hearth folder is out, Skewer says "Hearth folder not found" and writes nothing anywhere else.
-- **In the setup:** after "Restore a backup" Skewer starts again and the setup goes on. Match Hearth, "Use Hearth's button layout" and the confirm button stay as they are when you set them by hand there.
+- While you type with Skewer's own keys, the field shows where you type, and a long text shows its end: in the search of your games, in the search of the settings and on the page for a line of text.
+- Where several can be chosen, as the DLC that goes into a build, every row has a lit ember or a coal. The number chosen stands beside the buttons, and Start is "Done".
 
 ## Changed
-- The heading over the accent colours names the one with the focus. With Flare it says that its surfaces are grey, and while Skewer matches Hearth it says "Set in Hearth".
-
-## Fixed
-- In lists that scroll, the row with the focus stands clear of the soft fade at the edge.
-- "Questions and answers" in Settings, System no longer says "Short ones, by topic" twice.
+- Every list that scrolls ends in a soft fade, also in the controller pages, the builds, the second screen, the searches and the saves of a game. The library's covers stay as they were.
+- The icons on a game's page have the colour of the words beside them.
 
 ## Known
 - Not tried yet on a real device: a restore with real Miis, amiibo and pictures, and one with Hearth on the device.

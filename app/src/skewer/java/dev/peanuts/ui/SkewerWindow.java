@@ -34,6 +34,7 @@ final class SkewerWindow {
         w.setDimAmount((SkewerMenuLook.scrim >>> 24) / 255f);
         if (title != null) { title.setTextColor(text); title.setTypeface(SkewerLook.serif(a)); }
         if (message != null) message.setTextColor(sub);
+        if (SkewerSheets.several(d)) embers(a, d.getListView());
         for (int which : new int[] {AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
             Button b = d.getButton(which);
             if (b == null) continue;
@@ -59,6 +60,40 @@ final class SkewerWindow {
                 b.setLayoutParams(l);
             }
         }
+    }
+
+    /** Several can be chosen: a lit ember or a coal at the end of every row, in place of Android's boxes */
+    private static void embers(Activity a, android.widget.ListView l) {
+        l.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
+            @Override public void onChildViewAdded(android.view.View in, android.view.View v) {
+                if (!(v instanceof android.widget.CheckedTextView)) return;
+                android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
+                s.addState(new int[] {android.R.attr.state_checked}, new Ember(a, true));
+                s.addState(new int[0], new Ember(a, false));
+                ((android.widget.CheckedTextView) v).setCheckMarkDrawable(s);
+            }
+            @Override public void onChildViewRemoved(android.view.View in, android.view.View v) { }
+        });
+    }
+
+    /** The kit's ember dot as Peanuts' windows can hold it: lit with its glow, or a coal */
+    private static final class Ember extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final float dp;
+        private final boolean lit;
+        Ember(Activity a, boolean lit) { dp = a.getResources().getDisplayMetrics().density; this.lit = lit; }
+        @Override public void draw(android.graphics.Canvas c) {
+            float x = getBounds().exactCenterX(), y = getBounds().exactCenterY();
+            int ember = SkewerMenuLook.c(0xFFFFD54F);
+            if (lit) { p.setColor(ember & 0x00FFFFFF | 0x40000000); c.drawCircle(x, y, 8 * dp, p); }
+            p.setColor(lit ? ember : SkewerMenuLook.own(app.hearth.skewer.FireHud.COAL, SkewerMenuLook.coal));
+            c.drawCircle(x, y, 4.5f * dp, p);
+        }
+        @Override public int getIntrinsicWidth() { return Math.round(20 * dp); }
+        @Override public int getIntrinsicHeight() { return Math.round(20 * dp); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private static final java.util.regex.Pattern GONE = java.util.regex.Pattern.compile("(/\\S.*?) is not there(?: \\(the frontend sent .*\\))?\\.?");

@@ -24,6 +24,7 @@ abstract class WalkBase {
     companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
     protected val pictures = HashSet<String>()
     protected val wrong = ArrayList<String>()
+    protected open val small = false
     protected fun ready() {
         org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")
         val app = org.robolectric.RuntimeEnvironment.getApplication()
@@ -46,7 +47,7 @@ abstract class WalkBase {
         for (k in keys) try {
             val open = { if (Model.page != "rows" || Model.rows?.key != k) { dev.peanuts.app.SkewerPort.settings(a); Walk.idle(300); SettingsPage.openKey(k); Walk.idle(900) } }
             open()
-            val w = Walk("settings " + k, pictures); w.go(a, Regex("Light|Dark|AMOLED|Follow system|Show the tour|Run the setup again|Accent colour|Tour of Skewer|Setup again|Accent|Learn the confirm button")) { open() }; wrong += w.wrong
+            val w = Walk("settings " + k, pictures, small); w.go(a, Regex("Light|Dark|AMOLED|Follow system|Show the tour|Run the setup again|Accent colour|Tour of Skewer|Setup again|Accent|Learn the confirm button")) { open() }; wrong += w.wrong
         } catch (t: Throwable) { failed(k, t) }
         tell()
     }
@@ -56,7 +57,7 @@ abstract class WalkBase {
             if (n.endsWith(".MiiEditor")) (c.get().javaClass.getDeclaredField("rng").apply { isAccessible = true }.get(c.get()) as java.util.Random).setSeed(7)   // the same new Mii each time
             val a = c.setup().get()
             Walk.idle(1200)
-            val w = Walk(n.substringAfterLast('.') + if (i?.hasExtra("companions") == true) " companions" else "", pictures); w.go(a); wrong += w.wrong
+            val w = Walk(n.substringAfterLast('.') + if (i?.hasExtra("companions") == true) " companions" else "", pictures, small); w.go(a); wrong += w.wrong
             a.finish(); Walk.idle(200)
         } catch (t: Throwable) { failed(n, t) }
     }
@@ -84,11 +85,21 @@ open class WalkSetupTest : WalkBase() {
         fun through(step: Int) {
             for (k in List(9) { 20 } + List(9) { 19 }) { key(k, 300); val b = at()!!; assertTrue("step $step: in sight, $b of ${l.view.height}", b.height > 30 && b.top >= 0 && b.bottom <= l.view.height) }
         }
+        /** Down from the step leads to the buttons in the line of the hints, from its left side and from its right, and up from them back to the step. */
+        fun ends(step: Int) {
+            for (side in listOf(21, 22)) {
+                for (i in 0 until 9) key(19); key(side); for (i in 0 until 9) key(20, 120)
+                val b = at()!!; assertTrue("step $step: down leads to the buttons, $b of ${l.view.height}", b.top > l.view.height * 0.84f && b.bottom <= l.view.height)
+                key(19, 300); val up = at()!!; assertTrue("step $step: up leads back to the step, from $b to $up", up.bottom <= b.top + 1f)
+                key(20, 300); assertTrue("step $step: and down to the buttons again, ${at()}", at()!!.top > l.view.height * 0.84f)
+            }
+        }
         if (low) through(1)
+        ends(1)
         for (step in 2..5) {
             next(step)
             app.hearth.skewer.ui.Shots.put("$pic$step", l.view)
-            if (low) { through(step); continue }
+            if (low) { through(step); ends(step); continue }
             // the page knows its item has the focus: else it asks for it on and on and pulls it back from the next press
             assertTrue("step $step: the page knows what has the focus, ${who()}", app.hearth.skewer.ui.Focused.let { it.who === it.wanted })
             val first = at()!!
@@ -96,6 +107,7 @@ open class WalkSetupTest : WalkBase() {
             assertTrue("step $step: one press leaves it, $first to $down", down.top > first.top + 20)
             Walk.idle(1200)
             org.junit.Assert.assertEquals("step $step: the focus stays there", down, at())
+            ends(step)
         }
     }
 }
@@ -146,13 +158,13 @@ class WalkSetupLowTest : WalkSetupTest() {
 class WalkLookTest : WalkBase() { @Test fun walk() = settings("hearth", "look", "library", "building") }
 class WalkPlayTest : WalkBase() { @Test fun walk() = settings("graphics", "screens", "controls", "mods") }
 /** A device with a second screen of its own: Settings has the rows for it. */
-class WalkTwoTest : WalkBase() { @Test fun walk() { ready(); runCatching { org.robolectric.shadows.ShadowDisplayManager.addDisplay("w640dp-h560dp-land-hdpi") }.onFailure { println("STATE NOSECOND $it") }
+open class WalkTwoTest : WalkBase() { @Test fun walk() { ready(); runCatching { org.robolectric.shadows.ShadowDisplayManager.addDisplay("w640dp-h560dp-land-hdpi") }.onFailure { println("STATE NOSECOND $it") }
     // a screen built into the device: Android tells it by a type that is not in its public API
     runCatching { val dm = org.robolectric.RuntimeEnvironment.getApplication().getSystemService(android.hardware.display.DisplayManager::class.java); val g = Class.forName("android.hardware.display.DisplayManagerGlobal").getMethod("getInstance").invoke(null)
         for (d in dm.displays) if (d.displayId != 0) { val i = g.javaClass.getMethod("getDisplayInfo", Int::class.javaPrimitiveType).invoke(g, d.displayId); i.javaClass.getField("type").setInt(i, 1); println("STATE DISPLAY ${d.displayId} type " + d.javaClass.getMethod("getType").invoke(d)) } }.onFailure { println("STATE NOTYPE $it") }
     println("STATE SECOND " + dev.peanuts.companion.Companion.hasSecondDisplay(Robolectric.buildActivity(Activity::class.java).setup().get())); settings("screens") } }
 class WalkAppTest : WalkBase() { @Test fun walk() = settings("users", "app", "about") }
-class WalkDeepTest : WalkBase() {
+open class WalkDeepTest : WalkBase() {
     @Test fun walk() {
         ready()
         page("dev.peanuts.controllers.ControllersActivity"); page("dev.peanuts.ui.DriverActivity"); page("dev.peanuts.ui.KitsPage"); page("dev.peanuts.ui.KitsPage", Intent().putExtra("companions", true))
@@ -163,3 +175,11 @@ class WalkDeepTest : WalkBase() {
         tell()
     }
 }
+
+/** The same pages on the smallest screen: every window opens there with its buttons in full height, and what stands beside the rows fits. */
+private const val SMALL = "w740dp-h360dp-land-hdpi"
+@Config(sdk = [34], qualifiers = SMALL) class SmallLookTest : WalkBase() { override val small = true; @Test fun walk() = settings("hearth", "look", "library", "building") }
+@Config(sdk = [34], qualifiers = SMALL) class SmallPlayTest : WalkBase() { override val small = true; @Test fun walk() = settings("graphics", "controls", "mods") }
+@Config(sdk = [34], qualifiers = SMALL) class SmallAppTest : WalkBase() { override val small = true; @Test fun walk() = settings("users", "app", "about") }
+@Config(sdk = [34], qualifiers = SMALL) class SmallTwoTest : WalkTwoTest() { override val small = true }
+@Config(sdk = [34], qualifiers = SMALL) class SmallDeepTest : WalkDeepTest() { override val small = true }

@@ -47,6 +47,7 @@ import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.fireCaps
 import app.hearth.skewer.firelight.fireGlass
+import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import dev.peanuts.controllers.SkewerPads
@@ -122,7 +123,8 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
                     f.buttons.firstOrNull { it.title.startsWith("It has symbols") }?.let { b -> FireButton(b.title, pal, false, Modifier.tapOnly { FireSounds.play(FireSound.Select); b.press() }, animate = anim) }
                 }
             }
-            if (upright()) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterVertically)) { pad(Modifier.fillMaxWidth()); words(Modifier.fillMaxWidth()) }
+            val whole = rememberScrollState()
+            if (upright()) Column(Modifier.weight(1f).fireListFade(whole).verticalScroll(whole).padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterVertically)) { pad(Modifier.fillMaxWidth()); words(Modifier.fillMaxWidth()) }
             else Row(Modifier.weight(1f).padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) { pad(Modifier.weight(1.12f)); words(Modifier.weight(1f)) }
             SkewerBar(pal, listOf(FireHint("B", if (done) "Hold to finish" else "Hold to stop")), side = side(), left = { if (!upright()) BasicText(if (done) "" else "Every press is an answer. Use touch for the buttons here.", style = fireText(13.sp, pal.sub)) })
         }

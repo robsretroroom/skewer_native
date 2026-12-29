@@ -86,7 +86,6 @@ import app.hearth.skewer.firelight.FireTab
 import app.hearth.skewer.firelight.FireTabs
 import app.hearth.skewer.firelight.fireGlass
 import app.hearth.skewer.firelight.fireListFade
-import app.hearth.skewer.firelight.fireEdgeFade
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import app.hearth.skewer.firelight.FireType
@@ -272,7 +271,7 @@ private fun ColumnScope.LongList(s: RowsState, lines: List<Line>) {
     RowsState.inSight = { true }
     LaunchedEffect(s, s.laid.title) { val i = lines.indexOfFirst { it === s.now }; if (i > 3) state.scrollToItem(i - 1) }
     androidx.compose.foundation.lazy.LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().watched({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }).fireEdgeFade({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }, 24.dp), state, verticalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.weight(1f).fillMaxWidth().watched({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }).fireListFade(state), state, verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(lines.size) { i ->
             val l = lines[i]
@@ -478,7 +477,7 @@ internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modif
 /** Lets the walk test see whether the row with the focus stands clear of this list's fade; [above] and [below]: how much more of the list lies there. */
 @Composable
 internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
-    val reach = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+    val reach = with(androidx.compose.ui.platform.LocalDensity.current) { FireSpec.LIST_FADE.toPx() }
     return this.onGloballyPositioned { p ->
         RowsState.fade = {
             val c = Focused.place
