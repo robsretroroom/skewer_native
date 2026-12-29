@@ -26,7 +26,6 @@ class SearchTest : Shots() {
 
     @Test fun library() {
         keysOnly(); fill(); HomeState.search = true
-        var played = ""
         shot("home-search-focus", keep = false, look = { v ->
             assertTrue("the box while nothing is typed: ${Room.texts(v)}", "Search your games" in Room.texts(v))
             assertEquals(listOf("L1, Shift", "A, Type", "B, Back"), hints(v))
@@ -37,14 +36,13 @@ class SearchTest : Shots() {
             assertEquals(listOf("L1, Shift", "R1, Results", "A, Type", "X, Delete", "Y, Space", "B, Back", "Select, Clear"), hints(v))
             print("home-search-typed", v, 1245, 700)
             keys!!.r1!!.invoke(); frames(v)
-            assertEquals("Echo Harbor", HomeState.words.let { Room.texts(v).first { t -> t == "Echo Harbor" } })
+            assertEquals("Echo Harbor", Room.texts(v).firstOrNull { t -> t == "Echo Harbor" })
             assertEquals(listOf("L1, Keys", "A, Open", "X, Options", "B, Back"), hints(v))
             print("home-search-result", v, 1245, 700)
             keys!!.x!!.invoke(); frames(v); assertTrue("X opens the options", "Mods and cheats" in Room.texts(v) || "Build" in Room.texts(v)); print("home-search-options", v, 1245, 700)
             keys!!.b!!.invoke(); frames(v); assertTrue("B closes only the options", HomeState.search); assertEquals("and the result has the focus again", "L1, Keys", hints(v).first())
             keys!!.l1!!.invoke(); frames(v); assertEquals("L1 leads back to the keys", "L1, Shift", hints(v).first())
             keys!!.r1!!.invoke(); frames(v); keys!!.b!!.invoke(); frames(v); assertFalse("B closes the search, also from a result", HomeState.search)
-            assertEquals(played, "")
         }) { HomeScreen(home) { keys = it } }
     }
 
