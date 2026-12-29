@@ -23,7 +23,7 @@ import app.hearth.skewer.firelight.FirePal
 object SkewerMenuLook {
     private val map = HashMap<Int, Int>()
     @JvmField var fill = 0; @JvmField var onFill = 0; @JvmField var onFillSub = 0; @JvmField var onFillAccent = 0
-    @JvmField var line = 0; @JvmField var key = 0; @JvmField var onKey = 0; @JvmField var onAccent = 0; @JvmField var ring = 0
+    @JvmField var line = 0; @JvmField var key = 0; @JvmField var onKey = 0; @JvmField var onAccent = 0; @JvmField var ring = 0; @JvmField var edge = 0
     @JvmField var chosen = 0; @JvmField var chosenLine = 0; @JvmField var knobOff = 0; @JvmField var solid = 0; @JvmField var danger = 0; @JvmField var dangerFocus = 0; @JvmField var onDanger = 0; @JvmField var scrim = 0x9E0E0603.toInt()
 
     private var neutral = false
@@ -64,7 +64,7 @@ object SkewerMenuLook {
         put(if (p.isDark) 0xFFFF9670.toInt() else p.danger.toArgb(), 0xFFFF9670)
         put(mix(p.danger, 0.3f), 0xFF3D2016)
         fill = p.focusFill.toArgb(); onFill = p.onFocus.toArgb(); onFillSub = p.onFocusSub.toArgb(); onFillAccent = p.onFocusAccent.toArgb()
-        line = p.line.toArgb(); key = p.hintKey.toArgb(); onKey = p.onHintKey.toArgb(); onAccent = p.onAccent.toArgb(); ring = p.ring.toArgb()
+        line = p.line.toArgb(); key = p.hintKey.toArgb(); onKey = p.onHintKey.toArgb(); onAccent = p.onAccent.toArgb(); ring = p.ring.toArgb(); edge = p.innerRing.toArgb()
         chosen = p.accent.copy(alpha = 0.22f).toArgb(); chosenLine = p.accent.copy(alpha = 0.45f).toArgb(); knobOff = mix(p.text, 0.85f)
         solid = base.toArgb(); danger = p.danger.toArgb(); dangerFocus = p.dangerFocus.toArgb(); onDanger = p.onDanger.toArgb(); scrim = p.scrim.toArgb()
     }

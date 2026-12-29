@@ -38,7 +38,7 @@ object Room {
         val key = n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.endsWith(", $text") } == true   // a hint: its key is the button
         val x = n.positionInRoot.x + if (key) minOf(n.size.width, n.size.height) * 0.6f else n.size.width / 2f
         val y = n.positionInRoot.y + n.size.height / 2f; val at = android.os.SystemClock.uptimeMillis()
-        fun send(what: Int) { val now = android.os.SystemClock.uptimeMillis(); android.view.MotionEvent.obtain(at, now, what, x, y, 0).let { e -> e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN; val took = v.dispatchTouchEvent(e); println("STATE TAP $text $what at $x, $y of ${n.positionInRoot} ${n.size}: $took"); e.recycle() } }
+        fun send(what: Int) { val now = android.os.SystemClock.uptimeMillis(); android.view.MotionEvent.obtain(at, now, what, x, y, 0).let { e -> e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN; v.dispatchTouchEvent(e); e.recycle() } }
         send(android.view.MotionEvent.ACTION_DOWN); wait(); send(android.view.MotionEvent.ACTION_UP)
         return true
     }

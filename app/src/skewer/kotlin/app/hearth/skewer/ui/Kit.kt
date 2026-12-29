@@ -191,7 +191,12 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     return l.map { h -> SkewerLook.printed(c, h.key).let { if (it == h.key) h else h.copy(key = it) } }
 }
 /** The bar at the bottom of every screen: touch buttons at the left, the hints at the right. */
-@Composable internal fun SkewerBar(pal: FirePal, hints: List<FireHint>, side: Dp = side(), left: @Composable RowScope.() -> Unit = {}) = FireBottomBar(pal, shownHints(hints), side = side, left = left)
+@Composable internal fun SkewerBar(pal: FirePal, hints: List<FireHint>, side: Dp = side(), left: @Composable RowScope.() -> Unit = {}) =
+    FireBottomBar(pal, shownHints(hints), side = side, left = left, item = { h ->   // the word takes a finger too, not only its key
+        val go by androidx.compose.runtime.rememberUpdatedState(h.onClick)
+        val tap = remember { { go?.invoke(); Unit } }   // the same one all along: a tap is not lost when the bar is drawn anew under the finger
+        app.hearth.skewer.firelight.FireHintItem(h, pal, if (h.onClick != null) Modifier.tapOnly(tap) else Modifier)
+    })
 /** Pushes what follows to the right end of the bar (the kit's own space after it takes next to nothing). */
 @Composable internal fun RowScope.ToTheRight() = androidx.compose.foundation.layout.Spacer(Modifier.weight(1000f))
 /** A round button for a finger, beside a row or on a tile, as large as a finger needs around a circle of [size]; the controller has a button of its own for it and never stops here. */

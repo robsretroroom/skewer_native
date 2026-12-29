@@ -12,6 +12,7 @@ A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It 
 ## Changed
 - The menu starts with Settings, View and Sort by. Without a controller, "Menu" is also in the bar of a phone held upright.
 - Every list that scrolls ends in a soft fade, also in the controller pages, the builds, the second screen, the searches and the saves of a game. The library's covers stay as they were.
+- Windows over a game, as "Presses" in the touch controls, show the focus as everywhere in Skewer, with an ember before each choice. The main button says "Done" where several can be chosen, with the number beside it.
 - The icons on a game's page have the colour of the words beside them.
 
 ## Known

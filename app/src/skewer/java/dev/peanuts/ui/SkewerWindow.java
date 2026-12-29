@@ -3,13 +3,21 @@ package dev.peanuts.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.CheckedTextView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 
+import app.hearth.skewer.FireFocus;
 import app.hearth.skewer.SkewerLook;
 import app.hearth.skewer.SkewerMenuLook;
 
@@ -34,10 +42,13 @@ final class SkewerWindow {
         w.setDimAmount((SkewerMenuLook.scrim >>> 24) / 255f);
         if (title != null) { title.setTextColor(text); title.setTypeface(SkewerLook.serif(a)); }
         if (message != null) message.setTextColor(sub);
-        if (SkewerSheets.several(d)) embers(a, d.getListView());
+        FireFocus.window(w.getDecorView());
+        if (d.getListView() != null) rows(a, d.getListView());
+        if (SkewerSheets.several(d)) several(a, d);
         for (int which : new int[] {AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
             Button b = d.getButton(which);
             if (b == null) continue;
+            b.setDefaultFocusHighlightEnabled(false);
             b.setAllCaps(false);
             b.setTextSize(15);
             b.setLetterSpacing(0);
@@ -62,19 +73,66 @@ final class SkewerWindow {
         }
     }
 
-    /** Several can be chosen: a lit ember or a coal at the start of every row, in place of Android's boxes */
-    private static void embers(Activity a, android.widget.ListView l) {
-        l.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
-            @Override public void onChildViewAdded(android.view.View in, android.view.View v) {
-                if (!(v instanceof android.widget.CheckedTextView)) return;
-                android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
+    /** A list in such a window looks like the kit's rows: clear of the window's edges, the chosen one with a lit ember, the others with a coal, and the row with the focus filled */
+    private static void rows(Activity a, ListView l) {
+        boolean chooses = l.getChoiceMode() != ListView.CHOICE_MODE_NONE;
+        l.setSelector(new ColorDrawable(0));   // the row itself is drawn, not a frame round it
+        l.setDivider(new ColorDrawable(0));
+        l.setDividerHeight(PUi.dp(a, 2));
+        l.setPadding(PUi.dp(a, Sheet.SIDE), l.getPaddingTop(), PUi.dp(a, Sheet.SIDE), l.getPaddingBottom());
+        l.setClipToPadding(true);
+        l.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        l.setVerticalFadingEdgeEnabled(true);
+        l.setFadingEdgeLength(PUi.dp(a, 24));
+        l.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override public void onChildViewAdded(View in, View v) {
+                if (!(v instanceof TextView)) return;   // a row with a look of its own keeps it
+                TextView t = (TextView) v;
+                t.setTextColor(SkewerMenuLook.c(0xFFE8EAED));
+                t.setTextSize(16);
+                t.setTypeface(PUi.face(600));
+                t.setMinHeight(PUi.dp(a, 52));
+                t.setMinimumHeight(PUi.dp(a, 52));
+                t.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+                t.setPadding(PUi.dp(a, 18), PUi.dp(a, 9), PUi.dp(a, 18), PUi.dp(a, 9));
+                if (!chooses || !(v instanceof CheckedTextView)) return;
+                StateListDrawable s = new StateListDrawable();
                 s.addState(new int[] {android.R.attr.state_checked}, new Ember(a, true));
                 s.addState(new int[0], new Ember(a, false));
-                ((android.widget.CheckedTextView) v).setCheckMarkDrawable(null);
-                ((android.widget.CheckedTextView) v).setCompoundDrawablesRelativeWithIntrinsicBounds(s, null, null, null);
+                ((CheckedTextView) v).setCheckMarkDrawable(null);
+                t.setCompoundDrawablesRelativeWithIntrinsicBounds(s, null, null, null);
+                t.setCompoundDrawablePadding(PUi.dp(a, 12));
             }
-            @Override public void onChildViewRemoved(android.view.View in, android.view.View v) { }
+            @Override public void onChildViewRemoved(View in, View v) { }
         });
+        FireFocus focus = new FireFocus();
+        ViewTreeObserver.OnPreDrawListener follow = () -> { focus.window(l.isFocused() && !l.isInTouchMode() ? l.getSelectedView() : null, PUi.dp(a, 16)); return true; };
+        l.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { l.getViewTreeObserver().addOnPreDrawListener(follow); }
+            @Override public void onViewDetachedFromWindow(View v) { l.getViewTreeObserver().removeOnPreDrawListener(follow); focus.off(); }
+        });
+    }
+
+    /** Several can be chosen: "Done", and how many at the left of the buttons, as in Skewer's own window */
+    private static void several(Activity a, AlertDialog d) {
+        ListView l = d.getListView();
+        Button done = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (done == null || !(done.getParent() instanceof LinearLayout)) return;
+        if ("OK".contentEquals(done.getText())) done.setText("Done");
+        for (int i = 0; i < l.getAdapter().getCount(); i++) l.getAdapter().getView(i, null, l);   // Android marks a row as chosen only once it is made: all of them count
+        LinearLayout bar = (LinearLayout) done.getParent();
+        for (int i = 0; i < bar.getChildCount(); i++) if (!(bar.getChildAt(i) instanceof Button) && bar.getChildAt(i).getLayoutParams() instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) bar.getChildAt(i).getLayoutParams()).weight = 0;   // the number takes the room Android leaves between the buttons
+        TextView n = new TextView(a);
+        n.setTextColor(SkewerMenuLook.c(0xFFB0B3B8));
+        n.setTextSize(14);
+        n.setTypeface(PUi.face(500));
+        n.setSingleLine(true);
+        n.setText(l.getCheckedItemCount() + " selected");
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        p.setMarginStart(PUi.dp(a, 8));
+        p.gravity = android.view.Gravity.CENTER_VERTICAL;
+        bar.addView(n, 0, p);
+        bar.getViewTreeObserver().addOnPreDrawListener(() -> { String now = l.getCheckedItemCount() + " selected"; if (!now.contentEquals(n.getText())) n.setText(now); return true; });
     }
 
     /** The kit's ember dot as Peanuts' windows can hold it: lit with its glow, or a coal */

@@ -65,6 +65,7 @@ public final class FireFocus {
     /** The focus went from one view of a window to another (null: none, or a touch) */
     public static void move(View now) {
         if (now == null || now.isInTouchMode() || now.getWidth() == 0) { MAIN.off(); return; }
+        if (WINDOWS.contains(now.getRootView())) { MAIN.window(now, -1); return; }
         Context c = now.getContext();
         MAIN.quietInk = MAIN.accentInk = 0;
         MAIN.set(now, -1, c.getColor(R.color.pn_primary), c.getColor(R.color.pn_on_primary), c.getColor(R.color.pn_primary_deep));
@@ -77,6 +78,20 @@ public final class FireFocus {
         accentInk = SkewerMenuLook.onFillAccent;
         now.setDefaultFocusHighlightEnabled(false);
         set(now, radiusPx, SkewerMenuLook.fill, SkewerMenuLook.onFill, dev.peanuts.ingame.Look.YELLOW);
+    }
+
+    /** Windows of Skewer's look over a game (SkewerWindow): the focus there has the look's own colours, not those of the pages */
+    private static final java.util.Set<View> WINDOWS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    public static void window(View decor) { WINDOWS.add(decor); }
+
+    /** The focus of the kit's windows: filled with the focus colour, its dark words and the thin edge in the accent; radiusPx as in {@link #menu} */
+    public void window(View now, float radiusPx) {
+        if (now == null) { off(); return; }
+        if (now == lit) return;
+        quietInk = SkewerMenuLook.onFillSub;
+        accentInk = SkewerMenuLook.onFillAccent;
+        now.setDefaultFocusHighlightEnabled(false);
+        set(now, radiusPx, SkewerMenuLook.fill, SkewerMenuLook.onFill, SkewerMenuLook.edge);
     }
 
     private void set(View now, float radius, int fill, int on, int ring) {
@@ -197,7 +212,7 @@ public final class FireFocus {
     private int on(View v, int plain) {
         if (lit != null && RED.contains(lit)) return on;
         int soft = quietInk != 0 ? quietInk : on & 0x00FFFFFF | 0xB8000000;
-        if (quietInk != 0) return plain == dev.peanuts.ingame.Look.QUIET ? soft : plain == dev.peanuts.ingame.Look.YELLOW ? accentInk : on;
+        if (quietInk != 0) return plain == dev.peanuts.ingame.Look.QUIET || plain == SkewerMenuLook.c(0xFFB0B3B8) ? soft : plain == dev.peanuts.ingame.Look.YELLOW ? accentInk : on;
         return plain == v.getContext().getColor(R.color.pn_text_2) ? soft : on;
     }
 
