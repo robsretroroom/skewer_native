@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.graphics.Bitmap
 import android.view.View
 import androidx.compose.foundation.Image
@@ -180,11 +181,11 @@ internal fun MiiEditPage(m: MiiDo, setKeys: (Keys) -> Unit) {
     }
     val live: @Composable ColumnScope.() -> Unit = {
         if (m.parts()) AndroidView({ m.look() ?: View(it) }, Modifier.size(if (wide) 176.dp else 150.dp), update = { v -> stamp; runCatching { m.show(v) } })
-        else BasicText("Your firmware's Mii parts are missing, so there is no picture. Add your firmware in Settings, Library.", style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = TextAlign.Center))
+        else BasicText("Your firmware's Mii parts are missing, so there is no picture. Add your firmware in Settings, Library.", style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp, textAlign = TextAlign.Center))
         val b = at
         if (o == null && b is Look && b !== COLORS) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (hinted()) { FireHintKey("L2", pal, onTap = { next(-1) }); FireHintKey("R2", pal, onTap = { next(1) }); BasicText("Next style", Modifier.padding(start = 4.dp), style = fireText(14.sp, pal.sub)) }
-            else { Round(FireIcons.back, "Style before", sound = FireSound.Move) { next(-1) }; BasicText("Next style", style = fireText(14.sp, pal.sub)); Round(listOf("M9 5l7 7-7 7"), "Next style", sound = FireSound.Move) { next(1) } }
+            if (hinted()) { FireHintKey("L2", pal, onTap = { next(-1) }); FireHintKey("R2", pal, onTap = { next(1) }); BasicText("Next style", Modifier.padding(start = 4.dp), style = fireText(FireType.HINT, pal.sub)) }
+            else { Round(FireIcons.back, "Style before", sound = FireSound.Move) { next(-1) }; BasicText("Next style", style = fireText(FireType.HINT, pal.sub)); Round(listOf("M9 5l7 7-7 7"), "Next style", sound = FireSound.Move) { next(1) } }
         }
         if (o == null && b is Much) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((word, by) in listOf(b.less to -1, b.more to 1)) Press({ step(m, b, by); did() }) { f -> FireButton(word, pal, f, animate = anim) }
@@ -321,6 +322,6 @@ private fun Style(m: MiiDo, l: Look, k: Int, on: Boolean, f: Boolean, stamp: Int
     LaunchedEffect(k, l, stamp) { if (m.parts()) m.picture(l.field, k, l.zoom, px) { b = it } }
     Box(Modifier.width(size).height(84.dp).fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).then(if (on) Modifier.border(2.dp, pal.accent, shape) else Modifier), contentAlignment = Alignment.Center) {
         b?.let { Image(it.asImageBitmap(), "${l.title} ${k + 1}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-            ?: BasicText(if (l.none && k == 0) "None" else "${if (l.none) k else k + 1}", style = fireText(15.sp, fireInk(f, pal.onFocus, pal.sub, anim), FontWeight.SemiBold))
+            ?: BasicText(if (l.none && k == 0) "None" else "${if (l.none) k else k + 1}", style = fireText(FireType.BODY, fireInk(f, pal.onFocus, pal.sub, anim), FontWeight.SemiBold))
     }
 }

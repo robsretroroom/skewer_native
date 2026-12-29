@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -155,7 +156,7 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
                                 FireSettingRow("amiibo in ${m.game()}", pal, f, sub = if (m.on()) "The game finds the ones you place" else "Off: the game finds none. Turned on, it does from its next start", animate = anim) { FireSwitch(m.on(), pal, onFocusFill = f) }
                             }
                             r.head != null -> FireSettingGroup(r.head, pal)
-                            r.text != null -> BasicText(r.text, Modifier.padding(horizontal = 6.dp), style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp))
+                            r.text != null -> BasicText(r.text, Modifier.padding(horizontal = 6.dp), style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp))
                             else -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 r.cards.forEachIndexed { k, c -> Box { FigureCard(c, if (r === first && k == 0) start else null, { open(c) }, { at = c }) { f -> FireScrollEnds(f, false, r === rows.last { it.cards.isNotEmpty() || it.add }, list, anim) }
                                     if (c.own && !hinted()) Round(FireIcons.more, "Options", Modifier.align(Alignment.TopEnd), size = 32.dp) { at -> menu = TouchMenu(c.name, listOf("Open" to { open(c) }, "Remove\u2026" to { m.remove(c) }), at) } } }
@@ -207,11 +208,11 @@ private fun FigureCard(c: Figure?, focus: FocusRequester?, press: () -> Unit, on
             Modifier.fillMaxSize().fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (c == null) { FireIcon(FireIcons.plus, fireInk(f, pal.onFocus, pal.text, anim), size = 24.dp); BasicText("Import", Modifier.padding(top = 6.dp), style = fireText(14.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold)) }
+            if (c == null) { FireIcon(FireIcons.plus, fireInk(f, pal.onFocus, pal.text, anim), size = 24.dp); BasicText("Import", Modifier.padding(top = 6.dp), style = fireText(FireType.HINT, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold)) }
             else {
                 FigurePicture(c.id, 74.dp, fireInk(f, pal.onFocusAccent, pal.hintKey, anim))
-                BasicText(c.name, style = fireText(14.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BasicText(c.line, style = fireText(12.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(c.name, style = fireText(FireType.HINT, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(c.line, style = fireText(FireType.CAPS, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -1,5 +1,7 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.fireBarFade
+import app.hearth.skewer.firelight.FireView
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -101,13 +103,11 @@ import app.hearth.skewer.firelight.FireMark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The library's views as the window "View" lists them, by the number they are stored under ([SkewerLook.view]): their name and what they show. Hearth and Cauldron say the same. */
-internal val VIEWS = listOf("Grid" to "Covers with their names", "List" to "Names, state and play time", "Showcase" to "One row of covers over the game\u2019s picture")
-fun viewName(c: android.content.Context): String = VIEWS[SkewerLook.view(c)].first
-/** The window "View": from the Start menu and from Settings, Library. */
-fun chooseView(c: android.content.Context, then: Runnable?) = choose(c, "View", VIEWS, SkewerLook.view(c)) { SkewerLook.view(c, it); then?.run() }
-
-internal fun viewIcon(view: Int): List<String> = when (view) { 1 -> SkewerIcons.rows; 2 -> SkewerIcons.showcase; else -> FireIcons.grid }
+/** The library's views by the number they are stored under ([SkewerLook.view]); their words, icons and window are the kit's. */
+internal val VIEWS = listOf(FireView.Grid, FireView.List, FireView.Showcase)
+fun viewName(c: android.content.Context): String = VIEWS[SkewerLook.view(c)].title
+/** The window "View": from the Start menu and from Settings, Library. It has no buttons: choosing closes it. */
+fun chooseView(c: android.content.Context, then: Runnable?) = ViewWindow.open(c, SkewerLook.view(c)) { SkewerLook.view(c, it); then?.run() }
 
 /** What a game's state is called, only where it is not simply ready. */
 internal fun stateOf(g: HomeGame, minutes: Boolean = false): String? = when {
@@ -132,7 +132,7 @@ internal fun factsOf(g: HomeGame, size: Boolean): String = Model.details[g.id]?.
 @Composable
 private fun LastPlayed(modifier: Modifier) {
     val pal = LocalFire.current
-    Box(modifier.clip(RoundedCornerShape(50)).background(pal.accent).padding(horizontal = 10.dp, vertical = 3.dp)) { BasicText("Last played", style = fireText(12.sp, pal.onAccent, FontWeight.SemiBold)) }
+    Box(modifier.clip(RoundedCornerShape(50)).background(pal.accent).padding(horizontal = 10.dp, vertical = 3.dp)) { BasicText("Last played", style = fireText(FireType.CAPS, pal.onAccent, FontWeight.SemiBold)) }
 }
 
 /** A cover: the square picture with its label under it, glass on the screen and cream with dark words on focus, as Hearth's Systems tiles. */
@@ -150,10 +150,10 @@ internal fun Cover(g: HomeGame, focused: Boolean, modifier: Modifier = Modifier)
             if (g.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp))
         }
         Column(Modifier.fillMaxWidth().height(50.dp).fireFocusFill(focused, pal, RectangleShape, anim).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
-            BasicText(g.name, if (state != null) Modifier.fireLongName(focused, anim) else Modifier, style = fireText(13.sp, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = if (state == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+            BasicText(g.name, if (state != null) Modifier.fireLongName(focused, anim) else Modifier, style = fireText(FireType.SMALL, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = if (state == null) 2 else 1, overflow = TextOverflow.Ellipsis)
             if (state != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 FireEmberDot(litOf(g), pal, size = 7.dp)
-                BasicText(state, style = fireText(12.sp, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(state, style = fireText(FireType.CAPS, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -172,7 +172,7 @@ internal fun ColumnScope.CoverGrid(list: List<HomeGame>, grid: LazyGridState, he
         val min = (WIDTHS[size] - if (small) 28 else 0).dp
         LazyVerticalGrid(
             GridCells.Adaptive(min),
-            Modifier.fillMaxSize().pointerInput(Unit) {
+            Modifier.fillMaxSize().fireBarFade().pointerInput(Unit) {
                 awaitEachGesture {   // two fingers make the covers larger or smaller; one still scrolls
                     awaitFirstDown(false)
                     var zoom = 1f
@@ -243,7 +243,7 @@ private fun ListAside(chosen: () -> HomeGame?) {
         Box(Modifier.size(240.dp).clip(RoundedCornerShape(18.dp))) { Art(now, true); if (now.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp)) }
         Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             FireEmberDot(litOf(now), pal)
-            BasicText((if (now.kind == 0) "Ready" else stateOf(now)) + if (now.used > 0) " \u00B7 Played " + ago(now.used) else "", style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText((if (now.kind == 0) "Ready" else stateOf(now)) + if (now.used > 0) " \u00B7 Played " + ago(now.used) else "", style = fireText(FireType.HINT, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val d = Model.details[now.id]
         Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
@@ -262,19 +262,19 @@ private fun GameRow(g: HomeGame, f: Boolean, phone: Boolean) {
     val ink = fireInk(f, pal.onFocus, pal.text, anim)
     val sub = fireInk(f, pal.onFocusSub, pal.sub, anim)
     val state = stateOf(g)
-    val chip = @Composable { Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { FireEmberDot(litOf(g), pal, size = 8.dp); BasicText(state.orEmpty(), style = fireText(13.sp, sub), maxLines = 1) } }
+    val chip = @Composable { Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { FireEmberDot(litOf(g), pal, size = 8.dp); BasicText(state.orEmpty(), style = fireText(FireType.SMALL, sub), maxLines = 1) } }
     Row(
         Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(if (phone) 58.dp else 54.dp).clip(shape).fireFocusFill(f, pal, shape, anim).padding(start = if (phone) 8.dp else 18.dp, end = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (phone) Box(Modifier.size(42.dp).clip(RoundedCornerShape(6.dp))) { Art(g) }
         Column(Modifier.weight(1f).alpha(if (g.kind == 3) 0.6f else 1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            BasicText(g.name, Modifier.fireLongName(f, anim), style = if (f) fireTitle(if (phone) 19.sp else 20.sp, ink) else fireText(16.sp, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (phone && state != null) chip() else if (phone || f && state == null) BasicText((if (g.kind == 0) "Ready" else state.orEmpty()) + if (!phone && g.used > 0) " \u00B7 " + ago(g.used) else "", style = fireText(13.sp, sub), maxLines = 1)
+            BasicText(g.name, Modifier.fireLongName(f, anim), style = if (f) fireTitle(FireType.LIST_NAME_FOCUSED, ink) else fireText(FireType.LIST_NAME, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (phone && state != null) chip() else if (phone || f && state == null) BasicText((if (g.kind == 0) "Ready" else state.orEmpty()) + if (!phone && g.used > 0) " \u00B7 " + ago(g.used) else "", style = fireText(FireType.SMALL, sub), maxLines = 1)
         }
         if (!phone && state != null) chip()
         if (g.id in Model.favorites) Star(size = 15f, onCream = f && pal.isDark)
-        hours(g.playedMs)?.let { BasicText(it, style = fireText(14.sp, sub, FontWeight.SemiBold), maxLines = 1) }
+        hours(g.playedMs)?.let { BasicText(it, style = fireText(FireType.HINT, sub, FontWeight.SemiBold), maxLines = 1) }
     }
 }
 
@@ -293,15 +293,15 @@ internal fun ColumnScope.Showcase(list: List<HomeGame>, now: HomeGame, last: Hom
     }
     Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.Bottom) {
         Column(Modifier.padding(horizontal = side())) {
-            BasicText(now.name, Modifier.padding(bottom = 8.dp), style = fireTitle(36.sp, pal.text).copy(lineHeight = 38.sp, letterSpacing = (-0.03).em), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(now.name, Modifier.padding(bottom = 8.dp), style = fireTitle(FireType.SHOWCASE_TITLE, pal.text).copy(lineHeight = 38.sp, letterSpacing = (-0.03).em), maxLines = 2, overflow = TextOverflow.Ellipsis)
             // buttons of the tab stand beside the two lines: a row of their own would take the covers' room
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(Modifier.padding(bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         FireEmberDot(litOf(now), pal)
-                        BasicText("${i + 1} / ${list.size} \u00B7 " + playedOf(now), style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText("${i + 1} / ${list.size} \u00B7 " + playedOf(now), style = fireText(FireType.HINT, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    BasicText(factsOf(now, false), Modifier.height(24.dp), style = fireText(14.sp, pal.text, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(factsOf(now, false), Modifier.height(24.dp), style = fireText(FireType.HINT, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 beside?.invoke()
             }
@@ -332,10 +332,10 @@ private fun WideCover(g: HomeGame, f: Boolean) {
         Column(Modifier.weight(1f).fillMaxHeight().fireFocusFill(f, pal, RectangleShape, anim).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
             val sub = fireInk(f, pal.onFocusSub, pal.sub, anim)
             BasicText("CONTINUE", style = fireCaps(fireInk(f, pal.onFocusAccent, pal.accent, anim)))
-            BasicText(g.name, style = fireTitle(22.sp, fireInk(f, pal.onFocus, pal.text, anim)), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            BasicText(ago(g.used) + (hours(g.playedMs)?.let { " \u00B7 $it in all" } ?: ""), style = fireText(13.sp, sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(g.name, style = fireTitle(FireType.CARD_TITLE, fireInk(f, pal.onFocus, pal.text, anim)), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(ago(g.used) + (hours(g.playedMs)?.let { " \u00B7 $it in all" } ?: ""), style = fireText(FireType.SMALL, sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
             val mods = Model.details[g.id]?.mods ?: 0
-            if (mods > 0) BasicText(if (mods == 1) "1 mod on" else "$mods mods on", style = fireText(13.sp, sub), maxLines = 1)
+            if (mods > 0) BasicText(if (mods == 1) "1 mod on" else "$mods mods on", style = fireText(FireType.SMALL, sub), maxLines = 1)
         }
     }
 }

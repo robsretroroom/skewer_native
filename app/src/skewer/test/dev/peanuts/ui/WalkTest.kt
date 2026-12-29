@@ -67,9 +67,10 @@ abstract class WalkBase {
 open class WalkSetupTest : WalkBase() {
     protected open val low = false
     protected open val pic = "walk-setup-"
+    protected open fun controller() {}
     /** The first setup with a controller: after Next the button has the focus on the new page too, and one press of the D-pad leaves it; the focus stays where it went. */
     @Test fun walk() {
-        ready()
+        ready(); controller()
         org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("peanuts", 0).edit().putBoolean("setup_done", false).commit()
         val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get()
         Walk.idle(1500)
@@ -145,6 +146,13 @@ class SetupStartRestoredTest : SetupStart() { @Test fun start() { val a = start(
 class SetupStartTouchTest : SetupStart() { @Test fun start() { start(restored = true, pad = false); on("Next"); pad(true); on("Confirm button") } }
 /** A backup that was found comes before the confirm button. */
 class SetupStartFoundTest : SetupStart() { @Test fun start() { start(restored = false, pad = true); on("Restore a backup") } }
+
+/** The same on a 4:3 screen with a controller: there too the buttons stand in the line of the hints, and down and up lead there and back. */
+@Config(sdk = [34], qualifiers = "w640dp-h480dp-land-hdpi")
+class WalkSetupSquareTest : WalkSetupTest() {
+    override val pic = "walk-setup-43-"
+    override fun controller() { SkewerLook.controller(org.robolectric.RuntimeEnvironment.getApplication(), app.hearth.skewer.firelight.FireControllerMode.On.ordinal) }
+}
 
 /** The same on a low screen with Android's largest usual letters. */
 @Config(sdk = [34], qualifiers = "w740dp-h360dp-land-hdpi")

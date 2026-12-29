@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.View
@@ -94,8 +95,8 @@ private fun SecondFrame(title: String, line: String, end: @Composable RowScope.(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 FireMark(FireApp.Skewer, pal, 34.dp, label = null)
                 Column(Modifier.weight(1f)) {
-                    BasicText(title, style = fireTitle(24.sp, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (line.isNotBlank()) BasicText(line, style = fireText(13.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(title, style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (line.isNotBlank()) BasicText(line, style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 end()
                 val t = clock()
@@ -117,7 +118,7 @@ private fun Wide(name: String, icon: List<String>?, main: Boolean) {
     val ink = if (main) pal.onAccent else pal.text
     Row(Modifier.fillMaxWidth().height(48.dp).clip(shape).then(if (main) Modifier.background(pal.accent) else Modifier.fireGlass(pal, shape)), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) FireIcon(icon, ink, size = 18.dp)
-        BasicText(name, style = fireText(15.sp, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(name, style = fireText(FireType.BODY, ink, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -129,11 +130,11 @@ fun SecondCardScreen(k: SecondCard, icon: Bitmap?) {
             Column(m, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                 k.rows.forEach { (n, v) ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS)).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(n, style = fireText(15.sp, pal.sub), maxLines = 1)
+                        BasicText(n, style = fireText(FireType.BODY, pal.sub), maxLines = 1)
                         BasicText(v, Modifier.weight(1f), style = fireTitle(20.sp, pal.text).copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                k.note?.let { BasicText(it, style = fireText(14.sp, pal.sub, FontWeight.Normal), maxLines = 4, overflow = TextOverflow.Ellipsis) }
+                k.note?.let { BasicText(it, style = fireText(FireType.BODY, pal.sub), maxLines = 4, overflow = TextOverflow.Ellipsis) }
             }
         }
         val art = @Composable { m: Modifier -> if (icon != null) Image(icon.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop) else Box(m.fireGlass(pal, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { FireMark(FireApp.Skewer, pal, 72.dp, label = null) } }
@@ -153,7 +154,7 @@ fun SecondBuildScreen(b: SecondBuild) {
                 FireSkewerProgress(b.steps, pal, Modifier.fillMaxHeight().widthIn(max = 280.dp).aspectRatio(1f), 0f, null) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (b.percent >= 0) BasicText("${b.percent}%", style = fireTitle(54.sp, pal.text))
-                BasicText(b.detail, style = fireText(15.sp, pal.sub), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                BasicText(b.detail, style = fireText(FireType.BODY, pal.sub), maxLines = 4, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -225,12 +226,12 @@ fun SecondGameScreen(n: SecondNumbers, h: SecondHost) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             fun f(v: Float, unit: String) = if (v.isNaN()) "\u2014" else "${Math.round(v)}$unit"
             for ((name, v) in listOf("Frame rate" to f(n.fps, " fps"), "1% low" to f(n.low, " fps"), "Chip" to if (n.chip < 0) "\u2014" else "${n.chip} \u00B0C")) Column(Modifier.weight(1f).fireGlass(pal, shape).padding(horizontal = 14.dp, vertical = 9.dp)) {
-                BasicText(name, style = fireText(13.sp, pal.sub), maxLines = 1)
+                BasicText(name, style = fireText(FireType.SMALL, pal.sub), maxLines = 1)
                 BasicText(v, style = fireTitle(25.sp, pal.text), maxLines = 1)
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().fireGlass(pal, shape).padding(horizontal = 14.dp, vertical = 9.dp)) {
-            BasicText(if (n.live) "Frame time, live" else "Frame time, last 30 seconds", style = fireText(13.sp, pal.sub), maxLines = 1)
+            BasicText(if (n.live) "Frame time, live" else "Frame time, last 30 seconds", style = fireText(FireType.SMALL, pal.sub), maxLines = 1)
             Canvas(Modifier.fillMaxSize().padding(vertical = 6.dp)) {
                 val a = n.frames
                 if (a.size > 1) {
@@ -258,7 +259,7 @@ fun SecondGameScreen(n: SecondNumbers, h: SecondHost) {
                     Tap(q.go, Modifier.weight(1f)) {
                         Row(Modifier.fillMaxWidth().height(54.dp).fireGlass(pal, shape).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
                             FireIcon(q.icon, pal.text, size = 18.dp)
-                            Column { BasicText(q.name, style = fireText(15.sp, pal.text, FontWeight.SemiBold), maxLines = 1); if (q.line != null) BasicText(q.line, style = fireText(13.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            Column { BasicText(q.name, style = fireText(FireType.BODY, pal.text, FontWeight.SemiBold), maxLines = 1); if (q.line != null) BasicText(q.line, style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                     }
                 }

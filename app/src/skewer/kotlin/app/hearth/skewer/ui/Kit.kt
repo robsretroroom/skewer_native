@@ -1,5 +1,11 @@
 package app.hearth.skewer.ui
 
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import app.hearth.skewer.firelight.FireType
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -153,7 +159,7 @@ fun Press(
 @Composable private fun rememberAir(margin: Float) = remember(margin) { object : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = app.hearth.skewer.firelight.fireAirScroll(offset, size, containerSize, margin)
 } }
-/** The library's covers have no fade at their edges (Paul's decision): only the ring needs room there (Hearth's own margin). */
+/** The library's covers fade only above the bar, as low as the kit's edge: the ring needs no more room there than Hearth's own margin. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable internal fun CoversAir(content: @Composable () -> Unit) =
     CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rememberAir(12f * androidx.compose.ui.platform.LocalDensity.current.density), content = content)
@@ -183,12 +189,12 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     SkewerLook.version   // the setting is read again after a change
     return app.hearth.skewer.firelight.fireShowsHints(LocalConfiguration.current.screenWidthDp.dp, app.hearth.skewer.firelight.fireControllerInUse(SkewerLook.controller(c)))
 }
-/** The hints as they show: none where touch buttons do their work, and with the letters of the button layout. */
+/** The hints as they show: none where touch buttons do their work, in the kit's order, which goes by what a button does, and only then with the letters of the button layout. "Back" opens the quick menu, as Select does elsewhere. */
 @Composable internal fun shownHints(l: List<FireHint>): List<FireHint> {
     if (!hinted()) return emptyList()
     val c = LocalContext.current
     SkewerLook.version
-    return l.map { h -> SkewerLook.printed(c, h.key).let { if (it == h.key) h else h.copy(key = it) } }
+    return app.hearth.skewer.firelight.fireInOrder(l) { if (it.key == "Back") "Select" else it.key }.map { h -> SkewerLook.printed(c, h.key).let { if (it == h.key) h else h.copy(key = it) } }
 }
 /** The bar at the bottom of every screen: touch buttons at the left, the hints at the right. */
 @Composable internal fun SkewerBar(pal: FirePal, hints: List<FireHint>, side: Dp = side(), left: @Composable RowScope.() -> Unit = {}) =
@@ -197,8 +203,8 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
         val tap = remember { { go?.invoke(); Unit } }   // the same one all along: a tap is not lost when the bar is drawn anew under the finger
         app.hearth.skewer.firelight.FireHintItem(h, pal, if (h.onClick != null) Modifier.tapOnly(tap) else Modifier)
     })
-/** Pushes what follows to the right end of the bar (the kit's own space after it takes next to nothing). */
-@Composable internal fun RowScope.ToTheRight() = androidx.compose.foundation.layout.Spacer(Modifier.weight(1000f))
+/** Pushes what follows to the right end of a bar with touch buttons; beside hints the buttons stay together, the hints need the room. */
+@Composable internal fun RowScope.ToTheRight() { if (!hinted()) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
 /** A round button for a finger, beside a row or on a tile, as large as a finger needs around a circle of [size]; the controller has a button of its own for it and never stops here. */
 @Composable internal fun Round(icon: List<String>, label: String, modifier: Modifier = Modifier, size: Dp = 38.dp, sound: FireSound = FireSound.Select, run: (androidx.compose.ui.geometry.Rect) -> Unit) {
     val pal = LocalFire.current
@@ -228,7 +234,7 @@ internal class TouchMenu(val title: String, val entries: List<Pair<String, () ->
         val top = if (below + high <= maxHeight - app.hearth.skewer.firelight.FireSpec.BAR) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(12.dp)
         Box(Modifier.offset(left, top).width(w).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             app.hearth.skewer.firelight.FirePopupMenu(pal) {
-                androidx.compose.foundation.text.BasicText(m.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), style = app.hearth.skewer.firelight.fireTitle(18.sp, pal.text), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                androidx.compose.foundation.text.BasicText(m.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), style = app.hearth.skewer.firelight.fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 m.entries.forEach { (name, run) -> Press({ close(); run() }) { f -> app.hearth.skewer.firelight.FireRow(name, pal, f, animate = anim) } }
             }
         }
@@ -278,6 +284,8 @@ fun Screen(
     background: (@Composable BoxScope.() -> Unit)? = null,
     headPal: FirePal = LocalFire.current,
     over: @Composable BoxScope.() -> Unit = {},
+    /** A bar of its own instead of the hints. */
+    bar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val pal = LocalFire.current
@@ -288,7 +296,7 @@ fun Screen(
             val t = clock()
             FireHeader(side = side(), right = { right(); FireStatus(t.time, t.battery, headPal) }, left = head)
             Column(Modifier.weight(1f).fillMaxWidth(), content = content)
-            SkewerBar(pal, hints, left = barLeft)
+            if (bar != null) bar() else SkewerBar(pal, hints, left = barLeft)
         }
         // a menu keeps the controller inside until it closes
         Box(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(), content = over)
@@ -340,6 +348,12 @@ suspend fun FocusRequester.take() {
         if (Focused.who === this || Focused.wanted !== this) return   // there, or something newer wants it
         androidx.compose.runtime.withFrameNanos { }
     }
+}
+
+/** Up from a button of the bottom bar leads back to where the focus was, not to what happens to stand above it. */
+internal fun Modifier.upTo(back: () -> Unit): Modifier = this.onPreviewKeyEvent {
+    if (it.type != KeyEventType.KeyDown || it.key != Key.DirectionUp) return@onPreviewKeyEvent false
+    Focused.answers++; back(); true
 }
 
 /** The focus and the press of one key of the search's grid, which draws itself. */

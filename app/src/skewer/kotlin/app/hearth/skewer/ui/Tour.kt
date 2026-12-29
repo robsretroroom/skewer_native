@@ -45,6 +45,12 @@ class TourStep(val title: String, val text: String, val target: String? = null, 
 /** Where the items a tour shows really are on this screen, however it is held. */
 internal val tourSpots = mutableStateMapOf<String, Rect>()
 internal fun Modifier.tourSpot(name: String): Modifier = this.onGloballyPositioned { tourSpots[name] = it.boundsInRoot() }
+/** One of several items that a card explains together, by its number: the hole goes round them all. */
+internal val tourParts = mutableStateMapOf<String, Map<Int, Rect>>()
+internal fun Modifier.tourSpot(name: String, part: Int): Modifier = this.onGloballyPositioned { c ->
+    tourParts[name] = tourParts[name].orEmpty() + (part to c.boundsInRoot())
+    tourSpots[name] = tourParts.getValue(name).values.let { l -> Rect(l.minOf { it.left }, l.minOf { it.top }, l.maxOf { it.right }, l.maxOf { it.bottom }) }
+}
 
 /** The veil with its hole round the whole item and the card beside it; the real focus is on the card's button. */
 @Composable

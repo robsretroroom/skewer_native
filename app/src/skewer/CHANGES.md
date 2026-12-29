@@ -1,19 +1,18 @@
-- **View:** how your games are shown is chosen in the menu now, right under Settings, and in Settings, Library, at the top. The round button at the bottom left of the library is gone. What you had chosen stays.
-- **The setup held sideways:** Back, Skip and Next stand in the line of the hints, at the same place in every step.
-- **Windows on a small screen:** the buttons always keep their full height, and the list above them gives way.
-- **"About this setting":** every text fits. The longer ones are shorter now.
+- **Builds:** the library has a button for it at the bottom left. While something builds it shows the ember and the percent, and the tabs have more room.
+- **A phone without a controller:** Builds, Search and Menu stand in a row at the bottom, where your thumb is.
+- **Search:** one search for your games and the settings, the same as in the other Firelight apps. L1 is Shift, R1 goes to the results. On a result L1 goes back to the keys and X opens the options.
+- **View:** the window has no buttons any more. Choosing closes it.
 
-A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc7 and keeps your games, builds, saves and settings.
-
-## New
-- While you type with Skewer's own keys, the field shows where you type, and a long text shows its end: in the search of your games, in the search of the settings and on the page for a line of text.
-- Where several can be chosen, as the DLC that goes into a build, every row has a lit ember or a coal. The number chosen stands beside the buttons, and Start is "Done".
+A test version of Skewer, based on Peanuts Native 0.2.3. Expect rough edges. It installs over 0.3.0-rc8 and keeps your games, builds, saves and settings.
 
 ## Changed
-- The menu starts with Settings, View and Sort by. Without a controller, "Menu" is also in the bar of a phone held upright.
-- Every list that scrolls ends in a soft fade, also in the controller pages, the builds, the second screen, the searches and the saves of a game. The library's covers stay as they were.
-- Windows over a game, as "Presses" in the touch controls, show the focus as everywhere in Skewer, with an ember before each choice. The main button says "Done" where several can be chosen, with the number beside it.
-- The icons on a game's page have the colour of the words beside them.
+- The button hints have the same order on every screen: L and R, A, X, Y, B, Select, Start. Where there is little room they move closer together before one goes.
+- The covers of the library fade softly above the bar.
+- The menu has its title, "Menu".
+- In a window over a game with one choice, the focus starts on the row that is chosen now.
+- Texts have the same sizes and weight as in the other Firelight apps.
+- The setup on a 4:3 screen with a controller: Back, Skip and Next stand in the line of the hints.
+- Settings: "Search" is a hint on Y now, no longer a button beside the hints.
 
 ## Known
 - Not tried yet on a real device: a restore with real Miis, amiibo and pictures, and one with Hearth on the device.

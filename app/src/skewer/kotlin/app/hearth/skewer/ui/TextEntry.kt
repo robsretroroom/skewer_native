@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,8 +69,8 @@ internal object Hand {
 @Composable
 internal fun Modifier.touchedUpright(run: () -> Unit): Modifier = if (upright()) this.tapOnly(run) else this
 
-/** X and Y only while they do something: nothing to delete, and no space before the first letter, in an empty field. */
-internal fun typeHints(text: String, type: (String) -> Unit): Array<FireHint> = if (text.isEmpty()) emptyArray() else arrayOf(FireHint("X", "Delete", onClick = { type("Delete") }), FireHint("Y", "Space", onClick = { type("Space") }))
+/** The hints of every page for typing: L1 is Shift. X, Y and Select only while they do something: nothing to delete, and no space before the first letter, in an empty field. */
+internal fun typeHints(text: String, type: (String) -> Unit): Array<FireHint> = if (text.isEmpty()) arrayOf(FireHint("L1", "Shift", onClick = { type("Shift") })) else arrayOf(FireHint("L1", "Shift", onClick = { type("Shift") }), FireHint("Select", "Clear", onClick = { type("Clear") }), FireHint("X", "Delete", onClick = { type("Delete") }), FireHint("Y", "Space", onClick = { type("Space") }))
 
 /**
  * A line of text with Hearth's own keys, or Android's keyboard for a finger on a screen held upright. With [example] a text of several lines, which stands
@@ -92,7 +93,7 @@ fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String
     // Enter on a real keyboard: a new line where there are several, else Done
     androidx.compose.runtime.DisposableEffect(Unit) { val mine = { if (several) keys.type("Enter") else save() }; GameKeys.enter = mine; onDispose { if (GameKeys.enter === mine) GameKeys.enter = null } }
     Screen(
-        head = { if (!hinted()) Press(leave, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }; BasicText(title, style = fireTitle(24.sp, pal.text), maxLines = 1) },
+        head = { if (!hinted()) Press(leave, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }; BasicText(title, style = fireTitle(if (title.length > (if (upright()) 14 else 28)) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE, pal.text), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         hints = listOf(FireHint("A", if (keys.on != null) "Type" else "Select"), *keys.hints(t), FireHint("Start", "Done", onClick = save), FireHint("B", "Cancel", onClick = leave)),
     ) {
         val right = @Composable { m: Modifier ->
@@ -114,7 +115,7 @@ private fun PhoneLines(text: String, example: String, change: (String) -> Unit) 
     val at = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { at.requestFocus() } }
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(FireSpec.ROW_RADIUS)
-    val style = fireText(16.sp, pal.text).copy(lineHeight = 24.sp)
+    val style = fireText(FireType.ROW, pal.text).copy(lineHeight = 24.sp)
     androidx.compose.foundation.text.BasicTextField(
         text, change, Modifier.fillMaxWidth().height(200.dp).fireGlass(pal, shape).padding(horizontal = 18.dp, vertical = 12.dp).focusRequester(at), textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.accent),
         decorationBox = { inner -> androidx.compose.foundation.layout.Box { if (text.isEmpty()) BasicText(example, style = style.copy(color = pal.sub)); inner() } },
@@ -127,6 +128,9 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit, 
     /** The key with the focus. */
     var on by mutableStateOf<Pair<Int, Int>?>(null)
         private set
+    /** Leads to the keys: to Q at first, then to the key that had the focus last. */
+    val first = FocusRequester()
+    private var home by mutableStateOf(1 to 0)
     fun hints(t: String) = typeHints(t, ::type)
     fun type(k: String) {
         val q = text()
@@ -151,12 +155,13 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit, 
         }
     }
 
-    @Composable fun Grid() {
+    /** [search]: beside the results of a search, where a small screen has the smaller keys. */
+    @Composable fun Grid(search: Boolean = false) {
         val rows = if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
-        val first = remember { FocusRequester() }
+        val key = if (search) app.hearth.skewer.firelight.fireSearchKey(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp) else FireKeys.KEY
         LaunchedEffect(Unit) { first.take() }
         androidx.compose.runtime.DisposableEffect(Unit) { val mine = ::type; GameKeys.letters = mine; onDispose { GameKeys.letters = null } }
-        FireKeyGrid(rows, LocalFire.current, on, key = FireKeys.KEY, gap = FireKeys.GAP, shift = shift, animate = LocalAnim.current, enter = lines != null, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (r == 1 && k == 0) first else null, { on = it }, ::type) { if (on == it) on = null } })
+        FireKeyGrid(rows, LocalFire.current, on, key = key, gap = if (key < FireKeys.KEY) FireKeys.GAP_SMALL else FireKeys.GAP, shift = shift, animate = LocalAnim.current, enter = lines != null, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (home == r to k) first else null, { on = it }, ::type) { home = it; if (on == it) on = null } })
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { on = null } }
     }
 }
@@ -208,15 +213,15 @@ internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: In
         Column(Modifier.fillMaxWidth().fireSolid(pal, shape)) {
             val side = @Composable { m: Modifier ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BasicText(title.ifEmpty { "Enter text" }, style = fireTitle(24.sp, pal.text), maxLines = 2)
-                    if (sub.isNotBlank()) BasicText(sub, style = fireText(14.sp, pal.sub), maxLines = 3)
+                    BasicText(title.ifEmpty { "Enter text" }, style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 2)
+                    if (sub.isNotBlank()) BasicText(sub, style = fireText(FireType.HINT, pal.sub), maxLines = 3)
                     FireField(t, "", pal, false, Modifier.fillMaxWidth().touchedUpright(box), icon = null, height = 42.dp, animate = anim, typing = keys.on != null)
-                    BasicText(when { t.length < min -> "At least $min letters"; max > 0 -> "${t.length} of $max letters"; else -> "${t.length} letters" }, style = fireText(13.sp, pal.sub))
+                    BasicText(when { t.length < min -> "At least $min letters"; max > 0 -> "${t.length} of $max letters"; else -> "${t.length} letters" }, style = fireText(FireType.SMALL, pal.sub))
                 }
             }
             if (upright()) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { side(Modifier.fillMaxWidth()); keys.Grid() }
             else Row(Modifier.padding(start = side(), end = side(), top = 14.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) { keys.Grid(); side(Modifier.weight(1f)) }
-            app.hearth.skewer.firelight.FireBottomBar(pal, if (!hinted()) emptyList() else listOfNotNull(FireHint("A", "Type"), *keys.hints(t), if (t.length >= min) FireHint("Start", "Done", onClick = save) else null, FireHint("B", "Cancel", onClick = leave)), side = app.hearth.skewer.ui.side()) {
+            app.hearth.skewer.firelight.FireBottomBar(pal, if (!hinted()) emptyList() else app.hearth.skewer.firelight.fireInOrder(listOfNotNull(FireHint("A", "Type"), *keys.hints(t), if (t.length >= min) FireHint("Start", "Done", onClick = save) else null, FireHint("B", "Cancel", onClick = leave))), side = app.hearth.skewer.ui.side()) {
                 if (!hinted()) { Press(leave, sound = null) { f -> FireButton("Cancel", pal, f, animate = anim) }; ToTheRight(); Press(save, sound = null) { f -> FireButton("Done", pal, f, style = FireButtonStyle.Primary, animate = anim) } }
             }
         }

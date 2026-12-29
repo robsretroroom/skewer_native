@@ -9,7 +9,6 @@ import org.junit.Test
 class ListsTest {
     /** Lists without a fade, each with its reason. */
     private val without = mapOf(
-        "LibraryViews.kt LazyVerticalGrid" to "The library's covers fill the screen from the header to the hints and keep Hearth's own margin of 12, without a fade: Paul's decision of 29 December.",
         "LibraryViews.kt LazyRow" to "The showcase runs from one edge of the screen to the other: the screen ends it, not a panel.",
     )
     /** Where a window of the kit is drawn; a new place needs its own test in WindowsTest. */
@@ -39,5 +38,5 @@ class ListsTest {
         assertEquals("exceptions that are still needed", without.keys, used)
     }
 
-    @Test fun windowsAreTheKits() = assertEquals(windows, files.filter { Regex("\\bFire(Dialog|Update)(Card|Dialog)\\(").containsMatchIn(it.readText()) }.map { it.name }.toSet())
+    @Test fun windowsAreTheKits() = assertEquals(windows, files.filter { Regex("\\bFire(DialogCard|UpdateDialog|ViewWindow)\\(").containsMatchIn(it.readText()) }.map { it.name }.toSet())
 }

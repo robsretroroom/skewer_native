@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.compose.foundation.ScrollState
@@ -121,17 +122,17 @@ internal fun ChangesPage(host: Popup, setKeys: (Keys) -> Unit, given: List<Skewe
     var backOn by remember { mutableStateOf(false) }
     val notes: @Composable (Modifier) -> Unit = { m ->
         Aside(m, state = text, frame = Modifier.reads(text, page) { on -> if (on && !reading) reading = true }) {
-            BasicText(one.version, style = fireTitle(24.sp, pal.text))
+            BasicText(one.version, style = fireTitle(FireType.CARD_TITLE, pal.text))
             if (waits) FireLoadingLine(pal, Modifier.fillMaxWidth(), progress = null, animate = anim)
-            else if (one.notes.isEmpty()) BasicText("This version has no notes.", style = fireText(14.sp, pal.sub, FontWeight.Normal))
+            else if (one.notes.isEmpty()) BasicText("This version has no notes.", style = fireText(FireType.BODY, pal.sub))
             one.notes.forEach { n ->
                 when (n[0]) {
-                    "head" -> BasicText(n[1], Modifier.padding(top = 6.dp), style = fireText(15.sp, pal.text, FontWeight.SemiBold))
-                    "point" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BasicText("\u2022", style = fireText(14.sp, pal.accent)); BasicText(n[1], style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp)) }
-                    else -> BasicText(n[1], style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp))
+                    "head" -> BasicText(n[1], Modifier.padding(top = 6.dp), style = fireText(FireType.BODY, pal.text, FontWeight.SemiBold))
+                    "point" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BasicText("\u2022", style = fireText(FireType.BODY, pal.accent)); BasicText(n[1], style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp)) }
+                    else -> BasicText(n[1], style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp))
                 }
             }
-            if (bad != null) BasicText(bad!!, Modifier.padding(top = 6.dp), style = fireText(13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 19.sp))
+            if (bad != null) BasicText(bad!!, Modifier.padding(top = 6.dp), style = fireText(FireType.SMALL, pal.sub).copy(lineHeight = 19.sp))
         }
     }
     val rows: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {

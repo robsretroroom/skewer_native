@@ -223,7 +223,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
     RowsState.inSight = { val b = Focused.bounds; state.viewportSize > 0 && b != null && b.height > 30f && state.value <= state.maxValue }
     val none = !plain && lines.none { it.stops }   // plain: the panel itself is read ([reads])
     val stops = lines.filter { it.stops || none && it.kind == PageItem.TEXT }
-    if (lines.isEmpty() && empty.isNotEmpty()) BasicText(empty.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(15.sp, pal.sub))
+    if (lines.isEmpty() && empty.isNotEmpty()) BasicText(empty.ifEmpty { "Nothing here yet" }, Modifier.padding(18.dp), style = fireText(FireType.BODY, pal.sub))
     var i = 0
     val seen = HashMap<String, Int>()
     while (i < lines.size) {
@@ -242,7 +242,7 @@ internal fun ColumnScope.RowList(s: RowsState, lines: List<Line>, state: ScrollS
         } else when (l.kind) {
             PageItem.HEAD -> FireSettingGroup(l.title, pal)
             PageItem.TEXT -> if (none) Press({}, sound = null, focus = if (l === stops.first()) s.start else null) { on -> ends(on); Paragraph(l.title, on) }
-                else BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(if (plain) 15.sp else 13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = if (plain) 21.sp else 19.sp))
+                else BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(if (plain) FireType.BODY else FireType.SMALL, pal.sub).copy(lineHeight = if (plain) 21.sp else 19.sp))
             PageItem.PROGRESS -> Progress(l.item)
             PageItem.PICTURE -> Drawing(l.item, Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = 220.dp))
             PageItem.BUTTON -> {
@@ -288,7 +288,7 @@ private fun ColumnScope.LongList(s: RowsState, lines: List<Line>) {
             val l = lines[i]
             when {
                 l.kind == PageItem.HEAD -> FireSettingGroup(l.title, pal)
-                !l.stops -> BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(13.sp, pal.sub, FontWeight.Normal))
+                !l.stops -> BasicText(l.title, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(FireType.SMALL, pal.sub))
                 else -> { val now = l === s.now; ForFinger(l, s) { ItemRow(l, if (now) s.start else null, { s.press(l) }, { s.again() }, { on -> FireScrollEnds(on, l === first, l === last, state, anim) }, { s.on(l) }) } }
             }
         }
@@ -348,7 +348,7 @@ internal fun BarRow(title: String, value: String, at: Float, f: Boolean, modifie
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BasicText(title, Modifier.weight(1f), style = fireText(app.hearth.skewer.firelight.FireType.ROW, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            BasicText(value, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.SemiBold), maxLines = 1)
+            BasicText(value, style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.SemiBold), maxLines = 1)
         }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.CenterStart) {
             FireBarTrack(at, pal, if (f) pal.onFocusSub.copy(alpha = 0.25f) else pal.text.copy(alpha = 0.16f))
@@ -564,7 +564,7 @@ private fun CardItem(l: Line, s: RowsState, focus: FocusRequester?, ends: @Compo
                 if (b != null) Image(b.asImageBitmap(), null, Modifier.size(66.dp).clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
                 else if (l.title == "New") FireIcon(FireIcons.plus, fireInk(f, pal.onFocus, pal.text, anim), size = 24.dp)
                 else Box(Modifier.size(66.dp).background(if (f) pal.onFocus.copy(alpha = 0.14f) else pal.glass, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { BasicText(l.title.take(1).uppercase(), style = fireTitle(26.sp, fireInk(f, pal.onFocus, pal.text, anim))) }
-                BasicText(l.title, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(l.title, style = fireText(FireType.BODY, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else Column(Modifier.fillMaxSize().fireFocus(f, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             val b = l.item.picture
@@ -574,8 +574,8 @@ private fun CardItem(l: Line, s: RowsState, focus: FocusRequester?, ends: @Compo
                 if (add) FireIcon(FireIcons.plus, fireInk(f, pal.onFocus, pal.sub, anim), size = 24.dp) else BasicText(l.title.take(1).uppercase(), style = fireTitle(20.sp, fireInk(f, pal.onFocus, pal.text, anim)))
             }
             Column {
-                BasicText(l.title, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                l.sub?.let { BasicText(it, style = fireText(13.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                BasicText(l.title, style = fireText(FireType.BODY, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                l.sub?.let { BasicText(it, style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
@@ -591,8 +591,8 @@ private fun short(title: String) = if (title == "Leftovers and old files") "Left
 private fun Verdict(l: Laid) {
     val pal = LocalFire.current
     Column(Modifier.padding(start = side(), end = side(), bottom = FireSpec.EDGE).fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        l.asideTitle?.let { BasicText(it, style = fireTitle(28.sp, pal.text).copy(textAlign = TextAlign.Center)) }
-        l.asideText?.takeIf { it.isNotBlank() }?.let { BasicText(it.replace(Regex("\n+"), " \u00B7 "), style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 20.sp, textAlign = TextAlign.Center)) }
+        l.asideTitle?.let { BasicText(it, style = fireTitle(FireType.CARD_TITLE, pal.text).copy(textAlign = TextAlign.Center)) }
+        l.asideText?.takeIf { it.isNotBlank() }?.let { BasicText(it.replace(Regex("\n+"), " \u00B7 "), style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 21.sp, textAlign = TextAlign.Center)) }
     }
 }
 
@@ -660,10 +660,10 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
                     else if (s.p.key == TVS) TvPicture(s.items.any { it.title == "TV connected" })
                     else if (l.icon != null) FireIcon(l.icon, pal.accent, size = 44.dp)
                     val title = l.asideTitle ?: n?.name?.takeIf { about != null && picture == null && p.key != VERSIONS }
-                    if (title != null) BasicText(title, style = fireTitle(if (l.big) 32.sp else 24.sp, pal.text).copy(textAlign = if (middle) TextAlign.Center else TextAlign.Start), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (title != null) BasicText(title, style = fireTitle(if (l.big) FireType.STATE_TITLE else FireType.CARD_TITLE, pal.text).copy(textAlign = if (middle) TextAlign.Center else TextAlign.Start), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     l.sideRows.forEach { r -> SideRow(r, s, if (r === n) s.start else null) }
                     val say = if (picture != null && !dev.peanuts.controllers.SkewerPads.`is`(picture.view)) listOfNotNull(l.asideText) else if (picture != null) (l.aside.filter { it.title.startsWith("Connect a controller") }.map { it.title }.ifEmpty { listOf("What you press lights up") }) else listOfNotNull(about).plus(l.aside.map { it.title }).plus(if (about != null && l.icon != null) emptyList() else listOfNotNull(l.asideText))
-                    say.flatMap { it.split("\n") }.filter { it.isNotBlank() }.forEach { t -> BasicText(t, style = fireText(14.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 21.sp, textAlign = if (middle) TextAlign.Center else TextAlign.Start)) }
+                    say.flatMap { it.split("\n") }.filter { it.isNotBlank() }.forEach { t -> BasicText(t, style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp, textAlign = if (middle) TextAlign.Center else TextAlign.Start)) }
                     if (l.barBeside) l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
                     n?.item?.beside?.let { b -> Beside(b, s) }
                 }
@@ -687,7 +687,7 @@ private fun ColumnScope.PicturePage(l: Laid, s: RowsState, n: Line?, state: Scro
     val panel: @Composable () -> Unit = {
         Aside(if (wide) Modifier.width(280.dp) else Modifier.fillMaxWidth(), middle = true) {
             Box(Modifier.size(108.dp).background(androidx.compose.ui.graphics.Color(color), RoundedCornerShape(50)).clip(RoundedCornerShape(50)), contentAlignment = Alignment.Center) { chosen?.item?.picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
-            BasicText("Background", style = fireText(14.sp, pal.sub))
+            BasicText("Background", style = fireText(FireType.HINT, pal.sub))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 l.dots.forEach { d -> Press({ s.press(d) }, onFocus = { s.on(d) }, focus = if (d === n) s.start else null) { f ->
                     Box(Modifier.size(30.dp).fireFocus(f, FireFocusKind.Dense, 15.dp, pal, anim).background(androidx.compose.ui.graphics.Color(d.item.tint), RoundedCornerShape(50)).then(if (d.item.tint == color) Modifier.border(2.dp, pal.accent, RoundedCornerShape(50)) else Modifier))
@@ -731,8 +731,8 @@ private fun SideRow(l: Line, s: RowsState, focus: FocusRequester?) {
     Press({ s.press(l) }, Modifier.fillMaxWidth(), onFocus = { s.on(l) }, focus = focus) { f ->
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).fireFocusFill(f, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                BasicText(l.title, style = fireText(14.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (l.item.on == null) l.value.ifEmpty { l.sub }?.let { BasicText(it, style = fireText(13.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                BasicText(l.title, style = fireText(FireType.HINT, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (l.item.on == null) l.value.ifEmpty { l.sub }?.let { BasicText(it, style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             l.item.on?.let { FireSwitch(it, pal, onFocusFill = f) } ?: BasicText("\u203A", style = fireText(18.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)))
         }

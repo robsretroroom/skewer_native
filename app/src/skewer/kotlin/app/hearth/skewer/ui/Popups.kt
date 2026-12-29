@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -217,10 +218,10 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                         }
                     }
                 }
-                if (f.several && narrow) BasicText(number, Modifier.padding(top = 10.dp), style = fireText(14.sp, pal.sub), maxLines = 1)
+                if (f.several && narrow) BasicText(number, Modifier.padding(top = 10.dp), style = fireText(FireType.HINT, pal.sub), maxLines = 1)
             }),
         ) {
-            if (f.several && !narrow) BasicText(number, Modifier.weight(1f), style = fireText(14.sp, pal.sub), maxLines = 1)
+            if (f.several && !narrow) BasicText(number, Modifier.weight(1f), style = fireText(FireType.HINT, pal.sub), maxLines = 1)
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
                     FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
@@ -234,14 +235,57 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
 @Composable
 internal fun Paragraph(text: String, on: Boolean, size: Float = 15f) {
     val pal = LocalFire.current
-    BasicText(text, Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, 14.dp, pal, LocalAnim.current).padding(horizontal = 18.dp, vertical = 8.dp), style = fireText(size.sp, pal.sub, FontWeight.Normal).copy(lineHeight = (size * 1.5f).sp))
+    BasicText(text, Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, 14.dp, pal, LocalAnim.current).padding(horizontal = 18.dp, vertical = 8.dp), style = fireText(size.sp, pal.sub).copy(lineHeight = (size * 1.5f).sp))
+}
+
+/** The kit's window "View" in the popup host. */
+internal object ViewWindow {
+    fun open(c: android.content.Context, now: Int, pick: (Int) -> Unit) {
+        val a = activityOf(c) ?: return
+        var p: Popup? = null
+        val close = { p?.let { Popups.closed(it) }; Unit }
+        val items = VIEWS.mapIndexed { i, v -> PageItem(PageItem.ROW, v.title, v.line, a.window.decorView).also { it.picked = i == now; it.act = Runnable { close(); pick(i) } } }
+        val facts = PopupFacts("View", items, emptyList(), now)
+        p = Popup(a, { facts }) { FireSounds.play(FireSound.Back); close() }.also { it.draw = { p, keys -> Card(p, now, keys) } }
+        Popups.open(p)
+    }
+
+    @Composable
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun Card(p: Popup, now: Int, setKeys: (Keys?) -> Unit) {
+        val pal = LocalFire.current
+        LaunchedEffect(Unit) { setKeys(Keys(b = { Popups.back(p) })) }
+        var has by remember { mutableStateOf(false) }
+        var on by remember { mutableStateOf(-1) }
+        val start = remember { FocusRequester() }
+        val fm = LocalFocusManager.current
+        LaunchedEffect(p) {   // as every popup here: asked again until it really has the focus
+            delay(60)
+            for (i in 0 until 30) { if (!has) { runCatching { fm.clearFocus(true) }; runCatching { start.requestFocus() } }; delay(if (i < 8) 80 else 200) }
+        }
+        SideEffect { p.title = "View"; if (p.first == null) p.first = VIEWS[now].title; p.at = VIEWS.getOrNull(on)?.title }
+        Box(Modifier.fillMaxSize()) {
+            FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null) { Popups.back(p) })
+            app.hearth.skewer.firelight.FireViewWindow(
+                VIEWS, VIEWS[now], on.takeIf { it >= 0 }, pal,
+                Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
+                    .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
+                animate = LocalAnim.current,
+                rowModifier = { i -> Modifier.pressed({ p.read.get().items[i].act?.run() }, focus = if (i == now) start else null) { if (it) on = i else if (on == i) on = -1 } },
+            )
+        }
+    }
+}
+
+private fun activityOf(c: android.content.Context): Activity? {
+    var x: android.content.Context? = c
+    while (x is android.content.ContextWrapper && x !is Activity) x = x.baseContext
+    return x as? Activity
 }
 
 /** A choice of Skewer's own in the popup host: the names with their lines, the current one lit and under the focus. */
 internal fun choose(c: android.content.Context, title: String, options: List<Pair<String, String?>>, now: Int, pick: (Int) -> Unit) {
-    var x: android.content.Context? = c
-    while (x is android.content.ContextWrapper && x !is Activity) x = x.baseContext
-    val a = x as? Activity ?: return
+    val a = activityOf(c) ?: return
     var p: Popup? = null
     val close = { p?.let { Popups.closed(it) }; Unit }
     val items = options.mapIndexed { i, (name, line) -> PageItem(PageItem.ROW, name, line.orEmpty(), a.window.decorView).also { it.picked = i == now; it.act = Runnable { close(); pick(i) } } }

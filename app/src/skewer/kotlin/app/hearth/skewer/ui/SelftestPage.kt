@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.content.Intent
 import android.view.View
@@ -103,14 +104,14 @@ internal object Selftest {
             Column(m, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (ended) FireEmberDot(passed, pal)
-                    BasicText(if (passed) "The test passed" else if (ended) "The test did not pass" else if ("running" in say) "Drawing, ${(at * SECONDS).toInt()} of $SECONDS s" else "One moment", style = fireTitle(26.sp, pal.text))
+                    BasicText(if (passed) "The test passed" else if (ended) "The test did not pass" else if ("running" in say) "Drawing, ${(at * SECONDS).toInt()} of $SECONDS s" else "One moment", style = fireTitle(FireType.CARD_TITLE, pal.text))
                 }
                 if (!ended) FireLoadingLine(pal, Modifier.fillMaxWidth(), progress = at, animate = anim)
                 BasicText(
                     if (passed) "Your chip and its driver draw as Skewer needs. If a game still looks wrong, share the log of this test."
                     else if (ended) "Your chip or its driver did not draw as Skewer needs. Another GPU driver can help: Settings, Playing. " + (Regex("return code (-?[0-9]+)").find(say)?.groupValues?.get(1)?.let { "Its code was $it." } ?: say.removePrefix("FAIL:").trim())
                     else "Skewer draws a small picture and checks what your chip makes of it. Afterwards you can share the log.",
-                    style = fireText(15.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 22.sp),
+                    style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp),
                 )
                 if (ended) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Press(share, focus = first, onFocus = { does = "Share the log" }) { f -> FireButton("Share the log", pal, f, animate = anim) }

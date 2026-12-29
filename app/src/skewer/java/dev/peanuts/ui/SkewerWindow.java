@@ -107,12 +107,23 @@ final class SkewerWindow {
             }
             @Override public void onChildViewRemoved(View in, View v) { }
         });
+        int at = l.getChoiceMode() == ListView.CHOICE_MODE_SINGLE ? l.getCheckedItemPosition() : -1;
+        if (at >= 0) starts(l, at, PUi.dp(a, 60));
         FireFocus focus = new FireFocus();
         ViewTreeObserver.OnPreDrawListener follow = () -> { focus.window(l.isFocused() && !l.isInTouchMode() ? l.getSelectedView() : null, PUi.dp(a, 16)); return true; };
         l.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { l.getViewTreeObserver().addOnPreDrawListener(follow); }
             @Override public void onViewDetachedFromWindow(View v) { l.getViewTreeObserver().removeOnPreDrawListener(follow); focus.off(); }
         });
+    }
+
+    /** One choice: the focus starts on the chosen row, with the one before it in sight; Android starts on the first. Only the first time the list gets the focus */
+    private static void starts(ListView l, int at, int air) {
+        boolean[] done = new boolean[1];
+        Runnable go = () -> { if (done[0]) return; done[0] = true; l.post(() -> l.setSelectionFromTop(at, at == 0 ? 0 : air)); };
+        View.OnFocusChangeListener was = l.getOnFocusChangeListener();
+        l.setOnFocusChangeListener((v, has) -> { if (was != null) was.onFocusChange(v, has); if (has) go.run(); });
+        if (l.isFocused()) go.run();
     }
 
     /** The buttons keep their full height, and what stands above them gives way: Android squeezes them under a long list */

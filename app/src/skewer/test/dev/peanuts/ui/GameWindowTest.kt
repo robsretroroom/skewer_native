@@ -37,6 +37,7 @@ class GameWindowTest : Shots() {
 
             var one = 1
             val pick = sheet("Frame rate limit").setSingleChoiceItems(arrayOf("The game's own", "60 fps", "30 fps"), one) { _, i -> one = i }.setNegativeButton("Cancel", null).show()
+            assertEquals("$look: the focus starts on the chosen row", 1, pick.listView.selectedItemPosition)
             see(pick, "gamewin-$look-one", 480); tall(pick, look); row(pick, look); pick.dismiss()
 
             val items = Array(16) { "Button ${it + 1}" }; val on = BooleanArray(16) { it % 5 == 0 }; var done = 0
@@ -51,6 +52,17 @@ class GameWindowTest : Shots() {
             assertTrue("$look: the row gave its fill back", (0 until many.listView.childCount).none { filled(many.listView.getChildAt(it)) })
             key(many, KeyEvent.KEYCODE_BUTTON_START); assertEquals("Start is Done", 1, done); assertTrue(!many.isShowing)
         }
+    }
+
+    /** A long list with one choice opens at the chosen row, the one before it in sight; Up and Down go on from there. */
+    @Test fun chosen() {
+        keysOnly(); activity.setTheme(dev.peanuts.app.R.style.Theme_Skewer_Game); Themes.apply(activity)
+        val d = sheet("Layout to edit").setSingleChoiceItems(Array(20) { "Layout ${it + 1}" }, 12) { _, _ -> }.setNegativeButton("Cancel", null).show()
+        settle(); val l = d.listView; see(d, "gamewin-chosen", 480)
+        assertEquals(12, l.selectedItemPosition)
+        val v = l.selectedView; assertTrue("in sight: ${v?.top} of ${l.height}", v != null && v.top >= 0 && v.bottom <= l.height); assertTrue("the one before too", l.firstVisiblePosition <= 11)
+        key(d, KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(13, l.selectedItemPosition); key(d, KeyEvent.KEYCODE_DPAD_UP); key(d, KeyEvent.KEYCODE_DPAD_UP); assertEquals(11, l.selectedItemPosition)
+        d.dismiss()
     }
 
     /** Every button in its full height, also under a list too long for the window. */

@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -44,5 +45,5 @@ internal fun TvPicture(there: Boolean) {
             drawCircle(line, 4f, Offset(16f, 92f)); drawCircle(line, 4f, Offset(92f, 104f))
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { FireEmberDot(there, pal); BasicText(if (there) "TV connected" else "No TV connected", style = fireText(14.sp, pal.sub)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { FireEmberDot(there, pal); BasicText(if (there) "TV connected" else "No TV connected", style = fireText(FireType.HINT, pal.sub)) }
 }

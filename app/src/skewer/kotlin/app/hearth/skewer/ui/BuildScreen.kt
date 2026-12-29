@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.runtime.setValue
@@ -86,7 +87,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
             FireMark(FireApp.Skewer, pal, 30.dp, label = null)
-            BasicText("Builds", style = fireText(14.sp, pal.sub, FontWeight.SemiBold))
+            BasicText("Builds", style = fireText(FireType.HINT, pal.sub, FontWeight.SemiBold))
         },
         right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOfNotNull(main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
@@ -103,12 +104,12 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     BasicText((if (!runs) "Builds" else if (b.pause != null) "Building" else "Waiting").uppercase(), style = fireCaps(pal.accent))
-                    BasicText(if (runs) b.name else "Nothing on the fire", style = fireTitle(if (b.name.length > 26) 26.sp else 34.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (b.with != null) BasicText(b.with, style = fireText(14.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(if (runs) b.name else "Nothing on the fire", style = fireTitle(if (b.name.length > 26) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (b.with != null) BasicText(b.with, style = fireText(FireType.HINT, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (runs) Column(horizontalAlignment = Alignment.End) {
                     BasicText("${b.percent}%", style = fireTitle(36.sp, pal.text))
-                    BasicText(b.left, style = fireText(14.sp, pal.sub), maxLines = 1)
+                    BasicText(b.left, style = fireText(FireType.HINT, pal.sub), maxLines = 1)
                 }
             }
             val logo = @Composable { m: Modifier ->
@@ -133,7 +134,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                         if (main != null) Press({ main.second.run() }, focus = first) { f -> FireButton(main.first, pal, f, style = FireButtonStyle.Primary, animate = anim) }
                         if (b.goOn != null) Press({ b.goOn.run() }) { f -> FireButton("Go on anyway", pal, f, animate = anim) }
                         if (b.stop != null && (upright() || main == null)) Press({ b.stop.run() }) { f -> FireButton("Stop", pal, f, animate = anim) }
-                        BasicText(b.after, Modifier.weight(1f), style = fireText(13.sp, pal.sub), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        BasicText(b.after, Modifier.weight(1f), style = fireText(FireType.SMALL, pal.sub), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!runs) Press({ b.buildAll.run() }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, animate = anim) }
                     }
                 }
@@ -141,12 +142,12 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
             val queue = @Composable { m: Modifier ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     BasicText("NEXT ON THE FIRE", style = fireCaps(pal.sub))
-                    if (b.waiting.isEmpty()) BasicText("No game is waiting", style = fireText(14.sp, pal.sub))
+                    if (b.waiting.isEmpty()) BasicText("No game is waiting", style = fireText(FireType.HINT, pal.sub))
                     b.waiting.forEach { w ->
                         Press({ w.menu.run() }) { f ->
                             Box(Modifier.then(if (f) Modifier else Modifier.fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS)))) {
                                 FireRow(w.name, pal, f, animate = anim, leading = { Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp))) { Model.games.find { it.id.equals(w.id, true) }?.let { Art(it) } } },
-                                    trailing = { BasicText(w.time, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1) })
+                                    trailing = { BasicText(w.time, style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1) })
                             }
                         }
                     }
@@ -179,10 +180,10 @@ private fun Step(name: String, text: String, done: Float, round: Boolean, runs: 
     ) {
         FireSkewerPiece(done, round, pal)
         Column(Modifier.weight(1f)) {
-            BasicText(name, style = fireText(15.sp, pal.text, FontWeight.SemiBold), maxLines = 1)
-            BasicText(text, style = fireText(13.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(name, style = fireText(FireType.BODY, pal.text, FontWeight.SemiBold), maxLines = 1)
+            BasicText(text, style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (runs) BasicText(if (done >= 1f) "Done" else if (now) "${(done * 100).toInt()}%" else "", style = fireText(14.sp, if (now) pal.accent else pal.sub, FontWeight.SemiBold))
+        if (runs) BasicText(if (done >= 1f) "Done" else if (now) "${(done * 100).toInt()}%" else "", style = fireText(FireType.HINT, if (now) pal.accent else pal.sub, FontWeight.SemiBold))
     }
 }
 
@@ -195,7 +196,7 @@ private fun Switchy(name: String, on: Boolean, focused: Boolean) {
     Row(
         Modifier.fireFocus(focused, FireFocusKind.Dense, 20.dp, pal, anim).height(40.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
-    ) { FireEmberDot(on, pal); BasicText(name, style = fireText(14.sp, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1) }
+    ) { FireEmberDot(on, pal); BasicText(name, style = fireText(FireType.HINT, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1) }
 }
 
 /** The skewer and the flame at the left, everything else beside it: no build runs, or one stopped. */
@@ -211,12 +212,12 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
     val words = @Composable { m: Modifier ->
         Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(label.uppercase(), style = fireCaps(pal.accent))
-            BasicText(title, style = fireTitle(if (title.length > 26) 26.sp else 34.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            BasicText(line, style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 4, overflow = TextOverflow.Ellipsis)
+            BasicText(title, style = fireTitle(if (title.length > 26) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(line, style = fireText(FireType.BODY, pal.sub), maxLines = 4, overflow = TextOverflow.Ellipsis)
             buttons()
             rows.forEach { (n, t, on) ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS)).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { BasicText(n, style = fireText(15.sp, pal.text, FontWeight.SemiBold)); BasicText(t, style = fireText(13.sp, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Column(Modifier.weight(1f)) { BasicText(n, style = fireText(FireType.BODY, pal.text, FontWeight.SemiBold)); BasicText(t, style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     if (on != null) FireEmberDot(on, pal)
                 }
             }
@@ -262,7 +263,7 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
             FireMark(FireApp.Skewer, pal, 30.dp, label = null)
-            BasicText("Builds", style = fireText(14.sp, pal.sub, FontWeight.SemiBold))
+            BasicText("Builds", style = fireText(FireType.HINT, pal.sub, FontWeight.SemiBold))
         },
         right = { Press({ s.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOf(FireHint("A", "Select"), FireHint("X", "Dismiss", onClick = drop), FireHint("B", "Back", onClick = back)),
@@ -300,7 +301,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
         head = {
             Press({ back() }, sound = null, focus = if (h.list.isEmpty()) first else null) { f -> FireIconButton(FireIcons.back, "Back", pal, f, animate = anim) }
             if (!upright()) FireMark(FireApp.Skewer, pal, 34.dp, label = null)
-            BasicText("Finished builds", style = fireTitle(24.sp, pal.text), maxLines = 1)
+            BasicText("Finished builds", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1)
         },
         hints = listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
         barLeft = { if (h.list.size > 1 && (!upright() || !hinted())) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
@@ -308,7 +309,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
             if (clear) Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", { clear = false; h.list.forEach { it.remove.run() } }) { back() }
         },
     ) {
-        if (h.list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText("The builds that end on this device show up here.", style = fireText(15.sp, pal.sub)) }
+        if (h.list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText("The builds that end on this device show up here.", style = fireText(FireType.BODY, pal.sub)) }
         else androidx.compose.foundation.lazy.LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE).fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)).fireListFade(ended), ended, contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -320,10 +321,10 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
                         Row(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(RoundedCornerShape(FireSpec.ROW_RADIUS)).fireFocusFill(f, pal, RoundedCornerShape(FireSpec.ROW_RADIUS), anim).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(34.dp, 42.dp).clip(RoundedCornerShape(7.dp))) { Model.games.find { it.name == x.name }?.let { Art(it) } }
                             Column(Modifier.weight(1f)) {
-                                BasicText(x.name, style = if (f) fireTitle(20.sp, pal.onFocus) else fireText(16.sp, pal.text, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                BasicText(x.line, style = fireText(13.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                BasicText(x.name, style = if (f) fireTitle(FireType.LIST_NAME_FOCUSED, pal.onFocus) else fireText(FireType.LIST_NAME, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                BasicText(x.line, style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            BasicText(x.right, style = fireText(14.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
+                            BasicText(x.right, style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1)
                         }
                     }
                         Round(FireIcons.close, "Remove", sound = FireSound.Back) { x.remove.run() }

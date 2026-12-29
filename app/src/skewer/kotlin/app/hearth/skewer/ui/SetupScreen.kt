@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -202,7 +203,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                 val per = if (upright()) 1 else 2
                 val scroll = remember(name) { androidx.compose.foundation.ScrollState(0) }
                 val body: @Composable () -> Unit = {
-                    if (low) BasicText(text, style = fireText(16.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 24.sp))
+                    if (low) BasicText(text, style = fireText(FireType.ROW, pal.sub).copy(lineHeight = 24.sp))
                     val lines = cards.chunked(per)
                     lines.forEachIndexed { at, row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
@@ -255,7 +256,7 @@ private fun ThemeRow(now: String, focus: FocusRequester) {
                             .fireFocusFill(f, pal, pill, anim, if (name == now) Modifier.background(pal.text.copy(alpha = 0.14f), pill) else Modifier)
                             .padding(horizontal = 16.dp),
                         contentAlignment = androidx.compose.ui.Alignment.Center,
-                    ) { BasicText(name, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), if (name == now) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1) }
+                    ) { BasicText(name, style = fireText(FireType.BODY, fireInk(f, pal.onFocus, pal.text, anim), if (name == now) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1) }
                 }
             } }
         }

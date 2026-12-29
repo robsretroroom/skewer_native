@@ -48,15 +48,18 @@ class MenuShotsTest : Shots() {
                 org.junit.Assert.assertEquals("it says the view of now", listOf("Grid", "List", "Showcase")[v], words[words.indexOf("View") + 1])
                 org.junit.Assert.assertTrue(Room.press(x, "View")); settle(800)
                 val open = Room.texts(x)
-                org.junit.Assert.assertTrue("the window: $open", listOf("Covers with their names", "Names, state and play time", "One row of covers over the game\u2019s picture").let { l -> l.all { it in open } && l.map { open.indexOf(it) } == l.map { open.indexOf(it) }.sorted() })
+                org.junit.Assert.assertTrue("the window: $open", listOf("Covers with their names", "One line for each game", "One row of covers over the game's picture").let { l -> l.all { it in open } && l.map { open.indexOf(it) } == l.map { open.indexOf(it) }.sorted() })
+                org.junit.Assert.assertFalse("without buttons", "Close" in open); org.junit.Assert.assertEquals("the focus starts on the view of now", listOf("Grid", "List", "Showcase")[v], Popups.top(activity)!!.at)
+                org.junit.Assert.assertTrue(Room.press(x, listOf("List", "Showcase", "Grid")[v])); settle(600)
+                org.junit.Assert.assertNull("choosing closes it", Popups.top(activity)); org.junit.Assert.assertEquals((v + 1) % 3, app.hearth.skewer.SkewerLook.view(activity))
                 Popups.open.clear()
             }) { HomeScreen(home) {}; PopupHost(activity) {} }
             HomeState.start = false
             fill(); view(v); Hand.touched()
             shot("view-touch-$v", w = w, h = h, keep = false, look = { x ->
                 org.junit.Assert.assertFalse("no View in the bar", Room.texts(x, x.height * 0.85f).contains("View") || Room.labels(x).contains("View"))
-                org.junit.Assert.assertTrue("Menu in the bar: ${Room.labels(x)} ${Room.texts(x, x.height * 0.85f)}", Room.tap(x, "Menu", x.height * 0.85f) { settle(80) }); settle(600)
-                org.junit.Assert.assertTrue("it opens the Start menu", HomeState.start)
+                org.junit.Assert.assertTrue("Menu in the bar: ${Room.labels(x)} ${Room.texts(x, x.height * 0.85f)}", Room.tap(x, "Menu", x.height * 0.7f) { settle(80) }); settle(600)
+                org.junit.Assert.assertTrue("it opens the Start menu", HomeState.start); org.junit.Assert.assertTrue("with its title", "Menu" in Room.texts(x))
             }) { HomeScreen(home) {} }
             HomeState.start = false
         }

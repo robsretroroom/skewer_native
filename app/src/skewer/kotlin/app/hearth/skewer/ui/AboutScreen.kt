@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -101,8 +102,8 @@ fun AboutScreen(a: Activity, setKeys: (Keys) -> Unit, back: () -> Unit) {
             Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (!upright()) Column(Modifier.width(270.dp).fillMaxHeight().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
                     FireMark(FireApp.Skewer, pal, 96.dp)
-                    BasicText("Skewer", style = fireTitle(28.sp, pal.text))
-                    BasicText(remember { dev.peanuts.update.Shown.version(dev.peanuts.app.BuildConfig.VERSION_NAME) }, style = fireText(14.sp, pal.sub))
+                    BasicText("Skewer", style = fireTitle(FireType.CARD_TITLE, pal.text))
+                    BasicText(remember { dev.peanuts.update.Shown.version(dev.peanuts.app.BuildConfig.VERSION_NAME) }, style = fireText(FireType.HINT, pal.sub))
                 }
                 Row(Modifier.weight(1f)) {
                     Column { ListPanel(state) {
@@ -199,14 +200,14 @@ fun AnswersScreen(setKeys: (Keys) -> Unit, online: () -> Unit, back: () -> Unit)
             ListAndAside(state, if (narrow) null else ({
                 all.getOrNull(on)?.let { a -> Aside(Modifier.width(360.dp)) {
                     BasicText(a.topic.uppercase(), style = fireCaps(pal.sub))
-                    BasicText(a.question, style = fireTitle(24.sp, pal.text))
-                    a.text.forEach { t -> BasicText(t, style = fireText(15.sp, pal.sub, androidx.compose.ui.text.font.FontWeight.Normal).copy(lineHeight = 23.sp)) }
+                    BasicText(a.question, style = fireTitle(FireType.CARD_TITLE, pal.text))
+                    a.text.forEach { t -> BasicText(t, style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 23.sp)) }
                 } }
             })) {
                 all.forEachIndexed { i, a ->
                     if (i == 0 || all[i - 1].topic != a.topic) FireSettingGroup(a.topic, pal)
                     Press({ on = i }, focus = spots[i], onFocus = { on = i }, sound = null) { f -> FireScrollEnds(f, i == 0, i == all.lastIndex, state, anim); FireSettingRow(a.question, pal, f, animate = anim) }
-                    if (narrow && i == on) a.text.forEach { t -> BasicText(t, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(15.sp, pal.sub, androidx.compose.ui.text.font.FontWeight.Normal).copy(lineHeight = 22.sp)) }
+                    if (narrow && i == on) a.text.forEach { t -> BasicText(t, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp)) }
                 }
                 if (narrow) Press({ online() }, Modifier.padding(18.dp)) { f -> FireButton("Peanuts\u2019 answers online", pal, f, animate = anim) }
             }

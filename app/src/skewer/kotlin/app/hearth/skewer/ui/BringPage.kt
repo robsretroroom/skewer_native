@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -264,13 +265,13 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
         ) {
             if (f == null) { FireLoadingLine(pal, animate = anim); Box(Modifier.weight(1f)) }
             else if (none) Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                BasicText("No backups found", style = fireTitle(28.sp, pal.text))
-                BasicText(if (f.folder == null) "Skewer looked in your game and build folders." else "There are no saves or backups in ${place(f.folder.path)}.", style = fireText(16.sp, pal.sub, FontWeight.Normal).copy(textAlign = TextAlign.Center))
+                BasicText("No backups found", style = fireTitle(FireType.STATE_TITLE, pal.text))
+                BasicText(if (f.folder == null) "Skewer looked in your game and build folders." else "There are no saves or backups in ${place(f.folder.path)}.", style = fireText(FireType.BODY, pal.sub).copy(textAlign = TextAlign.Center))
                 for ((t, l) in listOf(
                     "One game" to "In Peanuts: the game\u2019s page, Saves, \u201CBack up saves\u201D. Then come back.",
                     "All games at once" to "In Peanuts: Settings, Library, \u201CSaves folder\u201D. Choose an empty folder there, then the same one here.",
                 )) Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.CARD_RADIUS)).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    BasicText(t, style = fireText(16.sp, pal.text, FontWeight.SemiBold)); BasicText(l, style = fireText(13.sp, pal.sub).copy(lineHeight = 18.sp))
+                    BasicText(t, style = fireText(FireType.ROW, pal.text, FontWeight.SemiBold)); BasicText(l, style = fireText(FireType.SMALL, pal.sub).copy(lineHeight = 18.sp))
                 }
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Press({ other() }, focus = start) { on -> FireButton("Choose a folder", pal, on, style = FireButtonStyle.Primary, animate = anim) }
@@ -302,10 +303,10 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
                 }
                 if (wide) ListAndAside(state, {
                     Aside(Modifier.width(300.dp), middle = true) {
-                        BasicText(if (chosen == 1) "1 game" else "$chosen games", style = fireTitle(26.sp, pal.text))
-                        BasicText("chosen", style = fireText(14.sp, pal.sub))
-                        BasicText(what.first, Modifier.padding(top = 4.dp), style = fireText(14.sp, pal.text, FontWeight.SemiBold).copy(textAlign = TextAlign.Center, lineHeight = 19.sp))
-                        BasicText(what.second, style = fireText(13.sp, pal.sub, FontWeight.Normal).copy(textAlign = TextAlign.Center, lineHeight = 19.sp))
+                        BasicText(if (chosen == 1) "1 game" else "$chosen games", style = fireTitle(FireType.CARD_TITLE, pal.text))
+                        BasicText("chosen", style = fireText(FireType.HINT, pal.sub))
+                        BasicText(what.first, Modifier.padding(top = 4.dp), style = fireText(FireType.HINT, pal.text, FontWeight.SemiBold).copy(textAlign = TextAlign.Center, lineHeight = 19.sp))
+                        BasicText(what.second, style = fireText(FireType.SMALL, pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 19.sp))
                         Press(go, Modifier.padding(top = 6.dp).alpha(if (chosen > 0) 1f else 0.45f), onFocus = { at = null; p.at = "Bring over" }, sound = if (chosen > 0) FireSound.Select else null) { on -> FireButton("Bring over", pal, on, style = FireButtonStyle.Primary, animate = anim) }
                         Press({ other() }, onFocus = { at = null; p.at = "Another folder" }) { on -> FireButton("Another folder", pal, on, animate = anim) }
                     }
@@ -313,7 +314,7 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
                 else {
                     ListAndAside(state, null, rows = list)
                     Column(Modifier.padding(start = side(), end = side(), bottom = FireSpec.EDGE).fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BasicText(what.first, style = fireText(14.sp, pal.text, FontWeight.SemiBold)); BasicText(what.second, style = fireText(13.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 19.sp))
+                        BasicText(what.first, style = fireText(FireType.HINT, pal.text, FontWeight.SemiBold)); BasicText(what.second, style = fireText(FireType.SMALL, pal.sub).copy(lineHeight = 19.sp))
                     }
                 }
             }

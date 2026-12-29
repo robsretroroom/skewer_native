@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.content.Context
 import android.view.KeyEvent
@@ -132,8 +133,8 @@ internal fun GraphicsScreen(name: String, cancel: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         app.hearth.skewer.firelight.FireStarting(app.hearth.skewer.firelight.FireApp.Hearth, name, pal, Modifier.fillMaxSize(), mark = { app.hearth.skewer.firelight.FireMark(app.hearth.skewer.firelight.FireApp.Skewer, pal, 64.dp, label = null) }, loading = true, animate = LocalAnim.current)
         Column(Modifier.align(Alignment.BottomCenter)) {
-            if (upright()) androidx.compose.foundation.text.BasicText(say, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp), style = app.hearth.skewer.firelight.fireText(14.sp, pal.sub))
-            SkewerBar(pal, listOf(FireHint("B", "Cancel the build", onClick = cancel)), side = side(), left = { if (!hinted()) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); Tap("Cancel the build", app.hearth.skewer.firelight.FireButtonStyle.Glass, null) { cancel() } } else if (!upright()) androidx.compose.foundation.text.BasicText(say, style = app.hearth.skewer.firelight.fireText(14.sp, pal.sub)) })
+            if (upright()) androidx.compose.foundation.text.BasicText(say, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp), style = app.hearth.skewer.firelight.fireText(FireType.HINT, pal.sub))
+            SkewerBar(pal, listOf(FireHint("B", "Cancel the build", onClick = cancel)), side = side(), left = { if (!hinted()) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); Tap("Cancel the build", app.hearth.skewer.firelight.FireButtonStyle.Glass, null) { cancel() } } else if (!upright()) androidx.compose.foundation.text.BasicText(say, style = app.hearth.skewer.firelight.fireText(FireType.HINT, pal.sub)) })
         }
     }
 }

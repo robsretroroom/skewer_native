@@ -124,7 +124,7 @@ abstract class Shots {
             Model.home(games(), false, true, listOf("/storage/games"), false, HomeQueue(3, 55) {})
             for (g in list) if (g.name != "Tin Pilgrims") Model.icons[g.name] = picture(g.name)
             Model.favorites.clear(); Model.favorites.addAll(listOf("Ashen Crown", "Night Ferry", "Lanternfall"))
-            HomeState.tab = "all"; HomeState.at = null; HomeState.options = null; HomeState.start = false; HomeState.search = false
+            HomeState.tab = "all"; HomeState.at = null; HomeState.options = null; HomeState.start = false; HomeState.search = false; HomeState.words = ""
         }
 
         val home = object : HomeActions { override fun settings() {}; override fun builds() {}; override fun buildAll() {}; override fun addGames() {}; override fun access() {}; override fun rescan() {} }

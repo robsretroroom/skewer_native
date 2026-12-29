@@ -110,7 +110,7 @@ private fun iconOf(area: String): List<String> = when (area) {
     "advanced" -> FireIcons.chip
     "@kit" -> SkewerIcons.newer
     "@local" -> FireIcons.wifi
-    "@news" -> SkewerIcons.rows
+    "@news" -> FireIcons.rows
     "online" -> FireIcons.globe
     "amiibo" -> SkewerIcons.figure
     else -> FireIcons.settings
@@ -148,7 +148,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
 
     val name = @Composable {
         val (wide, close) = fireHalos(pal)
-        val size = if (g.name.length > 26) 32.sp else 44.sp
+        val size = app.hearth.skewer.firelight.fireGameTitle(g.name, androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 640)
         Box {
             BasicText(g.name, style = fireTitle(size, pal.text).copy(shadow = wide, lineHeight = size), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText(g.name, style = fireTitle(size, pal.text).copy(shadow = close, lineHeight = size), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -201,8 +201,8 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     Screen(
         head = {
             Press({ back() }, sound = null) { f -> FireIconButton(FireIcons.back, "Back", art, f, animate = anim) }
-            if (picture != null) FireArtLabel(art) { BasicText("Library", style = fireText(14.sp, art.sub, FontWeight.SemiBold)) }
-            else { FireMark(FireApp.Skewer, pal, 30.dp, label = null); BasicText("Library", style = fireText(14.sp, pal.sub, FontWeight.SemiBold)) }
+            if (picture != null) FireArtLabel(art) { BasicText("Library", style = fireText(FireType.HINT, art.sub, FontWeight.SemiBold)) }
+            else { FireMark(FireApp.Skewer, pal, 30.dp, label = null); BasicText("Library", style = fireText(FireType.HINT, pal.sub, FontWeight.SemiBold)) }
         },
         hints = listOfNotNull(if (onTile) FireHint("A", "Open") else g.action?.let { FireHint("A", it, onClick = { run() }) }, options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
         barLeft = { if (!phone) status() },
@@ -215,7 +215,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             if (menu && home != null) { androidx.compose.runtime.SideEffect { HomeState.bounds.remove("@page") }; OptionsMenu(home, "@page", 1, ::closeMenu, { favorite() }) }
         },
     ) {
-        val said = @Composable { (note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(15.sp, pal.sub, FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis) } ?: Unit }
+        val said = @Composable { (note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(FireType.BODY, pal.sub), maxLines = 3, overflow = TextOverflow.Ellipsis) } ?: Unit }
         val square = @Composable { m: Modifier -> if (cover != null) Image(cover.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
         if (phone) FireGameUpright(
             g.name, facts, note ?: g.publisher?.let { "By $it" }, listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" \u00B7 "), pal, Modifier.weight(1f), lit = g.lit, bottom = 10.dp, aspect = 1f,
@@ -257,8 +257,8 @@ private fun AreaTile(t: GameTile, focused: Boolean, notice: Boolean = false) {
     ) {
         FireIcon(iconOf(t.key), fireInk(focused, pal.onFocusAccent, pal.text, anim), size = 18.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            BasicText(t.label, style = fireText(16.sp, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!t.line.isNullOrBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (t.lit) FireEmberDot(true, pal, size = 7.dp); BasicText(t.line, style = fireText(13.sp, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            BasicText(t.label, style = fireText(FireType.ROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!t.line.isNullOrBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (t.lit) FireEmberDot(true, pal, size = 7.dp); BasicText(t.line, style = fireText(FireType.SMALL, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

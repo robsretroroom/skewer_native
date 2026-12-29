@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import app.hearth.skewer.SkewerLook
 import android.app.Activity
 import androidx.compose.foundation.background
@@ -103,7 +104,7 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
                         f.groups.forEach { (name, state) ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 FireEmberDot(state == 2, pal)
-                                BasicText(name, style = fireText(13.sp, if (state == 1) pal.text else if (state == 2) pal.sub else pal.sub.copy(alpha = 0.7f), if (state == 1) FontWeight.SemiBold else FontWeight.Medium))
+                                BasicText(name, style = fireText(FireType.SMALL, if (state == 1) pal.text else if (state == 2) pal.sub else pal.sub.copy(alpha = 0.7f), if (state == 1) FontWeight.SemiBold else FontWeight.Medium))
                             }
                         }
                     }
@@ -112,11 +113,11 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
             val words: @Composable (Modifier) -> Unit = { m ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
                     if (!done) BasicText("STEP ${f.at} OF ${f.of}", style = fireCaps(pal.accent))
-                    BasicText(f.prompt, style = fireTitle(30.sp, pal.text).copy(lineHeight = 34.sp))
-                    BasicText(if (done) "Everything you press lights up." else if (f.note.startsWith("Hold B")) "The one that lights up." else say(f.note).replace("Peanuts knows", "Skewer knows").replace("Peanuts cannot", "Skewer cannot"), style = fireText(15.sp, pal.sub, FontWeight.Normal).copy(lineHeight = 22.sp))
+                    BasicText(f.prompt, style = fireTitle(FireType.SCREEN_TITLE, pal.text).copy(lineHeight = 34.sp))
+                    BasicText(if (done) "Everything you press lights up." else if (f.note.startsWith("Hold B")) "The one that lights up." else say(f.note).replace("Peanuts knows", "Skewer knows").replace("Peanuts cannot", "Skewer cannot"), style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp))
                     if (!done) FireBarTrack(((f.at - 1) / f.of.toFloat()).coerceIn(0f, 1f), pal, pal.text.copy(alpha = 0.14f), Modifier.padding(top = 6.dp, bottom = 8.dp).fillMaxWidth(), height = 4.dp)
                     else Column(Modifier.padding(vertical = 6.dp).fireGlass(pal, androidx.compose.foundation.shape.RoundedCornerShape(app.hearth.skewer.firelight.FireSpec.ROW_RADIUS)).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        f.found.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { BasicText(k, Modifier.weight(1f), style = fireText(14.sp, pal.text, FontWeight.SemiBold)); BasicText(v.substringAfter(": ").replace("Rumble yes, motion yes", "Both there").removeSuffix(", 0 skipped").removeSuffix(", found by the set-up"), style = fireText(14.sp, pal.sub)) } }
+                        f.found.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { BasicText(k, Modifier.weight(1f), style = fireText(FireType.HINT, pal.text, FontWeight.SemiBold)); BasicText(v.substringAfter(": ").replace("Rumble yes, motion yes", "Both there").removeSuffix(", 0 skipped").removeSuffix(", found by the set-up"), style = fireText(FireType.HINT, pal.sub)) } }
                     }
                     val order = f.buttons.filter { it.title in setOf("Back", "Skip", "Cancel", "Set up again", "Done") }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { order.forEach { b -> FireButton(b.title, pal, false, Modifier.tapOnly { FireSounds.play(FireSound.Select); b.press() }, animate = anim) } }
@@ -126,7 +127,7 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
             val whole = rememberScrollState()
             if (upright()) Column(Modifier.weight(1f).fireListFade(whole).verticalScroll(whole).padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterVertically)) { pad(Modifier.fillMaxWidth()); words(Modifier.fillMaxWidth()) }
             else Row(Modifier.weight(1f).padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) { pad(Modifier.weight(1.12f)); words(Modifier.weight(1f)) }
-            SkewerBar(pal, listOf(FireHint("B", if (done) "Hold to finish" else "Hold to stop")), side = side(), left = { if (!upright()) BasicText(if (done) "" else "Every press is an answer. Use touch for the buttons here.", style = fireText(13.sp, pal.sub)) })
+            SkewerBar(pal, listOf(FireHint("B", if (done) "Hold to finish" else "Hold to stop")), side = side(), left = { if (!upright()) BasicText(if (done) "" else "Every press is an answer. Use touch for the buttons here.", style = fireText(FireType.SMALL, pal.sub)) })
         }
     }
 }
@@ -144,9 +145,9 @@ private fun TestPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
             FireHeader(side = side(), right = { Status() }) { FireScreenTitle("Test every button", pal, sub = if (upright()) null else texts.firstOrNull { it.startsWith("Player ") }?.substringAfter(": "), onBack = { l.firstOrNull { it.title == "Back" }?.press() }, animate = LocalAnim.current) }
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
                 l.firstOrNull { it.kind == PageItem.PICTURE }?.let { Drawing(it, Modifier.widthIn(max = 520.dp).fillMaxWidth()) }
-                BasicText(texts.firstOrNull { !it.startsWith("Player ") && "hold " !in it } ?: "Press anything.", style = fireTitle(24.sp, pal.text).copy(textAlign = TextAlign.Center))
+                BasicText(texts.firstOrNull { !it.startsWith("Player ") && "hold " !in it } ?: "Press anything.", style = fireTitle(FireType.CARD_TITLE, pal.text).copy(textAlign = TextAlign.Center))
             }
-            SkewerBar(pal, listOf(FireHint("$leave", "Hold both to leave")), side = side(), left = { if (!upright()) BasicText("Every press only lights up here.", style = fireText(13.sp, pal.sub)) })
+            SkewerBar(pal, listOf(FireHint("$leave", "Hold both to leave")), side = side(), left = { if (!upright()) BasicText("Every press only lights up here.", style = fireText(FireType.SMALL, pal.sub)) })
         }
     }
 }
@@ -187,7 +188,7 @@ internal fun MappingPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup?) {
     Ground {
         PageFrame(MAPPING, if (!wide) null else if (says.startsWith("This game")) "For this game" else "For every game", backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOfNotNull(FireHint("A", if (backOn) "Select" else "Change"), reset?.let { FireHint("X", "Reset to default", onClick = { it.press() }) }, FireHint("B", "Back", onClick = back)),
             barLeft = { if (reset != null) Press({ reset.press() }) { f -> FireButton("Reset to default", pal, f, animate = anim) } }) {
-            ListAndAside(state, if (!wide) null else ({ Aside(middle = true) { if (picture != null) Drawing(picture, Modifier.fillMaxWidth()); BasicText(line, style = fireText(14.sp, if (waiting) pal.text else pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 20.sp)) } })) {
+            ListAndAside(state, if (!wide) null else ({ Aside(middle = true) { if (picture != null) Drawing(picture, Modifier.fillMaxWidth()); BasicText(line, style = fireText(FireType.HINT, if (waiting) pal.text else pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 20.sp)) } })) {
                 FireSettingGroup("Button of the game \u00B7 on your controller", pal)
                 cells.forEachIndexed { i, x ->
                     val n = name(x)
@@ -196,7 +197,7 @@ internal fun MappingPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup?) {
                         FireSettingRow(n, pal, f, animate = anim) { FireHintKey(x.line.substringAfterLast(" \u00B7 ").removePrefix("D-pad").ifBlank { x.title }, if (f) pal.copy(hintKey = pal.onFocus, onHintKey = pal.focusFill) else pal, dim = x.line.endsWith("Press")) }
                     }
                 }
-                if (!wide) BasicText(line, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = fireText(14.sp, pal.sub))
+                if (!wide) BasicText(line, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = fireText(FireType.HINT, pal.sub))
             }
         }
     }

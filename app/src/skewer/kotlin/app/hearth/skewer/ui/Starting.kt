@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.graphics.Bitmap
 import android.os.SystemClock
@@ -263,8 +264,8 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val (k, top) = stage(maxHeight.value)
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = (top + 244 * k).dp).graphicsLayer { alpha = smooth(time.value, 1.25f, 1.65f) }, horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText("Starting", style = fireText(14.sp, pal.sub))
-            if (s.title.isNotEmpty()) BasicText(s.title, Modifier.padding(top = 4.dp), style = fireTitle(30.sp, pal.text).copy(textAlign = TextAlign.Center), maxLines = if (upright()) 2 else 1, overflow = TextOverflow.Ellipsis)
+            BasicText("Starting", style = fireText(FireType.HINT, pal.sub))
+            if (s.title.isNotEmpty()) BasicText(s.title, Modifier.padding(top = 4.dp), style = fireTitle(FireType.SCREEN_TITLE, pal.text).copy(textAlign = TextAlign.Center), maxLines = if (upright()) 2 else 1, overflow = TextOverflow.Ellipsis)
             StartBar(s, 220.dp, 5.dp, 13, Modifier.padding(top = 12.dp))
         }
     }
@@ -290,8 +291,8 @@ private fun HandWords(s: Starting, time: State<Float>) {
             Box(Modifier.size(64.dp).onGloballyPositioned { s.mark = Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }) {
                 FireMark(FireApp.Hearth, pal, 64.dp, Modifier.graphicsLayer { val gone = seg(time.value, 0.35f, 0.75f); alpha = 1 - gone; scaleX = 1 - 0.1f * gone; scaleY = scaleX }, flame = 0f, label = null)
             }
-            BasicText("Starting", at(one, oneHigh).graphicsLayer { translationY = (end - one.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireText(14.sp, pal.sub))
-            BasicText(s.title, at(two, twoHigh).graphicsLayer { translationY = (end + oneHigh.floatValue + 4 * d - two.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireTitle(30.sp, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText("Starting", at(one, oneHigh).graphicsLayer { translationY = (end - one.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireText(FireType.HINT, pal.sub))
+            BasicText(s.title, at(two, twoHigh).graphicsLayer { translationY = (end + oneHigh.floatValue + 4 * d - two.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireTitle(FireType.SCREEN_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(24.dp))
         }
         Box(Modifier.fillMaxWidth().graphicsLayer { translationY = end + oneHigh.floatValue + twoHigh.floatValue + 16 * d; alpha = smooth(time.value, 1.9f, 2.1f) }, contentAlignment = Alignment.TopCenter) { StartBar(s, 220.dp, 5.dp, 13) }
@@ -333,7 +334,7 @@ class SecondStart {
             val b = picture
             if (quiet && b != null) Image(b.asImageBitmap(), null, Modifier.padding(bottom = 10.dp).size(200.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
             BasicText(if (quiet) line.ifEmpty { "Now playing" } else "Starting", style = fireText(21.sp, pal.sub))
-            BasicText(name, style = fireTitle(45.sp, pal.text).copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(name, style = fireTitle(FireType.GAME_TITLE, pal.text).copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!quiet) StartBar(Starting.now, 330.dp, 8.dp, 19, Modifier.padding(top = 8.dp))
         }
     }

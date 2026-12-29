@@ -37,6 +37,7 @@ open class WindowsTest : Shots() {
         ConfirmAsk.learn(activity); popup("learn"); ConfirmAsk.letter(activity); popup("letter")
         BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0); popup("backup")
         choose(activity, "Backups of Lanternfall", List(14) { "Backup $it" to "Made by Peanuts, 12 files" }, 3) {}; popup("choose")
+        chooseView(activity, null); popup("view", keep = true)
         open("many", listOf(text(180)) + List(14) { row(it) }, "Cancel", "Add a file\u2026", "Done", keep = true)
         open("text", listOf(text(1200)), "Cancel", "Bring its saves over", "Choose another")
         open("several", List(14) { row(it, it % 3 == 0) }, "Cancel", "Add a file\u2026", "Done", several = true, keep = true, title = "DLC that goes in")

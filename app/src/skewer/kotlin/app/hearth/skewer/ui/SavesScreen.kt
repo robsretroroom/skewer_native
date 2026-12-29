@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.graphics.BitmapFactory
 import android.view.KeyEvent
@@ -146,7 +147,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                     Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(18.dp)).background(own(Color(0xFF1F120C)))) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     val (wide, near) = fireHalos(pal)
                     val at = "You start where the game saved, not at this exact moment."
-                    val big = fireTitle(24.sp, if (light) pal.onArt().text else own(Color(0xFFFFF3E6))); val small = fireText(13.sp, if (light) pal.onArt().text else own(Color(0xFFE8C9AE)), FontWeight.Normal)
+                    val big = fireTitle(FireType.CARD_TITLE, if (light) pal.onArt().text else own(Color(0xFFFFF3E6))); val small = fireText(FireType.SMALL, if (light) pal.onArt().text else own(Color(0xFFE8C9AE)))
                     for ((words, style) in listOf(now.whenIt to big, at to small)) Box {
                         if (light) BasicText(words, Modifier.clearAndSetSemantics {}, style = style.copy(shadow = wide))
                         BasicText(words, style = if (light) style.copy(shadow = near) else style)
@@ -156,14 +157,14 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
             Column(Modifier.width(panel).fillMaxHeight().sheet(pal).clickable(remember { MutableInteractionSource() }, null) {}) {
                 Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        BasicText("Go back to a save", style = fireTitle(24.sp, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        BasicText(if (saves.isEmpty()) "None yet" else "The newest ones, and the ones you keep", style = fireText(13.sp, pal.sub, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText("Go back to a save", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText(if (saves.isEmpty()) "None yet" else "The newest ones, and the ones you keep", style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val c = clock()
-                    BasicText(c.time, style = fireText(13.sp, pal.text, FontWeight.SemiBold))
-                    if (c.battery != null) BasicText("${c.battery}%", Modifier.padding(start = 8.dp), style = fireText(13.sp, pal.sub, FontWeight.SemiBold))
+                    BasicText(c.time, style = fireText(FireType.SMALL, pal.text, FontWeight.SemiBold))
+                    if (c.battery != null) BasicText("${c.battery}%", Modifier.padding(start = 8.dp), style = fireText(FireType.SMALL, pal.sub, FontWeight.SemiBold))
                 }
-                if (saves.isEmpty()) BasicText("When the game saves, Skewer keeps a copy with its picture. It shows up here.", Modifier.padding(22.dp).weight(1f), style = fireText(15.sp, pal.sub, FontWeight.Normal))
+                if (saves.isEmpty()) BasicText("When the game saves, Skewer keeps a copy with its picture. It shows up here.", Modifier.padding(22.dp).weight(1f), style = fireText(FireType.BODY, pal.sub))
                 else LazyColumn(Modifier.weight(1f).fillMaxWidth().fireListFade(list), list, contentPadding = PaddingValues(start = 18.dp, end = 20.dp, top = 12.dp + FireSkewerRailSpec.TOP, bottom = FireSkewerRailSpec.BOTTOM), verticalArrangement = Arrangement.spacedBy(gap)) {
                     itemsIndexed(saves, key = { _, s -> s.name }) { i, s ->
                         val open = i == at
@@ -180,15 +181,15 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                                         val b = picture(s.picture)
                                         if (!open || upright()) Box(Modifier.size(72.dp, 41.dp).clip(RoundedCornerShape(8.dp)).background(pal.coal)) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                                         Column(Modifier.weight(1f)) {
-                                            BasicText(s.whenIt, style = fireText(15.sp, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            BasicText(s.kind, style = fireText(12.sp, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            BasicText(s.whenIt, style = fireText(FireType.BODY, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            BasicText(s.kind, style = fireText(FireType.CAPS, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
-                                        if (s.kept && s.guard) { FireEmberDot(true, pal, size = 7.dp); BasicText("Kept", style = fireText(12.sp, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.SemiBold)) }
+                                        if (s.kept && s.guard) { FireEmberDot(true, pal, size = 7.dp); BasicText("Kept", style = fireText(FireType.CAPS, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.SemiBold)) }
                                     }
                                     if (open) {
-                                        BasicText(why ?: "The game closes and starts again from this save. Your save of now stays here too.", style = fireText(12.sp, fireInk(f, if (why != null) pal.onFocusAccent else pal.onFocusSub, pal.sub, anim), FontWeight.Normal).copy(lineHeight = 17.sp))
+                                        BasicText(why ?: "The game closes and starts again from this save. Your save of now stays here too.", style = fireText(FireType.CAPS, fireInk(f, if (why != null) pal.onFocusAccent else pal.onFocusSub, pal.sub, anim)).copy(lineHeight = 17.sp))
                                         Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50)).background(if (f) pal.onFocus else pal.accent), contentAlignment = Alignment.Center) {
-                                            BasicText("Go back to this save", style = fireText(14.sp, if (f) pal.focusFill else pal.onAccent, FontWeight.Bold), maxLines = 1)
+                                            BasicText("Go back to this save", style = fireText(FireType.HINT, if (f) pal.focusFill else pal.onAccent, FontWeight.Bold), maxLines = 1)
                                         }
                                     }
                                 }
