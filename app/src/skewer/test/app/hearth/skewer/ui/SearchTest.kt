@@ -74,8 +74,8 @@ class SearchTest : Shots() {
 
     /** A 4:3 screen with a controller: the button and the hints share the bar. */
     @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun square() {
-        SkewerLook.controller(activity, app.hearth.skewer.firelight.FireControllerMode.On.ordinal); keysOnly(); fill()
-        shot("home-43", w = 960, h = 720, look = { v -> assertTrue("${Room.labels(v)}", Room.labels(v).any { it.startsWith("Builds") } && "Start, Menu" in hints(v)) }) { HomeScreen(home) {} }
+        keysOnly(); SkewerLook.controller(activity, app.hearth.skewer.firelight.FireControllerMode.On.ordinal); fill()
+        shot("home-43", w = 960, h = 720, look = { v -> assertTrue("${Room.labels(v)}", Room.labels(v).any { it.startsWith("Builds") } && "A, Play" in hints(v) && "Start, Menu" in hints(v)) }) { HomeScreen(home) {} }
     }
 
     /** A phone without a controller: Builds, Search and Menu at the bottom, and the header has neither of the two. */

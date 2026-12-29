@@ -325,7 +325,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         // a phone without a controller has no hints: the same three buttons stand there in every app
         bar = if (!touchRow) null else ({
             FireTouchBar(
-                listOf(FireTouchItem("Builds", FireIcons.layers, work, progress), FireTouchItem("Search", FireIcons.search), FireTouchItem("Menu", FireIcons.list)), pal, focused = barOn.takeIf { it >= 0 }, animate = anim,
+                listOf(FireTouchItem("Builds", FireIcons.layers, work, progress), FireTouchItem("Search", FireIcons.search), FireTouchItem("Menu", FireIcons.more)), pal, focused = barOn.takeIf { it >= 0 }, animate = anim,
                 itemModifier = { i -> Modifier.then(if (i == 0) Modifier else Modifier.tourSpot("buttons", i)).upTo { back(HomeState.at) }.pressed({ when (i) { 0 -> actions.builds(); 1 -> HomeState.search = true; else -> HomeState.start = true } }) { if (it) barOn = i else if (barOn == i) barOn = -1 } },
             )
         }),
