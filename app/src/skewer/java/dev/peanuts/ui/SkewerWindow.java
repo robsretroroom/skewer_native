@@ -71,6 +71,7 @@ final class SkewerWindow {
                 b.setLayoutParams(l);
             }
         }
+        tall(d);
     }
 
     /** A list in such a window looks like the kit's rows: clear of the window's edges, the chosen one with a lit ember, the others with a coal, and the row with the focus filled */
@@ -81,7 +82,8 @@ final class SkewerWindow {
         l.setDividerHeight(PUi.dp(a, 2));
         l.setPadding(PUi.dp(a, Sheet.SIDE), l.getPaddingTop(), PUi.dp(a, Sheet.SIDE), l.getPaddingBottom());
         l.setClipToPadding(true);
-        l.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        l.setVerticalScrollBarEnabled(false);   // its ends fade, as the kit's lists
+        l.setScrollIndicators(0);
         l.setVerticalFadingEdgeEnabled(true);
         l.setFadingEdgeLength(PUi.dp(a, 24));
         l.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
@@ -111,6 +113,20 @@ final class SkewerWindow {
             @Override public void onViewAttachedToWindow(View v) { l.getViewTreeObserver().addOnPreDrawListener(follow); }
             @Override public void onViewDetachedFromWindow(View v) { l.getViewTreeObserver().removeOnPreDrawListener(follow); focus.off(); }
         });
+    }
+
+    /** The buttons keep their full height, and what stands above them gives way: Android squeezes them under a long list */
+    private static void tall(AlertDialog d) {
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            Button b = d.getButton(which);
+            if (b == null || b.getVisibility() != View.VISIBLE || !(b.getParent() instanceof ViewGroup)) continue;
+            ViewGroup bar = (ViewGroup) b.getParent();
+            bar.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int high = bar.getMeasuredHeight();
+            bar.setMinimumHeight(high);
+            if (bar.getParent() instanceof ViewGroup) ((ViewGroup) bar.getParent()).setMinimumHeight(high);
+            return;
+        }
     }
 
     /** Several can be chosen: "Done", and how many at the left of the buttons, as in Skewer's own window */

@@ -272,8 +272,17 @@ private fun ColumnScope.LongList(s: RowsState, lines: List<Line>) {
     val last = lines.lastOrNull { it.stops }
     RowsState.inSight = { true }
     LaunchedEffect(s, s.laid.title) { val i = lines.indexOfFirst { it === s.now }; if (i > 3) state.scrollToItem(i - 1) }
+    // its rows can change by themselves (notes that open, a driver that arrives): the one with the focus then comes back into sight
+    val air = with(androidx.compose.ui.platform.LocalDensity.current) { FireSpec.LIST_AIR.toPx() }
+    val place = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    LaunchedEffect(lines) {
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+        for (i in 0 until 60) { if (!state.isScrollInProgress) break; androidx.compose.runtime.withFrameNanos { } }
+        val by = outOfSight(place[0], air)
+        if (by != 0f) { if (anim) state.animateScrollBy(by) else state.scrollBy(by) }
+    }
     androidx.compose.foundation.lazy.LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().watched({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }).fireListFade(state), state, verticalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { place[0] = it }.watched({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }).fireListFade(state), state, verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(lines.size) { i ->
             val l = lines[i]
@@ -491,6 +500,13 @@ internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
         }
     }
 }
+/** How far the list at [p] has to scroll so that the row with the focus stands clear of its ends; 0 when it does, or when the focus is elsewhere. */
+private fun outOfSight(p: androidx.compose.ui.layout.LayoutCoordinates?, air: Float): Float {
+    val c = Focused.place
+    if (p == null || c == null || !p.isAttached || !c.isAttached || !RowsState.held) return 0f
+    val b = p.localBoundingBoxOf(c, clipBounds = false)
+    return if (b.center.x !in 0f..p.size.width.toFloat() || b.height <= 0f) 0f else app.hearth.skewer.firelight.fireAirScroll(b.top, b.height, p.size.height.toFloat(), air)
+}
 /** The same for a list whose rows can grow or shrink by themselves (a download that ends, notes that open): the row with the focus then comes back into sight. */
 @Composable internal fun Modifier.watched(s: ScrollState): Modifier {
     val air = with(androidx.compose.ui.platform.LocalDensity.current) { FireSpec.LIST_AIR.toPx() }
@@ -499,11 +515,7 @@ internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
     LaunchedEffect(s.maxValue) {
         if (s.maxValue !in 1 until Int.MAX_VALUE) return@LaunchedEffect
         androidx.compose.runtime.withFrameNanos { }
-        val p = list[0]; val c = Focused.place
-        if (p == null || c == null || !p.isAttached || !c.isAttached || !RowsState.held) return@LaunchedEffect
-        val b = p.localBoundingBoxOf(c, clipBounds = false)
-        if (b.center.x !in 0f..p.size.width.toFloat() || b.height <= 0f) return@LaunchedEffect
-        val by = app.hearth.skewer.firelight.fireAirScroll(b.top, b.height, p.size.height.toFloat(), air)
+        val by = outOfSight(list[0], air)
         if (by != 0f) { if (anim) s.animateScrollBy(by) else s.scrollBy(by) }
     }
     return watched({ s.value }, { s.maxValue - s.value }).onGloballyPositioned { list[0] = it }

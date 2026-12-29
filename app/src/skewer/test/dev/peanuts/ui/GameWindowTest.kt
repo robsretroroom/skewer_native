@@ -37,11 +37,11 @@ class GameWindowTest : Shots() {
 
             var one = 1
             val pick = sheet("Frame rate limit").setSingleChoiceItems(arrayOf("The game's own", "60 fps", "30 fps"), one) { _, i -> one = i }.setNegativeButton("Cancel", null).show()
-            see(pick, "gamewin-$look-one", 480); row(pick, look); pick.dismiss()
+            see(pick, "gamewin-$look-one", 480); tall(pick, look); row(pick, look); pick.dismiss()
 
             val items = Array(16) { "Button ${it + 1}" }; val on = BooleanArray(16) { it % 5 == 0 }; var done = 0
             val many = sheet("Presses").setMultiChoiceItems(items, on) { _, i, v -> on[i] = v }.setPositiveButton("OK") { _, _ -> done++ }.setNegativeButton("Cancel", null).show()
-            see(many, "gamewin-$look-several", 560); row(many, look)
+            see(many, "gamewin-$look-several", 560); tall(many, look); row(many, look)
             assertEquals("Done", many.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
             val number = { (many.getButton(AlertDialog.BUTTON_POSITIVE).parent as android.view.ViewGroup).getChildAt(0) as TextView }
             assertEquals("also the ones further down count", "4 selected", number().text.toString())
@@ -50,6 +50,16 @@ class GameWindowTest : Shots() {
             many.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus(); see(many, "gamewin-$look-several-done", 560)
             assertTrue("$look: the row gave its fill back", (0 until many.listView.childCount).none { filled(many.listView.getChildAt(it)) })
             key(many, KeyEvent.KEYCODE_BUTTON_START); assertEquals("Start is Done", 1, done); assertTrue(!many.isShowing)
+        }
+    }
+
+    /** Every button in its full height, also under a list too long for the window. */
+    private fun tall(d: AlertDialog, look: String) {
+        for (w in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE)) {
+            val b = d.getButton(w) ?: continue
+            if (b.visibility != View.VISIBLE) continue
+            val r = android.graphics.Rect(); assertTrue(b.getGlobalVisibleRect(r))
+            assertTrue("$look: ${b.text} shows ${r.height()} of ${b.height}", r.height() == b.height && b.height >= PUi.dp(activity, 44f))
         }
     }
 
