@@ -190,6 +190,8 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val body = if (head != null) rows.filter { it.kind != PageItem.TEXT } else rows
     val stops = body.filter { it.stops || it.kind == PageItem.TEXT }
     val first = say.chosen ?: body.firstOrNull { it.item.picked == true && !f.several } ?: body.firstOrNull { it.stops && (it.item.does || f.buttons.none { b -> b.careful }) }
+    val number = "${body.count { it.item.picked == true }} selected"
+    val narrow = upright()   // there the buttons need the whole width: the number stands over them
     val main = f.buttons.lastOrNull { it.main }
     val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main   // careful: Cancel first
     SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
@@ -215,9 +217,10 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                         }
                     }
                 }
+                if (f.several && narrow) BasicText(number, Modifier.padding(top = 10.dp), style = fireText(14.sp, pal.sub), maxLines = 1)
             }),
         ) {
-            if (f.several) BasicText("${body.count { it.item.picked == true }} selected", Modifier.weight(1f), style = fireText(14.sp, pal.sub), maxLines = 1)
+            if (f.several && !narrow) BasicText(number, Modifier.weight(1f), style = fireText(14.sp, pal.sub), maxLines = 1)
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
                     FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)

@@ -59,6 +59,7 @@ open class WindowsTest : Shots() {
             Focused.click!!.invoke(); settle(800)
             assertTrue("A changes the row", !on[0]); assertTrue("and the window stays", Popups.top(activity) === p)
             assertEquals(1, Room.windows(v).size)
+            assertTrue("the number: ${Room.texts(v)}", "0 selected" in Room.texts(v))
             keys!!.start!!.invoke(); assertEquals("Start is Done", 1, done)
         }) { Box { PopupHost(activity) { keys = it } } }
         Popups.open.clear()

@@ -539,7 +539,7 @@ private fun card(l: Line, items: List<PageItem>): Line {
     val add = items.indexOfFirst { it.title == "Add a user" }
     val at = items.indexOfFirst { it.title == l.item.title }
     if (l.kind != PageItem.ROW || add < 0 || at < 0 || at > add) return l
-    return Line(l.item, if (at == add) "Add" else l.title, if (at == add) null else l.sub ?: l.value.ifEmpty { null }, "", "Has saves of their own.", l.name, null, false, l.acts, card = true)
+    return Line(l.item, if (at == add) "Add" else l.title, if (at == add) null else l.sub ?: l.value.ifEmpty { null }, "", if (at == add) "Every player has saves of their own. Up to eight." else "Has saves of their own.", l.name, null, false, l.acts, card = true)
 }
 
 /** One of the deeper pages: Peanuts' header (Back, the name) is Skewer's own; drawings and longer texts go beside the list, loose buttons into the bar. */
