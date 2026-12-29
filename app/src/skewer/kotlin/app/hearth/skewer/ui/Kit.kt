@@ -86,6 +86,8 @@ internal object Focused {
     /** The focus target that was focused last, so a popup that closes hands the focus back to what opened it; and where on the screen it is. */
     var last: FocusRequester? = null
     var bounds: androidx.compose.ui.geometry.Rect? = null
+    /** The same item itself, for where it is now. */
+    var place: androidx.compose.ui.layout.LayoutCoordinates? = null
     /** Counts what answered a button: a press of the D-pad after which it stands still led nowhere, and sounds like the end. */
     var answers = 0
     /** The buttons pressed so far, whatever they did. */
@@ -109,12 +111,13 @@ internal fun Modifier.pressed(
     SideEffect { if (on && focus != null && Focused.who !== focus && Focused.last === own) Focused.who = focus }
     DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; if (Focused.who === own || Focused.who === focus) Focused.who = null; RowsState.held = false; onFocus(false) } } }
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own)
-        .onGloballyPositioned { spot[0] = it; if (on) Focused.bounds = it.boundsInRoot() }
+        .onGloballyPositioned { spot[0] = it; if (on) { Focused.bounds = it.boundsInRoot(); Focused.place = it } }
         .onFocusChanged {
             if (it.isFocused && !on) {
                 Focused.answers++
                 Focused.who = focus ?: own
                 Focused.last = own
+                Focused.place = spot[0]
                 Focused.bounds = spot[0]?.takeIf { c -> c.isAttached }?.boundsInRoot()
                 if (focus != null) Focused.wanted = focus
                 if (Focused.moved) { FireSounds.play(FireSound.Move); Focused.moved = false }

@@ -62,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.unit.sp
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireAboutPanel
@@ -482,10 +481,11 @@ internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
     val reach = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
     return this.onGloballyPositioned { p ->
         RowsState.fade = {
-            val b = Focused.bounds
-            if (!p.isAttached || b == null || !RowsState.held) null else p.boundsInRoot().let { r ->
-                if (b.height < 1f) "out of sight" else if (b.center.x !in r.left..r.right || b.center.y !in r.top..r.bottom || b.height + 2 * reach > r.height) null
-                else if (b.top - r.top < minOf(reach, above().toFloat()) - 1f || r.bottom - b.bottom < minOf(reach, below().toFloat()) - 1f) "$b in $r, ${above()} above, ${below()} below" else null
+            val c = Focused.place
+            if (!p.isAttached || c == null || !c.isAttached || !RowsState.held) null else {
+                val b = p.localBoundingBoxOf(c, clipBounds = false); val high = p.size.height
+                if (b.center.x !in 0f..p.size.width.toFloat() || b.height + 2 * reach > high) null
+                else if (b.top < minOf(reach, above().toFloat()) - 1f || high - b.bottom < minOf(reach, below().toFloat()) - 1f) "from ${b.top} to ${b.bottom} of $high, ${above()} above, ${below()} below" else null
             }
         }
     }

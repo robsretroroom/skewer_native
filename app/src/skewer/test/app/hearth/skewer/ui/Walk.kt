@@ -62,7 +62,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
             if (skip == null || !skip.containsMatchIn(title)) {
                 // the row with the focus stands clear of the list's soft fade once the list has come to rest
                 var waits = 0
-                while (RowsState.fade() != null && waits++ < 30) idle(40)
+                while (RowsState.fade() != null && waits++ < 30) { if (page == "MiiEditor") println("STATE STEP $title $waits ${RowsState.fade()} | ${RowsState.focused}"); idle(40) }
                 RowsState.fade()?.let { wrong += "$page, $title: the row with the focus stands in the fade: $it" }
                 if (!RowsState.inSight()) println("STATE SIGHT $page | $title | ${RowsState.where()}")
                 SkewerMessage.gone(); l.send(KeyEvent.KEYCODE_BUTTON_A)
