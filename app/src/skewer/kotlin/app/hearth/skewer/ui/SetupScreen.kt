@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.layout.layout
 import app.hearth.skewer.firelight.FireController
 import app.hearth.skewer.firelight.FireSettingRow
 import app.hearth.skewer.firelight.FireSettingValue
