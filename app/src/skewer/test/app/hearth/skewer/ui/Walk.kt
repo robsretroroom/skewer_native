@@ -15,10 +15,10 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
         /** The view whose frames are drawn: Compose lays out as it draws, and no window draws here. */
         var view: android.view.View? = null
         private val paper = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888))
-        fun idle(ms: Long) = repeat((ms / 20).toInt().coerceAtLeast(1)) {
+        fun idle(ms: Long) = repeat((ms / 10).toInt().coerceAtLeast(1)) {   // shorter than a frame: a real screen lays out after each one, and with two in between a list scrolls too far
             val apply = { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
             apply(); view?.takeIf { v -> v.isAttachedToWindow && v.width > 0 }?.let { v -> runCatching { v.draw(paper) } }; apply()
-            shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(8)
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(10)); Thread.sleep(4)
         }
         fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(28)
         fun keys() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
@@ -62,7 +62,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>) {
             if (skip == null || !skip.containsMatchIn(title)) {
                 // the row with the focus stands clear of the list's soft fade once the list has come to rest
                 var waits = 0
-                while (RowsState.fade() != null && waits++ < 30) { if (page == "MiiEditor") println("STATE STEP $title $waits ${RowsState.fade()} | ${RowsState.focused}"); idle(40) }
+                while (RowsState.fade() != null && waits++ < 30) idle(40)
                 RowsState.fade()?.let { wrong += "$page, $title: the row with the focus stands in the fade: $it" }
                 if (!RowsState.inSight()) println("STATE SIGHT $page | $title | ${RowsState.where()}")
                 SkewerMessage.gone(); l.send(KeyEvent.KEYCODE_BUTTON_A)

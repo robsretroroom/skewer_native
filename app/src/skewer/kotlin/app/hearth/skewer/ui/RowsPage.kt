@@ -484,7 +484,7 @@ internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
             val c = Focused.place
             if (!p.isAttached || c == null || !c.isAttached || !RowsState.held) null else {
                 val b = p.localBoundingBoxOf(c, clipBounds = false); val high = p.size.height
-                if (b.center.x !in 0f..p.size.width.toFloat() || b.height + 2 * reach > high) null
+                if (b.center.x !in 0f..p.size.width.toFloat() || b.center.y < 0 && above() == 0 || b.center.y > high && below() == 0 || b.height + 2 * reach > high) null
                 else if (b.top < minOf(reach, above().toFloat()) - 1f || high - b.bottom < minOf(reach, below().toFloat()) - 1f) "from ${b.top} to ${b.bottom} of $high, ${above()} above, ${below()} below" else null
             }
         }
