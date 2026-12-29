@@ -97,7 +97,7 @@ page touch-colors dev.peanuts.app.TouchColors; key BUTTON_B
 page touch-skins dev.peanuts.app.TouchSkins; key BUTTON_B
 page check dev.peanuts.app.ReadinessActivity; sleep 6; shot dev-check-done; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot dev-check-down; key BUTTON_B
 page miis dev.peanuts.mii.MiiActivity; sleep 4; shot dev-miis; key BUTTON_A; sleep 4; shot dev-mii-edit
-"$adb" shell settings put global animator_duration_scale 1; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do key DPAD_DOWN; done; shot dev-mii-row; key BUTTON_A; sleep 1; shot dev-mii-open; key BUTTON_B; sleep 2; shot dev-mii-row-back; key DPAD_DOWN; sleep 1; shot dev-mii-row-next; key DPAD_DOWN; sleep 1; shot dev-mii-row-next2; "$adb" shell settings put global animator_duration_scale 0
+"$adb" shell settings put global animator_duration_scale 1; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do key DPAD_DOWN; done; shot dev-mii-row; key BUTTON_A; sleep 1; shot dev-mii-open; key BUTTON_B; sleep 2; shot dev-mii-row-back; key DPAD_DOWN; sleep 1; shot dev-mii-row-next; key DPAD_DOWN; sleep 1; shot dev-mii-row-next2; key DPAD_UP DPAD_UP; "$adb" shell settings put global animator_duration_scale 0; sleep 1; key BUTTON_A; sleep 1; key BUTTON_B; sleep 2; shot dev-mii-still-back; key DPAD_DOWN; sleep 1; shot dev-mii-still-next; key DPAD_DOWN; sleep 1; shot dev-mii-still-next2
 key BACK; key BUTTON_B
 page picture dev.peanuts.users.PictureActivity; key BUTTON_B
 page who dev.peanuts.users.WhoPlaysActivity; key BUTTON_B
