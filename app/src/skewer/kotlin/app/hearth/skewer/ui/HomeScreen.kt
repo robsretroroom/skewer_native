@@ -342,8 +342,8 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             }
             view == 1 -> GameList(shown, stay.now, lazy, stay.spot, stay.on, stay.tap, stay.options)
             upShow -> UprightShowcase(shown, shown.indexOfFirst { it.id == game?.id }.coerceAtLeast(0), last?.id, spot("showcase"), { i -> on(shown[i]) }, { tap(it) }, { favorite(it) }) { HomeState.options = it }
-            showcase -> Showcase(shown, game ?: shown.first(), last, row, ::spot, on, ::tap, if (build) ({ BuildBar(list, actions, Modifier) }) else null) { HomeState.options = it }
-            else -> CoverGrid(list, grid, header = if (goOn != null || update != null || queue != null) ({ TopCards(goOn, update, queue, { focused = it; HomeState.at = it }, ::spot, { start(it) }, { HomeState.options = it }) }) else null, ::spot, on, ::tap) { HomeState.options = it }
+            showcase -> CoversAir { Showcase(shown, game ?: shown.first(), last, row, ::spot, on, ::tap, if (build) ({ BuildBar(list, actions, Modifier) }) else null) { HomeState.options = it } }
+            else -> CoversAir { CoverGrid(list, grid, header = if (goOn != null || update != null || queue != null) ({ TopCards(goOn, update, queue, { focused = it; HomeState.at = it }, ::spot, { start(it) }, { HomeState.options = it }) }) else null, ::spot, on, ::tap) { HomeState.options = it } }
         }
     }
 }

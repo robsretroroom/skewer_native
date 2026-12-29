@@ -67,7 +67,7 @@ key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTO
 key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot emu-accent; key BUTTON_A; sleep 3; shot emu-accent-blue; key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT BUTTON_A; sleep 3; shot emu-accent-back; key DPAD_UP
 for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done
 key BUTTON_R1 BUTTON_R1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-system; key BUTTON_A; sleep 1; shot emu-about; key BUTTON_B BUTTON_A; sleep 1; shot emu-system-back
-key BUTTON_B; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do key DPAD_UP; done; for i in 1 2 3 4 5 6; do key DPAD_DOWN; done; shot emu-system-rows
+key BUTTON_B; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do key DPAD_UP; done; for i in 1 2 3 4 5 6; do key DPAD_DOWN; done; shot emu-system-rows; for i in 1 2 3 4 5 6; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-system-rows-$i"; done
 key BUTTON_B BUTTON_B BUTTON_B
 "$adb" shell cmd window user-rotation lock 1; sleep 4; shot emu-up-home   # held upright
 key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1; shot emu-up-card

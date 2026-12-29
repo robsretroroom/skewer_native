@@ -61,6 +61,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.unit.sp
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireAboutPanel
@@ -134,7 +136,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     /** Worked out once for every change, not for every row that asks. */
     val now: Line? by androidx.compose.runtime.derivedStateOf { all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: (if (p.key == FIGURE) laid.lines.firstOrNull { it.kind == PageItem.TEXT } else null) ?: laid.bar.firstOrNull() }
 
-    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false; /** Whether the row with the focus is where one can see it. */ internal var inSight: () -> Boolean = { true }; internal var where: () -> String = { "" } }
+    companion object { /** The row or button with the focus, for the walk test. */ internal var focused = ""; /** Whether a row or button of a page really has it. */ internal var held = false; /** Whether the row with the focus is where one can see it. */ internal var inSight: () -> Boolean = { true }; internal var where: () -> String = { "" }; /** How the row with the focus stands in the fade of its list, null when it is clear of it ([watched]). */ internal var fade: () -> String? = { null } }
     fun on(l: Line) {
         focused = l.title; held = true; at = id(l)
         if (!inside) lastRow[key(p)] = id(l)
@@ -271,7 +273,7 @@ private fun ColumnScope.LongList(s: RowsState, lines: List<Line>) {
     RowsState.inSight = { true }
     LaunchedEffect(s, s.laid.title) { val i = lines.indexOfFirst { it === s.now }; if (i > 3) state.scrollToItem(i - 1) }
     androidx.compose.foundation.lazy.LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().fireEdgeFade({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }, 24.dp), state, verticalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.weight(1f).fillMaxWidth().watched({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }).fireEdgeFade({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }, 24.dp), state, verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(lines.size) { i ->
             val l = lines[i]
@@ -474,12 +476,28 @@ internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modif
     }
 }
 
+/** Lets the walk test see whether the row with the focus stands clear of this list's fade; [above] and [below]: how much more of the list lies there. */
+@Composable
+internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
+    val reach = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+    return this.onGloballyPositioned { p ->
+        RowsState.fade = {
+            val b = Focused.bounds
+            if (!p.isAttached || b == null || !RowsState.held) null else p.boundsInRoot().let { r ->
+                if (b.height < 1f) "out of sight" else if (b.center.x !in r.left..r.right || b.center.y !in r.top..r.bottom || b.height + 2 * reach > r.height) null
+                else if (b.top - r.top < minOf(reach, above().toFloat()) - 1f || r.bottom - b.bottom < minOf(reach, below().toFloat()) - 1f) "$b in $r, ${above()} above, ${below()} below" else null
+            }
+        }
+    }
+}
+@Composable internal fun Modifier.watched(s: ScrollState) = watched({ s.value }, { s.maxValue - s.value })
+
 /** The list in its glass panel, whose ends fade where more of it lies, and the panel beside it. */
 @Composable
 internal fun ColumnScope.ListAndAside(state: ScrollState?, aside: (@Composable () -> Unit)?, frame: Modifier = Modifier, rows: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 6.dp, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
         Column(
-            Modifier.weight(1f).fillMaxHeight().then(frame).fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).then(if (state != null) Modifier.fireListFade(state).verticalScroll(state) else Modifier),
+            Modifier.weight(1f).fillMaxHeight().then(frame).fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).then(if (state != null) Modifier.watched(state).fireListFade(state).verticalScroll(state) else Modifier),
             verticalArrangement = Arrangement.spacedBy(2.dp), content = rows,
         )
         aside?.invoke()
@@ -489,7 +507,7 @@ internal fun ColumnScope.ListAndAside(state: ScrollState?, aside: (@Composable (
 /** Only the panel with its list. */
 @Composable
 internal fun ColumnScope.ListPanel(state: ScrollState, rows: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.weight(1f).fillMaxWidth().fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).fireListFade(state).verticalScroll(state),
+    Modifier.weight(1f).fillMaxWidth().fireGlass(LocalFire.current, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(8.dp).watched(state).fireListFade(state).verticalScroll(state),
     verticalArrangement = Arrangement.spacedBy(2.dp), content = rows,
 )
 

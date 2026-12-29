@@ -187,7 +187,8 @@ class SkewerBackupTest {
         prefs("launcher").edit().putInt("fps_cap@$a", 40).commit(); assertTrue(again(t0 + week) != null); assertNull(again(t0 + 2 * week))
         inApp("touch-frames/own.jpg").put("JPG another"); assertTrue("a picture", again(t0 + 2 * week) != null)
         inApp("amiibo/own/$figure/common.txt").put("writes=9\n"); assertTrue("an amiibo", again(t0 + 3 * week) != null)
-        File(hearth, "Backups/Artwork/skewer").listFiles()!!.first().delete(); assertNull("a picture that is gone there comes back, and that is no change", again(t0 + 4 * week)); assertEquals(4, File(hearth, "Backups/Artwork/skewer").listFiles()!!.size)
+        fun there() = File(hearth, "Backups/Artwork/skewer").listFiles()!!.first { it.readText() == "JPG another" }
+        there().delete(); assertNull("a picture that is gone there comes back, and that is no change", again(t0 + 4 * week)); assertTrue(there().isFile)
         assertTrue("Back up now always makes one", SkewerBackup.write(c, hearth, Date(t0 + 5 * week)) != null)
     }
 
