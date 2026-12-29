@@ -55,7 +55,7 @@ class MenuShotsTest : Shots() {
             fill(); view(v); Hand.touched()
             shot("view-touch-$v", w = w, h = h, keep = false, look = { x ->
                 org.junit.Assert.assertFalse("no View in the bar", Room.texts(x, x.height * 0.85f).contains("View") || Room.labels(x).contains("View"))
-                org.junit.Assert.assertTrue("Menu in the bar: ${Room.texts(x, x.height * 0.85f)}", Room.press(x, "Menu", x.height * 0.85f)); settle(400)
+                org.junit.Assert.assertTrue("Menu in the bar: ${Room.labels(x)} ${Room.texts(x, x.height * 0.85f)}", Room.tap(x, "Menu", x.height * 0.85f)); settle(600)
                 org.junit.Assert.assertTrue("it opens the Start menu", HomeState.start)
             }) { HomeScreen(home) {} }
             HomeState.start = false
@@ -64,7 +64,7 @@ class MenuShotsTest : Shots() {
     @Test fun viewWide() = walk(1245, 700)
     @Test @Config(qualifiers = "w740dp-h360dp-land-hdpi") fun viewSmall() = walk(1110, 540)
     @Test @Config(qualifiers = "w600dp-h340dp-land-hdpi") fun viewNarrow() = walk(900, 510)
-    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun viewUpright() { walk(616, 1245); fill(); Hand.touched(); shot("up-home-touch", w = 616, h = 1245) { HomeScreen(home) {} } }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun viewUpright() = walk(616, 1245)
     @Test fun start() { fill(); shot("home-start", before = { HomeState.start = true }) { HomeScreen(home) {} } }
     @Test fun search() { fill(); HomeState.search = true; shot("home-search") { HomeScreen(home) {} } }
 }

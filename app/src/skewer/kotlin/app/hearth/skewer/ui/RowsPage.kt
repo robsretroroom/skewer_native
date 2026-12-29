@@ -12,6 +12,8 @@ import app.hearth.skewer.firelight.FireHintKey
 import app.hearth.skewer.firelight.FireFocusKind
 import app.hearth.skewer.firelight.FireBarTrack
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -489,7 +491,23 @@ internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
         }
     }
 }
-@Composable internal fun Modifier.watched(s: ScrollState) = watched({ s.value }, { s.maxValue - s.value })
+/** The same for a list whose rows can grow or shrink by themselves (a download that ends, notes that open): the row with the focus then comes back into sight. */
+@Composable internal fun Modifier.watched(s: ScrollState): Modifier {
+    val air = with(androidx.compose.ui.platform.LocalDensity.current) { FireSpec.LIST_AIR.toPx() }
+    val anim = LocalAnim.current
+    val list = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    LaunchedEffect(s.maxValue) {
+        if (s.maxValue !in 1 until Int.MAX_VALUE) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        val p = list[0]; val c = Focused.place
+        if (p == null || c == null || !p.isAttached || !c.isAttached || !RowsState.held) return@LaunchedEffect
+        val b = p.localBoundingBoxOf(c, clipBounds = false)
+        if (b.center.x !in 0f..p.size.width.toFloat() || b.height <= 0f) return@LaunchedEffect
+        val by = app.hearth.skewer.firelight.fireAirScroll(b.top, b.height, p.size.height.toFloat(), air)
+        if (by != 0f) { if (anim) s.animateScrollBy(by) else s.scrollBy(by) }
+    }
+    return watched({ s.value }, { s.maxValue - s.value }).onGloballyPositioned { list[0] = it }
+}
 
 /** The list in its glass panel, whose ends fade where more of it lies, and the panel beside it. */
 @Composable

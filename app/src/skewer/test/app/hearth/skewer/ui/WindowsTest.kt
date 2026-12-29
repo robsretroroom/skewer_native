@@ -48,6 +48,7 @@ open class WindowsTest : Shots() {
 
     /** Several can be chosen: A changes a row and the window stays, Start is Done, and the number stands beside the buttons. */
     @Test fun several() {
+        keysOnly()   // before the screen is there: a controller is in use
         val on = booleanArrayOf(true, false, false); var done = 0
         val rows = { List(3) { i -> row(i, on[i]).also { it.act = Runnable { on[i] = !on[i] } } } }
         val p = Popup(activity, { PopupFacts("DLC that goes in", rows(), listOf(PopupButton("Cancel", false, true, false) {}, PopupButton("Done", true, true, false) { done++ }), -1).also { it.several = true } }) {}
