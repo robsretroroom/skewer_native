@@ -55,7 +55,7 @@ class MenuShotsTest : Shots() {
             fill(); view(v); Hand.touched()
             shot("view-touch-$v", w = w, h = h, keep = false, look = { x ->
                 org.junit.Assert.assertFalse("no View in the bar", Room.texts(x, x.height * 0.85f).contains("View") || Room.labels(x).contains("View"))
-                org.junit.Assert.assertTrue("Menu in the bar: ${Room.labels(x)} ${Room.texts(x, x.height * 0.85f)}", Room.tap(x, "Menu", x.height * 0.85f)); settle(600)
+                org.junit.Assert.assertTrue("Menu in the bar: ${Room.labels(x)} ${Room.texts(x, x.height * 0.85f)}", Room.tap(x, "Menu", x.height * 0.85f) { settle(80) }); settle(600); println("STATE START $w ${HomeState.start}")
                 org.junit.Assert.assertTrue("it opens the Start menu", HomeState.start)
             }) { HomeScreen(home) {} }
             HomeState.start = false
