@@ -21,7 +21,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class GameWindowTest : Shots() {
-    @org.junit.Before fun watch() { val m = Thread.currentThread(); Thread { Thread.sleep(60_000); java.io.File("build/test-results/testReleaseUnitTest/hang.txt").writeText((0 until 6).joinToString("\n") { Thread.sleep(300); "STATE HANG " + m.stackTrace.take(70).joinToString(" / ") { x -> x.className.substringAfterLast('.') + "." + x.methodName + ":" + x.lineNumber } }); Runtime.getRuntime().halt(1) }.also { it.isDaemon = true }.start() }
     private fun sheet(title: String) = Sheet(activity, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game).setTitle(title)
     private fun filled(v: View?) = ((v?.background as? GradientDrawable)?.color?.defaultColor ?: 0) == SkewerMenuLook.fill
     private fun see(d: AlertDialog, name: String, h: Int) { settle(); print(name, d.window!!.decorView, 840, h) }
@@ -38,7 +37,7 @@ class GameWindowTest : Shots() {
 
             var one = 1
             val pick = sheet("Frame rate limit").setSingleChoiceItems(arrayOf("The game's own", "60 fps", "30 fps"), one) { _, i -> one = i }.setNegativeButton("Cancel", null).show()
-            assertEquals("$look: the focus starts on the chosen row", 1, pick.listView.selectedItemPosition)
+            settle(); assertEquals("$look: the focus starts on the chosen row", 1, pick.listView.selectedItemPosition)
             see(pick, "gamewin-$look-one", 480); tall(pick, look); row(pick, look); pick.dismiss()
 
             val items = Array(16) { "Button ${it + 1}" }; val on = BooleanArray(16) { it % 5 == 0 }; var done = 0

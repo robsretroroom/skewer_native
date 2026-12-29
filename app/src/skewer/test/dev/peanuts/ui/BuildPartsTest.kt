@@ -24,6 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class BuildPartsTest : Shots() {
+    @org.junit.Before fun watch() { val m = Thread.currentThread(); Thread { Thread.sleep(60_000); java.io.File("build/test-results/testReleaseUnitTest/hang.txt").writeText((0 until 6).joinToString("\n") { Thread.sleep(300); "STATE HANG " + m.stackTrace.take(70).joinToString(" / ") { x -> x.className.substringAfterLast('.') + "." + x.methodName + ":" + x.lineNumber } }); Runtime.getRuntime().halt(1) }.also { it.isDaemon = true }.start() }
     private val id = "0100ABCD00010000"
     private fun title(ready: Boolean) = LibraryScanner.Title(id).apply {
         name = "Echo Harbor"
