@@ -40,7 +40,7 @@ open class AboutWindowTest : Shots() {
                 for (x in listOf("Version " + version(), "Based on Peanuts Native ${java.io.File("../VERSION").readText().trim()} by igawa6, davdxpx and contributors.", "Menu by davdxpx, design by Rob\u2019s Retro Room", "GPL 3.0")) assertTrue("$x in $all", x in all)
                 assertTrue("no button is squashed", Room.squashed(v).isEmpty())
                 keys!!.b!!.invoke(); assertTrue("B closes it", Popups.top(activity) == null)
-            }) { Ground { }; Box { PopupHost(activity) { keys = it } } }
+            }) { Box { PopupHost(activity) { keys = it } } }
             Popups.open.clear()
         }
     }
@@ -50,7 +50,7 @@ open class AboutWindowTest : Shots() {
         var keys = Keys()
         var left = 0
         shot("${pic}licences", w = w, h = h, look = { v ->
-            assertTrue(Room.texts(v).toString(), Room.texts(v).let { it.indexOf("Skewer") in 0 until it.indexOf("Peanuts Native") })
+            assertTrue("Skewer stands first", Room.box(v, "Skewer")!!.top < Room.box(v, "Peanuts Native")!!.top)
             press(v, KeyEvent.KEYCODE_DPAD_DOWN)
             if (narrow) {
                 Focused.click!!.invoke(); settle(600); seen(v); settle(600)
@@ -88,7 +88,7 @@ class AboutWindowLowTest : Shots() {
             val was = now()
             repeat(5) { v.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)); v.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_DOWN)); settle(300); now() }
             assertFalse("down scrolls it", was.sameAs(now())); Shots.put("low-about-end", v)
-        }) { Ground { }; Box { PopupHost(activity) {} } }
+        }) { Box { PopupHost(activity) {} } }
         Popups.open.clear()
     }
 }

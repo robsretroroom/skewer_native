@@ -226,7 +226,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
         G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }, "Dark, Light and AMOLED, or as Android has it now."), R("Light", sub = t("Light background")), R("Dark", sub = t("The default")), R("AMOLED", sub = t("True black")), R("Follow system", sub = t("Switches with Android")),
             R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it.")),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
-        G("Sound and feel", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") }),
+        G("Sound and feel", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":").substringBefore(". ") }),
             R("Animations", sub = t("The splash and moving focus"))),
     ),
     "controls" to listOf(

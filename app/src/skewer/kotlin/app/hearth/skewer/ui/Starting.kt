@@ -124,7 +124,7 @@ class Starting(val name: String) {
         look = if (home) null else Handover.look(a.intent)
         roost = if (look == null) null else FromRoost.given(a.intent)
         val own = roost != null && a.javaClass.simpleName != "FrontendLaunch"   // the launcher's screen only hands on
-        tells = if (own) ({ Handover.stands(a) }) else null
+        tells = if (own) ({ if (stopped == null) Handover.stands(a) else Handover.shows(a, a.intent) }) else null   // what went wrong is seen at once
         over = if (own) ({ Handover.shows(a, a.intent) }) else null
         val t = Handover.at(a.intent)
         if (look != null && t > 0) { hand = true; began = t; this.lift = null; line = Handover.Line(a.intent) }
