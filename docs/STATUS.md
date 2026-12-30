@@ -7,7 +7,10 @@
 
 ## List for the next version
 
-Nothing yet. It starts when Paul says "start".
+It starts when Paul says "start".
+
+- A row that is greyed because it can't be used shows its words at full strength while it has the focus. Rows of settings do that already; sliders and
+  rows with a picture or an icon still stay at 60 % then (`RowsPage.kt`, `val m`). With a test.
 
 ## Open faults
 
@@ -64,6 +67,8 @@ Nothing yet. It starts when Paul says "start".
 - `GameActivity.start` reads the game's files on the thread that draws, so the start can stutter. Moving it changes Peanuts' start code.
   Look at it again with Peanuts 0.3.0, and only if Paul still sees a stutter.
 - The full 0.3.0: the guide's 17 questions first, then `main` on Paul's word. Afterwards `skewer-trial` becomes `next`.
+  The apps' order: Ember, Wildfire and Woodpile first, then Cauldron and Skewer, then Hearth, and Roost last. Each one only when Paul says so.
+- Google's check of developers from 2027 on concerns all seven apps. The guide chat takes care of it; there is nothing to do here.
 
 ## Learned the hard way
 
