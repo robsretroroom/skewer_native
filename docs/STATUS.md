@@ -2,11 +2,8 @@
 
 30 December 2026. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc11**, a pre-release, tag `v0.3.0-rc11`, commit `7f01e5f19`, kit 39 (`243a43c`). Based on Peanuts Native 0.2.3.
+**Newest test version: 0.3.0-rc12**, a pre-release, tag `v0.3.0-rc12`, commit `66452ada6`, kit 40 (`56e4fca`). Based on Peanuts Native 0.2.3.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
-
-**0.3.0-rc12 is built and tested, but not released.** It changes backups and restoring, so it waits for Paul's word. Kit 40 (`56e4fca`). On his word: commit
-"Skewer 0.3.0-rc12 [pre-release]", push, check the release. What is in it stands in `app/src/skewer/CHANGES.md`.
 
 ## List for the next version
 
@@ -32,7 +29,7 @@ It starts when Paul says "start".
 ## Only Paul can try
 
 - A start from Roost up to the game, with Hearth and Roost on kit 40: nothing shows between the apps, and the picture doesn't go dark (rc12).
-- An update of Skewer with a Hearth folder: a new backup lies in it when something changed; with its card out Skewer asks first (rc12, seen at the update after it).
+- An update of Skewer with a Hearth folder: a new backup lies in it when something changed; with its card out, or with two Hearth folders and none chosen, Skewer asks first (seen at the update after rc12).
 - Mods and cheat files installed after a real restore come in as they were in the backup (rc12).
 - "Stop" and "Back to Hearth" in a real game, also on the second screen; the quick menu's tour doesn't come back.
 - Restoring a backup with real Miis, amiibo and pictures, with Hearth on the device, and after "Run the setup again"; the SD card taken out; two Hearth folders.
@@ -55,6 +52,7 @@ It starts when Paul says "start".
   in it: games, builds, saves, keys, firmware, sign-ins, mods, cheat files, imported amiibo files, the printed letter, folders, the driver. A new setting has
   to be sorted into `app/src/skewer/backup-keys.txt`, else a test fails.
 - **Switches after a restore:** what is not installed waits under its name and is used once. A mod or cheat file with another name comes in switched on.
+- **Two Hearth folders and none chosen:** Skewer never chooses one by itself. An update asks first and writes nothing; "Back up now" lets the player choose.
 - **Credits:** "Menu by davdxpx, design by Rob's Retro Room" stands in the window "About Skewer" and always stays there.
 - **Bring saves from Peanuts** only reads the backups. Skewer's own are listed but never chosen by themselves. Nothing is copied before the last answer.
 - **Saves folder:** Hearth/Saves/Skewer is only suggested; nothing is set or made before a yes, and nothing beside it is touched.
