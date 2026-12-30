@@ -51,6 +51,39 @@ class HandoverTest {
         println("STATE HANDOVER ok")
     }
 
+    /** Hearth starts a game for Roost: its card comes up with the pictures, the game gets them with its start, and no sound is made. */
+    @Test fun roost() {
+        app.hearth.skewer.SkewerLook.prefs(Robolectric.buildActivity(android.app.Activity::class.java).get()).edit().putBoolean("animations", false).commit()
+        fun png(w: Int, h: Int, color: Int) = java.io.ByteArrayOutputStream().also { o -> android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }.toByteArray()
+        val cover = android.net.Uri.parse("content://app.hearth.home.art/cover"); val art = android.net.Uri.parse("content://app.hearth.home.art/art"); val gone = android.net.Uri.parse("content://app.hearth.home.art/gone")
+        val pal = Handover.look(hearth)!!.pal
+        val files = org.robolectric.RuntimeEnvironment.getApplication().contentResolver
+        fun ready() { shadowOf(files).registerInputStreamSupplier(cover) { png(600, 900, 0xFF884422.toInt()).inputStream() }; shadowOf(files).registerInputStreamSupplier(art) { png(1920, 1080, 0xFF224488.toInt()).inputStream() }; shadowOf(files).registerInputStreamSupplier(gone) { throw SecurityException("not for you") } }
+        ready()
+        fun blue(r: FromRoost) = r.glow!!.getPixel(32, 18).let { android.graphics.Color.blue(it) > android.graphics.Color.red(it) }
+        FromRoost.load(files, cover, art, 300, pal).let { assertEquals("read small", 300, it.cover!!.width); assertTrue("the glow is the artwork's", blue(it)) }
+        FromRoost.load(files, cover, null, 300, pal).let { assertNotNull(it.cover); assertFalse("the glow is the cover's", blue(it)) }
+        FromRoost.load(files, null, null, 300, pal).let { assertNull(it.cover); assertNull(it.glow) }
+        FromRoost.load(files, gone, gone, 300, pal).let { assertNull(it.cover); assertNull(it.glow) }
+        val from = hearth.putExtra("hearthStart", "roost")
+        assertEquals(cover, Handover.address(Intent(from).putExtra("hearthCover", cover), true)); assertEquals("also as text", art, Handover.address(Intent(from).putExtra("hearthArt", art.toString()), false))
+        for (bad in listOf("file:///data/x.png", "https://example.org/x.png", "/sdcard/x.png", "content:", "")) assertNull(bad, Handover.address(Intent(from).putExtra("hearthCover", bad), true))
+        assertTrue(Handover.roost(from)); assertFalse("Hearth's own start", Handover.roost(hearth)); assertFalse("not from Hearth", Handover.roost(Intent().putExtra("hearthStart", "roost")))
+
+        val c = Robolectric.buildActivity(FrontendLaunch::class.java, Intent(from).putExtra("hearthCover", cover).putExtra("hearthArt", art)).setup(); val a = c.get(); started(a)
+        assertTrue(Handover.open(a, Handover.sent(a, play(a))))
+        var i: Intent? = null
+        for (k in 0 until 60) { Thread.sleep(30); pass(20); i = started(a); if (i != null) break }
+        assertNotNull("the game was started", i); assertEquals("roost", i!!.getStringExtra("hearthStart")); assertTrue(Handover.at(i) > 0)
+        val got = FromRoost.given(i)!!; assertNotNull("the game has the cover at once", got.cover); assertTrue(blue(got)); assertNull("not of a normal start", FromRoost.given(hearth))
+        c.pause(); c.stop(); assertTrue("covered: gone", a.isFinishing)
+        // nothing can be read: the game starts all the same
+        val d = Robolectric.buildActivity(FrontendLaunch::class.java, Intent(from).putExtra("hearthCover", gone)).setup().get(); started(d)
+        assertTrue(Handover.open(d, Handover.sent(d, play(d)))); i = null
+        for (k in 0 until 60) { Thread.sleep(30); pass(20); i = started(d); if (i != null) break }
+        assertNotNull("started without a picture", i); assertNull(FromRoost.given(i)!!.cover)
+    }
+
     @Test fun sound() {
         val f = app.hearth.skewer.SkewerAnswer.make()
         assertEquals(0.42f, f.maxOf { kotlin.math.abs(it) }, 0.001f); assertTrue(f.size in 39_000..41_500)

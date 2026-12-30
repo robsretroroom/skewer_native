@@ -1,5 +1,11 @@
 package app.hearth.skewer.ui
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import app.hearth.skewer.firelight.FireSpec
+import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.os.Handler
@@ -137,12 +143,12 @@ internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
     if (p == null) { LaunchedEffect(Unit) { setKeys(null) }; return }
     // a card that a page opened lies over that page, which stays as it was and has its buttons again when the card is gone
     val page = Popups.open.lastOrNull { it.owner === a && it.whole }
-    if (page != null) key(page) {
+    if (page != null) androidx.compose.runtime.CompositionLocalProvider(LocalCovered provides (p !== page)) { key(page) {
         val held = remember { arrayOfNulls<Keys>(1) }
         val set: (Keys?) -> Unit = remember { { k -> held[0] = k; if (Popups.top(a) === page) setKeys(k) } }
         LaunchedEffect(p) { if (p === page) held[0]?.let(setKeys) }
         PopupPage(page, set)
-    }
+    } }
     if (p !== page) key(p) { p.draw?.invoke(p, setKeys) ?: PopupCard(p, setKeys) }
 }
 
@@ -196,8 +202,12 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val main = f.buttons.lastOrNull { it.main }
     val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main   // careful: Cancel first
     SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
-    Box(Modifier.fillMaxSize()) {
-        FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null, onClick = cancel))
+    // Peanuts asks for a button there, or only a finger answers: then no button of the controller has a word
+    val hints = if (p.waits || p.plain) emptyList() else listOfNotNull(
+        FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = cancel),
+        f.buttons.lastOrNull { it.main && it.enabled }?.takeIf { f.several }?.let { b -> FireHint("Start", b.label, onClick = { FireSounds.play(FireSound.Select); b.run.run() }) },
+    )
+    WindowPlace(cancel, hints) {
         FireDialogCard(
             say.title.ifEmpty { "Skewer" }, pal,
             Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
@@ -220,20 +230,35 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                 }
                 if (f.several && narrow) BasicText(number, Modifier.padding(top = 10.dp), style = fireText(FireType.HINT, pal.sub), maxLines = 1)
             }),
-        ) {
+            buttons = if (f.buttons.isEmpty()) null else ({
             if (f.several && !narrow) BasicText(number, Modifier.weight(1f), style = fireText(FireType.HINT, pal.sub), maxLines = 1)
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
                     FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
                 }
             }
-        }
+            }),
+        )
+    }
+}
+
+/** Whether a window lies over this page: its bar then belongs to the window. */
+internal val LocalCovered = androidx.compose.runtime.compositionLocalOf { false }
+
+/** Where a window stands: over the dimmed page, in the middle of what the hint bar leaves, so it never reaches into the bar; a tap beside it closes it. [hints] are the window's own. */
+@Composable
+internal fun WindowPlace(beside: () -> Unit, hints: List<FireHint>, card: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    val pal = LocalFire.current
+    Box(Modifier.fillMaxSize()) {
+        FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null, onClick = beside))
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR), content = card)
+        Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) { SkewerBar(pal, hints) }
     }
 }
 
 /** A paragraph of a longer text: a focus stop, so a controller can read down to it; the focus is only a thin ring. */
 @Composable
-internal fun Paragraph(text: String, on: Boolean, size: Float = 15f) {
+internal fun Paragraph(text: String, on: Boolean, size: Float = FireType.BODY.value) {
     val pal = LocalFire.current
     BasicText(text, Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, 14.dp, pal, LocalAnim.current).padding(horizontal = 18.dp, vertical = 8.dp), style = fireText(size.sp, pal.sub).copy(lineHeight = (size * 1.5f).sp))
 }
@@ -264,8 +289,7 @@ internal object ViewWindow {
             for (i in 0 until 30) { if (!has) { runCatching { fm.clearFocus(true) }; runCatching { start.requestFocus() } }; delay(if (i < 8) 80 else 200) }
         }
         SideEffect { p.title = "View"; if (p.first == null) p.first = VIEWS[now].title; p.at = VIEWS.getOrNull(on)?.title }
-        Box(Modifier.fillMaxSize()) {
-            FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null) { Popups.back(p) })
+        WindowPlace({ Popups.back(p) }, listOf(FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = { Popups.back(p) }))) {
             app.hearth.skewer.firelight.FireViewWindow(
                 VIEWS, VIEWS[now], on.takeIf { it >= 0 }, pal,
                 Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
@@ -283,13 +307,13 @@ private fun activityOf(c: android.content.Context): Activity? {
     return x as? Activity
 }
 
-/** A choice of Skewer's own in the popup host: the names with their lines, the current one lit and under the focus. */
+/** A choice of Skewer's own in the popup host: the names with their lines, the current one lit and under the focus. Choosing closes it, so it has no buttons. */
 internal fun choose(c: android.content.Context, title: String, options: List<Pair<String, String?>>, now: Int, pick: (Int) -> Unit) {
     val a = activityOf(c) ?: return
     var p: Popup? = null
     val close = { p?.let { Popups.closed(it) }; Unit }
     val items = options.mapIndexed { i, (name, line) -> PageItem(PageItem.ROW, name, line.orEmpty(), a.window.decorView).also { it.picked = i == now; it.act = Runnable { close(); pick(i) } } }
-    val facts = PopupFacts(title, items, listOf(PopupButton("Close", false, true, false) { FireSounds.play(FireSound.Back); close() }), now)
+    val facts = PopupFacts(title, items, emptyList(), now)
     p = Popup(a, { facts }) { FireSounds.play(FireSound.Back); close() }
     Popups.open(p)
 }

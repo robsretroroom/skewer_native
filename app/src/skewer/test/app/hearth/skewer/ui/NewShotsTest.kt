@@ -1,5 +1,7 @@
 package app.hearth.skewer.ui
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import android.view.View
 import app.hearth.skewer.firelight.FireMode
 import android.widget.LinearLayout
@@ -29,6 +31,22 @@ class StartShotsTest : Shots() {
         start("Dustline Rally: Championship Edition and the Long Road Home to the Sea", 2.2f, "light", "#FF4A6FA8", file = "hand-light"); start("Moonlit Harbor", 60f, "amoled", "#FF7CE0C3", file = "hand-amoled")
         activity.intent = android.content.Intent()
     }
+    /** A start from Roost, as the kit draws it: with cover and artwork, and with a line of Skewer's own and no picture. The fade is Roost's, Hearth's own start keeps Skewer's. */
+    @Test fun roost() {
+        val pic = Shots.picture("Lanternfall")!!
+        fun start(name: String, title: String, mode: String, got: FromRoost, w: Int = 1245, h: Int = 700, more: Starting.() -> Unit = {}) = shot(name, w = w, h = h, look = { v ->
+            assertTrue("${Room.texts(v)}", "STARTING" in Room.texts(v) && title in Room.texts(v)); assertTrue("no hints of Skewer's", Room.labels(v).none { it.contains(", ") })
+        }) {
+            activity.intent = android.content.Intent().putExtra("title", title).putExtra("hearthMode", mode).putExtra("hearthAccentBase", "#FFFFB454").putExtra("hearthStart", "roost").putExtra("skewer_handover_at", 1L).also { got.put(it) }
+            StartingScreen(Starting("Other name").apply { from(activity, pic, 0, null, false); more(); assertEquals(250, fade(400)) })
+        }
+        val dark = app.hearth.skewer.firelight.firePal(FireMode.Dark, app.hearth.skewer.firelight.FireEmber)
+        start("roost-card", "Lantern Valley", "dark", FromRoost(pic, app.hearth.skewer.firelight.fireGlow(pic, dark.isDark)))
+        start("roost-note", "Dustline Rally: Championship Edition", "amoled", FromRoost(null, null)) { note = "Preparing the game for the first start" }
+        start("roost-shaders", "Lantern Valley", "light", FromRoost(pic, null)) { count(1240, 2000) }
+        activity.intent = android.content.Intent().putExtra("title", "x").putExtra("hearthMode", "dark"); assertEquals("Hearth's own start stays as it is", 400, Starting("x").apply { from(activity, pic, 0, null, false) }.fade(400))
+        activity.intent = android.content.Intent()
+    }
     @Test fun startUp() = shot("up-start", w = 616, h = 1245) { StartingScreen(game()) }
     @Test fun secondStart() { Starting("x"); val s = SecondStart().apply { bind("Lanternfall", Shots.picture("Lanternfall")); line = "Starting the game" }; shot("second-start", w = 1240, h = 1080) { s.Screen() } }
     @Test fun first() = shot("start-first") { StartingScreen(Starting("Lanternfall").apply { from(activity, null, 0, null, false) }) }
@@ -53,6 +71,26 @@ class TourShotsTest : Shots() {
     @Test fun game() = card(2)
     @Test fun queue() = card(3)
     @Test fun buttons() = card(4)
+
+    /** "Each game is built once" outlines Builds in the bar, lit in its usual place, also when nothing waits; "Search and menu" the search and Start Menu. The focus stays on the card. */
+    private fun step(name: String, i: Int, waits: Boolean, w: Int = 1245, h: Int = 700) {
+        keysOnlyIf(w > h); fill(); if (w > h) app.hearth.skewer.SkewerLook.controller(activity, app.hearth.skewer.firelight.FireControllerMode.On.ordinal) else Hand.touched()
+        if (!waits) Model.home(Shots.games().filter { it.kind != 2 }, false, true, listOf("/storage/games"), false, null)
+        shot(name, w = w, h = h, before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
+            val said = Room.labels(v)
+            if (i == 3) { assertTrue("$name: $said", said.any { it.startsWith("Builds") }); assertTrue(tourSpots["builds"]!!.let { it.top > v.height * 0.8f && it.left < v.width / 4f }) }
+            if (i == 4 && w > h) { assertTrue("$name: $said", "Start, Menu" in said && "Start, Skip tour" !in said); assertTrue("no menu button in the header", "Menu" !in said) }
+            if (i == 4 && w <= h) assertTrue("$name: $said", "Menu" in said)
+            if (w > h) assertTrue("the focus stays on the card", Focused.wanted != null && Focused.who === Focused.wanted)
+        }) { HomeScreen(home) {} }
+        SkewerTour.on = false
+    }
+    private fun keysOnlyIf(on: Boolean) { if (on) keysOnly() }
+    @Test fun builds() = step("tour-builds", 3, false)
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun buildsSquare() { step("tour-43-builds", 3, true, 960, 720); step("tour-43-builds-none", 3, false, 960, 720) }
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun buttonsSquare() = step("tour-43-menu", 4, true, 960, 720)
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun buildsPhone() { step("up-tour-builds", 3, true, 616, 1245); step("up-tour-builds-none", 3, false, 616, 1245) }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun buttonsPhone() = step("up-tour-menu", 4, true, 616, 1245)
 }
 
 @RunWith(RobolectricTestRunner::class)

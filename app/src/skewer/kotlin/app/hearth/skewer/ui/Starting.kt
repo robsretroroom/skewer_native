@@ -105,6 +105,10 @@ class Starting(val name: String) {
     /** Hearth's picture turns into this one, instead of a cover leaving the library or coming by itself ([Handover]). */
     internal var hand = false
     private var line: Handover.Line? = null
+    /** Set when Roost started the game: its card stands here instead of Skewer's picture, exactly as Roost left it. */
+    internal var roost: FromRoost? = null
+    /** How long this screen takes to fade over the game that shows; [own]: Skewer's own time. */
+    fun fade(own: Int): Int = if (roost != null) app.hearth.skewer.firelight.FireGameCardSpec.FADE_MS else own
     private var waits: (() -> Unit)? = null
     internal val title: String get() = look?.title?.ifBlank { null } ?: name
 
@@ -112,6 +116,7 @@ class Starting(val name: String) {
         cover = icon; this.lift = lift; this.home = home
         began = if (at > 0) at else StartLift.since(a)
         look = if (home) null else Handover.look(a.intent)
+        roost = if (look == null) null else FromRoost.given(a.intent)
         val t = Handover.at(a.intent)
         if (look != null && t > 0) { hand = true; began = t; this.lift = null; line = Handover.Line(a.intent) }
         now = this
@@ -264,8 +269,8 @@ private fun SkewerCover(s: Starting, time: State<Float>) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val (k, top) = stage(maxHeight.value)
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = (top + 244 * k).dp).graphicsLayer { alpha = smooth(time.value, 1.25f, 1.65f) }, horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText("Starting", style = fireText(FireType.HINT, pal.sub))
-            if (s.title.isNotEmpty()) BasicText(s.title, Modifier.padding(top = 4.dp), style = fireTitle(FireType.SCREEN_TITLE, pal.text).copy(textAlign = TextAlign.Center), maxLines = if (upright()) 2 else 1, overflow = TextOverflow.Ellipsis)
+            BasicText("Starting", style = fireText(FireType.STARTING, pal.sub))
+            if (s.title.isNotEmpty()) BasicText(s.title, Modifier.padding(top = 4.dp), style = fireTitle(FireType.STARTING_NAME, pal.text).copy(textAlign = TextAlign.Center), maxLines = if (upright()) 2 else 1, overflow = TextOverflow.Ellipsis)
             StartBar(s, 220.dp, 5.dp, 13, Modifier.padding(top = 12.dp))
         }
     }
@@ -291,13 +296,15 @@ private fun HandWords(s: Starting, time: State<Float>) {
             Box(Modifier.size(64.dp).onGloballyPositioned { s.mark = Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }) {
                 FireMark(FireApp.Hearth, pal, 64.dp, Modifier.graphicsLayer { val gone = seg(time.value, 0.35f, 0.75f); alpha = 1 - gone; scaleX = 1 - 0.1f * gone; scaleY = scaleX }, flame = 0f, label = null)
             }
-            BasicText("Starting", at(one, oneHigh).graphicsLayer { translationY = (end - one.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireText(FireType.HINT, pal.sub))
-            BasicText(s.title, at(two, twoHigh).graphicsLayer { translationY = (end + oneHigh.floatValue + 4 * d - two.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireTitle(FireType.SCREEN_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText("Starting", at(one, oneHigh).graphicsLayer { translationY = (end - one.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireText(FireType.STARTING, pal.sub))
+            BasicText(s.title, at(two, twoHigh).graphicsLayer { translationY = (end + oneHigh.floatValue + 4 * d - two.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireTitle(FireType.STARTING_NAME, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(24.dp))
         }
         Box(Modifier.fillMaxWidth().graphicsLayer { translationY = end + oneHigh.floatValue + twoHigh.floatValue + 16 * d; alpha = smooth(time.value, 1.9f, 2.1f) }, contentAlignment = Alignment.TopCenter) { StartBar(s, 220.dp, 5.dp, 13) }
     }
 }
+
+private fun preparing(done: Int, all: Int) = String.format(java.util.Locale.US, "Preparing shaders, %,d of %,d", done, all)
 
 /** The bar under the name: full to where the shaders are when they are counted, else only a moving light. */
 @Composable
@@ -308,7 +315,7 @@ private fun StartBar(s: Starting?, width: Dp, height: Dp, words: Int, modifier: 
         if (count == null) FireLoadingLine(pal, Modifier.width(width), animate = LocalAnim.current)
         else {
             FireBarTrack(count.first / count.second.coerceAtLeast(1).toFloat(), pal, pal.text.copy(alpha = 0.16f), Modifier.width(width), height = height)
-            BasicText(s.note ?: String.format(java.util.Locale.US, "Preparing shaders, %,d of %,d", count.first, count.second), Modifier.padding(top = (words / 3).dp), style = fireText(words.sp, pal.sub).copy(textAlign = TextAlign.Center))
+            BasicText(s.note ?: preparing(count.first, count.second), Modifier.padding(top = (words / 3).dp), style = fireText(words.sp, pal.sub).copy(textAlign = TextAlign.Center))
         }
     }
 }
@@ -358,6 +365,11 @@ private fun StartingPage(s: Starting) {
     val anim = LocalAnim.current
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}) {
         val t = s.time(anim)
+        val roost = s.roost
+        if (roost != null && s.stopped == null) {   // what Skewer has to say stands under the card
+            app.hearth.skewer.firelight.FireStartingCard(s.title, roost.cover, roost.glow, pal, Modifier.fillMaxSize(), note = s.note ?: s.shaders?.let { (n, all) -> preparing(n, all) }, animate = anim)
+            return@Box
+        }
         FireBackdrop(pal, Modifier.fillMaxSize().graphicsLayer { alpha = if (s.home) smooth(t.value, 0.05f, 0.45f) else 1f })
         if (s.stopped == null) SkewerCover(s, t)
         if (s.hand && s.stopped == null) {   // first exactly what Hearth shows

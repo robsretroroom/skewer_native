@@ -342,7 +342,7 @@ internal fun Ask(title: String, text: String, yes: String, go: () -> Unit, no: (
     val anim = LocalAnim.current
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.take() }
-    Box(Modifier.fillMaxSize().background(pal.scrim).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = no), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(pal.scrim).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = no).padding(bottom = app.hearth.skewer.firelight.FireSpec.BAR), contentAlignment = Alignment.Center) {
         app.hearth.skewer.firelight.FireDialogCard(title, pal, text = text) {
             Press(no, focus = first, sound = null) { f -> FireButton("Cancel", pal, f, animate = anim) }
             Press(go) { f -> FireButton(yes, pal, f, animate = anim) }

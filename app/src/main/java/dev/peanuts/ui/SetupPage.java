@@ -673,7 +673,7 @@ final class SetupPage {
     static void finish(Activity a) {
         // Skewer: also without a game folder; the empty library then leads back to the setup
         PeanutsPrefs.setupDone(a, true);
-        app.hearth.skewer.SkewerSplash.afterSetup(owner != null ? owner : a);   // Skewer's full splash, once
+        app.hearth.skewer.SkewerSplash.afterSetup(owner != null ? owner : a);   // Skewer's full splash
         PeanutsPrefs.setupClear(a);
         keysRejected = false;
         waitTimed = false;

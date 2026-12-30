@@ -86,6 +86,8 @@ hands() { "$adb" shell am start -n "$p/$1" --es title "'Moonlit Harbor'" --es he
 left() { echo "STATE LEFT $1 $("$adb" shell dumpsys activity activities | grep -cE "Hist .*(FrontendLaunch|GameActivity)") screens, in front $("$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120)"; }
 "$adb" shell input keyevent HOME; sleep 1
 hands app.hearth.skewer.Launch missing --es game /sdcard/none.nsp; key BUTTON_A; sleep 2; shot emu-hand-missing-after; left missing
+# the same for Roost: its card without a picture (this address cannot be read), then the usual message
+hands app.hearth.skewer.Launch roost --es hearthStart roost --es hearthCover content://app.hearth.none/cover --es game /sdcard/none.nsp; key BUTTON_A; sleep 2; left roost
 hands dev.peanuts.app.GameActivity game --es title_id 0100000000010000 --es name Lanternfall --es game /sdcard/none.nsp --es pack /sdcard/none --ez frontend true --el skewer_handover_at 1; key BUTTON_A; sleep 3; shot emu-hand-game-after; left game
 hands dev.peanuts.app.GameActivity again --es title_id 0100000000010000 --es name Lanternfall --es game /sdcard/none.nsp --es pack /sdcard/none --ez frontend true --el skewer_handover_at 1; "$adb" shell input tap 1434 691; sleep 3; shot emu-hand-again-after; left again
 page kits dev.peanuts.ui.KitsPage; key BUTTON_L1; sleep 6; shot dev-kits-all; key DPAD_DOWN DPAD_DOWN; shot dev-kits-row; key BUTTON_A; sleep 4; shot dev-kits-versions; key BUTTON_X; sleep 1; shot dev-kits-news; key BUTTON_B; shot dev-kits-versions-back; key BUTTON_B; key BUTTON_B
@@ -112,7 +114,7 @@ page clear dev.peanuts.ui.ClearDataPage; key BUTTON_B
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 6; shot emu-setup-1
 key DPAD_RIGHT; shot emu-backup-found; key BUTTON_A; sleep 1; shot emu-backup-question; key DPAD_RIGHT; was=$("$adb" shell pidof $p); key BUTTON_A; sleep 9; shot emu-backup-restored; echo "STATE RESTARTED from $was to $("$adb" shell pidof $p)"
 for i in 2 3 4 5; do key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; [ $i -gt 2 ] && key DPAD_LEFT DPAD_LEFT DPAD_RIGHT; key BUTTON_A; sleep 1; shot "emu-setup-$i"; done
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT BUTTON_A; sleep 2; shot emu-setup-done
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT BUTTON_A; sleep 2; shot emu-setup-done; sleep 6; shot emu-setup-library   # the splash plays after every setup
 # B on the library: a message first, which goes by itself; twice closes Skewer
 front() { echo "STATE FRONT $1 $("$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120)"; }
 "$adb" shell input gamepad keyevent KEYCODE_BUTTON_B; sleep 0.4; shot emu-close; sleep 4; shot emu-close-over; front asked

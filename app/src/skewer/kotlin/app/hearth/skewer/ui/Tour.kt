@@ -40,7 +40,9 @@ import app.hearth.skewer.firelight.FireTourVeil
 import dev.peanuts.ingame.Pop
 
 /** One card: what it says, the item it explains ([target], a name from [tourSpot]; null: none), and its buttons' own words. */
-class TourStep(val title: String, val text: String, val target: String? = null, val corner: Dp = 16.dp, val skip: String? = "Skip tour", val next: String = "Next", val done: (() -> Unit)? = null)
+class TourStep(val title: String, val text: String, val target: String? = null, val corner: Dp = 16.dp, val skip: String? = "Skip tour", val next: String = "Next", val done: (() -> Unit)? = null,
+    /** A row of a list: the hole leaves the next row alone. */ val row: Boolean = false,
+    /** It also explains "Start Menu", which then stands in the bar in its place, outlined, and does what it says. */ val menu: (() -> Unit)? = null)
 
 /** Where the items a tour shows really are on this screen, however it is held. */
 internal val tourSpots = mutableStateMapOf<String, Rect>()
@@ -64,10 +66,11 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
     val back: (() -> Unit)? = if (at > 0) ({ FireSounds.play(FireSound.Back); go(at - 1) }) else null
     val skip = { FireSounds.play(FireSound.Back); end() }
     val next: () -> Unit = { if (at == steps.lastIndex) { end(); s.done?.invoke() } else go(at + 1) }
-    SideEffect { setKeys(Keys(b = back ?: {}, start = skip)) }
+    val menu = s.menu?.takeIf { hinted() }?.let { run -> { FireSounds.play(FireSound.Select); end(); run() } }
+    SideEffect { setKeys(Keys(b = back ?: {}, start = menu ?: skip)) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         LaunchedEffect(at) { first.take() }
-        FireTourVeil(pal, target, s.corner)
+        FireTourVeil(pal, target, s.corner, hole = if (s.row) FireTourSpec.HOLE_ROW else FireTourSpec.HOLE)
         val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp)
         var high by remember { mutableStateOf(230.dp) }
         val room = maxHeight - FireSpec.BAR - 12.dp
@@ -79,7 +82,8 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
             spot.right + gap + w <= maxWidth - 8.dp && spot.bottom - spot.top > 60.dp -> spot.right + gap to (if (spot.bottom - spot.top > 60.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
             spot.left - gap - w >= 4.dp && spot.left > maxWidth / 2 && spot.top > 60.dp || spot.left - gap - w >= 4.dp && spot.bottom - spot.top > 200.dp -> spot.left - gap - w to (if (spot.bottom - spot.top > 200.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
             spot.bottom + gap + high <= room -> (if (spot.right > maxWidth * 0.7f) spot.right - w else spot.left) to spot.bottom + gap
-            else -> (spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
+            // a small item at the left edge: the card begins where it does
+            else -> (if (spot.left < maxWidth / 4 && spot.right - spot.left < w / 2) spot.left else spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
         }
         Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(8.dp, (room - high).coerceAtLeast(8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
@@ -89,7 +93,7 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {
-            SkewerBar(pal, listOfNotNull(FireHint("A", s.next, onClick = next), back?.let { FireHint("B", "Back", onClick = it) }, FireHint("Start", "Skip tour", onClick = skip)), side = side())
+            SkewerBar(pal, listOfNotNull(FireHint("A", s.next, onClick = next), back?.let { FireHint("B", "Back", onClick = it) }, if (menu != null) FireHint("Start", "Menu", onClick = menu) else FireHint("Start", "Skip tour", onClick = skip)), side = side(), lit = if (menu != null) "Start" else null)
         }
     }
 }
@@ -102,12 +106,13 @@ object SkewerTour {
     @JvmStatic fun due(a: Activity) { SkewerLook.prefs(a).edit().putBoolean("tour_due", true).putBoolean("menu_tour_seen", false).commit() }
     fun start(a: android.content.Context) { if (SkewerLook.prefs(a).getBoolean("tour_due", false)) { SkewerLook.prefs(a).edit().putBoolean("tour_due", false).apply(); at = 0; on = true } }
 
-    internal fun steps(games: Boolean, touch: Boolean, queue: Boolean, choose: () -> Unit): List<TourStep> = listOfNotNull(
+    /** [phone]: Builds, Search and Menu stand in a row at the bottom, and no hints. */
+    internal fun steps(games: Boolean, touch: Boolean, phone: Boolean, menu: () -> Unit, choose: () -> Unit): List<TourStep> = listOfNotNull(
         TourStep("Welcome to Skewer", "A few short cards show the buttons that matter. You can see this tour again in Settings, System.", next = "Start the tour"),
         TourStep("Your games", (if (touch) "The tabs" else "L1 and R1 switch the tabs") + (if (touch) " show " else ": ") + "all games, your favorites, the ones you played last, the ones ready to play and the ones still to build.", "tabs", 23.dp),
         if (!games) null else TourStep("One game", if (touch) "Tap it to open its page, where you play or build it. Hold it for its options." else SkewerPages.letter() + " opens its page, where you play or build it. X opens its options. Y makes it a favorite. L2 and R2 jump to the next letter.", "game", 14.dp),
-        TourStep("Each game is built once", "That takes a few minutes, and you can play other games meanwhile. " + if (queue) "Here you see what waits, and open it for all builds." else "What waits shows up here in the library.", if (queue) "queue" else null, 22.dp),
-        TourStep("Search and menu", "Search finds a game by its name. " + (if (touch) "The button beside it" else "Start") + " opens the menu, with Settings, the view of your games, your builds and your game folder.", "buttons", 22.dp),
+        TourStep("Each game is built once", "That takes a few minutes, and you can play other games meanwhile. Builds shows what is being built and what waits.", "builds", if (phone) 28.dp else 22.dp),
+        TourStep("Search and menu", "Search finds a game by its name. " + (if (phone) "The button beside it" else "Start") + " opens the menu, with Settings, the view of your games, your builds and your game folder.", "buttons", 22.dp, menu = menu),
         if (games) TourStep("You\u2019re set", "If a game doesn\u2019t start, its page has Help with the log. In a game, the quick menu has everything else. It has a tour of its own.", skip = null, next = "Start playing")
         else TourStep("Now add your games", "Choose the folder with the games you dumped yourself. Skewer finds them there, and builds them when you say so.", skip = "Later", next = "Choose a folder", done = choose),
     )
@@ -149,6 +154,6 @@ object MenuTour {
     internal fun menuSteps() = listOf(
         TourStep("The quick menu", "Back opens it while you play, by button or by swipe, and closes it again. The game goes on until you pause it there."),
         TourStep("Its tabs", "L1 and R1 switch them: the game, performance, display, mods and cheats, controls, and the menu itself.", "menu-tabs", 21.dp),
-        TourStep("Go back to a save", "When the game saves, Skewer keeps a copy with its picture. From here you go back to one. Your newest save stays.", "menu-saves", 16.dp, skip = null, next = "Close the tour"),
+        TourStep("Go back to a save", "When the game saves, Skewer keeps a copy with its picture. From here you go back to one. Your newest save stays.", "menu-saves", 16.dp, skip = null, next = "Close the tour", row = true),
     )
 }

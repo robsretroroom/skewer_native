@@ -734,7 +734,7 @@ private fun SideRow(l: Line, s: RowsState, focus: FocusRequester?) {
                 BasicText(l.title, style = fireText(FireType.HINT, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (l.item.on == null) l.value.ifEmpty { l.sub }?.let { BasicText(it, style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
-            l.item.on?.let { FireSwitch(it, pal, onFocusFill = f) } ?: BasicText("\u203A", style = fireText(18.sp, fireInk(f, pal.onFocusSub, pal.sub, anim)))
+            l.item.on?.let { FireSwitch(it, pal, onFocusFill = f) } ?: BasicText("\u203A", style = fireText(FireType.ARROW, fireInk(f, pal.onFocusSub, pal.sub, anim)))
         }
     }
 }

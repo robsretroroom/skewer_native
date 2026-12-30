@@ -48,6 +48,7 @@ final class SkewerWindow {
         for (int which : new int[] {AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
             Button b = d.getButton(which);
             if (b == null) continue;
+            if (SkewerSheets.idle(d, String.valueOf(b.getText()).trim())) b.setVisibility(View.GONE);
             b.setDefaultFocusHighlightEnabled(false);
             b.setAllCaps(false);
             b.setTextSize(15);
@@ -71,7 +72,25 @@ final class SkewerWindow {
                 b.setLayoutParams(l);
             }
         }
+        alone(a, d);
         tall(d);
+    }
+
+    /** A window without a button has no room for them either; its list then ends as far from the edge as a text would */
+    private static void alone(Activity a, AlertDialog d) {
+        ListView l = d.getListView();
+        if (l == null) return;
+        View bar = null;
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            Button b = d.getButton(which);
+            if (b == null) continue;
+            if (b.getVisibility() == View.VISIBLE && b.getText().length() > 0) return;
+            if (b.getParent() instanceof View) bar = (View) b.getParent();
+        }
+        if (bar == null) return;
+        bar.setVisibility(View.GONE);
+        if (bar.getParent() instanceof ViewGroup && ((ViewGroup) bar.getParent()).getChildCount() == 1) ((View) bar.getParent()).setVisibility(View.GONE);
+        l.setPadding(l.getPaddingLeft(), l.getPaddingTop(), l.getPaddingRight(), PUi.dp(a, 16));
     }
 
     /** A list in such a window looks like the kit's rows: clear of the window's edges, the chosen one with a lit ember, the others with a coal, and the row with the focus filled */

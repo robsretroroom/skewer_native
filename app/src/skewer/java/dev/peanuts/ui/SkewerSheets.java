@@ -32,6 +32,13 @@ final class SkewerSheets {
     /** Words that make a yes something to think about: the focus starts on Cancel */
     static boolean careful(String yes) { return yes.matches("(?i)(delete|remove|reset|clear|stop|forget|erase|replace|restore|overwrite|build anyway|try anyway|get it anyway|play anyway|turn on|yes|leave|sign out|disconnect|go back|cancel the build|restart online).*"); }
 
+    /** A button that only closes a window whose list closes it as well: such a window has none (B, Back and a tap beside it close it). Where something is confirmed, Cancel stays */
+    static boolean idle(AlertDialog d, String label) {
+        if (d.getListView() == null || several(d) || !label.matches("(?i)cancel|close")) return false;
+        Button yes = d.getButton(DialogInterface.BUTTON_POSITIVE);
+        return yes == null || !String.valueOf(yes.getText()).trim().matches("(?i)ok|done|save");
+    }
+
     /** Whether several entries of its list can be chosen */
     static boolean several(AlertDialog d) { return d.getListView() != null && d.getListView().getChoiceMode() == ListView.CHOICE_MODE_MULTIPLE; }
 
@@ -104,7 +111,7 @@ final class SkewerSheets {
         for (int which : new int[] {DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL, DialogInterface.BUTTON_POSITIVE}) {
             Button b = d.getButton(which);
             String s = b == null || b.getVisibility() != View.VISIBLE ? "" : SkewerMirror.words(b.getText());
-            if (!s.isEmpty()) buttons.add(new PopupButton(choice && s.equals("Cancel") ? "Close" : s, which == DialogInterface.BUTTON_POSITIVE, b.isEnabled(), which == DialogInterface.BUTTON_POSITIVE && (careful(s) || title != null && String.valueOf(title.getText()).endsWith(app.hearth.skewer.ui.WordsKt.RUNS)), b::performClick));
+            if (!s.isEmpty() && !idle(d, s)) buttons.add(new PopupButton(choice && s.equals("Cancel") ? "Close" : s, which == DialogInterface.BUTTON_POSITIVE, b.isEnabled(), which == DialogInterface.BUTTON_POSITIVE && (careful(s) || title != null && String.valueOf(title.getText()).endsWith(app.hearth.skewer.ui.WordsKt.RUNS)), b::performClick));
         }
         PopupFacts f = new PopupFacts(title == null ? "" : SkewerMirror.words(title.getText()), items, buttons, chosen);
         f.several = several;

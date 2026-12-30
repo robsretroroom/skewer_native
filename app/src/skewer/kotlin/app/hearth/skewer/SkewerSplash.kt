@@ -49,7 +49,7 @@ val SkewerFraunces = FontFamily(
 )
 
 /**
- * Skewer's splash over Home: the full one (5.2 s, two turns) once after the setup, a short one (1.5 s, one turn) each time the
+ * Skewer's splash over Home: the full one (5.2 s, two turns) each time the setup is finished, a short one (1.5 s, one turn) each time the
  * app is opened from its icon. Any tap or button skips it; with Android's animations off it is not shown. Peanuts' screens are
  * Java views in a plain Activity, so the splash is a view of its own on top and goes away completely.
  */
@@ -75,10 +75,10 @@ object SkewerSplash {
         play(a, full = PeanutsPrefs.setupDone(a) && !seen(a))
     }
 
-    /** SetupPage.finish: the setup has ended. */
+    /** SetupPage.finish: the setup was finished, the first time or again from Settings. One that is left early does not come here. */
     @JvmStatic
     fun afterSetup(a: Activity) {
-        if (!seen(a)) play(a, full = true)
+        play(a, full = true)
     }
 
     /** MainActivity.dispatchKeyEvent: while the splash shows, a button only skips it. True when the event is used up. */

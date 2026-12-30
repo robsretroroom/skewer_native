@@ -128,7 +128,8 @@ object BackupAsk {
         val close = { p?.let { Popups.closed(it) }; Unit }
         val back = { FireSounds.play(FireSound.Back); close() }
         val items = head + rows.map { (name, line, run) -> PageItem(PageItem.ROW, name, line, v).also { it.opens = true; it.act = Runnable { close(); run() } } }
-        val all = listOf(PopupButton("Cancel", false, true, false) { back() }) + buttons.map { (name, run) -> PopupButton(name, true, true, true) { FireSounds.play(FireSound.Select); close(); run() } }
+        // a list where choosing closes it has no buttons
+        val all = (if (rows.isEmpty()) listOf(PopupButton("Cancel", false, true, false) { back() }) else emptyList()) + buttons.map { (name, run) -> PopupButton(name, true, true, true) { FireSounds.play(FireSound.Select); close(); run() } }
         val facts = PopupFacts(title, items, all, -1)
         p = Popup(a, { facts }) { back() }
         Popups.open(p)

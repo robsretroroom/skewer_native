@@ -22,7 +22,7 @@ open class WindowsTest : Shots() {
     private val wrong = ArrayList<String>()
 
     private fun see(name: String, keep: Boolean = false, content: @Composable () -> Unit) =
-        shot("windows-$pic$name", w = w, h = h, keep = keep, look = { v -> assertTrue("$name shows a window", Room.windows(v).isNotEmpty()); wrong += Room.squashed(v).map { "$name: $it" } }, content = content)
+        shot("windows-$pic$name", w = w, h = h, keep = keep, look = { v -> assertTrue("$name shows a window", Room.windows(v).isNotEmpty()); wrong += Room.squashed(v).map { "$name: $it" }; wrong += Room.ends(v).filter { it > v.height - 56 * v.resources.displayMetrics.density * app.hearth.skewer.SkewerScale.of(v.context) + 1 }.map { "$name: ends at $it of ${v.height}, in the hint bar" } }, content = content)
     private fun popup(name: String, keep: Boolean = false) { see(name, keep) { Box { PopupHost(activity) {} } }; Popups.open.clear() }
     private fun open(name: String, items: List<PageItem>, vararg buttons: String, several: Boolean = false, keep: Boolean = false, title: String = "A window with much in it") {
         val facts = PopupFacts(title, items, buttons.mapIndexed { i, b -> PopupButton(b, i == buttons.lastIndex, true, false) {} }, -1).also { it.several = several }
@@ -36,7 +36,8 @@ open class WindowsTest : Shots() {
         see("ask-long") { Ask("Delete 3 copies?", text(900).title, "Delete", {}) {} }
         ConfirmAsk.learn(activity); popup("learn"); ConfirmAsk.letter(activity); popup("letter")
         BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0); popup("backup")
-        choose(activity, "Backups of Lanternfall", List(14) { "Backup $it" to "Made by Peanuts, 12 files" }, 3) {}; popup("choose")
+        choose(activity, "Backups of Lanternfall", List(14) { "Backup $it" to "Made by Peanuts, 12 files" }, 3) {}; assertTrue("choosing closes it: no buttons", Popups.top(activity)!!.read.get().buttons.isEmpty()); popup("choose")
+        choose(activity, "Sort by", listOf("Last played" to "Most recent first", "A to Z" to null, "Recently added" to "Newest in the library first", "Play time" to "Most hours first"), 1) {}; popup("sort", keep = true)
         chooseView(activity, null); popup("view", keep = true)
         open("many", listOf(text(180)) + List(14) { row(it) }, "Cancel", "Add a file\u2026", "Done", keep = true)
         open("text", listOf(text(1200)), "Cancel", "Bring its saves over", "Choose another")

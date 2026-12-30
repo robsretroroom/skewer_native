@@ -1,5 +1,10 @@
 package app.hearth.skewer.ui
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
@@ -191,17 +196,25 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
 }
 /** The hints as they show: none where touch buttons do their work, in the kit's order, which goes by what a button does, and only then with the letters of the button layout. "Back" opens the quick menu, as Select does elsewhere. */
 @Composable internal fun shownHints(l: List<FireHint>): List<FireHint> {
-    if (!hinted()) return emptyList()
+    if (!hinted() || LocalCovered.current) return emptyList()
     val c = LocalContext.current
     SkewerLook.version
     return app.hearth.skewer.firelight.fireInOrder(l) { if (it.key == "Back") "Select" else it.key }.map { h -> SkewerLook.printed(c, h.key).let { if (it == h.key) h else h.copy(key = it) } }
 }
-/** The bar at the bottom of every screen: touch buttons at the left, the hints at the right. */
-@Composable internal fun SkewerBar(pal: FirePal, hints: List<FireHint>, side: Dp = side(), left: @Composable RowScope.() -> Unit = {}) =
-    FireBottomBar(pal, shownHints(hints), side = side, left = left, item = { h ->   // the word takes a finger too, not only its key
+/** The outline of the tour's veil round something that stands over the veil: a hint in the bar. */
+private fun Modifier.outlined(pal: FirePal) = this.drawBehind {
+    val out = 7.dp.toPx(); val r = 27.dp.toPx()
+    val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = pal.glow.toArgb(); maskFilter = android.graphics.BlurMaskFilter(app.hearth.skewer.firelight.FireSpec.GLOW.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL) }
+    val edge = androidx.compose.ui.graphics.Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(-out, -out, size.width + out, size.height + out, androidx.compose.ui.geometry.CornerRadius(r))) }
+    clipPath(edge, androidx.compose.ui.graphics.ClipOp.Difference) { drawIntoCanvas { it.nativeCanvas.drawRoundRect(-out, -out, size.width + out, size.height + out, r, r, glow) } }
+    drawPath(edge, pal.ring, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+}
+/** The bar at the bottom of every screen: touch buttons at the left, the hints at the right. [lit]: the key of a hint that the tour outlines. */
+@Composable internal fun SkewerBar(pal: FirePal, hints: List<FireHint>, side: Dp = side(), lit: String? = null, left: @Composable RowScope.() -> Unit = {}) =
+    FireBottomBar(pal, shownHints(hints), side = side, left = if (LocalCovered.current && hinted()) ({}) else left, item = { h ->   // the word takes a finger too, not only its key
         val go by androidx.compose.runtime.rememberUpdatedState(h.onClick)
         val tap = remember { { go?.invoke(); Unit } }   // the same one all along: a tap is not lost when the bar is drawn anew under the finger
-        app.hearth.skewer.firelight.FireHintItem(h, pal, if (h.onClick != null) Modifier.tapOnly(tap) else Modifier)
+        app.hearth.skewer.firelight.FireHintItem(h, pal, (if (h.onClick != null) Modifier.tapOnly(tap) else Modifier).then(if (h.key == lit) Modifier.outlined(pal) else Modifier))
     })
 /** Pushes what follows to the right end of a bar with touch buttons; beside hints the buttons stay together, the hints need the room. */
 @Composable internal fun RowScope.ToTheRight() { if (!hinted()) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }

@@ -47,7 +47,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
             override fun onViewAttachedToWindow(x: View) {}
             override fun onViewDetachedFromWindow(x: View) { o.end(); Layers.remove(this@Layer); gone() }
         })
-        view.setContent { SkewerTheme { Box(Modifier.fillMaxSize()) { content { keys = it }; PopupHost(a) { popup = it }; SkewerMessage.Host(this) } } }
+        view.setContent { SkewerTheme { Box(Modifier.fillMaxSize()) { androidx.compose.runtime.CompositionLocalProvider(LocalCovered provides (Popups.top(a) != null)) { content { keys = it } }; PopupHost(a) { popup = it }; SkewerMessage.Host(this) } } }
         frame.addView(view, at.coerceAtMost(frame.childCount), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.viewTreeObserver.addOnTouchModeChangeListener { on -> if (on) Focused.who = null else fromTouch() }
         Layers.add(this)

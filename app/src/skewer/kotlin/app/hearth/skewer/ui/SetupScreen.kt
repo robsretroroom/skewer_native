@@ -203,7 +203,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                 val per = if (upright()) 1 else 2
                 val scroll = remember(name) { androidx.compose.foundation.ScrollState(0) }
                 val body: @Composable () -> Unit = {
-                    if (low) BasicText(text, style = fireText(FireType.ROW, pal.sub, FontWeight.Normal).copy(lineHeight = 24.sp))
+                    if (low) BasicText(text, style = fireText(FireType.SETUP_TEXT, pal.sub, FontWeight.Normal).copy(lineHeight = 24.sp))
                     val lines = cards.chunked(per)
                     lines.forEachIndexed { at, row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {

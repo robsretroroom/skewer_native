@@ -78,6 +78,24 @@ class SearchTest : Shots() {
         shot("home-43", w = 960, h = 720, look = { v -> assertTrue("${Room.labels(v)}", Room.labels(v).any { it.startsWith("Builds") } && "A, Play" in hints(v) && "Start, Menu" in hints(v)) }) { HomeScreen(home) {} }
     }
 
+    /** The name of the game to go on with has room there, in whole words, however long it is. */
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun squareName() {
+        val fits = { s: String -> s.length <= 11 }
+        assertEquals(listOf("Lanternfall"), wholeWords("Lanternfall", fits)); assertEquals(listOf("Copper", "Tides Again"), wholeWords("Copper Tides Again", fits))
+        assertEquals(listOf("Dustline", "Rally: The\u2026"), wholeWords("Dustline Rally: The Championship", fits)); assertEquals(listOf("The", "Transconti\u2026"), wholeWords("The Transcontinental Express", fits)); assertEquals(listOf("Transconti\u2026"), wholeWords("Transcontinental", fits))
+        keysOnly(); SkewerLook.controller(activity, app.hearth.skewer.firelight.FireControllerMode.On.ordinal); fill()
+        val long = "Dustline Rally: Championship Edition and the Long Road Home to the Sea"
+        val l = Shots.games().map { g -> if (g.name == "Lanternfall") Shots.named(g, long) else g }
+        Model.home(l, false, true, listOf("/storage/games"), false, HomeQueue(3, 55) {})
+        shot("home-43-long", w = 960, h = 720, look = { v -> assertTrue("${Room.texts(v)}", long in Room.texts(v)) }) { HomeScreen(home) {} }
+    }
+
+    /** The page for a text starts on Q, as the search. */
+    @Test fun text() {
+        keysOnly(); var got = ""
+        shot("text-starts", keep = false, look = { v -> frames(v); Focused.click!!.invoke(); frames(v); keys!!.start!!.invoke(); assertEquals("q", got) }) { TextEntry("Name", "", { keys = it }, { got = it }, {}) }
+    }
+
     /** A phone without a controller: Builds, Search and Menu at the bottom, and the header has neither of the two. */
     @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun phone() {
         fill(); Hand.touched(); var built = 0

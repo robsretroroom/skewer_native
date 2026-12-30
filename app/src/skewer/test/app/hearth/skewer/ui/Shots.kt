@@ -127,6 +127,9 @@ abstract class Shots {
             HomeState.tab = "all"; HomeState.at = null; HomeState.options = null; HomeState.start = false; HomeState.search = false; HomeState.words = ""
         }
 
+        /** The same game under another name. */
+        fun named(g: HomeGame, name: String): HomeGame = HomeGame(g.id, name, g.state, g.kind, g.percent, g.failed, g.used, g.playedMs, g.found, g.listed, g.actions, g.added, g.minutes)
+
         val home = object : HomeActions { override fun settings() {}; override fun builds() {}; override fun buildAll() {}; override fun addGames() {}; override fun access() {}; override fun rescan() {} }
     }
 }

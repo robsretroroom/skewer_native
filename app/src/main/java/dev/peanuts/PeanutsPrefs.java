@@ -481,7 +481,9 @@ public final class PeanutsPrefs {
     public static void companionsAuto(Context c, boolean on) { of(c).edit().putBoolean("companions_auto", on).apply(); }
 
     /** Settings › App › Beta updates: the update check offers pre-releases too (dev.peanuts.app.UpdateCheck.pick); off by default */
-    public static boolean betaUpdates(Context c) { return of(c).getBoolean("beta_updates", false); }
+    // Skewer: on at first while the installed version is a test version itself; once the player has set the switch, that counts
+    public static boolean betaUpdates(Context c) { return of(c).getBoolean("beta_updates", testVersion(dev.peanuts.app.BuildConfig.VERSION_NAME)); }
+    static boolean testVersion(String name) { return name != null && name.matches(".*-rc\\d+.*"); }
     public static void betaUpdates(Context c, boolean on) { of(c).edit().putBoolean("beta_updates", on).apply(); }
 
     /** Settings › App › Mods tab: the in-game panel's Mods tab for every game; on by default */

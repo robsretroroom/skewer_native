@@ -47,6 +47,9 @@ object Handover {
     private const val MODE = "hearthMode"
     private const val ACCENT = "hearthAccentBase"
     private const val VOLUME = "hearthVolume"
+    private const val START = "hearthStart"
+    private const val COVER = "hearthCover"
+    private const val ART = "hearthArt"
     private const val AT = "skewer_handover_at"
     private const val BACK = "skewer_handover_back"
 
@@ -65,6 +68,10 @@ object Handover {
         val mode = text(i, MODE)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
         return FromHearth(text(i, TITLE).orEmpty(), mode, text(i, ACCENT))
     }
+    /** Whether Hearth started the game for Roost, its lockscreen: then Roost's card stands on the screen, and Skewer goes on with it. */
+    internal fun roost(i: Intent?) = look(i) != null && text(i, START)?.trim().equals("roost", true)
+    /** The addresses Hearth sent: only those of a provider (content) are read, never a file's or the network's. */
+    internal fun address(i: Intent?, cover: Boolean): android.net.Uri? = text(i, if (cover) COVER else ART)?.let { runCatching { android.net.Uri.parse(it.trim()) }.getOrNull() }?.takeIf { "content".equals(it.scheme, true) && !it.authority.isNullOrEmpty() }
     private var started: Boolean? = null
     /** Where "Back to Hearth" leads, in the game's own process: Hearth, when the game was started from there and Hearth is still installed. The first start of a run counts. */
     @JvmStatic fun home(game: Activity): Intent? {
@@ -77,7 +84,7 @@ object Handover {
 
     /** FrontendLaunch.play: the game's start takes Hearth's name and look with it, whichever way it goes. */
     @JvmStatic fun sent(from: Activity, play: Intent): Intent {
-        if (look(from.intent) != null) for (k in arrayOf(TITLE, MODE, ACCENT)) text(from.intent, k)?.let { play.putExtra(k, it) }
+        if (look(from.intent) != null) for (k in arrayOf(TITLE, MODE, ACCENT, START)) text(from.intent, k)?.let { play.putExtra(k, it) }
         return play
     }
 
@@ -87,6 +94,7 @@ object Handover {
         val w = a.window ?: return
         w.setDecorFitsSystemWindows(false)
         w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+        if (roost(a.intent)) FromRoost.read(a)   // while the game is looked up
         w.decorView; w.insetsController?.run { systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsets.Type.systemBars()) }
     }
 
@@ -120,14 +128,25 @@ object Handover {
         private var shown = false
         private var over = false
         private val volume = (text(a.intent, VOLUME)?.toIntOrNull() ?: (FireSounds.DEFAULT_VOLUME * 100).toInt()).coerceIn(0, 100)
-        private val knocks = anim && !upright && volume > 0 && SkewerLook.sounds(a)
+        private val roost = roost(a.intent)
+        private val knocks = !roost && anim && !upright && volume > 0 && SkewerLook.sounds(a)
         @Volatile private var knock: AudioTrack? = null
 
         fun begin() {
             guard()
+            if (roost) { FromRoost.read(a) { c -> card(c) }; return }
             if (upright) { start(SystemClock.uptimeMillis() - ENDS); return }
             val s = Starting(play.getStringExtra("name").orEmpty()).apply { from(a, picture(), 0, null, false); waits { start(SystemClock.uptimeMillis().also { t -> began(t) }) } }
             if (knocks) Thread({ knock = runCatching { track() }.getOrNull() }, "skewer-answer").start()
+            a.setContentView(s.view(a))
+            dress(a)
+        }
+
+        /** Roost's card, from the first picture on; until then Roost's own is still in sight through this screen. No sound: Roost has played it. */
+        private fun card(c: FromRoost) {
+            if (over || a.isFinishing) return
+            c.put(play)
+            val s = Starting(play.getStringExtra("name").orEmpty()).apply { from(a, null, 0, null, false); roost = c; waits { start(SystemClock.uptimeMillis().also { t -> began(t) }) } }
             a.setContentView(s.view(a))
             dress(a)
         }

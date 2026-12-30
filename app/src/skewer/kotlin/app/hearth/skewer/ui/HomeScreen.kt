@@ -1,5 +1,7 @@
 package app.hearth.skewer.ui
 
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.hearth.skewer.firelight.fireSearchOrder
 import app.hearth.skewer.firelight.FireSearchEmpty
 import app.hearth.skewer.firelight.FireWork
@@ -297,6 +299,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     // on a phone without a controller the row at the bottom has Builds, Search and Menu, and the header neither of the two
     val touchRow = !hinted()
     var barOn by remember { mutableStateOf(-1) }
+    val tour = SkewerTour.steps(games.isNotEmpty(), androidx.compose.ui.platform.LocalView.current.isInTouchMode, touchRow, { HomeState.start = true }) { actions.addGames() }
     val building = games.firstOrNull { it.kind == 2 && it.percent >= 0 }
     val work = building?.let { if (it.failed) FireWork.Failed else FireWork.Working }
     val progress = building?.takeIf { !it.failed }?.let { it.percent / 100f }
@@ -314,19 +317,16 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             ) }
         },
         right = {
-            if (!touchRow) Row(Modifier.tourSpot("buttons"), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Press({ HomeState.search = true }) { f -> FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) }
-                Press({ HomeState.start = true }) { f -> FireIconButton(FireIcons.list, "Menu", pal, f, animate = anim) }
-            }
+            if (!touchRow) Box(Modifier.tourSpot("buttons")) { Press({ HomeState.search = true }) { f -> FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) } }
         },
         barLeft = {
-            if (!SkewerTour.on) FireBarButton("Builds", FireIcons.layers, pal, barOn == 0, Modifier.upTo { back(HomeState.at) }.pressed({ actions.builds() }) { barOn = if (it) 0 else -1 }, work = work, progress = progress, animate = anim)
+            if (!SkewerTour.on || tour[SkewerTour.at.coerceAtMost(tour.lastIndex)].target == "builds") FireBarButton("Builds", FireIcons.layers, pal, barOn == 0, Modifier.tourSpot("builds").upTo { back(HomeState.at) }.pressed({ actions.builds() }) { barOn = if (it) 0 else -1 }, work = work, progress = progress, animate = anim)
         },
         // a phone without a controller has no hints: the same three buttons stand there in every app
         bar = if (!touchRow) null else ({
             FireTouchBar(
                 listOf(FireTouchItem("Builds", FireIcons.layers, work, progress), FireTouchItem("Search", FireIcons.search), FireTouchItem("Menu", FireIcons.more)), pal, focused = barOn.takeIf { it >= 0 }, animate = anim,
-                itemModifier = { i -> Modifier.then(if (i == 0) Modifier else Modifier.tourSpot("buttons", i)).upTo { back(HomeState.at) }.pressed({ when (i) { 0 -> actions.builds(); 1 -> HomeState.search = true; else -> HomeState.start = true } }) { if (it) barOn = i else if (barOn == i) barOn = -1 } },
+                itemModifier = { i -> (if (i == 0) Modifier.tourSpot("builds") else Modifier.tourSpot("buttons", i)).upTo { back(HomeState.at) }.pressed({ when (i) { 0 -> actions.builds(); 1 -> HomeState.search = true; else -> HomeState.start = true } }) { if (it) barOn = i else if (barOn == i) barOn = -1 } },
             )
         }),
         hints = if (SkewerTour.on) emptyList() else buildList {
@@ -344,8 +344,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, { favorite(g) }) }
             if (HomeState.start) StartMenu(actions, { closeMenus() }, view, sort, chooseSort, touchRow)
             if (SkewerTour.on) {
-                val touch = androidx.compose.ui.platform.LocalView.current.isInTouchMode
-                Tour(SkewerTour.steps(games.isNotEmpty(), touch, queue != null) { actions.addGames() }, SkewerTour.at, { SkewerTour.at = it }, { SkewerTour.on = false; back(HomeState.at) }, setKeys)
+                Tour(tour, SkewerTour.at, { SkewerTour.at = it }, { SkewerTour.on = false; back(HomeState.at) }, setKeys)
             }
         },
     ) {
@@ -369,17 +368,20 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
 private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: (String) -> Unit, spot: (String) -> FocusRequester, play: (HomeGame) -> Unit, options: (HomeGame) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
+    // a 4:3 screen: the cards share the row so that the name of the game has room
+    val narrow = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 700
     val small = @Composable { m: Modifier ->
         if (update != null) Press({ update.actions.start() }, m.fillMaxHeight(), onFocus = { at("update") }, focus = spot("update")) { f -> Note("Update found", update.name, update.found ?: "", f) }
-        if (queue != null) Press({ queue.open.run() }, m.fillMaxHeight().tourSpot("queue"), onFocus = { at("queue") }, focus = spot("queue")) { f ->
-            Note("Next on the fire", if (queue.count == 1) "1 game waiting" else "${queue.count} games waiting", if (queue.minutes > 0) "About ${queue.minutes} min in all" else "In the queue", f)
+        if (queue != null) Press({ queue.open.run() }, m.fillMaxHeight(), onFocus = { at("queue") }, focus = spot("queue")) { f ->
+            Note("Next on the fire", if (queue.count == 1) (if (narrow) "1 game" else "1 game waiting") else "${queue.count} games" + (if (narrow) "" else " waiting"), if (queue.minutes > 0) "About ${queue.minutes} min in all" else "In the queue", f)
         }
     }
     val big = @Composable { m: Modifier ->
         if (goOn != null) Press({ play(goOn) }, m, onHold = { options(goOn) }, onFocus = { at("continue"); goOn.actions.focused() }, focus = spot("continue"), sound = null) { f ->
             Box(Modifier.onGloballyPositioned { HomeState.bounds["continue"] = it.boundsInRoot() }) {
-                FireContinueTile(
-                    "Continue", goOn.name, listOfNotNull("Played " + ago(goOn.used), hours(goOn.playedMs)).joinToString(" · "), pal, f, Modifier.fillMaxSize(), titleSize = 24f, animate = anim,
+                if (narrow) ContinueNarrow(goOn, f)
+                else FireContinueTile(
+                    "Continue", goOn.name, listOfNotNull("Played " + ago(goOn.used), hours(goOn.playedMs)).joinToString(" · "), pal, f, Modifier.fillMaxSize(), titleSize = FireType.CARD_TITLE.value, animate = anim,
                     cover = { Box(Modifier.size(72.dp).clip(RoundedCornerShape(10.dp))) { Art(goOn) } },
                     trailing = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         FireIcon(FireIcons.play, fireInk(f, pal.onFocusAccent, pal.text, anim), size = 18.dp, filled = true)
@@ -392,7 +394,51 @@ private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: 
     if (upright()) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         big(Modifier.fillMaxWidth().height(96.dp))
         if (update != null || queue != null) Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) { small(Modifier.weight(1f)) }
-    } else Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { big(Modifier.weight(1f).fillMaxHeight()); small(Modifier.width(180.dp)) }
+    } else Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { big(Modifier.weight(if (narrow) 230f else 1f).fillMaxHeight()); small(if (narrow) Modifier.weight(165f) else Modifier.width(180.dp)) }
+}
+
+/** Continue on a 4:3 screen: a smaller cover, the icon without its word, and the name in up to two lines. */
+@Composable
+private fun ContinueNarrow(g: HomeGame, focused: Boolean) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val shape = RoundedCornerShape(FireSpec.TILE_RADIUS)
+    Row(
+        Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp))) { Art(g) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            BasicText("CONTINUE", style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.accent, anim)), maxLines = 1)
+            WholeWords(g.name, fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium).copy(lineHeight = 21.sp))
+        }
+        FireIcon(FireIcons.play, fireInk(focused, pal.onFocusAccent, pal.text, anim), size = 14.dp, filled = true)
+    }
+}
+
+/** A name in up to two lines that is never broken inside a word: one too long for its line ends in "\u2026". */
+@Composable
+private fun WholeWords(name: String, style: androidx.compose.ui.text.TextStyle) {
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    BoxWithConstraints(Modifier.clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString(name) }) {
+        val room = constraints.maxWidth
+        val lines = remember(name, room, style.fontSize) { wholeWords(name) { measure.measure(it, style, softWrap = false, maxLines = 1).size.width <= room } }
+        Column { lines.forEach { BasicText(it, style = style, maxLines = 1, softWrap = false) } }
+    }
+}
+
+/** [name] in at most two lines of whole words; what does not fit, a word or the rest of the name, ends in "\u2026". */
+internal fun wholeWords(name: String, fits: (String) -> Boolean): List<String> {
+    fun cut(s: String): String { var n = s.length; while (n > 1 && !fits(s.take(n).trimEnd() + "\u2026")) n--; return s.take(n).trimEnd() + "\u2026" }
+    val words = name.trim().split(Regex("\\s+"))
+    var one = ""; var i = 0
+    while (i < words.size && fits((one + " " + words[i]).trim())) one = (one + " " + words[i++]).trim()
+    if (one.isEmpty()) return listOf(cut(words[0]))
+    if (i == words.size) return listOf(one)
+    val rest = words.drop(i)
+    if (fits(rest.joinToString(" "))) return listOf(one, rest.joinToString(" "))
+    val whole = (rest.size - 1 downTo 1).map { rest.take(it).joinToString(" ") + "\u2026" }.firstOrNull(fits)   // whole words first, before one is cut
+    return listOf(one, whole ?: cut(rest[0]))
 }
 
 /** A small card beside Continue: small capitals, a serif name, one line. */

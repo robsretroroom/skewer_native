@@ -46,6 +46,9 @@ object Room {
     /** The windows that show, by their title. */
     fun windows(v: View): List<String> = nodes(v).mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
 
+    /** Where the windows that show end. */
+    fun ends(v: View): List<Float> = nodes(v).filter { it.config.getOrNull(SemanticsProperties.PaneTitle) != null }.map { it.bottom() }
+
     /** What is squashed in the windows that show: a button lower than the kit's or beyond the window's edge, and a list without room for a row. */
     fun squashed(v: View): List<String> {
         val all = nodes(v)
