@@ -313,7 +313,6 @@ TouchPage.java	k(right ? "stick_r" : "stick_l")	touch_controls	backup
 TouchPage.java	key	touch_controls	backup
 TouchPage.java	x.getKey()	touch_controls	backup
 TouchSkins.java	key()	touch_controls	backup
-Tour.kt	"menu_tour_seen"	skewer	device
 Tour.kt	"tour_due"	skewer	device
 Updates.java	"installing"	peanuts_update	device
 Updates.java	"installing_version"	peanuts_update	device

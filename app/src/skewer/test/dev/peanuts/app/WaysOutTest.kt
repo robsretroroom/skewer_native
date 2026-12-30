@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 /** The two ways out of a game, "Back to Hearth" (or "Back to library") and Stop, in the last line of the quick menu's Game. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi", shadows = [NoNative::class])
 class WaysOutTest : Shots() {
     private fun words(v: View): List<TextView> = if (v is TextView) listOf(v) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { words(g.getChildAt(it)) } }.orEmpty()
     private fun named(v: View, t: String): View? = if (v.contentDescription == t && v.isFocusable) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { named(g.getChildAt(it), t) } }

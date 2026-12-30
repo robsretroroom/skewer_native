@@ -66,6 +66,7 @@ class SwitchTest : Shots() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         fun said() = shadowOf(ctx).broadcastIntents.count { it.action == "app.hearth.roost.CARD_SHOWS" }
         val from = { Intent().putExtra("title", "Moonlit Harbor").putExtra("hearthMode", "dark").putExtra("hearthStart", "roost") }
+        org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")
         val was = said()
         val a = Robolectric.buildActivity(FrontendLaunch::class.java, from().putExtra("game", "/none.nsp")).create().get(); settle(100)
         assertEquals("a start that cannot go on", was + 1, said()); assertTrue(a.isFinishing || org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() != null)
