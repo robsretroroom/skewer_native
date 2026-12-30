@@ -29,7 +29,7 @@ class HomeShotsTest : Shots() {
     @Test fun showcase() { fill(); view(2); shot("home-showcase") { HomeScreen(home) {} } }
     @Test fun next() { fill(); view(2); HomeState.at = "Dustline Rally: Championship Edition"; shot("home-showcase-next") { HomeScreen(home) {} } }
     @Test fun showLight() { fill(); view(2); shot("home-showcase-light", FireMode.Light) { HomeScreen(home) {} } }
-    @Test fun choice() { fill(); shot("home-view-choice", before = { chooseView(activity, null) }) { HomeScreen(home) {}; PopupHost(activity) {} } }
+    @Test fun choice() { fill(); shot("home-view-choice", before = { chooseView(activity, null) }) { Covered(activity) { HomeScreen(home) {} }; PopupHost(activity) {} } }
     @Test fun empty() { fill(); Model.home(emptyList(), false, true, listOf("/storage/games"), true, null); shot("home-empty") { HomeScreen(home) {} } }
 }
 
@@ -53,7 +53,7 @@ class MenuShotsTest : Shots() {
                 org.junit.Assert.assertTrue(Room.press(x, listOf("List", "Showcase", "Grid")[v])); settle(600)
                 org.junit.Assert.assertNull("choosing closes it", Popups.top(activity)); org.junit.Assert.assertEquals((v + 1) % 3, app.hearth.skewer.SkewerLook.view(activity))
                 Popups.open.clear()
-            }) { HomeScreen(home) {}; PopupHost(activity) {} }
+            }) { Covered(activity) { HomeScreen(home) {} }; PopupHost(activity) {} }
             HomeState.start = false
             fill(); view(v); Hand.touched()
             shot("view-touch-$v", w = w, h = h, keep = false, look = { x ->

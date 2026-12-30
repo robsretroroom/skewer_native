@@ -34,7 +34,7 @@ class SetupShotsTest : Shots() {
         val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
         used.value = true
         prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom"); putBoolean("follow_hearth", false) }
-        val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { SetupScreen(some(hearth = roms, games = emptyList(), n = 0).also { it.backup = SetupBackup("26 Dec 2026, 18:04", false) {} }, {}, 0); PopupHost(activity) {} } }
+        val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { Covered(activity) { SetupScreen(some(hearth = roms, games = emptyList(), n = 0).also { it.backup = SetupBackup("26 Dec 2026, 18:04", false) {} }, {}, 0) }; PopupHost(activity) {} } }
         shot("setup-backup", content = page)
         BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0); shot("setup-backup-question", content = page)
         Popups.open.clear()
@@ -69,7 +69,7 @@ class SetupShotsTest : Shots() {
     @Test fun confirm() {
         val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
         used.value = true
-        val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { SetupScreen(some(access = true), {}, 0); PopupHost(activity) {} } }
+        val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { Covered(activity) { SetupScreen(some(access = true), {}, 0) }; PopupHost(activity) {} } }
         shot("setup-confirm-row", content = page)
         app.hearth.skewer.SkewerLook.setPrinted(activity, "A"); shot("setup-confirm-learned", content = page); prefs { clear() }
         ConfirmAsk.learn(activity); shot("setup-confirm-press", content = page)

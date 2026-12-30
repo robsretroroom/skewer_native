@@ -39,6 +39,9 @@ final class SkewerSheets {
         return yes == null || !String.valueOf(yes.getText()).trim().matches("(?i)ok|done|save");
     }
 
+    /** Peanuts' questions with rows of their own, where choosing closes them too: no button either */
+    private static boolean asks(TextView title) { return title != null && String.valueOf(title.getText()).matches("Firmware|Add a folder"); }
+
     /** Whether several entries of its list can be chosen */
     static boolean several(AlertDialog d) { return d.getListView() != null && d.getListView().getChoiceMode() == ListView.CHOICE_MODE_MULTIPLE; }
 
@@ -111,7 +114,7 @@ final class SkewerSheets {
         for (int which : new int[] {DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL, DialogInterface.BUTTON_POSITIVE}) {
             Button b = d.getButton(which);
             String s = b == null || b.getVisibility() != View.VISIBLE ? "" : SkewerMirror.words(b.getText());
-            if (!s.isEmpty() && !idle(d, s)) buttons.add(new PopupButton(choice && s.equals("Cancel") ? "Close" : s, which == DialogInterface.BUTTON_POSITIVE, b.isEnabled(), which == DialogInterface.BUTTON_POSITIVE && (careful(s) || title != null && String.valueOf(title.getText()).endsWith(app.hearth.skewer.ui.WordsKt.RUNS)), b::performClick));
+            if (!s.isEmpty() && !idle(d, s) && !(s.equals("Cancel") && asks(title))) buttons.add(new PopupButton(choice && s.equals("Cancel") ? "Close" : s, which == DialogInterface.BUTTON_POSITIVE, b.isEnabled(), which == DialogInterface.BUTTON_POSITIVE && (careful(s) || title != null && String.valueOf(title.getText()).endsWith(app.hearth.skewer.ui.WordsKt.RUNS)), b::performClick));
         }
         PopupFacts f = new PopupFacts(title == null ? "" : SkewerMirror.words(title.getText()), items, buttons, chosen);
         f.several = several;

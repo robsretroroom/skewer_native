@@ -595,7 +595,7 @@ internal fun door(p: RowsFacts, x: PageItem) = PAGES[p.key]?.fold?.title == x.ti
 /** Peanuts' popups that are whole pages here, by their titles (PAGES has their words). */
 internal fun isPage(title: String) = title in PAGES || title == MAPPING || title == CHANGES || title == BRING
 
-internal class PopupWords(val title: String, val rows: List<Line>, val chosen: Line?, /** Its Cancel only closes it. */ val shuts: Boolean = false)
+internal class PopupWords(val title: String, val rows: List<Line>, val chosen: Line?)
 
 /** A popup in Skewer's words. */
 /** The end of the question a second game asks (SkewerSwitch): its yes is the main button, though the focus starts on Cancel. */
@@ -621,7 +621,7 @@ private fun folders(f: PopupFacts): PopupWords {
         val k = KINDS.firstOrNull { it.first == x.title }
         Line(x, k?.second ?: say(x.title), if (x === saves) place(x.line) else if (k == null) say(x.line).ifBlank { null } else k.third, icon = FOLDER_ICONS[x.title] ?: FireIcons.folder)
     }.sortedBy { l -> KINDS.indexOfFirst { it.first == l.item.title }.let { if (it < 0) 99 else it } }
-    return PopupWords("What is in the folder?", rows, null, shuts = true)
+    return PopupWords("What is in the folder?", rows, null)
 }
 /** The same once a folder was added: what was, and what else can be, in the words of the first question. */
 private fun another(f: PopupFacts): PopupWords = PopupWords("Add a folder", f.items.filter { it.title != NO_FOLDER }.map { x ->

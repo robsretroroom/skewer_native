@@ -126,6 +126,10 @@ final class SkewerWindow {
             }
             @Override public void onChildViewRemoved(View in, View v) { }
         });
+        // Android counts a list's height with rows that have not got their look yet, and a short list then ends in the middle of its last row
+        int n = l.getAdapter() == null ? 0 : l.getAdapter().getCount();
+        int all = n * PUi.dp(a, 52) + Math.max(0, n - 1) * l.getDividerHeight() + l.getPaddingTop() + PUi.dp(a, 16);
+        if (n > 0 && l.getLayoutParams() != null && all < a.getResources().getDisplayMetrics().heightPixels / 2) l.getLayoutParams().height = all;
         int at = l.getChoiceMode() == ListView.CHOICE_MODE_SINGLE ? l.getCheckedItemPosition() : -1;
         if (at >= 0) starts(l, at, PUi.dp(a, 60));
         FireFocus focus = new FireFocus();

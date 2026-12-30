@@ -2,6 +2,7 @@ package dev.peanuts.app
 
 import app.hearth.skewer.ui.Bring
 import app.hearth.skewer.ui.BringPage
+import app.hearth.skewer.ui.Covered
 import app.hearth.skewer.ui.Popup
 import app.hearth.skewer.ui.PopupFacts
 import app.hearth.skewer.ui.PopupHost
@@ -102,7 +103,7 @@ open class BringSavesTest : Shots() {
         shot("bring") { BringPage(p) {} }
         // the questions, one after the other, and what came of it
         fun wait() = repeat(30) { Thread.sleep(20); settle(16) }
-        val both: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { BringPage(p) {}; PopupHost(activity) {} } }
+        val both: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { Covered(activity) { BringPage(p) {} }; PopupHost(activity) {} } }
         Bring.start(activity); wait()
         shot("bring-who", content = both)
         Popups.open.last().read.get().items.first { it.title == "Leave it out" }.act!!.run(); wait()

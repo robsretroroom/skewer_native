@@ -234,13 +234,17 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
             if (f.several && !narrow) BasicText(number, Modifier.weight(1f), style = fireText(FireType.HINT, pal.sub), maxLines = 1)
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
-                    FireButton(if (b.label == "Cancel" && say.shuts) "Close" else b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
+                    FireButton(b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
                 }
             }
             }),
         )
     }
 }
+
+/** A page and the windows over it. */
+@Composable
+internal fun Covered(a: Activity, page: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(LocalCovered provides (Popups.top(a) != null), content = page)
 
 /** Whether a window lies over this page: its bar then belongs to the window. */
 internal val LocalCovered = androidx.compose.runtime.compositionLocalOf { false }
