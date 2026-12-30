@@ -1,4 +1,3 @@
-## New
 - **Roost:** started from Roost, Hearth's lockscreen, a game's card stays in the middle of the screen until the game shows, without a jump between the apps. It needs Hearth rc24 and Roost rc3.
 - **A 4:3 screen:** the card to go on with shows the game's name.
 

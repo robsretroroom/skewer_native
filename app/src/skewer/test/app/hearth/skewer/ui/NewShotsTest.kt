@@ -48,7 +48,7 @@ class StartShotsTest : Shots() {
         activity.intent = android.content.Intent()
     }
     @Test fun startUp() = shot("up-start", w = 616, h = 1245) { StartingScreen(game()) }
-    @Test fun secondStart() { Starting("x"); val s = SecondStart().apply { bind("Lanternfall", Shots.picture("Lanternfall")); line = "Starting the game" }; shot("second-start", w = 1240, h = 1080) { s.Screen() } }
+    @Test fun secondStart() { Starting.now = null; val s = SecondStart().apply { bind("Lanternfall", Shots.picture("Lanternfall")); line = "Starting the game" }; shot("second-start", w = 1240, h = 1080) { s.Screen() } }
     @Test fun first() = shot("start-first") { StartingScreen(Starting("Lanternfall").apply { from(activity, null, 0, null, false) }) }
     @Test fun stopped() = shot("start-stopped") { StartingScreen(Starting("Lanternfall").apply { buttons = listOf("Start again", "Share the log", "To the library").map { it to Runnable {} }; stopped = "It closed on its own. Skewer sends nothing by itself." }) }
     @Test fun paused() = shot("paused") { PausedScreen("Lanternfall", false, {}, {}) }

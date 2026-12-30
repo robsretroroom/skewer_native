@@ -37,7 +37,7 @@ object SavesPlace {
         val items = listOf(PageItem(PageItem.TEXT, "Skewer plays from this folder. Your saves are copied there and checked, and nothing is deleted.", "", v)) +
             all.map { s -> row(s.name, s.line) { if (s.dir.isDirectory || s.dir.mkdirs()) take.accept(s.dir.path) else SkewerMessage.show("That folder can\u2019t be made", ok = false) } } +
             row(if (all.isEmpty()) "Choose a folder" else "Another folder", if (all.isEmpty()) "One that is only for saves" else "Choose one yourself") { other.run() }
-        val facts = PopupFacts(ASK, items, listOf(PopupButton("Cancel", false, true, false) { app.hearth.skewer.firelight.FireSounds.play(app.hearth.skewer.firelight.FireSound.Back); close() }), -1)
+        val facts = PopupFacts(ASK, items, emptyList(), -1)
         p = Popup(a, { facts }) { app.hearth.skewer.firelight.FireSounds.play(app.hearth.skewer.firelight.FireSound.Back); close() }
         Popups.open(p)
     }

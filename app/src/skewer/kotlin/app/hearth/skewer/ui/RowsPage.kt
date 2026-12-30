@@ -276,10 +276,13 @@ private fun ColumnScope.LongList(s: RowsState, lines: List<Line>) {
     val air = with(androidx.compose.ui.platform.LocalDensity.current) { FireSpec.LIST_AIR.toPx() }
     val place = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     LaunchedEffect(lines) {
-        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
-        for (i in 0 until 60) { if (!state.isScrollInProgress) break; androidx.compose.runtime.withFrameNanos { } }
-        val by = outOfSight(place[0], air)
-        if (by != 0f) { if (anim) state.animateScrollBy(by) else state.scrollBy(by) }
+        repeat(4) {   // more than once: the focus may move, or a row grow, just while the list changes
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+            for (i in 0 until 60) { if (!state.isScrollInProgress) break; androidx.compose.runtime.withFrameNanos { } }
+            val by = outOfSight(place[0], air)
+            if (by != 0f) { if (anim) state.animateScrollBy(by) else state.scrollBy(by) }
+            kotlinx.coroutines.delay(150)
+        }
     }
     androidx.compose.foundation.lazy.LazyColumn(
         Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { place[0] = it }.watched({ if (state.canScrollBackward) 999 else 0 }, { if (state.canScrollForward) 999 else 0 }).fireListFade(state), state, verticalArrangement = Arrangement.spacedBy(2.dp),

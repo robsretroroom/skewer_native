@@ -288,7 +288,8 @@ internal object ViewWindow {
             delay(60)
             for (i in 0 until 30) { if (!has) { runCatching { fm.clearFocus(true) }; runCatching { start.requestFocus() } }; delay(if (i < 8) 80 else 200) }
         }
-        SideEffect { p.title = "View"; if (p.first == null) p.first = VIEWS[now].title; p.at = VIEWS.getOrNull(on)?.title }
+        val there = VIEWS.getOrNull(on)?.title   // read here, so a new focus draws this again
+        SideEffect { p.title = "View"; if (p.first == null) p.first = VIEWS[now].title; p.at = there }
         WindowPlace({ Popups.back(p) }, listOf(FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = { Popups.back(p) }))) {
             app.hearth.skewer.firelight.FireViewWindow(
                 VIEWS, VIEWS[now], on.takeIf { it >= 0 }, pal,

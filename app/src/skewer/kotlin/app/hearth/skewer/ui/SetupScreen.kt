@@ -195,6 +195,11 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     // a low screen or large letters: the step's words scroll with what it holds, so the title and the buttons keep their room
     val low = LocalConfiguration.current.screenHeightDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 400
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
+    val buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
+        if (choice) Press({ s.finish.accept(s.kitsNow) }) { f -> FireButton("Build later", pal, f, animate = anim) }
+        Press(next, onFocus = { RowsState.focused = word }, focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip" || last && missing.isNotEmpty()) FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
+    }
     Ground(over = { if (step == 0) Closing.Note(this) }) {
         FireSetupFrame(
             FireApp.Skewer, pal, steps, step, title, text = if (low) null else text, compact = narrow, animate = anim,
@@ -228,12 +233,10 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                 }
                 // what a step holds scrolls when it doesn't fit, never the title or the buttons; the room around keeps the focus's glow whole
                 Column(Modifier.weight(1f, fill = false).wider(12.dp).fireListFade(scroll).verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(if (upright() || rows.isNotEmpty()) 12.dp else FireSpec.GAP)) { body() }
+                // a phone held upright has them under the step, as the kit says; its frame goes by the width alone, and in Hearth's units a phone can be as wide as a 4:3 screen
+                if (upright()) Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = buttons)
             },
-            buttons = {
-                if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
-                if (choice) Press({ s.finish.accept(s.kitsNow) }) { f -> FireButton("Build later", pal, f, animate = anim) }
-                Press(next, onFocus = { RowsState.focused = word }, focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip" || last && missing.isNotEmpty()) FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
-            },
+            buttons = { if (!upright()) buttons() },
         )
     }
 }

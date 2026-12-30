@@ -152,7 +152,8 @@ internal fun UpdateCard(p: Popup, u: FireUpdate, notes: String, setKeys: (Keys?)
         delay(60)
         for (i in 0 until 30) { if (!has) { runCatching { fm.clearFocus(true) }; runCatching { start.requestFocus() } }; delay(if (i < 8) 80 else 200) }
     }
-    SideEffect { p.title = u.title; if (p.first == null) p.first = "Update"; p.at = on.ifEmpty { null } }
+    val there = on.ifEmpty { null }   // read here, so a new focus draws this again
+    SideEffect { p.title = u.title; if (p.first == null) p.first = "Update"; p.at = there }
     WindowPlace({ Popups.back(p) }, listOf(app.hearth.skewer.firelight.FireHint("A", "Select", onClick = { Focused.click?.invoke() }), app.hearth.skewer.firelight.FireHint("B", "Back", onClick = { Popups.back(p) }))) {
         FireUpdateDialog(
             u, remember(notes) { fireUpdateNotes(notes) }, pal,

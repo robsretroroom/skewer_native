@@ -39,7 +39,7 @@ class GameWindowTest : Shots() {
             val pick = sheet("Frame rate limit").setSingleChoiceItems(arrayOf("The game's own", "60 fps", "30 fps"), one) { _, i -> one = i }.setNegativeButton("Cancel", null).show()
             settle(); assertEquals("$look: the focus starts on the chosen row", 1, pick.listView.selectedItemPosition)
             assertTrue("$look: choosing closes it, so it has no button", pick.getButton(AlertDialog.BUTTON_NEGATIVE).visibility != View.VISIBLE)
-            see(pick, "gamewin-$look-one", 480); tall(pick, look); row(pick, look)
+            see(pick, "gamewin-$look-one", 520); assertTrue("$look: the whole list shows", !pick.listView.canScrollVertically(1)); tall(pick, look); row(pick, look)
             key(pick, KeyEvent.KEYCODE_BACK); assertTrue("$look: B closes it", !pick.isShowing); assertEquals("and changes nothing", 1, one)
 
             val items = Array(16) { "Button ${it + 1}" }; val on = BooleanArray(16) { it % 5 == 0 }; var done = 0
