@@ -7,10 +7,14 @@
 
 ## List for the next version
 
-It starts when Paul says "start".
+It waits for kit 40 and the guide chat's message for it, and starts when Paul says "start".
 
 - A row that is greyed because it can't be used shows its words at full strength while it has the focus. Rows of settings do that already; sliders and
   rows with a picture or an icon still stay at 60 % then (`RowsPage.kt`, `val m`). With a test.
+- Mods and cheat files installed after a restore take the backup's switches; today they all come in switched on. `SkewerSwitches.write` sets only what is
+  installed at that moment. Skewer remembers the rest and uses it when that mod or cheat file is installed. Backups made in between have to carry what is
+  remembered, else the next one loses it (`SkewerSwitches.read` lists only what is installed). With tests.
+  **It changes restoring: stop before the release and report to Paul first.**
 
 ## Open faults
 
@@ -21,7 +25,8 @@ It starts when Paul says "start".
   - He is almost unlit on the loading screens, handheld and docked. Ruled out: his lamp's shadow map, missing textures, skipped draws, `DM_VK_ZSHARE`,
     `DM_VK_TBUF_STATIC`, `DM_VK_PSO_ASYNC`, waits on unfenced syncs. A frame capture would show more.
   - Its newest kit asks for `movies.eos-last-time` (Peanuts #1311), which comes with 0.3.0.
-- A mod or cheat file installed after a restore comes in switched on, also when the backup had it off (see "Later").
+- A mod or cheat file installed after a restore comes in switched on, also when the backup had it off (on the list above). Until then: restore the same
+  backup again after installing them; that also puts back the other settings.
 
 ## Only Paul can try
 
@@ -63,9 +68,9 @@ It starts when Paul says "start".
 ## Later
 
 - With Peanuts 0.3.0: Spyro, #1311 and its commit 4e20447a, then the build kits that need them.
-- A mod or cheat that is off in the backup comes in switched off when it is installed.
 - `GameActivity.start` reads the game's files on the thread that draws, so the start can stutter. Moving it changes Peanuts' start code.
   Look at it again with Peanuts 0.3.0, and only if Paul still sees a stutter.
+- The full 0.3.0 doesn't wait for Spyro: its release notes name it as a known fault.
 - The full 0.3.0: the guide's 17 questions first, then `main` on Paul's word. Afterwards `skewer-trial` becomes `next`.
   The apps' order: Ember, Wildfire and Woodpile first, then Cauldron and Skewer, then Hearth, and Roost last. Each one only when Paul says so.
 - Google's check of developers from 2027 on concerns all seven apps. The guide chat takes care of it; there is nothing to do here.
