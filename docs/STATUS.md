@@ -15,6 +15,13 @@ It waits for kit 40 and the guide chat's message for it, and starts when Paul sa
   installed at that moment. Skewer remembers the rest and uses it when that mod or cheat file is installed. Backups made in between have to carry what is
   remembered, else the next one loses it (`SkewerSwitches.read` lists only what is installed). With tests.
   **It changes restoring: stop before the release and report to Paul first.**
+- The line with the version in the performance overlay says "Peanuts Native" with Skewer's version number: it has to say "Skewer". It is
+  `nxPeanutsId` in `app/build.gradle`. The same text stands in About and in the first line of every log: first check what reads it there. With a test.
+  Only the shown name changes: build kits keep getting Peanuts' version (`NX_KITS_APP`, from `VERSION`; `HandoverTest` checks it).
+- The window "This kit needs a newer app" (`KitFile.java`) asks for a Peanuts version and then names Skewer's as the one the app is built on. It has to
+  name Peanuts' (`NX_KITS_APP`). With a test.
+- The quick menu's line "Menu by davdxpx" (`SidePanel.java`, `k.credit`) moves to About, to the credits: "Menu by davdxpx, design by Rob's Retro Room"
+  (Paul's words). On one line if it fits, else on two; never cut. The credit itself always stays.
 
 ## Open faults
 
