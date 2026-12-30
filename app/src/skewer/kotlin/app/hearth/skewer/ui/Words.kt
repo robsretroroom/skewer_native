@@ -248,7 +248,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
         G("Backup",
             R("Back up now", sub = { it.line }, value = t(""), about = "Every setting, your players, Miis, amiibo and the pictures you chose. Not in it: games, saves, builds, keys, firmware, sign-ins, mods, cheat files and imported amiibo files."),
             R("Weekly backup", sub = t("Keeps the newest ten"), about = "Once a week, when Skewer starts and something changed. Without a Hearth folder there is none."),
-            R("Restore", sub = { it.line }, value = t(""), about = "Puts a backup\u2019s settings in place of yours. Games, builds and saves stay, and so does an amiibo a game wrote to since. Mods and cheats must be installed here.")),
+            R("Restore", sub = { it.line }, value = t(""), about = "Puts a backup\u2019s settings in place of yours. Games, builds and saves stay, and so does an amiibo a game wrote to since. Mods and cheats installed later come in as they were.")),
         G("Help",
             R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
             R("Answers", "Questions and answers", { it.line }, t("")), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
