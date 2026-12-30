@@ -26,11 +26,20 @@ class DownloadsTest : Shots() {
     }
     private fun x(k: Int, t: String, l: String = "", f: PageItem.() -> Unit = {}) = PageItem(k, t, l, View(activity)).apply(f)
 
+    private fun about() = arrayOf(x(PageItem.HEAD, "About"), x(PageItem.ROW, "About Skewer", "Version 0.3.0") { opens = true }, x(PageItem.ROW, "Source code", "github.com/robsretroroom/skewer_native") { opens = true })
+
+    /** A kit asks for a version of Peanuts Native, so the one named as this app's is Peanuts' too; Skewer's own stands with Skewer's name. */
+    @Test fun versions() {
+        val peanuts = java.io.File("../VERSION").readText().trim()
+        assertEquals(" This app is built on Peanuts Native $peanuts and does not have: movies.", KitFile.builtOn(listOf("movies")))
+        assertEquals("skewer-" + dev.peanuts.app.BuildConfig.VERSION_NAME, dev.peanuts.app.BuildConfig.NX_PEANUTS_ID.removeSuffix("-dev"))
+    }
+
     /** Settings, System: one row looks, says what there is and shows the download; its dialog starts on Update. */
     @Test fun update() {
         fun row(t: String, line: String = "", f: PageItem.() -> Unit = {}) = x(PageItem.ROW, t, line) { opens = true; f() }
         val l = listOf(x(PageItem.HEAD, "Updates"), row("Check for updates"), row("Check automatically") { on = true; opens = false }, row("Beta updates") { on = false; opens = false }, row("Changelog", "What is new in 0.3.0"),
-            x(PageItem.HEAD, "Help"), row("Tour of Skewer"), row("Setup again"), row("Readiness check"), row("Answers", "Short ones, by topic"), row("About, licences and credits"), row("Licences"))
+            x(PageItem.HEAD, "Help"), row("Tour of Skewer"), row("Setup again"), row("Readiness check"), row("Answers", "Short ones, by topic"), *about())
         val tabs = listOf("look" to "Look and sound", "controls" to "Controls", "app" to "System")
         fun page(name: String) = shot(name) { RowsPage(RowsFacts("settings", "app", "System", "", tabs, {}, {}, { l })) {} }
         set(Updates.Phase.NONE, 0); put("offer", null)

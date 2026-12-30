@@ -83,6 +83,19 @@ object Handover {
         start.putExtra(SAID, true)
         runCatching { c.sendBroadcast(Intent(FireGameCardSpec.SHOWS).setPackage(FireGameCardSpec.ROOST).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)) }.onFailure { android.util.Log.w("skewer", "Roost was not told", it) }
     }
+    /** So long after the card is there Roost hears it at the latest, also when Android never says that its own change of the windows is over (ms). */
+    internal const val SETTLED = 600L
+    private val entered = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
+    private val stand = java.util.WeakHashMap<Activity, Runnable>()
+    /** GameActivity.onEnterAnimationComplete: Android's change from the window before to this one is over. */
+    @JvmStatic fun entered(a: Activity) { entered += a; stand.remove(a)?.run() }
+    /** Roost's card is drawn on the game's own screen: Roost hears it once Android's change is over, for until then the picture could go dark for a moment. */
+    internal fun stands(a: Activity) {
+        if (a in entered) { shows(a, a.intent); return }
+        val go = Runnable { stand.remove(a); shows(a, a.intent) }
+        stand[a] = go
+        Handler(Looper.getMainLooper()).postDelayed(go, SETTLED)
+    }
     private var started: Boolean? = null
     /** Where "Back to Hearth" leads, in the game's own process: Hearth, when the game was started from there and Hearth is still installed. The first start of a run counts. */
     @JvmStatic fun home(game: Activity): Intent? {
@@ -170,7 +183,8 @@ object Handover {
                 override fun handleMessage(m: Message) { if (m.what == SHOWN) shown = true else if (m.what == OVER) over = true }
             }))
             val v = a.window.decorView
-            // as Hearth opens Skewer: at full size at once. Android leaves an app's own "no animation" out where the other screen lives in a task of its own
+            // as Hearth opens Skewer: at full size at once. The game's screen lives in a task of its own, and between two tasks Android plays none of an app's own animations
+            // (DefaultTransitionHandler.loadAnimation, Android 14 and 15): makeCustomAnimation, a "hold" too, would bring Android's slide in place of this one
             val o = if (upright) ActivityOptions.makeCustomAnimation(a, android.R.anim.fade_in, android.R.anim.fade_out) else ActivityOptions.makeScaleUpAnimation(v, 0, 0, v.width, v.height)
             try { a.startActivity(play, o.toBundle()) } catch (e: RuntimeException) { android.util.Log.w("skewer", "the game's screen did not open", e); failed(); return }
             if (knocks) main.postAtTime({ land() }, at + LANDS)

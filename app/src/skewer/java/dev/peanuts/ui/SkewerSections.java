@@ -50,10 +50,10 @@ final class SkewerSections {
                     new Group("Saves", r("Saves folder", "folder-saves"), r("Saves place", "folder-saves"), r("Bring saves from Peanuts", "folder-saves")),
                     new Group("amiibo", r("amiibo", "amiibo"), r("amiibo pictures", "amiibo"))),
             new Section("hearth", "Hearth", "external", "What Skewer shares with Hearth while Hearth is installed.",
-                    new Group("Together with Hearth", r("Match Hearth", "contrast"), r("Use Hearth's button layout", "buttons"), r("Hearth's game folder", "folder-games"), r("Frontend folder", "external"), r("Open Hearth", "external"))),
+                    new Group("Hearth", r("Match Hearth", "contrast"), r("Use Hearth's button layout", "buttons"), r("Hearth's game folder", "folder-games"), r("Frontend folder", "external"), r("Open Hearth", "external"))),
             new Section("look", "Look and sound", "contrast", "Colors, animations, sounds and vibration.",
-                    new Group("Look", r("Look", "contrast"), r("Accent", "picture"), r("Animations", "motion")),
-                    new Group("Sound", r("Interface sounds", "sound"), r("Sound volume", "audio"), r("Haptics", "haptics")),
+                    new Group("Look", r("Look", "contrast"), r("Accent", "picture")),
+                    new Group("Sound", r("Interface sounds", "sound"), r("Sound volume", "audio"), r("Haptics", "haptics"), r("Animations", "motion")),
                     new Group("Pop-ups", r("Pop-ups", "info"), r("Place in games", "aim"), r("Pop-up time", "clock"), r("Pop-up size", "resize"), r("Pop-ups at once", "layers"), r("Pop-up sound", "sound"))),
             new Section("controls", "Controls", "controller", "Buttons, touch controls and controllers, for every game.",
                     new Group("Controllers", r("Controller", "controller"), r("Button layout", "buttons"), r("Learn the confirm button", "buttons"), r("Letter on the button", "buttons"), r("Controllers", "controller"), r("Button mapping", "buttons")),
@@ -63,6 +63,7 @@ final class SkewerSections {
                     new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Check automatically", "update"), r("Beta updates", "update"), r("Changelog", "log")),
                     new Group("Backup", r("Back up now", "folder-saves"), r("Weekly backup", "folder-saves"), r("Restore", "folder-saves")),
                     new Group("Help", r("Tour of Skewer", "question"), r("Setup again", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Answers", "question"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info"), r("Licences", "info")),
+                    new Group("About", r("About Skewer", "info"), r("Source code", "external"), r("Licences", "info"), r("The people behind Peanuts Native", "user"), r("Games Skewer can build", "game")),
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
             new Section("about", "About", "info", "Skewer, the games it supports and the people who made it.")));
 

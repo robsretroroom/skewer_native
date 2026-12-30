@@ -49,7 +49,7 @@ class DumpTest {
             idle()
             dev.peanuts.app.SkewerPort.settings(a)
             idle()
-            for (k in listOf("library", "building", "graphics", "screens", "mods", "users", "hearth", "look", "controls", "app", "about")) {
+            for (k in listOf("library", "building", "graphics", "screens", "mods", "users", "hearth", "look", "controls", "app")) {
                 SettingsPage.openKey(k); idle(900)
                 app.hearth.skewer.ui.Model.rows?.let { say(k, it.read.get()) }
             }

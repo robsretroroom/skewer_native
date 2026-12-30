@@ -70,14 +70,34 @@ class HandoverTest {
             val s = Starting("Lanternfall").apply { from(g, null, 0, null, false); more() }
             g.setContentView(s.view(g)); return g to s
         }
-        val (g, s) = screen(i!!); pass(600); assertEquals("from the game's screen", 1, new())
+        // Android never says that its change of the windows is over: 600 ms after the card is there at the latest, and not before
+        val (g, s) = screen(i!!); pass(400); assertEquals("Android's change may still run", 0, new()); pass(600); assertEquals("from the game's screen", 1, new())
         val b = said().last(); assertEquals("app.hearth.roost", b.`package`); assertTrue("with nothing in it", b.extras == null || b.extras!!.isEmpty); assertNull(b.data)
         assertTrue("in the foreground", b.flags and Intent.FLAG_RECEIVER_FOREGROUND != 0)
-        s.stopped = "It closed on its own."; pass(600); Handover.shows(g, g.intent); g.setContentView(Starting("Lanternfall").apply { from(g, null, 0, null, false) }.view(g)); pass(600); assertEquals("once for each start", 0, new())
+        s.stopped = "It closed on its own."; pass(600); Handover.shows(g, g.intent); g.setContentView(Starting("Lanternfall").apply { from(g, null, 0, null, false) }.view(g)); pass(1000); assertEquals("once for each start", 0, new())
         screen(Handover.sent(a, play(a))) { stopped = "It closed on its own." }; pass(600); assertEquals("a start that failed before the card was drawn", 1, new())
-        a.intent.let { x -> Handover.shows(a, x); assertEquals("a start that failed on the way", 1, new()); val late = Handover.sent(a, play(a)); screen(late); pass(600); assertEquals("said already", 0, new()) }
-        for (other in listOf(hearth, Intent(), Intent().putExtra("hearthStart", "roost"))) { val (o, x) = screen(Intent(other).putExtra("title_id", "0100000000010000").putExtra("skewer_handover_at", 1L)); pass(600); x.stopped = "It closed."; pass(300); Handover.shows(o, o.intent) }
+        a.intent.let { x -> Handover.shows(a, x); assertEquals("a start that failed on the way", 1, new()); val late = Handover.sent(a, play(a)); screen(late); pass(1000); assertEquals("said already", 0, new()) }
+        for (other in listOf(hearth, Intent(), Intent().putExtra("hearthStart", "roost"))) { val (o, x) = screen(Intent(other).putExtra("title_id", "0100000000010000").putExtra("skewer_handover_at", 1L)); pass(1000); x.stopped = "It closed."; pass(300); Handover.shows(o, o.intent) }
         assertEquals("not for Hearth or the library", 0, new())
+    }
+
+    /** Roost's card goes when Android's own change of the windows is over, and never later than the game shows. */
+    @Test fun settled() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        app.hearth.skewer.SkewerLook.prefs(ctx).edit().putBoolean("animations", false).commit()
+        fun said() = shadowOf(ctx).broadcastIntents.count { it.action == "app.hearth.roost.CARD_SHOWS" }
+        fun screen(early: Boolean = false): Pair<android.app.Activity, Starting> {
+            val g = Robolectric.buildActivity(GameScreen::class.java, Intent(hearth).putExtra("hearthStart", "roost").putExtra("skewer_handover_at", 1L)).setup().get()
+            if (early) Handover.entered(g)
+            val s = Starting("Lanternfall").apply { from(g, null, 0, null, false) }
+            g.setContentView(s.view(g)); return g to s
+        }
+        var before = said()
+        val (g, _) = screen(); pass(300); assertEquals("the change runs", before, said())
+        Handover.entered(g); assertEquals("it is over", before + 1, said()); pass(1000); assertEquals("once", before + 1, said())
+        before = said(); val (_, s) = screen(); pass(300); assertEquals(before, said())
+        assertEquals(app.hearth.skewer.firelight.FireGameCardSpec.FADE_MS, s.fade(500)); assertEquals("before the card fades", before + 1, said())
+        before = said(); screen(early = true); pass(300); assertEquals("it was over before the card came", before + 1, said())
     }
     class GameScreen : android.app.Activity()
 

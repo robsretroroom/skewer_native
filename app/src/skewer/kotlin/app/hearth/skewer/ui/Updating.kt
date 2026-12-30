@@ -57,10 +57,29 @@ object SkewerUpdate {
 
     /** The start of the app: whether Peanuts' check runs now, at most once a day. */
     @JvmStatic fun start(a: Activity): Boolean {
-        if (!listens) { listens = true; val app = a.applicationContext; Updates.listen { heard(app) } }
+        if (!listens) { listens = true; val app = a.applicationContext; Updates.listen { heard(app) }; Updates.before = java.util.function.Predicate { x -> backedUp(x) } }
         started = android.os.SystemClock.uptimeMillis()
         app.hearth.skewer.SkewerBackup.opened(a, dev.peanuts.PeanutsPrefs.setupDone(a))
         return automatic(a) && due(a)
+    }
+
+    private var saved = false
+    private var saving = false
+    /** Updates.install, right before Android's own window: a backup first, by the rules of the weekly one. Silent when it works or there is no Hearth folder; else the player is asked. */
+    internal fun backedUp(a: Activity): Boolean {
+        if (saved) return true
+        if (saving) return false
+        saving = true
+        val on = { saving = false; saved = true; try { Updates.install(a) } finally { saved = false } }
+        Thread({
+            val bad = app.hearth.skewer.SkewerBackup.beforeUpdate(a.applicationContext)
+            a.runOnUiThread {
+                saving = false
+                if (a.isFinishing || a.isDestroyed) return@runOnUiThread   // the update waits as "Install"
+                if (bad == null) on() else BackupAsk.anyway(a, bad) { on() }
+            }
+        }, "skewer-backup").start()
+        return false
     }
 
     /** The library or Settings are in front again: the check of a new day, and a message that had to wait. */

@@ -216,7 +216,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
         G("Miis", R("Miis", sub = t("Shared by every player"), value = { Regex("^[0-9]+|^No").find(it.line)?.value?.let { n -> if (n == "No") "None yet" else n } ?: "" })),
     ),
     "hearth" to listOf(
-        G("Together with Hearth",
+        G("Hearth",
             R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. The theme, the accent colour and the volume are then set in Hearth."),
             R("Use Hearth's button layout", sub = t("The same button confirms in both apps"), about = "Which button confirms in Skewer's menus is then set in Hearth. What a game gets stays the layout of each controller."),
             R("Hearth's game folder", sub = t("Use the same games"), value = { it.line.substringAfterLast(" \u00B7 ") }, about = "The folder Hearth keeps your games in. With the same one, each app shows what the other finds. Press it again to turn it off; no file is deleted."),
@@ -224,16 +224,18 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
     ),
     "look" to listOf(
         G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }, "Dark, Light and AMOLED, or as Android has it now."), R("Light", sub = t("Light background")), R("Dark", sub = t("The default")), R("AMOLED", sub = t("True black")), R("Follow system", sub = t("Switches with Android")),
-            R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."), R("Animations", sub = t("The splash and moving focus"))),
-        G("Sound", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") })),
+            R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it.")),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
+        G("Sound and feel", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":") }),
+            R("Animations", sub = t("The splash and moving focus"))),
     ),
     "controls" to listOf(
-        G("Controllers",
+        G("Buttons",
             R("Controller", sub = t("Shows button hints or touch buttons"), value = plain, about = "Shows button hints or touch buttons on a narrow screen. On a wide screen the hints always stay."),
             R("Button layout", sub = t("Which button confirms in Skewer\u2019s menus"), value = plain, about = "For all of Skewer\u2019s own menus, also over a running game. Which button a game gets is set for each controller, under Connected controllers."),
             R(LEARN_ROW, sub = t("Press it once, and Skewer knows it"), value = { if (it.enabled) "Start" else "" }, about = "Press the button you use to confirm. Skewer then asks once which letter is on it, so the hints match your controller."),
-            R(LETTER_ROW, sub = t("As printed on the button you confirm with"), value = plain, about = "Some controllers have other letters than Android reports. With the right one here, every hint shows what you see on your buttons."),
+            R(LETTER_ROW, sub = t("As printed on the button you confirm with"), value = plain, about = "Some controllers have other letters than Android reports. With the right one here, every hint shows what you see on your buttons.")),
+        G("Controllers",
             R("Controllers", "Connected controllers", sub = { if (it.line.startsWith("No controller")) "None connected" else it.line.substringAfter("connected: ", it.line) }, value = { if (it.line.startsWith("1 connected")) "Player 1" else "" }, about = "Buttons, sticks and rumble for each controller. Skewer remembers them for every kind."),
             R("Button mapping", value = plain, sub = t(null), about = "Which button of your controller presses which button of a game, for every game. A game can have its own, and so can a controller.")),
         G("Touch", R("Touch controls", sub = t("Layout, size and look"))),
@@ -250,8 +252,8 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
         G("Help",
             R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
             R("Answers", "Questions and answers", { it.line }, t("")), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
-        G("About", R("About, licences and credits", "About", t("What Skewer is built on"), t("")), R("Licences", sub = t("Fraunces, ZeroFG, Eden and the others"), value = t(""))),
         G("For finding faults", R("Graphics self-test", sub = t("About 10 seconds"), value = t("Start")), R("Tester settings", sub = t("More rows in a game's settings")), R("Developer view", sub = t("Messages for testers over the game")), R("ADB control (debug)", "Control over USB", t("For tools on a computer")), R("Advanced", sub = t("Every switch, with a search"), value = { if ("set" in it.line) it.line else "" })),
+        G("About", R(ABOUT_ROW, sub = { it.line }, value = t("")), R("Source code", sub = { it.line }, value = t("")), R("Licences", sub = { it.line }, value = t("")), R(PEOPLE_ROW, sub = { it.line }, value = t("")), R(GAMES_ROW, sub = { it.line }, value = t(""))),
     ),
 )
 
@@ -298,7 +300,7 @@ private fun PageItem.parts(): List<String> = line.split(" \u00B7 ").filter { it.
 
 /** The groups of Peanuts whose name says it another way. */
 private val HEADS = mapOf(
-    "PC" to "Computer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Users" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More", "Game files" to "More", "Kit and companion" to "More", "Where and how" to "Build", "More ways" to "More",
+    "PC" to "Computer", "Testing" to "For finding faults", "Pop-ups" to "Small messages", "Sound" to "Sound and feel", "Users" to "Who plays", "Mods and cheats" to "In the game", "On this phone" to "On this device", "Add a driver" to "Add one", "From a file" to "Add one", "Pack" to "On this device", "Prepare" to "Build", "More" to "More", "Game files" to "More", "Kit and companion" to "More", "Where and how" to "Build", "More ways" to "More",
 )
 
 /** The deeper pages, by the class of Peanuts' screen. */
@@ -498,6 +500,10 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
 /** Skewer's own row for the saves folder: always there, also while the saves are in its own storage. */
 const val SAVES_ROW = "Saves place"
+/** The rows of the group About, as they are called here and in the bridge. */
+const val ABOUT_ROW = "About Skewer"
+const val PEOPLE_ROW = "The people behind Peanuts Native"
+const val GAMES_ROW = "Games Skewer can build"
 internal val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
 /** Locked while Skewer uses Hearth's button layout; the letter only once Hearth sends it. */
 private val BY_BUTTONS = setOf("Button layout", LEARN_ROW, LETTER_ROW)

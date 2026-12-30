@@ -384,6 +384,14 @@ object SkewerBackup {
     @JvmStatic fun weekly(c: Context, on: Boolean) { SkewerLook.prefs(c).edit().putBoolean("weekly_backup", on).apply() }
     fun due(c: Context, now: Long = System.currentTimeMillis()): Boolean = weekly(c) && now - SkewerLook.prefs(c).getLong("last_backup", 0) !in 0 until WEEK
 
+    /** Before an update is installed: null when a backup was made, nothing changed since the newest one or there is no Hearth folder; else what went wrong. Off the main thread. */
+    fun beforeUpdate(c: Context): String? {
+        val p = place(c)
+        if (p.lost) return "The Hearth folder can't be found, so your settings were not backed up."
+        val f = p.folder ?: return null
+        return runCatching { write(c, f, changed = true) }.exceptionOrNull()?.let { android.util.Log.w("skewer", "backup before an update", it); "Your settings could not be backed up." }
+    }
+
     /** The start of the app: covers that waited, and the backup of a new week. Only when something changed, and only with a Hearth folder that is there; nothing is made or asked for it. */
     @JvmStatic fun opened(c: Context, setupDone: Boolean) {
         val app = c.applicationContext

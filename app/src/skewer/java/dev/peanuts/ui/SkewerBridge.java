@@ -637,7 +637,7 @@ public final class SkewerBridge {
         }
         Model.INSTANCE.setCards(l);
         String now = SettingsPage.current();
-        if (!hub && now.equals("about")) { SkewerPages.show(a, "about"); return; }
+        if (!hub && now.equals("about")) { SettingsPage.openKey("app"); return; }   // About is a group of System
         if (!hub && section != null) {
             List<kotlin.Pair<String, String>> tabs = new ArrayList<>();
             for (SettingsCard c : l) {
@@ -762,8 +762,13 @@ public final class SkewerBridge {
         if (dev.peanuts.companion.Companion.hasSecondDisplay(a)) second(a, c);
         c.addView(new PUi.Setting(a, "", "Tour of Skewer", v -> { app.hearth.skewer.ui.SkewerTour.due(a); SettingsPage.homeBuilt(); a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); }); }).chevron(a).value("The cards from the first start").view);
         c.addView(new PUi.Setting(a, "", "Setup again", v -> setupAgain(a)).chevron(a).value("Nothing gets lost").view);
-        c.addView(new PUi.Setting(a, "", "Licences", v -> { app.hearth.skewer.ui.AboutScreenKt.openLicences(); SettingsPage.openKey("about"); }).chevron(a).value("Fraunces, ZeroFG, Eden and the others").view);
-        c.addView(new PUi.Setting(a, "", "About, licences and credits", v -> SettingsPage.openKey("about")).chevron(a).value("Skewer is based on Peanuts Native").view);
+        // the group About, the same first three rows in every app (the guide), then Skewer's own
+        String source = app.hearth.skewer.ui.AboutScreenKt.SOURCE;
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.ABOUT_ROW, v -> app.hearth.skewer.ui.AboutWindow.open(a)).chevron(a).value(app.hearth.skewer.firelight.FireAboutWords.INSTANCE.version(app.hearth.skewer.ui.AboutScreenKt.version())).view);
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.firelight.FireAboutWords.SOURCE, v -> app.hearth.skewer.ui.AboutScreenKt.web(a, "https://" + source)).chevron(a).value(source).view);
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.firelight.FireAboutWords.LICENCES, v -> SkewerPages.show(a, "licences")).chevron(a).value(app.hearth.skewer.firelight.FireAboutWords.LICENCES_SUB).view);
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.PEOPLE_ROW, v -> app.hearth.skewer.ui.AboutScreenKt.web(a, AboutData.CONTRIBUTORS)).chevron(a).value("Everyone who worked on it, on GitHub").view);
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.GAMES_ROW, v -> catalog(a)).chevron(a).value("With what each one needs").view);
     }
 
     /** What the second screen shows in a game without a companion: Peanuts' row goes round its three with each press, here they are a choice. False: nothing to choose while the screen is left to Android */

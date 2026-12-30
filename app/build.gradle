@@ -76,7 +76,8 @@ def peanutsVersionFile = file('../VERSION')
 def peanutsVersion = providers.gradleProperty('nxVersion').getOrElse(peanutsVersionFile.isFile() ? peanutsVersionFile.text.trim() : '0.0.0')
 // Skewer: build kits always go by the Peanuts version, never by an app version of its own
 def nxKitsApp = nxUpdateRepo && peanutsVersionFile.isFile() ? peanutsVersionFile.text.trim() : nxVersion
-def nxPeanutsId = nxApp == 'peanuts' ? "peanuts-native-${peanutsVersion}" + (nxRelease ? '' : '-dev') : ''
+// Skewer: its own name with its own version (nxUpdateRepo is only set for Skewer)
+def nxPeanutsId = nxApp == 'peanuts' ? "${nxUpdateRepo ? 'skewer' : 'peanuts-native'}-${peanutsVersion}" + (nxRelease ? '' : '-dev') : ''
 // Lossless Scaling frame generation (GPL-3.0-or-later, engine/gfx/vk_android/lsfg): in by default, which makes the APK GPL-3.0-or-later; -PnxLsfg=false builds without it (the packer's libdmsh_xlate.so is GPL-3.0-or-later too: app/NOTICE.md)
 def nxLsfg = providers.gradleProperty('nxLsfg').getOrElse('true') != 'false'
 // ZeroFG frame generation (third_party/zerofg, Apache-2.0): in by default, the frame generator when there is no Lossless.dll (DM_FG_BACKEND); -PnxZerofg=false builds without it.

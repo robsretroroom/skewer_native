@@ -126,6 +126,53 @@ class SkewerBackupTest {
         assertTrue("\"Lamp\"" in SkewerBackup.write(c, hearth, Date(System.currentTimeMillis() + 5000))!!.file.readText())
     }
 
+    /** A new device: restored first, the mods and cheat files installed afterwards. Each comes in as it was in the backup, once, and a backup made in between still knows them all. */
+    @Test fun switchesWait() {
+        fill(); SkewerSwitches.listen(c)
+        val builds = File(c.cacheDir, "builds").also { it.deleteRecursively() }; val mods = File(builds, "$a/mods"); val cheats = inApp("cheats/$a")
+        prefs("peanuts").edit().putString("build_dir", builds.path).commit()
+        val code = mapOf("00112233445566AA" to "[Moon jump]\n04000000 00000000 00000001\n")
+        fun mod(n: String) { val from = File(c.cacheDir, "pick/$n").also { it.deleteRecursively(); File(it, "romfs/x.bin").put(n) }; mods.mkdirs(); val r = dev.peanuts.mods.ModImporter.importFrom(from, mods, a, n, null); assertTrue(r.error ?: "", r.ok) }
+        fun now() = ModStore.list(mods, a).map { it.dir.name + if (it.enabled) "" else " off" }
+        fun gone() { mods.deleteRecursively(); mods.mkdirs(); File(cheats, "sources").deleteRecursively() }
+        for (n in listOf("Sail", "Lamp", "Rope")) mod(n)
+        ModStore.setEnabled(mods, a, "Lamp", false); ModStore.setEnabled(mods, a, "Rope", false); ModStore.setAddOn(mods, a, "Rope", 2)
+        val on = CheatSources.add(cheats, "First", CheatSources.FROM_FILE, code, 1).id; val off = CheatSources.add(cheats, "Second", CheatSources.FROM_FILE, code, 2).id
+        CheatSources.enabled(cheats, off, false); CheatSources.ownOnly(cheats, on, "Moon jump", true)
+        val w = SkewerBackup.write(c, hearth)!!; val was = SkewerBackup.read(w.file).getJSONObject("switches").toString()
+        fun knows(why: String, at: Int) = assertEquals(why, was, SkewerBackup.read(SkewerBackup.write(c, hearth, Date(w.file.lastModified() + at * 60_000L))!!.file).getJSONObject("switches").toString())
+
+        gone(); SkewerBackup.restore(c, w.file)
+        knows("a backup before anything is installed", 1)
+        mod("Rope"); assertEquals(listOf("Rope off"), now()); assertEquals(2, ModStore.list(mods, a).single().filesAddOn()); knows("one is there", 2)
+        mod("Sail"); mod("Other"); assertEquals("at its place, and what the backup doesn't know is on", listOf("Sail", "Rope off", "Other"), now())
+        mod("Lamp"); assertEquals(listOf("Sail", "Lamp off", "Rope off", "Other"), now())
+        assertFalse("off at once", CheatSources.add(cheats, "Second", CheatSources.FROM_FILE, code, 3).enabled); assertTrue(CheatSources.add(cheats, "First", CheatSources.FROM_FILE, code, 4).enabled)
+        assertEquals(setOf("Moon jump"), CheatSources.find(cheats, on).ownOnly())
+        assertFalse("nothing waits any more", inApp("skewer-switches.json").exists())
+        // used once: what is taken away and installed again comes in on, as always
+        ModStore.remove(mods, a, "Lamp"); mod("Lamp"); assertEquals(listOf("Sail", "Rope off", "Other", "Lamp"), now())
+        // another backup's switches take the place of what still waits, and one without switches leaves it
+        gone(); SkewerBackup.restore(c, w.file); assertTrue(inApp("skewer-switches.json").exists())
+        val none = File(hearth, "Backups/skewer-backup-20200101-000000.json").put("{\"app\":\"skewer\",\"format\":1,\"settings\":{},\"switches\":{}}")
+        SkewerBackup.restore(c, none); assertFalse(inApp("skewer-switches.json").exists()); prefs("peanuts").edit().putString("build_dir", builds.path).commit()
+        mod("Lamp"); assertEquals(listOf("Lamp"), now())
+    }
+
+    /** Before an update: a backup when something changed, silent without a Hearth folder, and a word when it can't be made. */
+    @Test fun beforeUpdate() {
+        fill(); fun all() = SkewerBackup.list(hearth).size
+        prefs("skewer").edit().putString("hearth_folder", hearth.path).putBoolean("weekly_backup", false).commit()
+        assertNull(SkewerBackup.beforeUpdate(c)); assertEquals("also without the weekly one", 1, all())
+        assertNull(SkewerBackup.beforeUpdate(c)); assertEquals("nothing changed", 1, all())
+        File(hearth, "Backups").deleteRecursively(); File(hearth, "Backups").put("no folder")
+        assertTrue(SkewerBackup.beforeUpdate(c)!!.contains("could not be backed up"))
+        prefs("skewer").edit().putString("hearth_folder", "/storage/ABCD-1234/Hearth").commit()
+        assertTrue("the card is out", SkewerBackup.beforeUpdate(c)!!.contains("can't be found"))
+        prefs("skewer").edit().remove("hearth_folder").remove("backup_folder").commit()
+        assertNull("no Hearth folder: nothing is asked", SkewerBackup.beforeUpdate(c))
+    }
+
     /** The library has not looked through the games yet: the cover waits, so the game's own is never lost. */
     @Test fun coverWaits() {
         fill(); val w = SkewerBackup.write(c, hearth)!!

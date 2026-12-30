@@ -1,14 +1,21 @@
-- **Stop:** "Back to Hearth" (or "Back to library") and "Stop" stand at the bottom of the quick menu now, always in sight.
-- **Roost:** a game started from Roost goes on without a gap: Roost's card stays until Skewer's stands in its place.
-- **The quick menu's tour** no longer comes back once you have finished it.
+- **Backups:** mods and cheat files you install after a restore come in on or off, as they were in your backup.
+- **Updates:** Skewer backs up your settings by itself before it installs an update, when something changed.
+- **Settings:** the same order as in the other Firelight apps, and a new window "About Skewer".
 
-A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit 39. Expect rough edges. It installs over 0.3.0-rc10 and keeps your games, builds, saves and settings.
+A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit 40. Expect rough edges. It installs over 0.3.0-rc11 and keeps your games, builds, saves and settings.
 
 ## Changed
-- The quick menu opens on Resume. One press up goes to "Back to Hearth", and right from there to "Stop". It still asks before it stops the game.
-- The setup on a phone held upright: Back, Skip and Next stand in the last line, above an open keyboard too.
-- The line "Preparing shaders" under Roost's card shows only when a start takes longer than a moment.
+- System ends with About: "About Skewer", the source code and the licences. "Sound and feel" stands last in Look and sound, "Buttons" first in Controls.
+- The line "Menu by davdxpx" moved from the quick menu to "About Skewer".
+- On a narrow screen a licence opens on a page of its own.
+- The page after a game stopped shows Skewer's logo.
+
+## Fixed
+- The overlay, "About" and the logs call the app Skewer, no longer Peanuts Native.
+- "This kit needs a newer app" names the version of Peanuts Native that Skewer is built on.
+- Greyed sliders and rows with a picture can be read while they have the focus.
+- From Roost: its card stays until Android's own change of the windows is over, so the picture doesn't go dark for a moment.
 
 ## Known
+- From Hearth the picture can still go dark for a moment when a game starts.
 - Not tried yet on a real device: a restore with real Miis, amiibo and pictures, and one with Hearth on the device.
-- A mod or cheat file you install after a restore starts switched on, also when it was off in the backup.

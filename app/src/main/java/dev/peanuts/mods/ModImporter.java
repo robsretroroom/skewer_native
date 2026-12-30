@@ -160,6 +160,7 @@ public final class ModImporter {
             m.kind = anyCode ? ModStore.KIND_CODE : ModStore.KIND_FILES;
             Files.deleteIfExists(new File(dest, ModStore.INSTALLING).toPath());   // complete: the manifest below makes it a mod
             ModStore.save(m);
+            if (ModStore.installed != null) ModStore.installed.on(modsRoot, titleId, name);   // Skewer: a restored backup may have its switch
             return Result.ok(name, m.kind);
         } catch (IOException | RuntimeException | OutOfMemoryError e) {   // a damaged archive in a port (Sarc, Msbt, Bntx) ends the install, not the app
             // RuntimeException too: a file name the file system does not take (InvalidPathException) or a walk that fails (UncheckedIOException) ended the

@@ -219,7 +219,7 @@ final class KitFile {
                 PnkFeedClient.KitVersion w = e == null ? null : e.waiting();
                 String app = w != null && w.version.equals(p.version) ? w.minAppVersion : null;
                 boolean keep = w != null && w.version.equals(p.version);
-                ask("warning", "This kit needs a newer app", sub).say((app == null || app.isEmpty() ? "It is made for a newer Peanuts Native." : "It is made for Peanuts Native " + app + " or newer.") + " This app is built on " + dev.peanuts.app.BuildConfig.VERSION_NAME + " and does not have: " + String.join(", ", p.missing) + ".")
+                ask("warning", "This kit needs a newer app", sub).say((app == null || app.isEmpty() ? "It is made for a newer Peanuts Native." : "It is made for Peanuts Native " + app + " or newer.") + builtOn(p.missing))
                         .note(keep ? "Kept for later, it waits on this device and is used after the app update." : NOTHING)
                         .show("Update the app", () -> { drop(); UpdatePage.open(a); }, keep ? "Keep it for later" : null, () -> { drop(); KitWork.ahead(a, e.titleId, w); if (then != null) then.run(); }, "Cancel", null);
             } else if (signed && now != null && now.tierLevel < 2 && PnkStore.compareVersions(p.version, now.version) < 0) {
@@ -457,5 +457,10 @@ final class KitFile {
                             : !t.built ? name + " is not built yet. The companion shows once you have built the game." : "It shows on the second screen the next time the game starts.")
                     .show("OK", null, null, null, null, null);
         }
+    }
+
+    /** What this app lacks for a kit. Skewer: the version is Peanuts Native's, as the one the kit asks for */
+    static String builtOn(java.util.Collection<String> missing) {
+        return " This app is built on Peanuts Native " + dev.peanuts.app.BuildConfig.NX_KITS_APP + " and does not have: " + String.join(", ", missing) + ".";
     }
 }

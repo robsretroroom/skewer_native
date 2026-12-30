@@ -305,6 +305,9 @@ public final class Updates {
 
     // ---- The install
 
+    /** Skewer: asked right before Android's installer opens. False: not now, it calls install again */
+    public static volatile java.util.function.Predicate<Activity> before;
+
     /** Hands the download to Android, which asks the player. Says why when something runs, or when installs from this app are not allowed yet */
     public static void install(Activity a) {
         if (offer == null || phase == Phase.RUNNING || phase == Phase.CHECKING) return;
@@ -313,6 +316,7 @@ public final class Updates {
         Offer o = offer;
         try { Install.free(app); } catch (Problem p) { fail(Phase.INSTALLING, p); return; }
         if (!app.getPackageManager().canRequestPackageInstalls()) { fail(Phase.INSTALLING, new Problem(Problem.Why.NOT_ALLOWED, "")); return; }
+        if (before != null && !before.test(a)) return;
         set(Phase.INSTALLING, null);
         prefs(app).edit().putString("installing", o.tag).putString("installing_version", o.version).apply();
         keepNotes(app, o);

@@ -22,7 +22,7 @@ object SkewerPages {
     private val main = Handler(Looper.getMainLooper())
 
     /** NxApp.onCreate: Peanuts' deeper screens get Skewer's as they open, whichever is the first. */
-    @JvmStatic fun app(a: android.app.Application) = Layers.watch(a)
+    @JvmStatic fun app(a: android.app.Application) { app.hearth.skewer.SkewerSwitches.listen(a); Layers.watch(a) }
 
     /** MainActivity.onCreate, after its content is set. */
     @JvmStatic fun attach(a: Activity) {
@@ -54,7 +54,7 @@ object SkewerPages {
             "stopped" -> Model.stopped?.let { StoppedScreen(it, set) }
             "setup" -> Model.setup?.let { SetupScreen(it, set) }
             "rows" -> Model.rows?.let { androidx.compose.runtime.key(it.kind + it.key) { RowsPage(it, set) } }
-            "about" -> AboutScreen(a, set) { SkewerBridge.section(a, "app") }
+            "licences" -> LicencesScreen(set) { SkewerBridge.section(a, "app") }
             "answers" -> AnswersScreen(set, { SkewerBridge.answersOnline(a) }) { show(a, "rows") }
             "settings" -> SettingsScreen(Model.cards, SettingsDo(a), set)
             else -> LaunchedEffect(Unit) { set(Keys()) }

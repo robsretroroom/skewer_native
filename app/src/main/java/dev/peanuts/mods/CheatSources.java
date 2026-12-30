@@ -206,6 +206,9 @@ public final class CheatSources {
         return null;
     }
 
+    /** Skewer: told of each new source, its game's folder and its id */
+    public static volatile java.util.function.BiConsumer<File, String> added;
+
     /** A new source with these files (BID → text), on. Returns it */
     public static Source add(File folder, String name, String from, Map<String, String> byBuild, long now) throws IOException {
         String n = uniqueName(list(folder), name), id = idFor(folder, n);
@@ -220,6 +223,7 @@ public final class CheatSources {
             deleteTree(dir);
             throw e;
         }
+        if (added != null) added.accept(folder, id);
         return find(folder, id);
     }
 

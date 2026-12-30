@@ -155,6 +155,9 @@ branches: here work goes to `skewer-trial`, and `main` waits. Never a pull reque
 7. Report in ten lines at most: version, tests, which pictures changed and why, what only Paul can try.
 
 **Stop before the release and report first** when it changes backups, restoring, saves, or deleting or moving files, or when data could get lost.
+**Going back by going forward:** no older version is ever offered; Android refuses it, and an older Skewer may not read newer data. When a version is bad, the
+last good one is released again under a higher number, after checking that it reads what the bad one wrote. Everyone then gets it through "Update".
+
 **A full release and any push to `main` only on Paul's word.** Build kits go by Peanuts' version, never by Skewer's.
 
 Change `docs/STATUS.md` with every version and every decision of Paul's. What is done goes out; git keeps it. Copy nothing from the guide. The repo is

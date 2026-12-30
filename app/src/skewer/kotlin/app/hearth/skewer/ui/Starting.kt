@@ -75,6 +75,7 @@ import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
+import app.hearth.skewer.firelight.FireDimMark
 import app.hearth.skewer.firelight.FireStateScreen
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
@@ -109,10 +110,12 @@ class Starting(val name: String) {
     /** Set when Roost started the game: its card stands here instead of Skewer's picture, exactly as Roost left it. */
     internal var roost: FromRoost? = null
     /** How long this screen takes to fade over the game that shows; [own]: Skewer's own time. */
-    fun fade(own: Int): Int = if (roost != null) FireGameCardSpec.FADE_MS else own
+    fun fade(own: Int): Int { over?.invoke(); return if (roost != null) FireGameCardSpec.FADE_MS else own }
     private var waits: (() -> Unit)? = null
     /** On the game's own screen, after a start from Roost: tells Roost that the card stands there. */
     private var tells: (() -> Unit)? = null
+    /** The same, right before the card fades: Roost's own never lies over the game. */
+    private var over: (() -> Unit)? = null
     internal val title: String get() = look?.title?.ifBlank { null } ?: name
 
     fun from(a: Activity, icon: Bitmap?, at: Long, lift: FloatArray?, home: Boolean) {
@@ -120,7 +123,9 @@ class Starting(val name: String) {
         began = if (at > 0) at else StartLift.since(a)
         look = if (home) null else Handover.look(a.intent)
         roost = if (look == null) null else FromRoost.given(a.intent)
-        tells = if (roost != null && a.javaClass.simpleName != "FrontendLaunch") ({ Handover.shows(a, a.intent) }) else null   // the launcher's screen only hands on
+        val own = roost != null && a.javaClass.simpleName != "FrontendLaunch"   // the launcher's screen only hands on
+        tells = if (own) ({ Handover.stands(a) }) else null
+        over = if (own) ({ Handover.shows(a, a.intent) }) else null
         val t = Handover.at(a.intent)
         if (look != null && t > 0) { hand = true; began = t; this.lift = null; line = Handover.Line(a.intent) }
         now = this
@@ -184,18 +189,6 @@ class Starting(val name: String) {
     /** B: the start is given up. */
     fun leave() { line?.over(); close?.run() }
     fun play() { val s = skip ?: return; skip = null; note = "Finishing the shader in progress, then the game starts"; s.run() }
-}
-
-/** An ember that went out: a dark coal with a last warm core. */
-@Composable
-private fun ColdEmber() {
-    val pal = LocalFire.current
-    Canvas(Modifier.size(50.dp)) {
-        fun shape(vararg p: Float) = androidx.compose.ui.graphics.Path().apply { for (i in p.indices step 2) if (i == 0) moveTo(p[0] * size.width, p[1] * size.height) else lineTo(p[i] * size.width, p[i + 1] * size.height); close() }
-        drawCircle(pal.emberGlow.copy(alpha = 0.16f))
-        drawPath(shape(.36f, .24f, .60f, .17f, .87f, .42f, .80f, .80f, .46f, .90f, .16f, .57f), pal.coal)
-        drawPath(shape(.46f, .39f, .62f, .43f, .68f, .61f, .52f, .73f, .31f, .57f), pal.ember.copy(alpha = 0.8f))
-    }
 }
 
 private fun seg(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
@@ -395,7 +388,7 @@ private fun StartingPage(s: Starting) {
         Column {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val why = s.stopped
-                if (why != null) FireStateScreen("${s.title.ifEmpty { "The game" }} stopped", why, pal, mark = { ColdEmber() }) {
+                if (why != null) FireStateScreen("${s.title.ifEmpty { "The game" }} stopped", why, pal, mark = { FireDimMark(FireApp.Skewer, pal) }) {
                     s.buttons.forEachIndexed { i, (name, run) -> Box(Modifier.clickable(remember { MutableInteractionSource() }, null) { run.run() }) { FireButton(name, pal, s.at == i, animate = anim) } }
                 }
             }

@@ -185,7 +185,7 @@ open class WalkTwoTest : WalkBase() { @Test fun walk() { ready(); runCatching { 
     runCatching { val dm = org.robolectric.RuntimeEnvironment.getApplication().getSystemService(android.hardware.display.DisplayManager::class.java); val g = Class.forName("android.hardware.display.DisplayManagerGlobal").getMethod("getInstance").invoke(null)
         for (d in dm.displays) if (d.displayId != 0) { val i = g.javaClass.getMethod("getDisplayInfo", Int::class.javaPrimitiveType).invoke(g, d.displayId); i.javaClass.getField("type").setInt(i, 1); println("STATE DISPLAY ${d.displayId} type " + d.javaClass.getMethod("getType").invoke(d)) } }.onFailure { println("STATE NOTYPE $it") }
     println("STATE SECOND " + dev.peanuts.companion.Companion.hasSecondDisplay(Robolectric.buildActivity(Activity::class.java).setup().get())); settings("screens") } }
-class WalkAppTest : WalkBase() { @Test fun walk() = settings("users", "app", "about") }
+class WalkAppTest : WalkBase() { @Test fun walk() = settings("users", "app") }
 open class WalkDeepTest : WalkBase() {
     @Test fun walk() {
         ready()
@@ -202,6 +202,6 @@ open class WalkDeepTest : WalkBase() {
 private const val SMALL = "w740dp-h360dp-land-hdpi"
 @Config(sdk = [34], qualifiers = SMALL) class SmallLookTest : WalkBase() { override val small = true; @Test fun walk() = settings("hearth", "look", "library", "building") }
 @Config(sdk = [34], qualifiers = SMALL) class SmallPlayTest : WalkBase() { override val small = true; @Test fun walk() = settings("graphics", "controls", "mods") }
-@Config(sdk = [34], qualifiers = SMALL) class SmallAppTest : WalkBase() { override val small = true; @Test fun walk() = settings("users", "app", "about") }
+@Config(sdk = [34], qualifiers = SMALL) class SmallAppTest : WalkBase() { override val small = true; @Test fun walk() = settings("users", "app") }
 @Config(sdk = [34], qualifiers = SMALL) class SmallTwoTest : WalkTwoTest() { override val small = true }
 @Config(sdk = [34], qualifiers = SMALL) class SmallDeepTest : WalkDeepTest() { override val small = true }

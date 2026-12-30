@@ -30,6 +30,10 @@ import java.util.Set;
 public final class ModStore {
     private ModStore() {}
 
+    /** Skewer: told of each mod that was just installed */
+    public interface Installed { void on(File modsRoot, String titleId, String name); }
+    public static volatile Installed installed;
+
     public static final String KIND_FILES = "files";
     public static final String KIND_CODE = "code";
 

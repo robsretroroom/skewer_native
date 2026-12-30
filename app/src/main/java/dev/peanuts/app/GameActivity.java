@@ -1957,6 +1957,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         c.hide(android.view.WindowInsets.Type.systemBars());
     }
 
+    @Override public void onEnterAnimationComplete() { super.onEnterAnimationComplete(); app.hearth.skewer.ui.Handover.entered(this); }   // Skewer: Roost's card goes only now
+
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (usbPads != null) usbPads.focus(resumedNow && (hasFocus || dev.peanuts.ingame.Pop.showing()));   // the menu's own dialogs take its buttons too (Pop.feed)

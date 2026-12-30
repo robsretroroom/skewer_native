@@ -119,7 +119,8 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
             leaving = true;
             StartCover s = shown;
             s.setAnimating(false);
-            s.animate().alpha(0f).setDuration(Motion.on() ? s.start.fade(FADE_MS) : 0).setInterpolator(Motion.IN).withEndAction(() -> {
+            int fade = s.start.fade(FADE_MS);   // Skewer: Roost hears of it before the card goes
+            s.animate().alpha(0f).setDuration(Motion.on() ? fade : 0).setInterpolator(Motion.IN).withEndAction(() -> {
                 s.setVisibility(View.GONE);
                 if (s.getParent() == root) root.removeView(s);
                 if (shown == s) shown = null;

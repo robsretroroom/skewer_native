@@ -897,7 +897,6 @@ final class SidePanel extends FrameLayout {
         k.toggle(0, "pause", "Start paused", "The game waits when you come back from another app.", Prefs.pauseOnReturn(act, game()), on -> Prefs.pauseOnReturn(act, game(), on));
         if (!ModsPanel.shows()) cheatRows(k);   // the cheat switches are in the Cheats tab when it shows
         InGamePanel.moved(k, "Share log");
-        k.credit("Menu by davdxpx");
     }
 
     /** Twice a second while open: what the frame rate's rows and frame generation say */

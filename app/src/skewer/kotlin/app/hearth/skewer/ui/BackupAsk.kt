@@ -81,6 +81,9 @@ object BackupAsk {
         }
     }
 
+    /** Before an update, when its backup failed: it starts on "Not now". */
+    internal fun anyway(a: Activity, why: String, go: () -> Unit) = question(a, "Update without a backup?", "$why The update keeps your settings; a backup is only for the case that something goes wrong.", "Update anyway", "Not now", go)
+
     private fun pictures(n: Int) = if (n == 1) "1 picture" else "$n pictures"
 
     /** The Hearth folder, then [go]. Two: the player says which. None: one can be made ([make]), on the internal storage or an SD card. The card with it is out: that is said, and nothing else is offered. Nothing is made before the yes. */
@@ -118,18 +121,18 @@ object BackupAsk {
         val v = a.window.decorView
         open(a, title, (if (text.isEmpty()) emptyList() else listOf(PageItem(PageItem.TEXT, text, "", v))), rows, emptyList())
     }
-    private fun question(a: Activity, title: String, text: String, yes: String, go: () -> Unit) =
-        open(a, title, listOf(PageItem(PageItem.TEXT, text, "", a.window.decorView)), emptyList(), listOf(yes to go))
+    private fun question(a: Activity, title: String, text: String, yes: String, no: String = "Cancel", go: () -> Unit) =
+        open(a, title, listOf(PageItem(PageItem.TEXT, text, "", a.window.decorView)), emptyList(), listOf(yes to go), no)
 
     /** Every one starts on what changes nothing: Cancel, where a button does something. */
-    private fun open(a: Activity, title: String, head: List<PageItem>, rows: List<Triple<String, String, () -> Unit>>, buttons: List<Pair<String, () -> Unit>>) {
+    private fun open(a: Activity, title: String, head: List<PageItem>, rows: List<Triple<String, String, () -> Unit>>, buttons: List<Pair<String, () -> Unit>>, no: String = "Cancel") {
         val v = a.window.decorView
         var p: Popup? = null
         val close = { p?.let { Popups.closed(it) }; Unit }
         val back = { FireSounds.play(FireSound.Back); close() }
         val items = head + rows.map { (name, line, run) -> PageItem(PageItem.ROW, name, line, v).also { it.opens = true; it.act = Runnable { close(); run() } } }
         // a list where choosing closes it has no buttons
-        val all = (if (rows.isEmpty()) listOf(PopupButton("Cancel", false, true, false) { back() }) else emptyList()) + buttons.map { (name, run) -> PopupButton(name, true, true, true) { FireSounds.play(FireSound.Select); close(); run() } }
+        val all = (if (rows.isEmpty()) listOf(PopupButton(no, false, true, false) { back() }) else emptyList()) + buttons.map { (name, run) -> PopupButton(name, true, true, true) { FireSounds.play(FireSound.Select); close(); run() } }
         val facts = PopupFacts(title, items, all, -1)
         p = Popup(a, { facts }) { back() }
         Popups.open(p)

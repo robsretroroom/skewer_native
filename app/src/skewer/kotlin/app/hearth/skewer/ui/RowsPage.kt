@@ -330,7 +330,7 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
                 else -> { if (x.kind == PageItem.ROW && x.at > 0f) FireBarTrack(x.at, pal, (if (f) pal.onFocus else pal.text).copy(alpha = 0.16f), Modifier.width(120.dp)); if (l.cap) FireHintKey(l.value, pal) else FireSettingValue(l.value.ifEmpty { if (!x.does) l.acts.firstOrNull()?.title.orEmpty() else "" }, pal, f, opens = (x.opens || !x.does && l.acts.isNotEmpty()) && !l.locked, animate = anim, ember = if (x.mark) true else null) }
             }
         }
-        val m = Modifier.alpha(if (x.enabled || l.locked) 1f else FireSpec.LOCKED_ALPHA)
+        val m = Modifier.alpha(if (x.enabled || l.locked || f) 1f else FireSpec.LOCKED_ALPHA)   // with the focus its words are read at full strength, as in FireSettingRow
         if (x.title == "Check for updates") app.hearth.skewer.firelight.FireUpdateRow(SkewerUpdate.now(LocalContext.current), pal, f, animate = anim)
         else if (x.kind == PageItem.SLIDER) BarRow(l.title, l.value.ifEmpty { "${(x.at * 100).toInt()}%" }, x.at, f, m)
         else if (l.icon != null) FireRow(l.title, pal, f, m, sub = l.sub, icon = l.icon, animate = anim)

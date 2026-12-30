@@ -31,7 +31,22 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import app.hearth.skewer.firelight.FIRE_LICENCES_WIDE
+import app.hearth.skewer.firelight.FireAboutDialog
+import app.hearth.skewer.firelight.FireAboutWords
 import app.hearth.skewer.firelight.FireApp
+import app.hearth.skewer.firelight.FireLicencePage
+import app.hearth.skewer.firelight.fireScreenWidth
 import app.hearth.skewer.firelight.FireButton
 import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireLicence
@@ -60,7 +75,7 @@ private fun licences(c: Context): List<FireLicence> {
     val ofl by lazy { raw(c, R.raw.licence_ofl) }
     val apache by lazy { raw(c, R.raw.licence_apache2) }
     val notice by lazy { raw(c, R.raw.licence_notice) }
-    return dev.peanuts.ui.SkewerBridge.licences().map { (name, what, licence, url) ->
+    return listOf(FireLicence("Skewer", "GPL-3.0-or-later", FireAboutWords.COPYRIGHT, gpl)) + dev.peanuts.ui.SkewerBridge.licences().map { (name, what, licence, url) ->
         val text = when {
             name == "All notices" -> notice
             licence.startsWith("GPL-3") -> gpl
@@ -72,82 +87,98 @@ private fun licences(c: Context): List<FireLicence> {
     }
 }
 
-/** Settings, System, "Licences": the page of the licences at once, and back from it to Settings. */
-private var atLicences = false
-fun openLicences() { atLicences = true }
+/** Where Skewer's source is. */
+const val SOURCE = "github.com/robsretroroom/skewer_native"
+/** Skewer's own version, as every page shows it. */
+fun version(): String = dev.peanuts.update.Shown.version(dev.peanuts.app.BuildConfig.VERSION_NAME)
 
-/** About Skewer: what it is built on, the licences and the source. */
-@Composable
-fun AboutScreen(a: Activity, setKeys: (Keys) -> Unit, back: () -> Unit) {
-    val pal = LocalFire.current
-    val anim = LocalAnim.current
-    val c = LocalContext.current
-    val direct = remember { atLicences.also { atLicences = false } }
-    var texts by remember { mutableStateOf<Int?>(if (direct) 0 else null) }
-    val all = remember { licences(c) }
-    texts?.let { LicencesPage(all, it, setKeys) { if (direct) back() else texts = null }; return }
-    val leave = { FireSounds.play(FireSound.Back); back() }
-    SideEffect { setKeys(Keys(b = leave)) }
-    var backOn by remember { mutableStateOf(false) }
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.take() }
-    val state = rememberScrollState()
-    val rows = listOf(
-        Triple("Peanuts Native", "igawa6, davdxpx and contributors \u00B7 GPL-3.0") { texts = 0 }, Triple("Banana Native", "moceure \u00B7 GPL-3.0") { texts = 1 },
-        Triple("All licences", "Fraunces, ZeroFG, Eden and the others") { texts = 0 }, Triple("The source on GitHub", "github.com/robsretroroom/skewer_native") { web(c, "https://github.com/robsretroroom/skewer_native") },
-        Triple("The people behind it", "Everyone who worked on Peanuts Native") { web(c, "https://github.com/igawa6/peanuts-native/graphs/contributors") }, Triple("Games Skewer can build", "With what each one needs") { dev.peanuts.ui.SkewerBridge.catalog(a) },
-    )
-    Ground {
-        PageFrame("About Skewer", null, backOn, Modifier.pressed({ leave() }, sound = null) { backOn = it }, listOf(FireHint("A", "Open"), FireHint("B", "Back", onClick = leave))) {
-            Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                if (!upright()) Column(Modifier.width(270.dp).fillMaxHeight().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-                    FireMark(FireApp.Skewer, pal, 96.dp)
-                    BasicText("Skewer", style = fireTitle(FireType.CARD_TITLE, pal.text))
-                    BasicText(remember { dev.peanuts.update.Shown.version(dev.peanuts.app.BuildConfig.VERSION_NAME) }, style = fireText(FireType.HINT, pal.sub))
-                }
-                Row(Modifier.weight(1f)) {
-                    Column { ListPanel(state) {
-                        rows.forEachIndexed { i, (name, sub, run) ->
-                            if (i == 0) FireSettingGroup("Built on", pal)
-                            if (i == 2) FireSettingGroup("In the app", pal)
-                            Press(run, focus = if (i == 0) first else null) { f -> FireScrollEnds(f, i == 0, i == rows.lastIndex, state, anim); FireSettingRow(name, pal, f, sub = sub, animate = anim) { FireSettingValue("", pal, f, animate = anim) } }
-                        }
-                    } }
-                }
-            }
-        }
+/** The window behind "About Skewer". What it is based on and who made the quick menu always stand in it. */
+object AboutWindow {
+    internal val BASED = listOf("Based on Peanuts Native ${dev.peanuts.app.BuildConfig.NX_KITS_APP} by igawa6, davdxpx and contributors.", "Menu by davdxpx, design by Rob\u2019s Retro Room")
+
+    @JvmStatic fun open(a: Activity) {
+        var p: Popup? = null
+        val close = { FireSounds.play(FireSound.Back); p?.let { Popups.closed(it) }; Unit }
+        val facts = PopupFacts(FireAboutWords.about(FireApp.Skewer), emptyList(), emptyList(), -1)
+        p = Popup(a, { facts }) { close() }
+        p.draw = { x, keys -> AboutCard(x, keys, close) }
+        Popups.open(p)
     }
 }
 
-/** The kit's licences page: L1 and R1 scroll the text of the one with the focus. */
 @Composable
-private fun LicencesPage(all: List<FireLicence>, at: Int, setKeys: (Keys) -> Unit, close: () -> Unit) {
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal fun AboutCard(p: Popup, setKeys: (Keys?) -> Unit, close: () -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    var on by remember { mutableStateOf(at) }
+    val first = remember { FocusRequester() }
+    var has by remember { mutableStateOf(false) }
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(Unit) { setKeys(Keys(b = close)) }
+    LaunchedEffect(p) {   // as every popup here: asked again until it really has the focus
+        kotlinx.coroutines.delay(60)
+        for (i in 0 until 30) { if (!has) { runCatching { fm.clearFocus(true) }; runCatching { first.requestFocus() } }; kotlinx.coroutines.delay(if (i < 8) 80 else 200) }
+    }
+    val at = if (has) "Close" else null
+    SideEffect { p.title = FireAboutWords.about(FireApp.Skewer); if (p.first == null) p.first = "Close"; p.at = at }
+    val scroll = rememberScrollState()
+    WindowPlace(close, listOf(FireHint("A", "Select", onClick = close), FireHint("B", "Back", onClick = close))) {
+        FireAboutDialog(
+            FireApp.Skewer, version(), "Switch games, running natively on Android.", pal,
+            Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }.scrolledBy(scroll, 90f)
+                .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
+            basedOn = AboutWindow.BASED, scroll = scroll,
+        ) { Press(close, focus = first, sound = null) { f -> FireButton("Close", pal, f, animate = anim) } }
+    }
+}
+
+/** Up and down move a text beside which nothing else can have the focus; [step] in the kit's units. */
+@Composable
+private fun Modifier.scrolledBy(state: androidx.compose.foundation.ScrollState, step: Float): Modifier {
+    val anim = LocalAnim.current
+    val scope = rememberCoroutineScope()
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { step.dp.toPx() }
+    return onPreviewKeyEvent {
+        val by = when (it.key) { Key.DirectionUp -> -px; Key.DirectionDown -> px; else -> return@onPreviewKeyEvent false }
+        if (it.type == KeyEventType.KeyDown) scope.launch { if (anim) state.animateScrollBy(by, tween(160)) else state.scrollTo(state.value + by.toInt()) }
+        true
+    }
+}
+
+/** The kit's licences page: L1 and R1 scroll the text of the one with the focus. Where there is no room for both, a row opens its text on a page of its own. */
+@Composable
+fun LicencesScreen(setKeys: (Keys) -> Unit, back: () -> Unit) {
+    val pal = LocalFire.current
+    val anim = LocalAnim.current
+    val c = LocalContext.current
+    val all = remember { licences(c) }
+    var on by remember { mutableStateOf(0) }
     val scroll = remember(on) { androidx.compose.foundation.ScrollState(0) }
     val scope = rememberCoroutineScope()
-    val leave = { FireSounds.play(FireSound.Back); close() }
+    val leave = { FireSounds.play(FireSound.Back); back() }
     fun turn(by: Int) { Focused.answers++; scope.launch { if (anim) scroll.animateScrollBy(by * 700f, tween(260)) else scroll.scrollTo(scroll.value + by * 700) } }
-    SideEffect { setKeys(Keys(b = leave, l1 = { turn(-1) }, r1 = { turn(1) })) }
     val spots = remember { all.map { FocusRequester() } }
     var backOn by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { spots.getOrNull(at)?.take() }
     var reads by remember { mutableStateOf(false) }
-    val narrow = upright() || LocalConfiguration.current.screenWidthDp < 760
-    if (narrow && reads) {   // too narrow for both: the text has the screen
-        LaunchedEffect(Unit) { setKeys(Keys(b = { FireSounds.play(FireSound.Back); reads = false })) }
-        val state = rememberScrollState()
+    val narrow = fireScreenWidth() < FIRE_LICENCES_WIDE
+    if (narrow && reads) {
+        val shut = { FireSounds.play(FireSound.Back); reads = false }
+        SideEffect { setKeys(Keys(b = shut, l1 = { turn(-1) }, r1 = { turn(1) })) }
         val first = remember { FocusRequester() }
-        LaunchedEffect(Unit) { first.take() }
-        Ground { PageFrame(all[on].name, null, false, Modifier.tapOnly { reads = false }, listOf(FireHint("B", "Back", onClick = { reads = false }))) { ListAndAside(state, null) {
-            all[on].text.split("\n\n").filter { it.isNotBlank() }.forEachIndexed { i, t -> Press({}, sound = null, focus = if (i == 0) first else null) { f -> Paragraph(t.trim(), f, 13f) } }
-        } } }
+        var shutOn by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { scroll.scrollTo(0); first.take() }
+        Ground {
+            FireLicencePage(all[on], pal, Modifier.scrolledBy(scroll, 90f), side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = shut, backFocused = shutOn,
+                backModifier = Modifier.pressed({ shut() }, focus = first, sound = null) { shutOn = it },
+                hints = shownHints(listOfNotNull(if (scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = shut))))
+        }
         return
     }
+    SideEffect { setKeys(Keys(b = leave, l1 = { turn(-1) }, r1 = { turn(1) })) }
+    LaunchedEffect(Unit) { spots.getOrNull(on)?.take() }
     Ground {
         FireLicences(
-            FireApp.Skewer, if (narrow) all.map { it.copy(text = "") } else all, if (narrow) -1 else on, pal, side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = leave,
+            FireApp.Skewer, all, on, pal, side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = leave, narrow = narrow,
             backFocused = backOn, backModifier = Modifier.pressed({ leave() }, sound = null) { backOn = it },
             rowModifier = { i -> Modifier.pressed({ if (narrow) { on = i; reads = true } else turn(1) }, focus = spots[i], sound = if (narrow) FireSound.Select else null) { f -> if (f) on = i } },
             hints = shownHints(listOfNotNull(if (backOn) FireHint("A", "Select") else if (narrow) FireHint("A", "Open") else null, if (!narrow && scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = leave))),
