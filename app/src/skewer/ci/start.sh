@@ -117,6 +117,7 @@ for i in 2 3 4 5; do key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_
 key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT BUTTON_A; sleep 2; shot emu-setup-done; sleep 6; shot emu-setup-library   # the splash plays after every setup
 # B on the library: a message first, which goes by itself; twice closes Skewer
 front() { echo "STATE FRONT $1 $("$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120)"; }
+key BUTTON_START; sleep 1   # the tour of a first setup ends
 "$adb" shell input gamepad keyevent KEYCODE_BUTTON_B; sleep 0.4; shot emu-close; sleep 4; shot emu-close-over; front asked
 "$adb" shell "input gamepad keyevent KEYCODE_BUTTON_B; sleep 0.5; input gamepad keyevent KEYCODE_BUTTON_B"; sleep 2; shot emu-closed; front closed
 "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 4; shot emu-open-again
