@@ -63,8 +63,8 @@ class SwitchTest : Shots() {
 
     /** What a start from Roost shows instead of the game is seen at once: the library, a message, a question. */
     @Test fun roost() {
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        fun said() = shadowOf(app).broadcastIntents.count { it.action == "app.hearth.roost.CARD_SHOWS" }
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        fun said() = shadowOf(ctx).broadcastIntents.count { it.action == "app.hearth.roost.CARD_SHOWS" }
         val from = { Intent().putExtra("title", "Moonlit Harbor").putExtra("hearthMode", "dark").putExtra("hearthStart", "roost") }
         val was = said()
         val a = Robolectric.buildActivity(FrontendLaunch::class.java, from().putExtra("game", "/none.nsp")).create().get(); settle(100)

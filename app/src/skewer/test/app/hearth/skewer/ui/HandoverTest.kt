@@ -53,9 +53,9 @@ class HandoverTest {
 
     /** Roost hears it once, from the game's own screen once the card is drawn there, or when the start fails; never for a start from Hearth or from the library. */
     @Test fun told() {
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        app.hearth.skewer.SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
-        fun said() = shadowOf(app).broadcastIntents.filter { it.action == "app.hearth.roost.CARD_SHOWS" }
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        app.hearth.skewer.SkewerLook.prefs(ctx).edit().putBoolean("animations", false).commit()
+        fun said() = shadowOf(ctx).broadcastIntents.filter { it.action == "app.hearth.roost.CARD_SHOWS" }
         var before = 0
         fun new(): Int { val n = said().size; return (n - before).also { before = n } }
         new()
