@@ -7,7 +7,8 @@ A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit 40. Ex
 ## Changed
 - System ends with About: "About Skewer", the source code and the licences. "Sound and feel" stands last in Look and sound, "Buttons" first in Controls.
 - The line "Menu by davdxpx" moved from the quick menu to "About Skewer".
-- On a narrow screen a licence opens on a page of its own.
+- On a narrow screen a licence opens on a page of its own, and the licence texts fill the width of any screen.
+- Before an update, Skewer also asks when it finds two Hearth folders and none is chosen yet. It writes nothing then; "Back up now" lets you choose one.
 - The page after a game stopped shows Skewer's logo.
 
 ## Fixed

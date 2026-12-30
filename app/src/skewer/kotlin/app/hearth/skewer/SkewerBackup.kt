@@ -384,10 +384,11 @@ object SkewerBackup {
     @JvmStatic fun weekly(c: Context, on: Boolean) { SkewerLook.prefs(c).edit().putBoolean("weekly_backup", on).apply() }
     fun due(c: Context, now: Long = System.currentTimeMillis()): Boolean = weekly(c) && now - SkewerLook.prefs(c).getLong("last_backup", 0) !in 0 until WEEK
 
-    /** Before an update is installed: null when a backup was made, nothing changed since the newest one or there is no Hearth folder; else what went wrong. Off the main thread. */
-    fun beforeUpdate(c: Context): String? {
-        val p = place(c)
+    /** Before an update is installed: null when a backup was made, nothing changed since the newest one or there is no Hearth folder; else why there is none. Of several Hearth folders the player chooses one, never Skewer: nothing is written then. Off the main thread. */
+    fun beforeUpdate(c: Context, there: List<File> = folders(c)): String? {
+        val p = place(c, there)
         if (p.lost) return "The Hearth folder can't be found, so your settings were not backed up."
+        if (p.folder == null && there.size > 1) return (if (there.size == 2) "Two" else "${there.size}") + " Hearth folders were found, and none is chosen yet. \u201CBack up now\u201D in Settings, System lets you choose one."
         val f = p.folder ?: return null
         return runCatching { write(c, f, changed = true) }.exceptionOrNull()?.let { android.util.Log.w("skewer", "backup before an update", it); "Your settings could not be backed up." }
     }

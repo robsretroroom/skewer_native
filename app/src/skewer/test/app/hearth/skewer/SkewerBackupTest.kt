@@ -170,7 +170,20 @@ class SkewerBackupTest {
         prefs("skewer").edit().putString("hearth_folder", "/storage/ABCD-1234/Hearth").commit()
         assertTrue("the card is out", SkewerBackup.beforeUpdate(c)!!.contains("can't be found"))
         prefs("skewer").edit().remove("hearth_folder").remove("backup_folder").commit()
-        assertNull("no Hearth folder: nothing is asked", SkewerBackup.beforeUpdate(c))
+        assertNull("no Hearth folder: nothing is asked", SkewerBackup.beforeUpdate(c, emptyList()))
+    }
+
+    /** Two Hearth folders: while none is chosen it is said and nothing is written; the chosen one gets the backup. */
+    @Test fun beforeUpdateOfTwo() {
+        fill()
+        val two = listOf(File(c.cacheDir, "one/Hearth"), File(c.cacheDir, "two/Hearth")).onEach { it.deleteRecursively(); it.mkdirs() }
+        fun all() = two.flatMap { f -> f.walkTopDown().map { it.path + it.length() + it.lastModified() } } + c.filesDir.walkTopDown().map { it.path + it.length() }
+        val was = all(); val set = prefs("skewer").all.toString()
+        val why = SkewerBackup.beforeUpdate(c, two)!!
+        assertTrue(why, why.startsWith("Two Hearth folders were found") && "\u201CBack up now\u201D" in why)
+        assertEquals("nothing is written", was, all()); assertEquals("and none is chosen", set, prefs("skewer").all.toString())
+        SkewerBackup.chosen(c, two[1])
+        assertNull("nothing is asked", SkewerBackup.beforeUpdate(c, two)); assertEquals(0, SkewerBackup.list(two[0]).size); assertEquals(1, SkewerBackup.list(two[1]).size)
     }
 
     /** The library has not looked through the games yet: the cover waits, so the game's own is never lost. */
