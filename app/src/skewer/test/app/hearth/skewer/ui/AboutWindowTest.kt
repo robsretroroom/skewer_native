@@ -30,6 +30,7 @@ open class AboutWindowTest : Shots() {
 
     /** What it is based on and who made the menu always stand there; the focus is on Close, and B closes too. */
     @Test fun about() {
+        keysOnly()   // before the screen is there: a controller is in use
         for (mode in if (pic.isEmpty()) listOf(FireMode.Dark, FireMode.Light, FireMode.Amoled) else listOf(FireMode.Dark)) {
             AboutWindow.open(activity)
             val p = Popups.top(activity)!!
@@ -81,6 +82,7 @@ class AboutWindowLowTest : Shots() {
     @org.junit.Before fun letters() = org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
     @org.junit.After fun usual() = org.robolectric.RuntimeEnvironment.setFontScale(1f)
     @Test fun scrolls() {
+        keysOnly()
         AboutWindow.open(activity)
         shot("low-about", w = 960, h = 450, look = { v ->
             fun now() = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
