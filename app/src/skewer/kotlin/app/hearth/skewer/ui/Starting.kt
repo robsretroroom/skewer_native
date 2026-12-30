@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireGameCardSpec
 import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.graphics.Bitmap
@@ -108,8 +109,10 @@ class Starting(val name: String) {
     /** Set when Roost started the game: its card stands here instead of Skewer's picture, exactly as Roost left it. */
     internal var roost: FromRoost? = null
     /** How long this screen takes to fade over the game that shows; [own]: Skewer's own time. */
-    fun fade(own: Int): Int = if (roost != null) app.hearth.skewer.firelight.FireGameCardSpec.FADE_MS else own
+    fun fade(own: Int): Int = if (roost != null) FireGameCardSpec.FADE_MS else own
     private var waits: (() -> Unit)? = null
+    /** On the game's own screen, after a start from Roost: tells Roost that the card stands there. */
+    private var tells: (() -> Unit)? = null
     internal val title: String get() = look?.title?.ifBlank { null } ?: name
 
     fun from(a: Activity, icon: Bitmap?, at: Long, lift: FloatArray?, home: Boolean) {
@@ -117,6 +120,7 @@ class Starting(val name: String) {
         began = if (at > 0) at else StartLift.since(a)
         look = if (home) null else Handover.look(a.intent)
         roost = if (look == null) null else FromRoost.given(a.intent)
+        tells = if (roost != null && a.javaClass.simpleName != "FrontendLaunch") ({ Handover.shows(a, a.intent) }) else null   // the launcher's screen only hands on
         val t = Handover.at(a.intent)
         if (look != null && t > 0) { hand = true; began = t; this.lift = null; line = Handover.Line(a.intent) }
         now = this
@@ -125,6 +129,12 @@ class Starting(val name: String) {
     /** The handover's first screen: its clock starts with its first picture, and [first] with it. */
     internal fun waits(first: () -> Unit) { hand = true; began = 0; waits = first }
     internal fun began(at: Long) { began = at }
+    /** Whether the start takes long enough for a line under Roost's card. */
+    @Composable internal fun late(): Boolean {
+        var late by remember { mutableStateOf(at0?.let { it * 1000 >= FireGameCardSpec.NOTE_MS } ?: false) }
+        LaunchedEffect(Unit) { if (at0 == null) { kotlinx.coroutines.delay((FireGameCardSpec.NOTE_MS - (seconds() * 1000).toLong()).coerceAtLeast(0)); late = true } }
+        return late
+    }
     private fun seconds() = if (began == 0L) 0f else (SystemClock.uptimeMillis() - began) / 1000f
     /** Once a frame while the skewer has not landed yet: whether this screen still shows in full. */
     private fun watch(v: View, t: Float) {
@@ -137,7 +147,12 @@ class Starting(val name: String) {
     @Composable internal fun time(anim: Boolean): State<Float> {
         val t = remember { mutableStateOf(at0 ?: if (anim) seconds() else END) }
         val v = androidx.compose.ui.platform.LocalView.current
-        LaunchedEffect(Unit) { waits?.let { repeat(2) { withFrameMillis { } }; waits = null; it() } }   // the first picture is drawn by the second frame
+        LaunchedEffect(Unit) {   // the first picture is drawn by the second frame
+            if (waits == null && tells == null) return@LaunchedEffect
+            repeat(2) { withFrameMillis { } }
+            val first = waits; val tell = tells; waits = null; tells = null
+            first?.invoke(); tell?.invoke()
+        }
         if (anim && at0 == null) LaunchedEffect(Unit) { while (true) withFrameMillis { t.value = seconds(); watch(v, t.value) } }
         return t
     }
@@ -367,7 +382,8 @@ private fun StartingPage(s: Starting) {
         val t = s.time(anim)
         val roost = s.roost
         if (roost != null && s.stopped == null) {   // what Skewer has to say stands under the card
-            app.hearth.skewer.firelight.FireStartingCard(s.title, roost.cover, roost.glow, pal, Modifier.fillMaxSize(), note = s.note ?: s.shaders?.let { (n, all) -> preparing(n, all) }, animate = anim)
+            val late = s.late()
+            app.hearth.skewer.firelight.FireStartingCard(s.title, roost.cover, roost.glow, pal, Modifier.fillMaxSize(), note = if (late) s.note ?: s.shaders?.let { (n, all) -> preparing(n, all) } else null, animate = anim)
             return@Box
         }
         FireBackdrop(pal, Modifier.fillMaxSize().graphicsLayer { alpha = if (s.home) smooth(t.value, 0.05f, 0.45f) else 1f })

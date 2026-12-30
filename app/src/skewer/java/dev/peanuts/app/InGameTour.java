@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import app.hearth.skewer.SkewerLook;
 import app.hearth.skewer.ui.MenuTour;
 
 /** Skewer: the quick menu's tour, once, in the first game that runs */
@@ -15,7 +14,7 @@ final class InGameTour {
 
     static void start(GameActivity a, FrameLayout root) {
         SkewerPort.playing(a);
-        if (SkewerLook.prefs(a).getBoolean("menu_tour_seen", false)) return;
+        if (MenuTour.seen(a)) return;
         root.postDelayed(new Runnable() {
             int ready;
             @Override public void run() {

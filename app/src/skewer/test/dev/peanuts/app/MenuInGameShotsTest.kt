@@ -36,7 +36,7 @@ abstract class MenuShots : Shots() {
         org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofHours(1))
         val g = GameRows(a, 78)
         g.game("Lanternfall", "1.2.1", android.os.SystemClock.elapsedRealtime() - 42 * 60_000L - 5_000)
-        g.items(listOf("play" to "Resume", "pause" to "Pause", "save-up" to "Back up the save", "history" to "Go back to a save", "camera" to "Screenshot").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "save-up") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
+        g.items(listOf("play" to "Resume", "pause" to "Pause", "save-up" to "Back up the save", "history" to "Go back to a save", "camera" to "Screenshot", "hearth" to "Back to Hearth").map { (i, t) -> GameMenu.Item(i, t, i == "history") {}.also { x -> if (i == "save-up") x.value("14:02", false) } }, GameMenu.Item("stop", "Stop the game", false) {})
         val rail = Rail(a, sheet, tabs, scroll, {}, { false }, g)
         root.addView(sheet, FrameLayout.LayoutParams(675, FrameLayout.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
         rail.tabs(arrayOf("Performance", "Display", "Mods and cheats", "Controls", "General", "Peanuts"), 0) {}
@@ -57,16 +57,15 @@ abstract class MenuShots : Shots() {
         root.measure(View.MeasureSpec.makeMeasureSpec(1245, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY)); root.layout(0, 0, 1245, 700)
         fire.menu(if (onGame) rail.firstGameRow() else first, Look.dp(a, 16f).toFloat())
         if (last != null) {
-            val stop = g.findViewWithText("Stop the game")!!
-            stop.requestRectangleOnScreen(android.graphics.Rect(0, 0, stop.width, stop.height + 40), true)
-            fire.menu(if (last) stop else (stop.parent.parent as android.view.ViewGroup).let { p -> p.getChildAt(p.childCount - 2) }, Look.dp(a, 16f).toFloat())
+            val stop = root.findViewWithText("Stop the game")!!; val back = root.findViewWithText("Back to Hearth")!!
+            fire.menu(if (last) stop else back, Look.dp(a, 16f).toFloat())
             val c = ((stop.background as android.graphics.drawable.GradientDrawable).color!!.defaultColor)
             org.junit.Assert.assertEquals(if (last) SkewerMenuLook.dangerFocus else SkewerMenuLook.danger, c)
             org.junit.Assert.assertEquals(SkewerMenuLook.onDanger, words(stop)!!.currentTextColor)
             fire.off(); fire.menu(stop, 0f); fire.off()
             org.junit.Assert.assertEquals("red again without the focus", SkewerMenuLook.danger, (stop.background as android.graphics.drawable.GradientDrawable).color!!.defaultColor)
             org.junit.Assert.assertEquals(SkewerMenuLook.onDanger, words(stop)!!.currentTextColor)
-            if (last) fire.menu(stop, Look.dp(a, 16f).toFloat()) else fire.menu((stop.parent.parent as android.view.ViewGroup).let { p -> p.getChildAt(p.childCount - 2) }, Look.dp(a, 16f).toFloat())
+            fire.menu(if (last) stop else back, Look.dp(a, 16f).toFloat())
         }
         print(name, root, 1245, 700)
     }
@@ -76,9 +75,8 @@ abstract class MenuShots : Shots() {
         val a = activity
         dev.peanuts.ui.Themes.apply(a)
         SkewerMenuLook.load(a)
-        val g = GameRows(a, 78)
-        g.setBackgroundColor(SkewerMenuLook.solid)
-        g.items(listOf("hearth" to "Back to Hearth", "library" to "Back to library", "hearth" to "Back to Hearth ").map { (i, t) -> GameMenu.Item(i, t, false) {} }, GameMenu.Item("stop", "Stop the game", false) {})
+        val g = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(SkewerMenuLook.solid); setPadding(24, 24, 24, 24) }
+        for ((i, t) in listOf("hearth" to "Back to Hearth", "library" to "Back to library", "hearth" to "Back to Hearth ")) g.addView(GameRows(a, 78).apply { items(listOf(GameMenu.Item(i, t, false) {}), GameMenu.Item("stop", "Stop the game", false) {}) }.footer(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 24 })
         a.setContentView(g, FrameLayout.LayoutParams(600, 400))
         settle(600)
         g.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY)); g.layout(0, 0, 600, 400)
@@ -110,7 +108,7 @@ abstract class MenuShots : Shots() {
 }
 
 class MenuInGameShotsTest : MenuShots() {
-    @Test fun stop() = menu("menu-stop", true, false)
+    @Test fun backOn() = menu("menu-back-focus", true, false)
     @Test fun stopOn() = menu("menu-stop-focus", true, true)
 
     @Test fun game() = menu("menu-game", true)

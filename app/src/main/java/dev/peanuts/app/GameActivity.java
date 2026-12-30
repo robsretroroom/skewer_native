@@ -211,7 +211,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // The host starts once per process. A screen created again while it runs (Android recreated the activity: "Don't keep activities", a font or language
         // change while in the background) takes its window over; a screen restored into a new process (Android ended the old one while it was in the background)
         // has no game to show: the game was stopped, and the user starts it again
-        if (hostRunning) attach();
+        if (hostRunning) { attach(); app.hearth.skewer.ui.Handover.shows(this, getIntent()); }   // Skewer: Roost lets the running game be seen
         else if (saved == null) start();
         else {
             String why = ExitWatch.restoredCause(this);   // what Android said about the end, told here once (the launcher does not tell it again)
@@ -1037,6 +1037,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private void start() {
         String id = getIntent().getStringExtra("title_id"), name = getIntent().getStringExtra("name");
         dev.peanuts.ui.StartCover.add(this, rootView, rootView.indexOfChild(pausedView), overlay, this::end);   // Smooth Experience's start screen in place of the log's lines (dev.peanuts.ui.StartCover)
+        if (!dev.peanuts.ui.StartCover.on(this)) app.hearth.skewer.ui.Handover.shows(this, getIntent());   // Skewer: without a start screen no card of its own tells Roost
         File game = new File(getIntent().getStringExtra("game")), packDir = new File(getIntent().getStringExtra("pack"));
         File files = getExternalFilesDir(null);
         try {
@@ -1374,6 +1375,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * this game's host (the next Play of another game would land in it, Native.load) and the save's lock
      */
     private void fail(String why) {
+        app.hearth.skewer.ui.Handover.shows(this, getIntent());   // Skewer: the message is seen at once, not Roost's card
         if (dev.peanuts.build.ShaderCapture.active(this)) { dev.peanuts.build.ShaderCapture.failure(this, why); end(); return; }   // Build owns preparation errors
         new dev.peanuts.ui.Sheet(this).setTitle("Cannot start " + getIntent().getStringExtra("name")).setMessage(why)
                 .setPositiveButton("OK", (d, w) -> end()).setCancelable(false).show();
@@ -1425,7 +1427,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override protected void onNewIntent(android.content.Intent i) {
         super.onNewIntent(i);
         String want = i.getStringExtra("title_id"), have = getIntent().getStringExtra("title_id");
-        if (want == null || want.equals(have)) return;
+        if (want == null || want.equals(have)) { app.hearth.skewer.ui.Handover.shows(this, i); return; }   // Skewer: Roost lets the running game be seen
         boolean ran = started && !paused;   // Skewer: the question stands over the paused game
         if (SkewerSwitch.asked(this, i, this::pause, () -> { if (ran) unpause(); })) return;
         new dev.peanuts.ui.Sheet(this).setTitle(getIntent().getStringExtra("name") + " is running")

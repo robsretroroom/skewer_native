@@ -16,6 +16,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -109,20 +110,113 @@ public final class GameRows extends LinearLayout {
     public void game(String gameName, String ver, long started) { name.setText(gameName == null ? "" : gameName); version(ver); startedAt = started; time.setText(played()); }
     public void version(String ver) { version.setText(ver == null ? "" : ver); version.setVisibility(ver == null || ver.isEmpty() ? GONE : VISIBLE); }
     public void cover(Bitmap b) { if (b != null) cover.setImageBitmap(b); }
-    public void refresh() { time.setText(played()); if (stopRow != null && stopRow.getParent() == null) { bottom.removeAllViews(); bottom.addView(stopRow); } }
+    public void refresh() { time.setText(played()); if (stopRow != null && pair.getParent() == null) { bottom.removeAllViews(); bottom.addView(pair); } }
 
-    /** The rows, top to bottom, and Stop */
+    /** The rows, top to bottom. Skewer: the way back ("Back to Hearth", "Back to library") and Stop stand side by side in the footer, always in sight */
     public void items(List<GameMenu.Item> rows, GameMenu.Item stopItem) {
+        Context c = getContext();
+        GameMenu.Item back = null;
+        for (GameMenu.Item it : rows) if (it.icon().equals("hearth") || it.icon().equals("library")) back = it;
         for (GameMenu.Item it : rows) {
+            if (it == back) continue;
             LayoutParams rl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rl.bottomMargin = Look.dp(getContext(), 10);
-            addView(row(it, () -> it.run()), rl);
+            rl.bottomMargin = Look.dp(c, 10);
+            addView(last = row(it, () -> it.run()), rl);
+            if (it.title().equals("Resume")) resume = last;
         }
         stop = stopItem;
         stopRow = row(stopItem, this::askStop);
-        app.hearth.skewer.FireFocus.red(stopRow, Look.dp(getContext(), 16));   // Skewer: as Hearth's Power off
-        bottom.addView(stopRow);
-        addView(bottom, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));   // Skewer: the last row; the question is a dialog
+        app.hearth.skewer.FireFocus.red(stopRow, Look.dp(c, 16));   // Skewer: as Hearth's Power off
+        if (back != null) {
+            GameMenu.Item to = back;
+            out = row(back, () -> to.run());
+            pair = new Pair(c);
+        } else {
+            pair = new LinearLayout(c);
+            pair.addView(stopRow, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        }
+        bottom.addView(pair);
+        View line = new View(c);
+        line.setBackgroundColor(app.hearth.skewer.SkewerMenuLook.line);
+        LayoutParams ll = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Look.dp(c, 1)));
+        ll.bottomMargin = Look.dp(c, 12);
+        footer.addView(line, ll);
+        footer.addView(bottom, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /**
+     * The two ways out side by side: Stop as wide as it is, the way back with the rest. No word is ever cut: where the menu is narrow or Android's letters are large
+     * they first stand closer, then the way back goes without its symbol, and last the letters get smaller, down to their usual size.
+     */
+    private final class Pair extends LinearLayout {
+        private int fitted = -1;
+        Pair(Context c) {
+            super(c);
+            setOrientation(HORIZONTAL);
+            for (View r : new View[] {out, stopRow}) {
+                ((LinearLayout) r).getChildAt(2).setVisibility(GONE);
+                ((TextView) ((LinearLayout) r).getChildAt(1)).setEllipsize(null);
+            }
+            ((TextView) ((LinearLayout) stopRow).getChildAt(1)).setText("Stop");
+            addView(out, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            addView(stopRow, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        @Override protected void onMeasure(int w, int h) {
+            int room = MeasureSpec.getSize(w);
+            if (room > 0 && room != fitted) { fitted = room; fit(room); }
+            super.onMeasure(w, h);
+        }
+        private void fit(int room) {
+            Context c = getContext();
+            float usual = 16 * c.getResources().getDisplayMetrics().density;
+            float large = usual * Math.min(c.getResources().getConfiguration().fontScale, app.hearth.skewer.firelight.FireType.MAX_FONT_SCALE);
+            if (set(large, 12, 30, 10, 16, 10, true) <= room || set(large, 10, 24, 8, 10, 8, true) <= room) return;
+            float px = large;
+            while (set(px, 10, 24, 8, 10, 8, false) > room && px > usual) px = Math.max(usual, px * 0.97f);
+        }
+        /** Both with these measures (dp); how wide they are together */
+        private int set(float px, int start, int icon, int gap, int end, int between, boolean symbol) {
+            Context c = getContext();
+            int all = Look.dp(c, between);
+            for (View v : new View[] {out, stopRow}) {
+                LinearLayout r = (LinearLayout) v;
+                boolean shows = symbol || v == stopRow;
+                TextView t = (TextView) r.getChildAt(1);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
+                int words = (int) Math.ceil(android.text.Layout.getDesiredWidth(t.getText(), t.getPaint())) + 1, i = Look.dp(c, icon);
+                int a = Look.dp(c, shows ? start : end), g = shows ? Look.dp(c, gap) : 0, e = Look.dp(c, end);
+                r.setPadding(a, 0, e, 0);
+                r.getChildAt(0).setVisibility(shows ? VISIBLE : GONE);
+                r.getChildAt(0).setLayoutParams(new LayoutParams(i, i));
+                t.setPadding(g, 0, 0, 0);
+                t.setLayoutParams(v == stopRow ? new LayoutParams(words + g, ViewGroup.LayoutParams.WRAP_CONTENT) : new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                all += a + (shows ? i : 0) + g + words + e;
+            }
+            LayoutParams l = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            l.leftMargin = Look.dp(c, between);
+            stopRow.setLayoutParams(l);
+            return all;
+        }
+    }
+
+    private LinearLayout pair;
+    private View out, last, resume;   // the way back, the last row that scrolls, and Resume
+
+    /** Where the controller starts on Game */
+    public View resume() { return resume; }
+
+    /** Where a press goes between the rows and the two below them; null: as everywhere. The card over Resume is one press down from the two, or up to them */
+    public View next(View from, int direction) {
+        if (pair == null || pair.getParent() == null || from == null) return null;
+        View left = out != null ? out : stopRow;
+        boolean below = from == out || from == stopRow;
+        ArrayList<View> all = getFocusables(FOCUS_FORWARD);
+        View first = all.isEmpty() ? null : all.get(0);
+        if (direction == FOCUS_UP) return below ? last : from == resume || from == first ? left : null;
+        if (direction == FOCUS_DOWN) return below ? first : from == last ? left : null;
+        if (direction == FOCUS_RIGHT && from == out) return stopRow;
+        if (direction == FOCUS_LEFT && from == stopRow) return out;
+        return null;
     }
 
     private View row(GameMenu.Item it, Runnable press) {
@@ -198,7 +292,7 @@ public final class GameRows extends LinearLayout {
         ask.addView(w);
         LinearLayout b = new LinearLayout(c);
         b.setOrientation(HORIZONTAL);
-        TextView keep = button(c, "Keep playing", v -> { bottom.removeAllViews(); bottom.addView(stopRow); stopRow.requestFocus(); });
+        TextView keep = button(c, "Keep playing", v -> { bottom.removeAllViews(); bottom.addView(pair); stopRow.requestFocus(); });
         TextView now = button(c, "Stop", v -> stop.run());
         now.setTextColor(0xFFFFFFFF);
         now.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.danger, Look.dp(c, 999)));

@@ -173,6 +173,7 @@ public final class FrontendLaunch extends Activity {
 
     /** Home, with the game when there is one (MainActivity.fromFrontend: its card's Play, or the steps a picked game takes) */
     private void home(File game) {
+        app.hearth.skewer.ui.Handover.shows(this, getIntent());   // Skewer: the library is seen at once, not Roost's card
         Intent h = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (game != null) h.putExtra("frontend_game", game.getPath());
         startActivity(h);
@@ -180,6 +181,7 @@ public final class FrontendLaunch extends Activity {
     }
 
     private void fail(String why) {
+        app.hearth.skewer.ui.Handover.shows(this, getIntent());   // Skewer: the message is seen at once
         new dev.peanuts.ui.Sheet(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Cannot start the game").setMessage(why)
                 .setPositiveButton("OK", null).setOnDismissListener(d -> finish()).show();
     }

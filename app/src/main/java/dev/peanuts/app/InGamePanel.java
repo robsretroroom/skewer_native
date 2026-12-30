@@ -865,7 +865,7 @@ public final class InGamePanel {
         Rail r = rails.get(p);
         if (onGame && r != null) {
             r.game();
-            if (pad) p.post(() -> { View f = r.firstGameRow(); if (f != null) f.requestFocusFromTouch(); });
+            if (pad) p.post(() -> { View f = r.openRow(); if (f != null) f.requestFocusFromTouch(); });
         }
     }
 

@@ -44,6 +44,11 @@ class StartShotsTest : Shots() {
         start("roost-card", "Lantern Valley", "dark", FromRoost(pic, app.hearth.skewer.firelight.fireGlow(pic, dark.isDark)))
         start("roost-note", "Dustline Rally: Championship Edition", "amoled", FromRoost(null, null)) { note = "Preparing the game for the first start" }
         start("roost-shaders", "Lantern Valley", "light", FromRoost(pic, null)) { count(1240, 2000) }
+        // the line under the card only when it takes longer
+        for ((t, says) in listOf(0.2f to false, 1.4f to false, 1.6f to true)) shot("roost-late", keep = false, look = { v -> assertEquals("at $t s", says, Room.texts(v).any { it.startsWith("Preparing shaders") }) }) {
+            activity.intent = android.content.Intent().putExtra("title", "x").putExtra("hearthMode", "dark").putExtra("hearthStart", "roost").putExtra("skewer_handover_at", 1L)
+            StartingScreen(Starting("x").apply { from(activity, pic, 0, null, false); count(0, 52); at0 = t })
+        }
         activity.intent = android.content.Intent().putExtra("title", "x").putExtra("hearthMode", "dark"); assertEquals("Hearth's own start stays as it is", 400, Starting("x").apply { from(activity, pic, 0, null, false) }.fade(400))
         activity.intent = android.content.Intent()
     }

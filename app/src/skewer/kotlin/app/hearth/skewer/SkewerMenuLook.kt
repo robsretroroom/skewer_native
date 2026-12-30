@@ -85,7 +85,7 @@ object SkewerMenuLook {
         "close" -> FireIcons.close
         "play" -> FireIcons.play
         "pause" -> listOf("M8 5v14M16 5v14")
-        "stop" -> listOf("M6 6h12v12H6z")
+        "stop" -> FireIcons.stop
         "save-up", "save_up" -> listOf("M5 4h11l3 3v13H5z", "M8 4v5h7V4M8 20v-6h8v6")
         "log" -> FireIcons.page
         "panel" -> FireIcons.quickMenu
@@ -97,10 +97,10 @@ object SkewerMenuLook {
     }
 
     /** The kit's line icon for one of the menus' names, 24 dp; null when it has none. */
-    @JvmStatic fun icon(c: Context, name: String, color: Int): Drawable? = paths(name)?.let { p -> Lines(p.map { PathParser().parsePathString(it).toPath().asAndroidPath() }, color, c.resources.displayMetrics.density) }
+    @JvmStatic fun icon(c: Context, name: String, color: Int): Drawable? = paths(name)?.let { p -> Lines(p.map { PathParser().parsePathString(it).toPath().asAndroidPath() }, color, c.resources.displayMetrics.density, filled = name == "stop") }
 
-    private class Lines(private val paths: List<Path>, color: Int, private val dp: Float) : Drawable() {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.STROKE; strokeWidth = 2f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private class Lines(private val paths: List<Path>, color: Int, private val dp: Float, filled: Boolean = false) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = if (filled) Paint.Style.FILL_AND_STROKE else Paint.Style.STROKE; strokeWidth = 2f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
         private val own = color ushr 24
         override fun getIntrinsicWidth() = (24 * dp).toInt()
         override fun getIntrinsicHeight() = (24 * dp).toInt()

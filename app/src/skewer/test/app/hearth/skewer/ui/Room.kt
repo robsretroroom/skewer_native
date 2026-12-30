@@ -68,6 +68,18 @@ object Room {
         return out
     }
 
+    /** Where these words stand, by the button round them; null when they do not show. */
+    fun box(v: View, text: String): android.graphics.RectF? {
+        val n = nodes(v).lastOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true } ?: return null
+        val b = (sequenceOf(n) + n.ups()).firstOrNull { SemanticsActions.OnClick in it.config } ?: n
+        return b.positionInRoot.let { android.graphics.RectF(it.x, it.y, it.x + b.size.width, it.y + b.size.height) }
+    }
+    /** Words that end in the middle or are cut. */
+    fun cut(v: View): List<String> = nodes(v).mapNotNull { n ->
+        val r = ArrayList<TextLayoutResult>(); n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(r)
+        if (r.any { it.hasVisualOverflow || it.lineCount > 0 && it.isLineEllipsized(it.lineCount - 1) }) n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } else null
+    }
+
     /** What does not fit in "About this setting": that panel does not scroll. Null without the panel or when all fits. */
     fun about(v: View): String? {
         val all = nodes(v)

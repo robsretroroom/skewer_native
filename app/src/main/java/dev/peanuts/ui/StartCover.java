@@ -131,6 +131,9 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
     /** The log's next look (GameActivity.tail): every 250 ms while the cover waits for the first frame, so it goes with it; else the caller's */
     public static int next(int ms) { return shown != null && !leaving && shown.card == null ? FAST_POLL_MS : ms; }
 
+    /** Whether this screen has the start screen over it */
+    public static boolean on(Activity act) { return shown != null && shown.a == act; }
+
     /** The cover waits for the game's first frame (the bottom screen shows its start page meanwhile) */
     static boolean waiting() { return shown != null && !leaving && shown.card == null; }
 

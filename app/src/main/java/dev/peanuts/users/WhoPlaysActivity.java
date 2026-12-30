@@ -57,6 +57,7 @@ public final class WhoPlaysActivity extends Activity {
             if (users.size() > 1) { game.putExtra(WhoPlays.EXTRA, d.uid); UsersPrefs.last(launcher, tid, d.uid); }
             return false;
         }
+        app.hearth.skewer.ui.Handover.shows(launcher, game);   // Skewer: the question is seen at once
         Intent ask = new Intent(launcher, WhoPlaysActivity.class).putExtra(EXTRA_GAME, game).putExtra(WhoPlays.EXTRA, d.uid);
         if ((game.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0) ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         launcher.startActivity(ask);

@@ -145,6 +145,7 @@ public final class SkewerSwitch {
         if (again == null) return false;
         if (shows != null && shows.isShowing()) shows.dismiss();
         hold.run();
+        app.hearth.skewer.ui.Handover.shows(a, again);   // the question is seen at once, not Roost's card
         dev.peanuts.ui.Sheet s = new dev.peanuts.ui.Sheet(a, R.style.Theme_Peanuts_Dialog_Game);
         s.setTitle(title(a.getIntent().getStringExtra("name"))).setMessage(words(i.getStringExtra("name")));
         Runnable back = () -> { a.moveTaskToBack(true); goOn.run(); };

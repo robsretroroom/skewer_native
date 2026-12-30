@@ -103,7 +103,7 @@ object SkewerTour {
     var on by mutableStateOf(false)
     var at by mutableStateOf(0)
     /** The first setup is done, or the player asked for the tour again: it starts with the library, and the quick menu's in the next game. */
-    @JvmStatic fun due(a: Activity) { SkewerLook.prefs(a).edit().putBoolean("tour_due", true).putBoolean("menu_tour_seen", false).commit() }
+    @JvmStatic fun due(a: Activity) { SkewerLook.prefs(a).edit().putBoolean("tour_due", true).commit(); MenuTour.seen(a, false) }
     fun start(a: android.content.Context) { if (SkewerLook.prefs(a).getBoolean("tour_due", false)) { SkewerLook.prefs(a).edit().putBoolean("tour_due", false).apply(); at = 0; on = true } }
 
     /** [phone]: Builds, Search and Menu stand in a row at the bottom, and no hints. */
@@ -121,6 +121,16 @@ object SkewerTour {
 /** The quick menu's tour over the running game: three cards, the menu opening behind the second. */
 object MenuTour {
     interface Host { fun open(); fun close(); /** Where an item is on the screen, null when it is not there. */ fun spot(name: String): android.graphics.Rect? }
+
+    /**
+     * Whether it was seen. A file of its own and not a setting: the game's process writes it, and the library's, which holds the settings in memory, wrote its
+     * older ones over it. "menu_tour_seen": where it stood before.
+     */
+    private fun mark(c: android.content.Context) = java.io.File(c.applicationContext.filesDir, "skewer-menu-tour-seen")
+    @JvmStatic fun seen(c: android.content.Context): Boolean = mark(c).exists() || SkewerLook.prefs(c).getBoolean("menu_tour_seen", false)
+    @JvmStatic fun seen(c: android.content.Context, on: Boolean) {
+        if (on) runCatching { mark(c).createNewFile() } else { mark(c).delete(); SkewerLook.prefs(c).edit().remove("menu_tour_seen").commit() }
+    }
 
     @JvmStatic fun start(a: Activity, host: Host) {
         var at by mutableStateOf(0)
@@ -148,7 +158,7 @@ object MenuTour {
         }
         d.window?.setDimAmount(0f)   // the veil dims, with its hole
         end = { d.dismiss() }
-        d.setOnDismissListener { SkewerLook.prefs(a).edit().putBoolean("menu_tour_seen", true).commit(); host.close() }
+        d.setOnDismissListener { seen(a, true); host.close() }
     }
 
     internal fun menuSteps() = listOf(

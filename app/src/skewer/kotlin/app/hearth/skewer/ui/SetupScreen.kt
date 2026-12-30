@@ -1,5 +1,7 @@
 package app.hearth.skewer.ui
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.windowInsetsPadding
 import app.hearth.skewer.firelight.FireType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -198,6 +200,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     Ground(over = { if (step == 0) Closing.Note(this) }) {
         FireSetupFrame(
             FireApp.Skewer, pal, steps, step, title, text = if (low) null else text, compact = narrow, animate = anim,
+            modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.ime),   // the last line stands above an open keyboard
             hints = shownHints(listOfNotNull(FireHint("A", "Select"), if (step > 0 || s.leave != null) FireHint("B", "Back", onClick = back) else null)),
             content = {
                 val per = if (upright()) 1 else 2

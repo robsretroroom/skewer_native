@@ -61,6 +61,23 @@ class SwitchTest : Shots() {
         Walk.view = null
     }
 
+    /** What a start from Roost shows instead of the game is seen at once: the library, a message, a question. */
+    @Test fun roost() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        fun said() = shadowOf(app).broadcastIntents.count { it.action == "app.hearth.roost.CARD_SHOWS" }
+        val from = { Intent().putExtra("title", "Moonlit Harbor").putExtra("hearthMode", "dark").putExtra("hearthStart", "roost") }
+        val was = said()
+        val a = Robolectric.buildActivity(FrontendLaunch::class.java, from().putExtra("game", "/none.nsp")).create().get(); settle(100)
+        assertEquals("a start that cannot go on", was + 1, said()); assertTrue(a.isFinishing || org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() != null)
+        Robolectric.buildActivity(FrontendLaunch::class.java, from().apply { removeExtra("hearthStart") }.putExtra("game", "/none.nsp")).create(); settle(100)
+        assertEquals("not for Hearth's own", was + 1, said())
+        val g = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("title_id", old).putExtra("name", "Lanternfall")).get()
+        g.setTheme(R.style.Theme_Skewer_Game); dev.peanuts.ui.Themes.apply(g)
+        val asked = from()
+        assertTrue(SkewerSwitch.asked(g, Intent().putExtra("title_id", new.titleId).putExtra("name", "Moonlit Harbor").putExtra("skewer_ask", asked), { }, { })); settle()
+        assertEquals("the question over the running game", was + 2, said()); assertTrue("and the start after it says nothing more", asked.getBooleanExtra("skewer_roost_said", false))
+    }
+
     @Test fun hearth() {
         val a = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("title_id", old).putExtra("name", "Lanternfall")).get()
         a.setTheme(R.style.Theme_Skewer_Game); dev.peanuts.ui.Themes.apply(a)

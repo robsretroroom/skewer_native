@@ -1,5 +1,6 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.FireGameCardSpec
 import android.app.Activity
 import android.app.ActivityOptions
 import android.app.Application
@@ -52,6 +53,7 @@ object Handover {
     private const val ART = "hearthArt"
     private const val AT = "skewer_handover_at"
     private const val BACK = "skewer_handover_back"
+    private const val SAID = "skewer_roost_said"
 
     /** When the skewer lands, and when the movement has ended (ms). */
     internal const val LANDS = 1450L
@@ -72,6 +74,15 @@ object Handover {
     internal fun roost(i: Intent?) = look(i) != null && text(i, START)?.trim().equals("roost", true)
     /** The addresses Hearth sent: only those of a provider (content) are read, never a file's or the network's. */
     internal fun address(i: Intent?, cover: Boolean): android.net.Uri? = text(i, if (cover) COVER else ART)?.let { runCatching { android.net.Uri.parse(it.trim()) }.getOrNull() }?.takeIf { "content".equals(it.scheme, true) && !it.authority.isNullOrEmpty() }
+    /**
+     * Roost keeps its card over everything until it hears this: the card stands on the game's own screen, or something of Skewer's has to be seen instead (a start
+     * that failed, a question, the library, the game that runs already). Once for each start, whichever process says it; nothing for a start that is not Roost's.
+     */
+    @JvmStatic fun shows(c: android.content.Context, start: Intent?) {
+        if (start == null || !roost(start) || start.getBooleanExtra(SAID, false)) return
+        start.putExtra(SAID, true)
+        runCatching { c.sendBroadcast(Intent(FireGameCardSpec.SHOWS).setPackage(FireGameCardSpec.ROOST).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)) }.onFailure { android.util.Log.w("skewer", "Roost was not told", it) }
+    }
     private var started: Boolean? = null
     /** Where "Back to Hearth" leads, in the game's own process: Hearth, when the game was started from there and Hearth is still installed. The first start of a run counts. */
     @JvmStatic fun home(game: Activity): Intent? {
@@ -85,6 +96,7 @@ object Handover {
     /** FrontendLaunch.play: the game's start takes Hearth's name and look with it, whichever way it goes. */
     @JvmStatic fun sent(from: Activity, play: Intent): Intent {
         if (look(from.intent) != null) for (k in arrayOf(TITLE, MODE, ACCENT, START)) text(from.intent, k)?.let { play.putExtra(k, it) }
+        if (roost(from.intent) && from.intent.getBooleanExtra(SAID, false)) play.putExtra(SAID, true)
         return play
     }
 
@@ -217,6 +229,7 @@ object Handover {
         private fun failed() {
             over = true
             a.setContentView(View(a))
+            shows(a, a.intent)
             dev.peanuts.ui.Sheet(a, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Cannot start the game").setMessage("Android did not open the game's screen. Start it again.")
                 .setPositiveButton("OK", null).setOnDismissListener { end() }.show()
         }

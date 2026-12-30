@@ -113,6 +113,8 @@ public final class Rail {
             // Left from the rows comes back to the selected tab on the rail (on the bottom screen's Game: to Game), not to the header's Back above them
             // (the nearer one by the default search)
             @Override public View focusSearch(View focused, int direction) {
+                View way = onGame && rowsOfGame != null ? rowsOfGame.next(focused, direction) : null;   // Skewer: between Game's rows and the two ways out below them
+                if (way != null) return way;
                 if (direction == View.FOCUS_RIGHT && !up && focused != null && !inside(focused, head)) {
                     View sibling = android.view.FocusFinder.getInstance().findNextFocus(this, focused, View.FOCUS_RIGHT);
                     if (sibling != null && sibling != focused && !inside(sibling, head)) return sibling;
@@ -488,6 +490,9 @@ public final class Rail {
         java.util.ArrayList<View> f = gameRows.getChildAt(0).getFocusables(View.FOCUS_FORWARD);
         return f.isEmpty() ? null : f.get(0);
     }
+
+    /** Where the menu opens on Game with a controller: on Resume */
+    public View openRow() { View r = rowsOfGame == null ? null : rowsOfGame.resume(); return r != null ? r : firstGameRow(); }
 
     /** The tab after (+1) or before (-1) on the rail, with Game first on the bottom screen: for L and R there (dev.peanuts.app.InGamePanel) */
     public void step(int dir) {

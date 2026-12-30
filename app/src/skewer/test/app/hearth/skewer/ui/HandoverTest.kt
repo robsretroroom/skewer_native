@@ -84,6 +84,36 @@ class HandoverTest {
         assertNotNull("started without a picture", i); assertNull(FromRoost.given(i)!!.cover)
     }
 
+    /** Roost hears it once, from the game's own screen once the card is drawn there, or when the start fails; never for a start from Hearth or from the library. */
+    @Test fun told() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        app.hearth.skewer.SkewerLook.prefs(app).edit().putBoolean("animations", false).commit()
+        fun said() = shadowOf(app).broadcastIntents.filter { it.action == "app.hearth.roost.CARD_SHOWS" }
+        var before = 0
+        fun new(): Int { val n = said().size; return (n - before).also { before = n } }
+        new()
+        val from = hearth.putExtra("hearthStart", "roost")
+        val a = Robolectric.buildActivity(FrontendLaunch::class.java, Intent(from)).setup().get(); started(a)
+        assertTrue(Handover.open(a, Handover.sent(a, play(a))))
+        var i: Intent? = null
+        for (k in 0 until 60) { Thread.sleep(30); pass(20); i = started(a); if (i != null) break }
+        pass(3000); assertEquals("not from the launcher's screen", 0, new())
+        fun screen(start: Intent, more: Starting.() -> Unit = {}): Pair<android.app.Activity, Starting> {
+            val g = Robolectric.buildActivity(GameScreen::class.java, start).setup().get()
+            val s = Starting("Lanternfall").apply { from(g, null, 0, null, false); more() }
+            g.setContentView(s.view(g)); return g to s
+        }
+        val (g, s) = screen(i!!); pass(600); assertEquals("from the game's screen", 1, new())
+        val b = said().last(); assertEquals("app.hearth.roost", b.`package`); assertTrue("with nothing in it", b.extras == null || b.extras!!.isEmpty); assertNull(b.data)
+        assertTrue("in the foreground", b.flags and Intent.FLAG_RECEIVER_FOREGROUND != 0)
+        s.stopped = "It closed on its own."; pass(600); Handover.shows(g, g.intent); g.setContentView(Starting("Lanternfall").apply { from(g, null, 0, null, false) }.view(g)); pass(600); assertEquals("once for each start", 0, new())
+        screen(Handover.sent(a, play(a))) { stopped = "It closed on its own." }; pass(600); assertEquals("a start that failed before the card was drawn", 1, new())
+        a.intent.let { x -> Handover.shows(a, x); assertEquals("a start that failed on the way", 1, new()); val late = Handover.sent(a, play(a)); screen(late); pass(600); assertEquals("said already", 0, new()) }
+        for (other in listOf(hearth, Intent(), Intent().putExtra("hearthStart", "roost"))) { val (o, x) = screen(Intent(other).putExtra("title_id", "0100000000010000").putExtra("skewer_handover_at", 1L)); pass(600); x.stopped = "It closed."; pass(300); Handover.shows(o, o.intent) }
+        assertEquals("not for Hearth or the library", 0, new())
+    }
+    class GameScreen : android.app.Activity()
+
     @Test fun sound() {
         val f = app.hearth.skewer.SkewerAnswer.make()
         assertEquals(0.42f, f.maxOf { kotlin.math.abs(it) }, 0.001f); assertTrue(f.size in 39_000..41_500)

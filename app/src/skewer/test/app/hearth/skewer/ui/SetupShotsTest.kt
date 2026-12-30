@@ -1,5 +1,8 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.SkewerScale
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -57,6 +60,35 @@ class SetupShotsTest : Shots() {
         shot("saves") { SavesScreen(l, {}, { null }, {}, {}) }
         shot("saves-light", app.hearth.skewer.firelight.FireMode.Light) { SavesScreen(l, {}, { null }, {}, {}) }
     }
+    /** Phones held upright, 360 and 411 wide: Back, Skip and Next stand in the last line in every step, whole, clear of Android's own bar and above a keyboard; the focus stays. */
+    @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun phoneNarrow() = phone(360, 780)
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun phoneWide() = phone(411, 830)
+    @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun phoneLetters() { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); try { phone(360, 780, "-letters") } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) } }
+    private fun phone(wide: Int, high: Int, more: String = "") {
+        val w = wide * 3 / 2; val h = high * 3 / 2; val tops = ArrayList<Float>()
+        for (step in 0..4) {
+            val f = some().also { if (step == 4) it.open = 3 }
+            val names = if (step == 0) listOf("Next") else if (step == 4) listOf("Back", "Build later", "Build all now") else listOf("Back", "Next")
+            shot("up-setup-$wide$more-${step + 1}", w = w, h = h, keep = step == 4 || step == 1 && more.isEmpty(), look = { v ->
+                fun line(what: String, end: Int): Float {
+                    v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(120)
+                    val all = names.map { n -> Room.box(v, n) ?: throw AssertionError("$wide, step ${step + 1}, $what: no \"$n\" in ${Room.texts(v)}") }
+                    all.forEachIndexed { i, b -> assertTrue("$wide, step ${step + 1}, $what: \"${names[i]}\" at $b of $w x $end", b.left >= 0 && b.right <= w && b.bottom <= end && b.top > end - 110 * SkewerScale.of(activity)) }
+                    for ((x, y) in all.zipWithNext()) assertTrue("beside each other: $x $y", x.right < y.left && kotlin.math.abs(x.top - y.top) < 1.5f)
+                    assertEquals("$wide, step ${step + 1}, $what: nothing is cut", emptyList<String>(), names.filter { it in Room.cut(v) })
+                    return all.last().top
+                }
+                tops += line("as it is", h)
+                val was = Focused.who
+                fun insets(bar: Int, keys: Int) { v.dispatchApplyWindowInsets(android.view.WindowInsets.Builder().setInsets(android.view.WindowInsets.Type.navigationBars(), android.graphics.Insets.of(0, 0, 0, bar)).setInsets(android.view.WindowInsets.Type.ime(), android.graphics.Insets.of(0, 0, 0, keys)).setVisible(android.view.WindowInsets.Type.ime(), keys > 0).build()); settle(200) }
+                insets(72, 0); line("over Android's bar", h - 72)
+                insets(72, 460); line("over the keyboard", h - 460)
+                assertTrue("the focus stays", was === Focused.who)
+            }) { SetupScreen(f, {}, step) }
+        }
+        assertEquals("the same place in every step: $tops", 1, tops.distinct().size)
+    }
+
     @Test fun done() {
         shot("setup-5") { SetupScreen(some(), {}, 4) }
         shot("setup-done-keys") { SetupScreen(some(keys = false, firmware = false), {}, 4) }
