@@ -1,5 +1,7 @@
 # Peanuts Native: notes for agents
 
+**Skewer: to take over, read this file ("Skewer" at its end first), then `docs/STATUS.md`, then wait for Paul.**
+
 Peanuts Native runs Switch games natively on Android. It is not an emulator: the game's own ARM64 code runs on the
 phone's CPU, rewritten only where the phone needs it (`packer/patch_nso.py`). A host answers Horizon's SVCs and the
 SDK's services (`engine/host`), NVN is replayed on Vulkan (`engine/gfx/vk_android`), and the game's shaders are translated on
@@ -115,6 +117,43 @@ The project lives at `github.com/igawa6/peanuts-native`. Pull requests go to `de
   person who submits the change, on their `users.noreply.github.com` address.
 - Commit and push only when asked.
 
-## Skewer's screens
+## Skewer
 
-Before you change anything on screen, read `firelight_kit/FIRELIGHT.md`. Use the kit's parts and values. Never change the kit or the guide here. If a rule is missing or unclear, stop and tell Paul, so he can ask the guide chat.
+Skewer is Paul's fork of Peanuts Native 0.2.3 (GitHub: robsretroroom) with screens of its own in the Firelight design: `app.hearth.skewer`, an
+app beside Peanuts with its own key. His device is a Retroid Pocket G2, about 830 x 467 dp, one screen. All of the above counts too, except the
+branches: here work goes to `skewer-trial`, and `main` waits. Never a pull request or an issue at Peanuts unless he asks.
+
+**Working with Paul**
+- English, short, plain words, the answer first. Questions together at the end, each with a suggestion. Check each thing once; save tokens.
+- **Build, push or release only when he says "start".** Until then what he reports or wishes goes on the list in `docs/STATUS.md`.
+- He pastes messages from the guide chat, which owns the kit. They come on top of what is decided; where they clash, stop and ask him.
+- Ask before hiding a setting. A mockup (PNG) before a visible change that isn't decided. New ideas go on the list.
+
+**Where what is**
+- `app/src/skewer`: Skewer's own code (its `README.md`). Screens: `kotlin/app/hearth/skewer/ui`. Words and order of the rows: `Words.kt`. The bridge to
+  Peanuts: `java/dev/peanuts/ui/SkewerBridge.java`. Peanuts' own pages run unseen underneath and are read by `SkewerMirror`, its windows by
+  `SkewerSheets`. Quick menu over a game: Peanuts' `app/SidePanel`, `app/InGamePanel` and `ingame/`. Change Peanuts' files as little as possible.
+- `firelight_kit`: the kit and the guide, a submodule. **Before you change anything on screen, read what you need in `FIRELIGHT.md`; use the kit's
+  parts, values and names. Never change the kit or the guide here.** A rule is missing or unclear: stop and tell Paul, he asks the guide chat.
+
+**Tests** run only on GitHub (`skewer-trial.yml`), on every push to `skewer-trial`; there is no local Android build. A new push cancels a running run.
+- The commit's message decides: nothing: code, pictures and walks, 10 minutes; `[only *Name*]`: one group of tests; `[apk]`: also the app and a walk on
+  the emulator, 25 minutes; `[pre-release]`: also publishes it.
+- `bash app/src/skewer/ci/wait.sh <log>` waits for the run, shows what failed and which pictures changed, and puts the pictures into `<log>.pics`.
+  Look at every changed one (`pictures.py sheet`). Then `python3 -I app/src/skewer/ci/pictures.py update <folder> app/src/skewer/pictures`, without `emu-*` and `dev-*`.
+- A failed test: find the cause. Never loosen or skip one. Names in tests are invented; no picture of a real game.
+
+**A test version, on "start"**
+1. `git submodule update --init`; a new kit: check out its commit in `firelight_kit`, read its part of `CHANGES.md` and only what is new in the guide.
+2. Build it with tests. `app/src/skewer/VERSION`, the version in its `README.md`, and `CHANGES.md`: three points for the update window first, and the kit.
+3. `sh scripts/check-publish.sh origin/skewer-trial` says "clean" before every push. Push to `skewer-trial` only, author as above.
+4. Run it once with `[apk]`, look at the pictures, save them, bring `docs/STATUS.md` up to date.
+5. Every test ran and passed and only the expected pictures changed: commit "Skewer 0.3.0-rcN [pre-release]" and push, without asking.
+6. Check the release: pre-release, checksum, the same key as before (`docs/STATUS.md`), the emulator without a crash.
+7. Report in ten lines at most: version, tests, which pictures changed and why, what only Paul can try.
+
+**Stop before the release and report first** when it changes backups, restoring, saves, or deleting or moving files, or when data could get lost.
+**A full release and any push to `main` only on Paul's word.** Build kits go by Peanuts' version, never by Skewer's.
+
+Change `docs/STATUS.md` with every version and every decision of Paul's. What is done goes out; git keeps it. Copy nothing from the guide. The repo is
+public: no keys, no passwords, nothing private.

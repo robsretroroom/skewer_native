@@ -4,7 +4,9 @@ Skewer's pictures, compared with their saved references (app/src/skewer/pictures
 
   collect <test results> <folder>     take the pictures out of the tests' output (its SHOT lines)
   compare <pictures> <references>     name every picture that changed, with its number of changed pixels, is new or is gone (PICTURES and PICTURE lines)
-  update <pictures> <references>      make these pictures the new references, after looking at each change
+  update <pictures> <references>      make these pictures the new references, after looking at each change; a reference without a new picture goes
+  log <a run's log> <folder>          take the pictures out of a saved log of GitHub's
+  sheet <out.jpg> <pictures...>       several pictures side by side, with their names, to look at them at once
 
 It never fails a build: a change can be meant. Needs Pillow for the comparison.
 """
@@ -23,6 +25,27 @@ def collect(results, folder):
         for name, i, data in re.findall(r'SHOT ([a-z0-9-]+) (\d+) ([A-Za-z0-9+/=]+)', open(path, errors='ignore').read()): parts.setdefault(name, {})[int(i)] = data
     for name, p in parts.items(): open(os.path.join(folder, name + '.jpg'), 'wb').write(base64.b64decode(''.join(p[i] for i in sorted(p))))
     print(f'{len(parts)} pictures')
+
+
+def log(path, folder):
+    os.makedirs(folder, exist_ok=True)
+    parts = {}
+    for name, i, data in re.findall(r'SHOT ([a-z0-9-]+) (\d+) ([A-Za-z0-9+/=]+)', open(path, errors='ignore').read()): parts.setdefault(name, {})[int(i)] = data
+    for name, p in parts.items(): open(os.path.join(folder, name + '.jpg'), 'wb').write(base64.b64decode(''.join(p[i] for i in sorted(p)) + '==='))
+    print(f'{len(parts)} pictures')
+
+
+def sheet(out, *files):
+    from PIL import Image, ImageDraw
+    columns, wide, high = 4, 480, 400
+    page = Image.new('RGB', (columns * wide, -(-len(files) // columns) * (high + 14)), (60, 60, 60))
+    for i, f in enumerate(files):
+        p = Image.open(f)
+        p.thumbnail((wide - 4, high))
+        x, y = i % columns * wide, i // columns * (high + 14)
+        page.paste(p, (x, y + 14))
+        ImageDraw.Draw(page).text((x + 3, y + 1), os.path.basename(f), fill=(255, 255, 255))
+    page.save(out, quality=88)
 
 
 def compare(new, old):
@@ -56,6 +79,6 @@ def update(new, old):
 
 
 if __name__ == '__main__':
-    commands = {'collect': collect, 'compare': compare, 'update': update}
-    if len(sys.argv) != 4 or sys.argv[1] not in commands: sys.exit(__doc__)
+    commands = {'collect': collect, 'compare': compare, 'update': update, 'log': log, 'sheet': sheet}
+    if len(sys.argv) < 4 or sys.argv[1] not in commands or len(sys.argv) != 4 and sys.argv[1] != 'sheet': sys.exit(__doc__)
     commands[sys.argv[1]](*sys.argv[2:])

@@ -67,6 +67,7 @@ abstract class MenuShots : Shots() {
             org.junit.Assert.assertEquals(SkewerMenuLook.onDanger, words(stop)!!.currentTextColor)
             fire.menu(if (last) stop else back, Look.dp(a, 16f).toFloat())
         }
+        settle(400)
         print(name, root, 1245, 700)
     }
     /** The way back out of a game: Hearth's own logo or the books, without the focus and with it. */
@@ -108,14 +109,16 @@ abstract class MenuShots : Shots() {
 }
 
 class MenuInGameShotsTest : MenuShots() {
-    @Test fun backOn() = menu("menu-back-focus", true, false)
     @Test fun stopOn() = menu("menu-stop-focus", true, true)
 
     @Test fun game() = menu("menu-game", true)
     @Test fun performance() = menu("menu-performance", false)
-    @Test fun back() = wayBack("menu-back")
     @Test fun choicesDark() = choices("menu-choices")
 }
+
+/** Hearth's logo turns with the focus: one picture for each class, as Compose draws anew only for a process' first test. */
+class MenuBackTest : MenuShots() { @Test fun back() = wayBack("menu-back") }
+class MenuBackFocusTest : MenuShots() { @Test fun back() = menu("menu-back-focus", true, false) }
 
 /** The short choices on Light; a class of its own, as the menus read their colours once in a process. */
 class MenuChoicesLightTest : MenuShots() {
@@ -130,6 +133,7 @@ class MenuChoicesLightTest : MenuShots() {
 abstract class MenuFlareShots(private val mode: String) : MenuShots() {
     @Test fun flare() {
         app.hearth.skewer.SkewerLook.prefs(activity).edit().putBoolean("follow_hearth", false).putString("mode", mode).putString("accent", "Flare").commit()
+        app.hearth.skewer.SkewerLook.changed(activity)   // as a process does at its start
         menu("menu-flare-$mode", true)
         choices("menu-choices-flare-$mode")
         val v = object : View(activity) { override fun onDraw(c: android.graphics.Canvas) { c.drawColor(0xFF24485A.toInt()); app.hearth.skewer.SkewerChips.draw(c, activity, 622f, 40f, 1.5f, 1180f, true, arrayOf("D-pad", "Move"), arrayOf("X", "Hide"), arrayOf("Start", "Done")) } }

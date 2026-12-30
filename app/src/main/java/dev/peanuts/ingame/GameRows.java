@@ -80,7 +80,7 @@ public final class GameRows extends LinearLayout {
         bottom = new FrameLayout(c);
         footer = new LinearLayout(c);
         footer.setOrientation(VERTICAL);
-        footer.setPadding(0, 0, 0, 0);   // under the rows' own sides (their scroll's 10 dp and these rows' 4 dp)
+        footer.setPadding(edge, 0, edge, 0);   // as the rows above
     }
 
     /** What the menu's header says under Game */
