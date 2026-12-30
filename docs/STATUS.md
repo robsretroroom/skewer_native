@@ -12,6 +12,7 @@ Nothing yet. It starts when Paul says "start".
 ## Open faults
 
 - **Spyro Reignited Trilogy** (Peanuts' engine): on hold until Peanuts 0.3.0, then look again first. Send no report before Paul says so.
+  - The logs and the report's draft are in Paul's handover zip of 28 December. He keeps it; it never goes into the repo. Ask him for it then.
   - Movies are too dark: each declares color type 3 and the game converts it as full range. `DM_MOVIE_NV12_COLORSPACE` = 2 made no visible
     difference; no log proves yet that it reached the movies.
   - He is almost unlit on the loading screens, handheld and docked. Ruled out: his lamp's shadow map, missing textures, skipped draws, `DM_VK_ZSHARE`,
@@ -35,6 +36,7 @@ Nothing yet. It starts when Paul says "start".
 - **Button layout** is one value for all of Skewer's own menus, also over a game. The game keeps its own.
 - **Quick menu, tab Game:** the card "This session" stays above Resume. The menu opens on Resume; up goes to the two buttons at the bottom (his order), and
   down from them to the card. On narrow menus "Back to Hearth" goes without its symbol, so that no word is cut.
+  The last line with "Stop" is the same on a second screen.
 - **Told to Roost** (`SHOWS`) also when a question, the library or the running game shows instead of the card.
 - **Questions** that delete, stop or replace something start on the safe button. Windows where choosing closes them have no buttons; "Who gets this player's
   saves?" keeps Cancel, because it stops the whole transfer.
@@ -60,6 +62,7 @@ Nothing yet. It starts when Paul says "start".
 - With Peanuts 0.3.0: Spyro, #1311 and its commit 4e20447a, then the build kits that need them.
 - A mod or cheat that is off in the backup comes in switched off when it is installed.
 - `GameActivity.start` reads the game's files on the thread that draws, so the start can stutter. Moving it changes Peanuts' start code.
+  Look at it again with Peanuts 0.3.0, and only if Paul still sees a stutter.
 - The full 0.3.0: the guide's 17 questions first, then `main` on Paul's word. Afterwards `skewer-trial` becomes `next`.
 
 ## Learned the hard way
@@ -74,9 +77,3 @@ Nothing yet. It starts when Paul says "start".
 - The emulator's job sometimes hangs before it starts: run only that job again.
 - `gh` works with `gh api` and `gh run`; other commands may be blocked. Releases: `repos/robsretroroom/skewer_native/releases/tags/v0.3.0-rcN`.
 - GitHub lists rc9 before rc10; the app compares the versions itself.
-
-## Questions for Paul
-
-1. Does the last line with "Stop" stay as it is on a second screen too? It uses the same rows, so it is there now.
-2. Do you still want the start's file reading moved off the drawing thread, now that the start goes on without a gap?
-3. The logs and the draft about Spyro are only in your handover zip of 28 December. Keep it until that is done.
