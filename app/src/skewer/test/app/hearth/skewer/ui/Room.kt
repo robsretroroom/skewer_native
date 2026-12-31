@@ -34,7 +34,7 @@ object Room {
 
     /** The words and the names of everything that can be pressed now, wherever its list stands. */
     fun pressable(v: View): Set<String> = nodes(v).filter { n -> (sequenceOf(n) + n.ups()).any { SemanticsActions.OnClick in it.config } }
-        .flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().map { it.substringAfterLast(", ").let { w -> if (w == "on" || w == "off") it.substringBeforeLast(", ") else w } } }.toSet()
+        .flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().map { it.substringAfterLast(", ").let { w -> if (w == "on" || w == "off" || w.endsWith("%")) it.substringBeforeLast(", ") else w } } }.toSet()
 
     /** A finger on what says [text] or is called so ("Start, Menu"), as Android sends it; [wait]: the moment it stays down. */
     fun tap(v: View, text: String, below: Float = 0f, wait: () -> Unit): Boolean {
@@ -45,6 +45,17 @@ object Room {
         fun send(what: Int) { val now = android.os.SystemClock.uptimeMillis(); android.view.MotionEvent.obtain(at, now, what, x, y, 0).let { e -> e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN; v.dispatchTouchEvent(e); e.recycle() } }
         send(android.view.MotionEvent.ACTION_DOWN); wait(); send(android.view.MotionEvent.ACTION_UP)
         return true
+    }
+
+    /** Where the item is that is called so for TalkBack ("Builds, 62%"). */
+    fun called(v: View, name: String): android.graphics.RectF? = nodes(v).lastOrNull { n -> n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it == name || it.startsWith("$name, ") } == true }
+        ?.let { android.graphics.RectF(it.positionInRoot.x, it.positionInRoot.y, it.positionInRoot.x + it.size.width, it.positionInRoot.y + it.size.height) }
+
+    /** A finger at this place. */
+    fun finger(v: View, x: Float, y: Float, wait: () -> Unit) {
+        val at = android.os.SystemClock.uptimeMillis()
+        fun send(what: Int) { android.view.MotionEvent.obtain(at, android.os.SystemClock.uptimeMillis(), what, x, y, 0).let { e -> e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN; v.dispatchTouchEvent(e); e.recycle() } }
+        send(android.view.MotionEvent.ACTION_DOWN); wait(); send(android.view.MotionEvent.ACTION_UP)
     }
 
     /** The windows that show, by their title. */

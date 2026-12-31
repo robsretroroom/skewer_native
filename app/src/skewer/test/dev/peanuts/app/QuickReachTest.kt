@@ -19,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
-class QuickReachTest : Shots() {
+abstract class QuickReachBase(private val mode: String) : Shots() {
     private fun rows(v: View): List<String> = (if (v.isClickable && v.visibility == View.VISIBLE) listOf(v.contentDescription?.toString() ?: words(v).firstOrNull().orEmpty()) else emptyList()) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { rows(g.getChildAt(it)) } }.orEmpty())
     private fun words(v: View): List<String> = if (v is TextView) listOf(v.text.toString()) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { words(g.getChildAt(it)) } }.orEmpty()
 
@@ -27,6 +27,7 @@ class QuickReachTest : Shots() {
         keysOnly()
         val a = activity
         a.intent.putExtra("title_id", "0100000000010000").putExtra("name", "Lanternfall")
+        app.hearth.skewer.SkewerLook.prefs(a).edit().putString("mode", mode).commit()
         dev.peanuts.ui.Themes.apply(a); SkewerMenuLook.load(a)
         val root = FrameLayout(a); a.setContentView(root, FrameLayout.LayoutParams(1245, 700))
         val p = SidePanel(a) { TouchControls.withoutHost(a) }
@@ -46,14 +47,18 @@ class QuickReachTest : Shots() {
         // "Screenshot" and "Go back to a save" stand on Game only; the rest of the session stays
         for (x in listOf("Screenshot", "Go back to a save")) { assertTrue("Game: $x", game.any { it.startsWith(x) }); assertTrue("not on the session: $x", x !in words(box)) }
         assertTrue("${words(box)}", listOf("Save timeline", "Right now", "Battery target", "Session report").all { it in words(box) })
-        for (m in listOf("dark", "light", "amoled")) for ((shape, w) in listOf("" to 640, "-up" to 540)) {
-            if (shape.isNotEmpty() && m != "dark") continue
-            app.hearth.skewer.SkewerLook.prefs(a).edit().putString("mode", m).commit(); app.hearth.skewer.SkewerLook.changed(a); SkewerMenuLook.load(a)
+        for ((shape, w) in listOf("" to 640, "-up" to 540)) {
+            if (shape.isNotEmpty() && mode != "dark") continue
             val page = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(SkewerMenuLook.solid); setPadding(16, 16, 16, 16) }
             InGamePeanuts.build(a, page, InGamePeanuts.TAB); settle(300)
-            print("menu-session$shape" + if (m == "dark") "" else "-$m", page, w, 1500)
+            print("menu-session$shape" + if (mode == "dark") "" else "-$mode", page, w, 1500)
         }
         app.hearth.skewer.SkewerLook.prefs(a).edit().clear().commit()
         root.removeAllViews()
     }
 }
+
+/** One look a class: the quick menu takes its colours once, with its process. */
+class QuickReachTest : QuickReachBase("dark")
+class QuickReachLightTest : QuickReachBase("light")
+class QuickReachAmoledTest : QuickReachBase("amoled")

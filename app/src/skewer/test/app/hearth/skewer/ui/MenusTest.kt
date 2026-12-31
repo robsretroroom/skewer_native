@@ -36,6 +36,7 @@ class MenusTest : Shots() {
     }
 
     private var keys = Keys()
+    @org.junit.Before fun first() = keysOnly()   // before the window is made
     private fun letters(on: Boolean, run: () -> Unit) { RuntimeEnvironment.setFontScale(if (on) 1.3f else 1f); try { run() } finally { RuntimeEnvironment.setFontScale(1f) } }
     private fun whole(what: String, v: View, rows: List<String>) { val cut = Room.cut(v); assertEquals("$what: nothing is cut", emptyList<String>(), rows.filter { it in cut }) }
 
@@ -70,7 +71,7 @@ class MenusTest : Shots() {
                 val said = Room.texts(v); assertEquals(form, rows, said.drop(said.lastIndexOf("Game page") - 1).filter { it in rows })
                 whole(form, v, rows)
                 val bar = v.height - 56 * 1.5f * app.hearth.skewer.SkewerScale.of(activity)
-                assertTrue("$form: the focus on the first row: ${Focused.bounds}", Focused.bounds!!.let { it.top >= 0 && it.bottom <= bar })
+                assertTrue("$form: the focus on the first row: ${Focused.bounds}", Focused.bounds!!.let { b -> Room.box(v, "Play")?.let { r -> r.centerY() in b.top..b.bottom && b.bottom <= bar } == true })
             }) { HomeScreen(home) {} }
             HomeState.options = null
         }
@@ -152,6 +153,7 @@ class MenusTest : Shots() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class TourFormsTest : Shots() {
+    @org.junit.Before fun first() = keysOnly()   // before the window is made
     private fun tour(w: Int, h: Int, form: String) {
         var keys = Keys()
         for (pad in listOf(true, false)) for (games in listOf(true, false)) for (large in listOf(1f, 1.3f)) {
@@ -161,7 +163,7 @@ class TourFormsTest : Shots() {
                 if (!games) Model.home(emptyList(), false, true, listOf("/storage/games"), false, null)
                 tourSpots.clear(); tourParts.clear()
                 val what = "$form, ${if (pad) "controller" else "touch"}, games $games, letters $large, card ${i + 1}"
-                shot("tour-$form-${i + 1}" + if (pad) "" else "-touch", w = w, h = h, keep = i == 4 && games && large == 1f && form != "wide", before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
+                shot("tour-$form-${i + 1}" + if (pad) "" else "-touch", w = w, h = h, keep = (i == 4 || i == 2 && form == "square") && games && large == 1f && form != "wide", before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
                     val steps = SkewerTour.steps(games, false, false) {}; val last = i == steps.lastIndex; val ends = last && games
                     val said = Room.labels(v); val one = 1.5f * app.hearth.skewer.SkewerScale.of(activity); val bar = v.height - 56 * one
                     val hint = "Start, Skip tour" in said; val button = Room.box(v, "Skip tour", bar)

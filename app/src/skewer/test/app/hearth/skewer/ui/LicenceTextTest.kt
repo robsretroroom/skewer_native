@@ -17,6 +17,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class)
 class LicenceTextTest {
     private fun file(n: String) = File("src/skewer/res/raw/licence_$n.txt").readText()
+    /** A line made only of dashes or equals signs is a drawing, no word. */
+    private val drawn = Regex("""\s*[-=]{5,}\s*""")
     private fun words(s: String) = s.split(Regex("""\s+""")).filter { it.isNotEmpty() }
     private fun lines(n: String) = fireLicenceParagraphs(file(n)).flatMap { it.split("\n") }.map { it.trim() }
     private fun begins(n: String, vararg s: String) { val l = lines(n); s.forEach { x -> assertTrue("$n: a line begins with $x", l.any { it.startsWith(x) }) } }
@@ -27,7 +29,7 @@ class LicenceTextTest {
         val c = RuntimeEnvironment.getApplication()
         val files = licences(c); val shown = files.map { it.copy(text = fireLicenceText(it.text)) }   // the kit's page joins them so
         assertTrue("${shown.size}", shown.size > 20); assertEquals(files.map { it.name }, shown.map { it.name })
-        for ((a, b) in files.zip(shown)) { assertTrue(a.name, words(a.text).size > 100); assertEquals(a.name, words(a.text), words(b.text)); assertTrue("${a.name} is laid out", b.text.lines().size < a.text.lines().size) }
+        for ((a, b) in files.zip(shown)) { assertTrue(a.name, words(a.text).size > 100); assertEquals(a.name, words(a.text.lines().filter { !drawn.matches(it) }.joinToString("\n")), words(b.text)); assertTrue("${a.name} is laid out", b.text.lines().size < a.text.lines().size) }
     }
     /** Lines made only of dashes or equals signs go in the kit's text; no word of a licence does. */
     @Test fun noLinesOfDashes() {
@@ -51,7 +53,7 @@ class LicenceTextTest {
     @Test fun theseStayAlone() {
         alone("gpl3", "GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "Preamble", "<https://www.gnu.org/licenses/>.", "Copyright (C) <year>  <name of author>")
         alone("apache2", "Apache License", "Version 2.0, January 2004", "http://www.apache.org/licenses/", "Copyright [yyyy] [name of copyright owner]")
-        alone("ofl", "-".repeat(59), "http://scripts.sil.org/OFL", "PREAMBLE", "PERMISSION & CONDITIONS", "DISCLAIMER")
+        alone("ofl", "http://scripts.sil.org/OFL", "PREAMBLE", "PERMISSION & CONDITIONS", "DISCLAIMER")
         alone("notice", "| Licence | Crates |", "|---|---|", "| BSD-3-Clause | curve25519-dalek 4.1.3, ed25519-dalek 2.2.0, subtle 2.6.1 |", "```text", "Version: 1.3.0 (commit 1e4b887)", "Used under: Apache-2.0", "Local changes: none", "```", "> Copyright (c) 2023, Qualcomm Innovation Center, Inc. All rights reserved.")
     }
     @Test fun everyListEntryBeginsALine() {

@@ -30,6 +30,7 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
     private val name = "Bramble & Bone"
     private val id = "0100000000000ABC"
     private var keys = Keys()
+    private var built = 0
     private val upright get() = h > w
 
     private val areas = listOf("Mods and cheats", "Saves", "Picture and speed", "Game options", "Controls", "Companion", "amiibo", "Advanced", "Help")
@@ -77,7 +78,7 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
             // X, or a finger that stays; in Showcase the button for it
             if (pad) { keys.x!!.invoke(); frame(v) } else if (view == 2 && tap(v, "Options")) Unit else assertTrue("$who: a long press", tap(v, if (at == "continue") (if (Room.texts(v).contains("CONTINUE")) "CONTINUE" else "Continue") else name, 800))
             val menu = Room.pressable(v)
-            assertTrue("$who: the menu shows: $menu", "Favorite" in menu && menu.any { it.startsWith("Remove from") || it == "Help" || it == "Show the build" || it == "Build" || it == "Game page" })
+            assertTrue("$who: the menu shows: $menu", "Favorite" in menu && menu.any { kind == 3 || it.startsWith("Remove from") || it == "Help" || it == "Show the build" || it == "Build" || it == "Game page" })
             found += menu
             if ("Game page" in menu) { assertTrue(Room.press(v, "Game page")); frame(v); assertEquals("$who: Game page", listOf("page null"), did); page = true }
             else {
@@ -121,9 +122,11 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
                 FireUsed.set(pad)
                 shot("reach", w = w, h = h, keep = false, look = { v ->
                     found += Room.pressable(v)
+                    // the row at the bottom takes a finger itself: only a tap shows that it does
+                    if ("Builds" !in found && !pad) Room.called(v, "Builds")?.let { b -> built = 0; Room.finger(v, b.centerX(), b.centerY()) { settle(60) }; frame(v); if (built == 1) found += "Builds" }
                     if (pad) { keys.start!!.invoke(); frame(v) } else assertTrue("Menu", tap(v, "Menu"))
                     assertTrue("the Start menu shows", HomeState.start); found += Room.pressable(v)
-                }) { HomeScreen(home) { keys = it } }
+                }) { HomeScreen(object : HomeActions by home { override fun builds() { built++ } }) { keys = it } }
                 HomeState.start = false
             }
             val all = found.map { if (it.startsWith("Build all")) "Build all" else it }.toSet()

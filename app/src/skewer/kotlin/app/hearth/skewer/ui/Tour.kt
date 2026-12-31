@@ -4,11 +4,14 @@ import android.app.Activity
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -56,6 +59,7 @@ internal fun Modifier.tourSpot(name: String, part: Int): Modifier = this.onGloba
 }
 
 /** The veil with its hole round the whole item and the card beside it; the real focus is on the card's button. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, setKeys: (Keys) -> Unit) {
     val pal = LocalFire.current
@@ -73,11 +77,16 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
     BoxWithConstraints(Modifier.fillMaxSize()) {
         LaunchedEffect(at) { first.take() }
         FireTourVeil(pal, target, s.corner, hole = if (s.row) FireTourSpec.HOLE_ROW else FireTourSpec.HOLE)
-        val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp)
+        val full = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp)
         var high by remember { mutableStateOf(230.dp) }
+        var fullHigh by remember(at) { mutableStateOf<Dp?>(null) }
         val room = maxHeight - FireSpec.BAR - 12.dp
         val gap = 12.dp + FireTourSpec.HOLE
         val spot = if (target == null) null else with(d) { androidx.compose.ui.unit.DpRect(target.left.toDp(), target.top.toDp(), target.right.toDp(), target.bottom.toDp()) }
+        // a square screen has no room for the whole width over, under or beside a cover: the card is then as wide as the room right of it, and never covers it
+        val beside = if (spot == null) 0.dp else maxWidth - 8.dp - spot.right - gap
+        val narrow = spot != null && beside >= 240.dp && beside < full && fullHigh?.let { h -> spot.top - gap - h < stripHigh() + 8.dp && spot.bottom + gap + h > room } == true
+        val w = if (narrow) beside else full
         // beside the item where there is room: right of it, left of it, under it, over it
         val (x, y) = when {
             spot == null -> (maxWidth - w) / 2 to ((room - high) / 2)
@@ -87,12 +96,14 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
             // a small item at the left edge: the card begins where it does
             else -> (if (spot.left < maxWidth / 4 && spot.right - spot.left < w / 2) spot.left else spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
         }
-        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
+        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() }; if (!narrow) fullHigh = high }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
-                if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
-                if (!ends && !hinted()) Press({ end() }, sound = FireSound.Back) { f -> FireButton("Skip tour", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
-                Spacer(Modifier.weight(1f))
-                Press(next, focus = first) { f -> FireButton(s.next, pal, f, style = FireButtonStyle.Primary, animate = anim) }
+                // with large letters three buttons may not fit beside each other: the last one then stands below, still at the far right
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
+                    if (!ends && !hinted()) Press({ end() }, sound = FireSound.Back) { f -> FireButton("Skip tour", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { Box(Modifier.width(IntrinsicSize.Max)) { Press(next, focus = first) { f -> FireButton(s.next, pal, f, style = FireButtonStyle.Primary, animate = anim) } } }
+                }
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {
