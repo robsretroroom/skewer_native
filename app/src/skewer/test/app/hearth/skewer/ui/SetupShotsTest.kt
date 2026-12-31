@@ -59,6 +59,9 @@ class SetupShotsTest : Shots() {
         val l = listOf("Today, 14:02", "Yesterday, 22:10", "Yesterday, 21:26", "Tuesday, 19:48").mapIndexed { i, t -> SaveFacts("$i", t, if (i == 3) "Your own backup" else "Kept when the game saved", java.io.File("none"), i == 2, i != 3) }
         shot("saves") { SavesScreen(l, {}, { null }, {}, {}) }
         shot("saves-light", app.hearth.skewer.firelight.FireMode.Light) { SavesScreen(l, {}, { null }, {}, {}) }
+    }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun savesUp() {
+        val l = listOf("Today, 14:02", "Yesterday, 22:10").mapIndexed { i, t -> SaveFacts("$i", t, "Kept when the game saved", java.io.File("none"), false, true) }
         shot("up-row-saves", w = 616, h = 1245) { SavesScreen(l, {}, { null }, {}, {}) }
     }
     /** Phones held upright, 360 and 411 wide: Back, Skip and Next stand in the last line in every step, whole, clear of Android's own bar and above a keyboard; the focus stays. */

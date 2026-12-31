@@ -20,6 +20,7 @@ class SetupFormsTest : Shots() {
 
     private fun step(name: String, step: Int, w: Int, h: Int, pad: Boolean) {
         used.value = pad
+        if (pad) keysOnly()   // before the window is made: a controller shows the focus, a finger does not
         app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
         val f = SetupShotsTest.facts(true).also { if (step == 4) it.open = 3 }
         val names = if (step == 0) listOf("Next") else if (step == 4) listOf("Back", "Build later", "Build all now") else listOf("Back", "Next")
@@ -35,13 +36,17 @@ class SetupFormsTest : Shots() {
             assertEquals("$name: no hints", emptyList<String>(), Room.labels(v).filter { ", " in it })
         }) { SetupScreen(f, {}, step) }
     }
-    private fun cards(form: String, w: Int, h: Int) { step("setup-$form-cards", 2, w, h, false); step("setup-$form-cards-pad", 2, w, h, true) }
+    private fun cards(form: String, w: Int, h: Int, pad: Boolean) = step("setup-$form-cards" + if (pad) "-pad" else "", 2, w, h, pad)
 
     @Test fun wideWithAController() { for (i in 0..4) step("setup-pad-${i + 1}", i, 1245, 700, true) }
-    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun classic() = cards("43", 960, 720)
-    @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun square() = cards("square", 720, 720)
-    @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun sideways() = cards("low", 1170, 540)
-    @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun upright() = cards("up", 540, 1170)
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun classic() = cards("43", 960, 720, false)
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun classicPad() = cards("43", 960, 720, true)
+    @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun square() = cards("square", 720, 720, false)
+    @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun squarePad() = cards("square", 720, 720, true)
+    @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun sideways() = cards("low", 1170, 540, false)
+    @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun sidewaysPad() = cards("low", 1170, 540, true)
+    @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun upright() = cards("up", 540, 1170, false)
+    @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun uprightPad() = cards("up", 540, 1170, true)
 }
 
 /** A phone held upright whose camera sits in the top edge, as the system reports it: the strip with the time and the battery holds its room, everything follows right below, and neither stands anywhere else. */
