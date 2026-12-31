@@ -32,6 +32,10 @@ object Room {
         return run()
     }
 
+    /** The words and the names of everything that can be pressed now, wherever its list stands. */
+    fun pressable(v: View): Set<String> = nodes(v).filter { n -> (sequenceOf(n) + n.ups()).any { SemanticsActions.OnClick in it.config } }
+        .flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().map { it.substringAfterLast(", ").let { w -> if (w == "on" || w == "off") it.substringBeforeLast(", ") else w } } }.toSet()
+
     /** A finger on what says [text] or is called so ("Start, Menu"), as Android sends it; [wait]: the moment it stays down. */
     fun tap(v: View, text: String, below: Float = 0f, wait: () -> Unit): Boolean {
         val n = nodes(v).lastOrNull { it.positionInRoot.y >= below && (it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true || it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> d == text || d.endsWith(", $text") } == true) } ?: return false
