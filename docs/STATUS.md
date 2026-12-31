@@ -9,7 +9,8 @@
 
 It starts when Paul says "start".
 
-- Nothing yet. A question for Paul: the guide says that every window's second button is quiet; his message for rc15 didn't ask for it, so it isn't done everywhere.
+- **The last two windows with buttons that aren't quiet** (Paul said yes to the mockup, 31 December): "Clear the list?" in the finished builds, both buttons (`Ask` in
+  `BuildScreen.kt`), and "Close" in "About Skewer" (`AboutScreen.kt`), seen only by touch. `FireButtonStyle.Quiet`, nothing else changes. All other windows have it already.
 
 ## Open faults
 
