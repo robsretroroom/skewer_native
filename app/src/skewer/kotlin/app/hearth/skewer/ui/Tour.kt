@@ -4,14 +4,10 @@ import android.app.Activity
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -26,10 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.hearth.skewer.SkewerLook
@@ -59,7 +57,6 @@ internal fun Modifier.tourSpot(name: String, part: Int): Modifier = this.onGloba
 }
 
 /** The veil with its hole round the whole item and the card beside it; the real focus is on the card's button. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, setKeys: (Keys) -> Unit) {
     val pal = LocalFire.current
@@ -98,11 +95,10 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
         }
         Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() }; if (!narrow) fullHigh = high }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
-                // with large letters three buttons may not fit beside each other: the last one then stands below, still at the far right
-                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TourButtons(Modifier.weight(1f)) {
                     if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
                     if (!ends && !hinted()) Press({ end() }, sound = FireSound.Back) { f -> FireButton("Skip tour", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { Box(Modifier.width(IntrinsicSize.Max)) { Press(next, focus = first) { f -> FireButton(s.next, pal, f, style = FireButtonStyle.Primary, animate = anim) } } }
+                    Press(next, focus = first) { f -> FireButton(s.next, pal, f, style = FireButtonStyle.Primary, animate = anim) }
                 }
             }
         }
@@ -110,6 +106,22 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
             SkewerBar(pal, listOfNotNull(FireHint("A", if (at == steps.lastIndex) s.next else "Next", onClick = next), back?.let { FireHint("B", "Back", onClick = it) }, if (ends) null else FireHint("Start", "Skip tour", onClick = skip)), side = side())
         }
     }
+}
+
+/** A card's buttons: from the left, the last one exactly at the right edge. With large letters three may not fit beside each other: the last one then stands below, still at the right. */
+@Composable
+private fun TourButtons(modifier: Modifier, buttons: @Composable () -> Unit) = Layout(buttons, modifier) { all, room ->
+    val gap = 10.dp.roundToPx()
+    val wide = room.maxWidth
+    val l = all.map { it.measure(Constraints(maxWidth = wide)) }
+    val spots = ArrayList<Pair<Int, Int>>()
+    var x = 0; var y = 0; var high = 0
+    l.forEachIndexed { i, b ->
+        if (x > 0 && x + b.width > wide) { x = 0; y += high + gap; high = 0 }
+        spots += (if (i == l.lastIndex) wide - b.width else x) to y
+        x += b.width + gap; high = maxOf(high, b.height)
+    }
+    layout(wide, y + high) { l.forEachIndexed { i, b -> b.placeRelative(spots[i].first, spots[i].second) } }
 }
 
 /** The tour of the library, once after the first setup and again from Settings, System. */

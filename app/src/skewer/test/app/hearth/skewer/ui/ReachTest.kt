@@ -83,7 +83,8 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
             if ("Game page" in menu) { assertTrue(Room.press(v, "Game page")); frame(v); assertEquals("$who: Game page", listOf("page null"), did); page = true }
             else {
                 keys.b!!.invoke(); frame(v)
-                if (pad) Focused.click!!.invoke() else if (view == 2) tap(v, if (upright) "Play" else "Open") else tap(v, if (at == "continue") "Play" else name)
+                // a finger takes the hint "Open" in Showcase, or, where no hints show (a narrow screen), the cover itself
+                if (pad) Focused.click!!.invoke() else assertTrue("$who: opening it", if (view == 2) tap(v, if (upright) "Play" else "Open") || tap(v, name) else tap(v, if (at == "continue") "Play" else name))
                 frame(v)
                 page = "page null" in did
             }
