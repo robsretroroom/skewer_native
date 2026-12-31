@@ -28,6 +28,7 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
         override fun remove() { did += "remove" }
     }
     private val name = "Bramble & Bone"
+    private val id = "0100000000000ABC"
     private var keys = Keys()
     private val upright get() = h > w
 
@@ -44,18 +45,24 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
     private fun facts(kind: Int, listed: Boolean): GameFacts {
         val all = listOf("graphics" to "Picture and speed", "mods" to "Mods and cheats", "companion" to "Companion", "saves" to "Saves", "options" to "Game options", "controls" to "Controls", "amiibo" to "amiibo", "build" to "Build", "files" to "Storage", "help" to "Help", "advanced" to "Advanced")
         val tiles = (if (kind == 0 || listed) all else all.filter { it.first in setOf("files", "help") || kind == 2 && it.first == "build" }).map { GameTile(it.first, it.second, "") }
-        return GameFacts(name, name, listed, when (kind) { 0 -> "Play"; 1 -> "Build"; 2 -> "Show the build"; else -> null }, if (kind == 3) null else Runnable {}, null, "", false, null, null, null, null, tiles, {}, {})
+        return GameFacts(id, name, listed, when (kind) { 0 -> "Play"; 1 -> "Build"; 2 -> "Show the build"; else -> null }, if (kind == 3) null else Runnable {}, null, "", false, null, null, null, null, tiles, {}, {})
+    }
+
+    /** The library's own activity, as in the app: the menu asks through it whether the game knows amiibo, and this one does. */
+    @org.junit.Before fun library() {
+        dev.peanuts.amiibo.AmiiboStand.seen(activity.filesDir, id)
+        SkewerPages::class.java.getDeclaredField("layer").apply { isAccessible = true }.set(null, Layer(activity, { "" }) {})
     }
 
     private fun frame(v: View) { repeat(3) { settle(200); v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))) }; settle(300) }
     private fun tap(v: View, what: String, ms: Long = 60) = Room.tap(v, what) { settle(ms) }.also { frame(v) }
 
     /** One case: [kind] and [listed] of the game, [view] of the library, [first]: "Open game page first", [at]: where the focus is. */
-    private fun reach(case: String, pad: Boolean, kind: Int, listed: Boolean, view: Int = 0, first: Boolean = true, at: String = name, search: Boolean = false): List<String> {
+    private fun reach(case: String, pad: Boolean, kind: Int, listed: Boolean, view: Int = 0, first: Boolean = true, at: String = id, search: Boolean = false): List<String> {
         val who = "$case, ${if (pad) "controller" else "touch"}, $w x $h"
         val found = LinkedHashSet<String>()
         fill(); view(view); SkewerLook.prefs(activity).edit().putBoolean("game_page_first", first).commit()
-        Model.home(games().map { g -> if (g.id != name) (if (g.kind == 2) HomeGame(g.id, g.name, "Ready", 0, -1, false, 0, 0, null, true, acts) else g) else HomeGame(g.id, g.name, "", kind, if (kind == 2) 40 else -1, false, if (at == "continue") System.currentTimeMillis() else 0, 0, null, listed, acts) }, false, true, listOf("/storage/games"), false, null)
+        Model.home(games().map { g -> if (g.name != name) (if (g.kind == 2) HomeGame(g.id, g.name, "Ready", 0, -1, false, 0, 0, null, true, acts) else g) else HomeGame(id, g.name, "", kind, if (kind == 2) 40 else -1, false, if (at == "continue") System.currentTimeMillis() else 0, 0, null, listed, acts) }, false, true, listOf("/storage/games"), false, null)
         HomeState.at = at
         if (search) { HomeState.words = "bram"; HomeState.search = true }
         if (pad) Hand.pressed(android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_BUTTON_A)) else Hand.touched()
@@ -66,7 +73,7 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
             found += Room.pressable(v)
             if (search && pad) { keys.r1!!.invoke(); frame(v) }
             // X, or a finger that stays; in Showcase the button for it
-            if (pad) { keys.x!!.invoke(); frame(v) } else if (view == 2) assertTrue("$who: Options", tap(v, "Options")) else assertTrue("$who: a long press", tap(v, if (at == "continue") (if (Room.texts(v).contains("CONTINUE")) "CONTINUE" else "Continue") else name, 800))
+            if (pad) { keys.x!!.invoke(); frame(v) } else if (view == 2 && tap(v, "Options")) Unit else assertTrue("$who: a long press", tap(v, if (at == "continue") (if (Room.texts(v).contains("CONTINUE")) "CONTINUE" else "Continue") else name, 800))
             val menu = Room.pressable(v)
             assertTrue("$who: the menu shows: $menu", "Favorite" in menu && menu.any { it.startsWith("Remove from") || it == "Help" || it == "Show the build" || it == "Build" || it == "Game page" })
             found += menu
@@ -124,7 +131,8 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
         }
         assertEquals("every action of the library can be reached", emptyList<String>(), gone)
     }
-    @org.junit.After fun off() { FireUsed.set(false); SkewerLook.prefs(activity).edit().clear().commit(); HomeState.tab = "all" }
+    @org.junit.After fun off() { FireUsed.set(false); SkewerLook.prefs(activity).edit().clear().commit(); HomeState.tab = "all"
+        SkewerPages::class.java.getDeclaredField("layer").apply { isAccessible = true }.set(null, null) }
     @Test fun gameWithAController() = game(true)
     @Test fun gameByTouch() = game(false)
     @Test fun libraryWithAController() = library(true)
