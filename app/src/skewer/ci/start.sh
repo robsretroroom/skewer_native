@@ -40,6 +40,10 @@ film emu-full 2 26
 shot emu-home
 # through the screens with a controller's buttons: the Start menu, Settings, each of its cards, the search, the builds
 key() { for k in "$@"; do "$adb" shell input gamepad keyevent "KEYCODE_$k"; sleep 1.2; done; }
+# Skewer has to be in front: a walk that left it would press its buttons in other apps and prove nothing
+here() { "$adb" shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | grep -q "$p/" || { echo "::error::Skewer is not in front any more ($1)"; exit 1; }; }
+# Skewer started anew: only then its settings open on their first card, from which the ways below are counted
+fresh() { "$adb" shell am force-stop $p; "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 6; }
 key BUTTON_A; shot emu-tour; key BUTTON_START; shot emu-tour-end
 key DPAD_DOWN; shot emu-focus
 key BUTTON_START; shot emu-start
@@ -52,32 +56,32 @@ key BUTTON_B; shot emu-back
 key BUTTON_START BUTTON_A; sleep 1; key BUTTON_Y; sleep 1; for k in C H A R G; do "$adb" shell input keyevent "KEYCODE_$k"; done; shot emu-search
 key BUTTON_R1 BUTTON_A; sleep 1; shot emu-after-search; key BUTTON_B
 key BUTTON_B BUTTON_B; shot emu-home-again
-key BUTTON_START DPAD_DOWN BUTTON_A; sleep 1; shot emu-view; key DPAD_DOWN DPAD_DOWN BUTTON_A; sleep 2; shot emu-view-showcase; key DPAD_DOWN DPAD_DOWN BUTTON_A; sleep 1; shot emu-builds
+key BUTTON_START DPAD_DOWN BUTTON_A; sleep 1; shot emu-view; key DPAD_DOWN DPAD_DOWN BUTTON_A; sleep 2; shot emu-view-showcase; key BUTTON_B DPAD_DOWN BUTTON_A; sleep 1; shot emu-builds   # Builds stands in the bar
 key BUTTON_Y BUTTON_X; shot emu-builds-keys
-key BUTTON_B; shot emu-end; sleep 2
+key BUTTON_B; shot emu-end; sleep 2; here builds
 # the touch buttons by the controller: Settings, Controls, Touch controls, its editor
-key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-controls; key BUTTON_A; sleep 2; shot emu-touch-page
+fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-controls; key BUTTON_A; sleep 2; shot emu-touch-page
 key DPAD_DOWN BUTTON_A; sleep 3; shot emu-touch-open
 key DPAD_RIGHT DPAD_RIGHT BUTTON_R1 BUTTON_R2 BUTTON_R2 DPAD_UP; shot emu-touch
 key BUTTON_Y DPAD_RIGHT DPAD_RIGHT; shot emu-touch-tools; key BUTTON_B BUTTON_START; sleep 1; shot emu-touch-done
-key BUTTON_B; sleep 1; key BUTTON_B BUTTON_B BUTTON_B; shot emu-touch-back
+key BUTTON_B; sleep 1; key BUTTON_B BUTTON_B BUTTON_B; shot emu-touch-back; here touch
 # bringing saves over: nothing to find here, so its empty page
-key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-bring-row; key BUTTON_A; sleep 2; shot emu-bring; key BUTTON_B BUTTON_B BUTTON_B
+fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-bring-row; key BUTTON_A; sleep 2; shot emu-bring; here bring; key BUTTON_B BUTTON_B BUTTON_B
 # a long page row by row: the row with the focus stays in sight, also back from a page of its own
-key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot emu-accent; key BUTTON_A; sleep 3; shot emu-accent-blue; key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT BUTTON_A; sleep 3; shot emu-accent-back; key DPAD_UP
-for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done
+fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot emu-accent; key BUTTON_A; sleep 3; shot emu-accent-blue; key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT BUTTON_A; sleep 3; shot emu-accent-back; key DPAD_UP
+for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done; here look
 # System down to its end: the group About, its window, the licences and back
 key BUTTON_R1 BUTTON_R1; for i in $(seq 1 24); do key DPAD_DOWN; done; key DPAD_UP DPAD_UP DPAD_UP DPAD_UP; shot emu-system; key BUTTON_A; sleep 1; shot emu-about; key BUTTON_B; sleep 1; shot emu-system-back
 key DPAD_DOWN DPAD_DOWN BUTTON_A; sleep 1; key DPAD_DOWN; shot emu-licences; key BUTTON_B; sleep 1; shot emu-licences-back
-for i in $(seq 1 24); do key DPAD_UP; done; for i in 1 2 3 4 5 6; do key DPAD_DOWN; done; shot emu-system-rows; for i in 1 2 3 4 5 6; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-system-rows-$i"; done
+for i in $(seq 1 24); do key DPAD_UP; done; for i in 1 2 3 4 5 6; do key DPAD_DOWN; done; shot emu-system-rows; for i in 1 2 3 4 5 6; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-system-rows-$i"; done; here system
 key BUTTON_B BUTTON_B BUTTON_B
 "$adb" shell cmd window user-rotation lock 1; sleep 4; shot emu-up-home   # held upright
-key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1; shot emu-up-card
+key BUTTON_START BUTTON_A; sleep 1; shot emu-up-settings; key BUTTON_A; sleep 1; shot emu-up-card; here upright   # the card of the page open last, System
 "$adb" shell cmd window user-rotation lock 0; sleep 2
 key BUTTON_B BUTTON_B BUTTON_B
 "$adb" emu multidisplay add 1 960 840 240 0; sleep 3   # a second screen: Settings gets the rows for it
 "$adb" shell am force-stop $p; "$adb" shell am start -W -n "$p/dev.nxnative.android.MainActivity" > /dev/null; sleep 6
-key BUTTON_START BUTTON_A BUTTON_A BUTTON_R1 BUTTON_R1 BUTTON_R1; shot emu-second-1; key DPAD_DOWN BUTTON_A; sleep 1; shot emu-second-choice; key BUTTON_B DPAD_UP; for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 4)) = 0 ] && shot "emu-second-$i"; done
+key BUTTON_START BUTTON_A BUTTON_A BUTTON_R1 BUTTON_R1 BUTTON_R1; shot emu-second-1; key DPAD_DOWN BUTTON_A; sleep 1; shot emu-second-choice; key BUTTON_B DPAD_UP; for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 4)) = 0 ] && shot "emu-second-$i"; done; here second
 key BUTTON_B BUTTON_B; "$adb" emu multidisplay del 1; sleep 2
 # Peanuts' deeper screens, which only the app itself opens: as root
 "$adb" shell settings put global animator_duration_scale 0   # drawn by the processor here: a breathing picture would keep it busy
