@@ -9,7 +9,7 @@
 
 It starts when Paul says "start".
 
-- To ask Paul: the tour's first card says "Start the tour" on its button and in the hint of A. The guide wants "Next" for A there. Suggestion: "Next" in the hint, the button stays.
+- The tour's first card: the hint of A says "Next", and the button keeps "Start the tour" (Paul, 31 December).
 
 ## Open faults
 
@@ -62,6 +62,7 @@ It starts when Paul says "start".
 - **Second screen:** its settings are in Settings, not on that screen. Online play by account isn't built, and there is no row for it.
 - **Words:** American, except "Accent colour". The questions and answers in `skewer_answers.txt` are ours; Paul read them.
 - **Setup:** windows over it show no hints, and its buttons stay dimmed behind them. The last step's button always has the accent, "Skip" never.
+- **"What changed"** stays a page with the list of versions, with the hints of a page.
 - The splash sounds are final. The setup can be passed at every step.
 
 ## Decided against
