@@ -147,7 +147,7 @@ class SetupStartTouchTest : SetupStart() { @Test fun start() { start(restored = 
 /** A backup that was found comes before the confirm button. */
 class SetupStartFoundTest : SetupStart() { @Test fun start() { start(restored = false, pad = true); on("Restore a backup") } }
 
-/** On a 4:3 screen the buttons stand in the last line with and without hints: the first press on a controller brings the hints, and Next stays where it is and keeps the focus. */
+/** On a 4:3 screen the buttons stand in the last line, and the setup has no hints: the first press on a controller leaves Next where it is, with the focus. */
 @Config(sdk = [34], qualifiers = "w640dp-h480dp-land-hdpi")
 class SetupStartSquareTest : SetupStart() {
     @Test fun start() {
@@ -156,7 +156,7 @@ class SetupStartSquareTest : SetupStart() {
         val v = app.hearth.skewer.ui.Layers.of(a)!!.view; val hints = { app.hearth.skewer.ui.Room.labels(v).filter { ", " in it } }
         val was = app.hearth.skewer.ui.Focused.bounds!!; assertTrue("in the last line: $was of ${v.height}", was.top > v.height * 0.84f); assertTrue("no hints yet: ${hints()}", hints().isEmpty())
         app.hearth.skewer.ui.Shots.put("setup-43-touch", v)
-        pad(true); on("Next"); org.junit.Assert.assertEquals("Next stays where it is", was, app.hearth.skewer.ui.Focused.bounds); assertTrue("the hints are there: ${hints()}", hints().isNotEmpty())
+        pad(true); on("Next"); org.junit.Assert.assertEquals("Next stays where it is", was, app.hearth.skewer.ui.Focused.bounds); assertTrue("still no hints: ${hints()}", hints().isEmpty())
         app.hearth.skewer.ui.Shots.put("setup-43-pad", v)
     }
 }

@@ -480,14 +480,15 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
     val tap = Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() }
     FireScrim(pal, tap.focusProperties { canFocus = false }, light = true)
     val mods = Model.details[g.id]?.mods ?: 0
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR)) {
+    val strip = stripHigh()   // the cover is drawn again where it stands, so the menu alone keeps clear of the strip
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (upright()) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR)) {
         val w = 300.dp
         LaunchedEffect(g.id) { first.take() }   // in here: the rows exist only once this is laid out
         if (r != null && at == g.id && view == 0) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
         val left = if (r == null) (maxWidth - w) / 2 else with(d) { if (at != g.id) r.left.toDp() + 24.dp else if (r.right.toDp() + 20.dp + w < maxWidth) r.right.toDp() + 20.dp else (r.left.toDp() - 20.dp - w).let { if (it < 12.dp) maxWidth - w - 20.dp else it } }
         var high by remember { mutableStateOf(330.dp) }
-        val top = if (r == null) 40.dp else with(d) { r.top.toDp() }.coerceAtMost(maxHeight - high - 12.dp).coerceAtLeast(12.dp)
-        Box(Modifier.offset(left, top).heightIn(max = maxHeight - 24.dp).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
+        val top = if (r == null) 40.dp else with(d) { r.top.toDp() }.coerceAtMost(maxHeight - high - 12.dp).coerceAtLeast(strip + 12.dp)
+        Box(Modifier.offset(left, top).heightIn(max = maxHeight - strip - 24.dp).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             FirePopupMenu(pal) {
                 val state = rememberScrollState()
                 Column(Modifier.fireListFade(state).verticalScroll(state)) {
@@ -542,7 +543,7 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
     }
     val button = if (touchRow) tourParts["buttons"]?.get(2) else null
     FireMenuScrim(pal, button ?: opener, button ?: opener?.let { Rect(it.left, it.top, it.left + wide, it.bottom) }, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() })
-    Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.statusBars).padding(end = side() - 12.dp, bottom = if (touchRow) FireTouchSpec.HEIGHT - 10.dp else FireSpec.BAR)) {
+    Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).underTop().padding(end = side() - 12.dp, bottom = if (touchRow) FireTouchSpec.HEIGHT - 10.dp else FireSpec.BAR)) {
         FireMenuPanel("Menu", pal) {
             val state = rememberScrollState()
             Column(Modifier.fireListFade(state).verticalScroll(state), verticalArrangement = Arrangement.spacedBy(4.dp)) {

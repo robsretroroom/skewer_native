@@ -81,8 +81,10 @@ object BackupAsk {
         }
     }
 
+    /** Its yes takes nothing away: the accent, as in the other apps. */
+    internal const val UPDATE = "Update without a backup?"
     /** Before an update, when its backup failed: it starts on "Not now". */
-    internal fun anyway(a: Activity, why: String, go: () -> Unit) = question(a, "Update without a backup?", "$why The update keeps your settings; a backup is only for the case that something goes wrong.", "Update anyway", "Not now", go)
+    internal fun anyway(a: Activity, why: String, go: () -> Unit) = question(a, UPDATE, "$why The update keeps your settings; a backup is only for the case that something goes wrong.", "Update anyway", "Not now", go)
 
     private fun pictures(n: Int) = if (n == 1) "1 picture" else "$n pictures"
 

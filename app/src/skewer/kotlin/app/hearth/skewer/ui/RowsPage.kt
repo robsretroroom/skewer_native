@@ -415,13 +415,13 @@ private fun tickAll(s: RowsState) {
     s.again()
 }
 
-private fun hintsOf(s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): List<FireHint> {
+private fun hintsOf(c: android.content.Context, s: RowsState, back: () -> Unit, step: ((Int) -> Unit)?): List<FireHint> {
     val n = s.now
     val copy = more(n).firstOrNull { it.title == "Copy" }
     return listOfNotNull(
         (if (s.besideOn) "Select" else verb(n, n?.takeIf { it.kind == PageItem.ROW }?.let { s.laid.verbs?.invoke(it.item) } ?: s.laid.verb)?.ifEmpty { null })?.let { v -> FireHint("A", v, onClick = { n?.let { s.press(it) } }) }, if (n?.kind == PageItem.SLIDER && !n.locked && n.item.enabled) FireHint("D-pad", "Change") else null,
         copy?.let { FireHint("Y", "Copy", onClick = { it.item.press(); s.again() }) },
-        more(n).filter { it !== copy }.let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options") else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
+        more(n).filter { it !== copy }.let { a -> if (a.size == 1) FireHint("X", a[0].title, onClick = { a[0].item.press() }) else if (a.size > 1) FireHint("X", "Options", onClick = { options(c, s, n!!, a) }) else null } ?: s.laid.x?.let { FireHint("X", it.title, onClick = { it.item.press() }) }
             ?: if (n?.item?.flip != null && n.item.view.hasOnClickListeners()) FireHint("X", "Details", onClick = { n.item.more() }) else null,
         s.laid.y?.let { FireHint("Y", it.title, onClick = { if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press() }) } ?: if (s.laid.all) FireHint("Y", "All", onClick = { tickAll(s) }) else null,
         s.laid.bar.firstOrNull { it.title == SEND && it.item.enabled }?.let { FireHint("Start", SEND, onClick = { it.item.press() }) },
@@ -459,7 +459,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
             Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { (s.laid.bar + n?.acts.orEmpty()).forEach { b -> Loose(b, s, if (b === n) s.start else null) } }
         }))
     })
-    val hints = hintsOf(s, back, turns)
+    val hints = hintsOf(LocalContext.current, s, back, turns)
     val rows: @Composable ColumnScope.() -> Unit = { RowList(s, if (wide) s.laid.lines else s.all, state, p.line) }
     if (p.kind == "settings") Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
         FireSettingsPage(
@@ -476,7 +476,7 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
 
 /** The frame of a page that is no settings card: the kit's header with the page's name, and its hint bar. */
 @Composable
-internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modifier, hints: List<FireHint>, barLeft: @Composable RowScope.() -> Unit = {}, tabs: (@Composable () -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
+internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modifier, hints: List<FireHint>, barLeft: @Composable RowScope.() -> Unit = {}, tabs: (@Composable () -> Unit)? = null, /** The large row in place of the bar ([WideBar]). */ wide: (@Composable () -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
     val pal = LocalFire.current
     Column(Modifier.fillMaxSize()) {
         FireHeader(side = side(), right = { Status() }) {
@@ -484,7 +484,7 @@ internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modif
         }
         tabs?.invoke()
         body()
-        SkewerBar(pal, hints, side = side(), left = barLeft)
+        if (wide != null) wide() else SkewerBar(pal, hints, side = side(), left = barLeft)
     }
 }
 
@@ -599,22 +599,19 @@ private fun Verdict(l: Laid) {
     }
 }
 
-/** The bar of a page where no hints show: what belongs to the whole page, with the search at the right. */
+/** What a page's main action is called here; it stands at the right of the large row, in the accent. None of them takes something away. */
+private val MAINS = setOf("Update all", SEND, "Use this", "Check again", "From a file", "Add a folder", "Test every button")
+
+/** The large row of a page where no hints show: what belongs to the whole page, the main action last, with the search at its end. Null: nothing for it, or the buttons stand beside a picture. */
 @Composable
-private fun RowScope.TouchBar(l: Laid, s: RowsState, n: Line?) {
-    val pal = LocalFire.current
-    val anim = LocalAnim.current
-    if (l.all) {
-        val open = l.lines.any { it.item.on == false }
-        Press({ tickAll(s) }, sound = null) { f -> FireButton(if (open) "Choose all" else "Choose none", pal, f, animate = anim) }
-        ToTheRight()
-    }
-    l.x?.let { x -> Press({ x.item.press(); s.again() }) { f -> FireButton(x.title, pal, f, animate = anim) } }
-    l.bar.forEach { b -> Loose(b, s, if (b === n) s.start else null) }
-    l.y?.let { y ->
-        if (!l.all) ToTheRight()
-        Press({ if (y.kind == PageItem.FIELD) s.typing = y.item else y.item.press(); s.again() }) { f -> app.hearth.skewer.firelight.FireIconButton(FireIcons.search, y.title, pal, f, animate = anim) }
-    }
+private fun touchRow(l: Laid, s: RowsState, n: Line?, told: Boolean): (@Composable () -> Unit)? {
+    if (hinted() || l.dots.isNotEmpty() || l.bar.isEmpty() && l.x == null && !(l.all && !told)) return null
+    val y = if (told) null else l.y
+    return { WideBar(end = y?.let { { WideSearch(it.title) { if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press(); s.again() } } }) {
+        if (l.all && !told) WideAct(if (l.lines.any { it.item.on == false }) "Choose all" else "Choose none", sound = null) { tickAll(s) }
+        l.x?.let { x -> WideAct(x.title) { x.item.press(); s.again() } }
+        l.bar.sortedBy { it.title in MAINS }.forEach { b -> WideAct(b.title, main = b.title in MAINS, able = b.item.view.isEnabled && b.item.enabled, focus = if (b === n) s.start else null, onFocus = { s.on(b) }) { s.press(b) } }
+    } }
 }
 
 /**
@@ -648,7 +645,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
     })
     val finger = !hinted() && !told && l.dots.isEmpty()
     Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
-        PageFrame(if (upright()) short(l.title) else l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(s, back, step), barLeft = { if (told && !hinted()) l.x?.let { x -> Press({ x.item.press(); s.again() }) { f -> FireButton(x.title, pal, f, animate = anim) } }; if (finger) TouchBar(l, s, n) else if ((wide || told) && !l.barBeside && l.dots.isEmpty()) l.bar.forEach { b -> if (told && !b.item.enabled) FireButton(b.title, pal, false, Modifier.alpha(0.45f), animate = anim) else Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
+        PageFrame(if (upright()) short(l.title) else l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(LocalContext.current, s, back, step), wide = touchRow(l, s, n, told), barLeft = { if ((wide || told) && !l.barBeside && l.dots.isEmpty()) l.bar.forEach { b -> if (told && !b.item.enabled) FireButton(b.title, pal, false, Modifier.alpha(0.45f), animate = anim) else Loose(b, s, if (b === n) s.start else null) } }, tabs = tabRow) {
             if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, wide)
             else if (l.grid) {
                 Column(Modifier.weight(1f).fillMaxWidth().fireListFade(state).verticalScroll(state).padding(horizontal = side(), vertical = 10.dp)) {

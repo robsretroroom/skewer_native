@@ -155,14 +155,17 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                 }
             }
             Column(Modifier.width(panel).fillMaxHeight().sheet(pal).clickable(remember { MutableInteractionSource() }, null) {}) {
+                Strip(pal)
                 Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         BasicText("Go back to a save", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicText(if (saves.isEmpty()) "None yet" else "The newest ones, and the ones you keep", style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    val c = clock()
-                    BasicText(c.time, style = fireText(FireType.SMALL, pal.text, FontWeight.SemiBold))
-                    if (c.battery != null) BasicText("${c.battery}%", Modifier.padding(start = 8.dp), style = fireText(FireType.SMALL, pal.sub, FontWeight.SemiBold))
+                    if (!upright()) {   // there both stand in the strip
+                        val c = clock()
+                        BasicText(c.time, style = fireText(FireType.SMALL, pal.text, FontWeight.SemiBold))
+                        if (c.battery != null) BasicText("${c.battery}%", Modifier.padding(start = 8.dp), style = fireText(FireType.SMALL, pal.sub, FontWeight.SemiBold))
+                    }
                 }
                 if (saves.isEmpty()) BasicText("When the game saves, Skewer keeps a copy with its picture. It shows up here.", Modifier.padding(22.dp).weight(1f), style = fireText(FireType.BODY, pal.sub))
                 else LazyColumn(Modifier.weight(1f).fillMaxWidth().fireListFade(list), list, contentPadding = PaddingValues(start = 18.dp, end = 20.dp, top = 12.dp + FireSkewerRailSpec.TOP, bottom = FireSkewerRailSpec.BOTTOM), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -197,8 +200,9 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                         }
                     }
                 }
-                if ((upright() || !hinted()) && keepNow != null) Press(keepNow, Modifier.padding(horizontal = 20.dp), sound = null) { f -> FireButton(if (now?.kept == true) "Kept for good" else "Keep for good", pal, f, style = FireButtonStyle.Glass, animate = anim) }
-                SkewerBar(
+                if (upright() && hinted() && keepNow != null) Press(keepNow, Modifier.padding(horizontal = 20.dp), sound = null) { f -> FireButton(if (now?.kept == true) "Kept for good" else "Keep for good", pal, f, style = FireButtonStyle.Glass, animate = anim) }
+                if (!hinted()) keepNow?.let { k -> WideBar { WideAct(if (now?.kept == true) "Kept for good" else "Keep for good", sound = null, run = k) } }
+                else SkewerBar(
                     pal,
                     listOfNotNull(
                         if (now != null) FireHint("A", "Go back") else null,

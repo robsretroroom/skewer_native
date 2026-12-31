@@ -127,7 +127,7 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
             val whole = rememberScrollState()
             if (upright()) Column(Modifier.weight(1f).fireListFade(whole).verticalScroll(whole).padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterVertically)) { pad(Modifier.fillMaxWidth()); words(Modifier.fillMaxWidth()) }
             else Row(Modifier.weight(1f).padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) { pad(Modifier.weight(1.12f)); words(Modifier.weight(1f)) }
-            SkewerBar(pal, listOf(FireHint("B", if (done) "Hold to finish" else "Hold to stop")), side = side(), left = { if (!upright()) BasicText(if (done) "" else "Every press is an answer. Use touch for the buttons here.", style = fireText(FireType.SMALL, pal.sub)) })
+            SkewerBar(pal, listOf(FireHint("B", if (done) "Hold to finish" else "Hold to stop", onClick = { f.buttons.firstOrNull { it.title == if (done) "Done" else "Cancel" }?.let { b -> FireSounds.play(FireSound.Select); b.press() } })), side = side(), left = { if (!upright()) BasicText(if (done) "" else "Every press is an answer. Use touch for the buttons here.", style = fireText(FireType.SMALL, pal.sub)) })
         }
     }
 }
@@ -147,7 +147,7 @@ private fun TestPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
                 l.firstOrNull { it.kind == PageItem.PICTURE }?.let { Drawing(it, Modifier.widthIn(max = 520.dp).fillMaxWidth()) }
                 BasicText(texts.firstOrNull { !it.startsWith("Player ") && "hold " !in it } ?: "Press anything.", style = fireTitle(FireType.CARD_TITLE, pal.text).copy(textAlign = TextAlign.Center))
             }
-            SkewerBar(pal, listOf(FireHint("$leave", "Hold both to leave")), side = side(), left = { if (!upright()) BasicText("Every press only lights up here.", style = fireText(FireType.SMALL, pal.sub)) })
+            SkewerBar(pal, listOf(FireHint("$leave", "Hold both to leave", onClick = { l.firstOrNull { it.title == "Back" }?.press() })), side = side(), left = { if (!upright()) BasicText("Every press only lights up here.", style = fireText(FireType.SMALL, pal.sub)) })
         }
     }
 }

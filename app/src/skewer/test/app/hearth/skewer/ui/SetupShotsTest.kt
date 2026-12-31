@@ -59,6 +59,7 @@ class SetupShotsTest : Shots() {
         val l = listOf("Today, 14:02", "Yesterday, 22:10", "Yesterday, 21:26", "Tuesday, 19:48").mapIndexed { i, t -> SaveFacts("$i", t, if (i == 3) "Your own backup" else "Kept when the game saved", java.io.File("none"), i == 2, i != 3) }
         shot("saves") { SavesScreen(l, {}, { null }, {}, {}) }
         shot("saves-light", app.hearth.skewer.firelight.FireMode.Light) { SavesScreen(l, {}, { null }, {}, {}) }
+        shot("up-row-saves", w = 616, h = 1245) { SavesScreen(l, {}, { null }, {}, {}) }
     }
     /** Phones held upright, 360 and 411 wide: Back, Skip and Next stand in the last line in every step, whole, clear of Android's own bar and above a keyboard; the focus stays. */
     @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun phoneNarrow() = phone(360, 780)
@@ -73,8 +74,10 @@ class SetupShotsTest : Shots() {
                 fun line(what: String, end: Int): Float {
                     v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(120)
                     val all = names.map { n -> Room.box(v, n) ?: throw AssertionError("$wide, step ${step + 1}, $what: no \"$n\" in ${Room.texts(v)}") }
-                    all.forEachIndexed { i, b -> assertTrue("$wide, step ${step + 1}, $what: \"${names[i]}\" at $b of $w x $end", b.left >= 0 && b.right <= w && b.bottom <= end && b.top > end - 110 * SkewerScale.of(activity)) }
-                    for ((x, y) in all.zipWithNext()) assertTrue("beside each other: $x $y", x.right < y.left && kotlin.math.abs(x.top - y.top) < 1.5f)
+                    all.forEachIndexed { i, b -> assertTrue("$wide, step ${step + 1}, $what: \"${names[i]}\" at $b of $w x $end", b.left >= 0 && b.right <= w && b.bottom <= end && b.top > end - 136 * 1.5f * SkewerScale.of(activity) - 1.5f) }
+                    // beside each other; where not every word fits, the main button has a line of its own below the others
+                    for ((x, y) in all.zipWithNext()) assertTrue("beside each other: $x $y", x.right < y.left && kotlin.math.abs(x.top - y.top) < 1.5f || y == all.last() && all.size == 3 && y.top > x.bottom)
+                    all.forEach { b -> assertEquals("as high as the kit's", 56 * 1.5f * SkewerScale.of(activity), b.height(), 1.5f) }
                     assertEquals("$wide, step ${step + 1}, $what: nothing is cut", emptyList<String>(), names.filter { it in Room.cut(v) })
                     return all.last().top
                 }

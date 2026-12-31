@@ -61,6 +61,7 @@ class PagesShotsTest : Shots() {
     @Test fun players() { val p = RowsFacts("settings", "users", "Players and saves", "", listOf("library" to "Library", "users" to "Players and saves", "" to "", "look" to "Look and sound"), {}, {}, { listOf(row("Player", "Plays now") { opens = true; lit = true }, row("Guest", "2 saves") { opens = true }, row("Add a user") { opens = true }, button("Change picture"), button("Rename"), button("Show saves"), row("Who's playing?", "Asks when there are two or more users") { opens = true }, row("Miis", "3 Miis, shared by every user") { opens = true }) }); shot("deep-players") { RowsPage(p) {} } }
 
     @Test fun graphics() = shot("build-graphics") { GraphicsScreen("Saltmarsh") {} }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun graphicsUp() = shot("up-row-graphics", w = 616, h = 1245) { GraphicsScreen("Saltmarsh") {} }
 
     private val groups = listOf("Face buttons" to 2, "Layout" to 2, "L, R, ZL, ZR" to 1, "Left stick" to 0, "Right stick" to 0, "Stick presses" to 0, "D-pad" to 0, "+ and \u2212" to 0)
     @Test fun step() = shot("deep-step") { StepsScreen(StepFacts("Retroid Pocket Controller", groups, 6, 19, "Press L, the left shoulder button", "", listOf("Back", "Skip", "Cancel").map { button(it) }, emptyList()), false, null) { m -> HandheldPicture(m, pulse = "l", lean = PAD_SHOULDERS) } }
@@ -90,6 +91,7 @@ class PagesShotsTest : Shots() {
         override fun picture(field: String, k: Int, zoom: Float, px: Int, done: java.util.function.Consumer<android.graphics.Bitmap>) { if (k % 7 != 6) Shots.picture(listOf("Lanternfall", "Glasswing", "Copper Tides")[k % 3])?.let(done::accept) }
     }
     @Test fun miiEdit() = shot("deep-mii-edit", w = 1245, h = 700) { MiiEditPage(Fake()) {} }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun miiEditUp() = shot("up-row-mii", w = 616, h = 1245) { MiiEditPage(Fake()) {} }
     @Test fun report() { val a = androidx.compose.runtime.mutableStateOf(0); deep("deep-report", "popup", REPORT, l = arrayOf(text("game:Lanternfall"), head("How does it run?"), row("Can be played to the end") { picked = true }, row("Runs, with faults") { picked = false }, row("Starts, but can't be played") { picked = false }, row("Doesn't start") { picked = false }, button(SEND), button("Share the log"))) }
     private fun figures() {
         val files = activity.filesDir

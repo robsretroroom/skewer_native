@@ -2,7 +2,6 @@ package app.hearth.skewer.ui
 
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsets
 import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireHint
@@ -234,7 +233,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
             if (f.several && !narrow) BasicText(number, Modifier.weight(1f), style = fireText(FireType.HINT, pal.sub), maxLines = 1)
             f.buttons.forEach { b ->
                 Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
-                    FireButton(b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS))) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
+                    FireButton(b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS) || say.title == BackupAsk.UPDATE)) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
                 }
             }
             }),
@@ -255,7 +254,7 @@ internal fun WindowPlace(beside: () -> Unit, hints: List<FireHint>, card: @Compo
     val pal = LocalFire.current
     Box(Modifier.fillMaxSize()) {
         FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null, onClick = beside))
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR), content = card)
+        Box(Modifier.fillMaxSize().underTop().windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR), content = card)
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) { SkewerBar(pal, hints) }
     }
 }

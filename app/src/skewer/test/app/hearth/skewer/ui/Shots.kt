@@ -74,6 +74,7 @@ abstract class Shots {
         println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} got=${Focused.who === Focused.wanted}")
         if (keep) print(name, v, w, h)
         look(v)   // [keep]: false where a test only looks at what was drawn
+        org.junit.Assert.assertEquals("every hint takes a finger", emptySet<String>(), mute.toSet().also { mute.clear() })
         running.cancel(); recomposer.cancel()
         activity.setContentView(View(activity))
         o.end()

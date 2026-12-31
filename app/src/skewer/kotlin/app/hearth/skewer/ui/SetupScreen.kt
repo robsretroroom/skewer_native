@@ -50,15 +50,14 @@ import app.hearth.skewer.firelight.FireScrollEnds
 import app.hearth.skewer.SetupMarks
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.firelight.FireApp
-import app.hearth.skewer.firelight.FireButton
-import app.hearth.skewer.firelight.FireButtonStyle
-import app.hearth.skewer.firelight.FireHint
 import app.hearth.skewer.firelight.FireOptionCard
 import app.hearth.skewer.firelight.FireSetupFrame
 import app.hearth.skewer.firelight.FireSetupTask
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireSpec
+import app.hearth.skewer.firelight.FireWideButton
+import app.hearth.skewer.firelight.FireWideSpec
 import app.hearth.skewer.firelight.fireSetupNext
 
 /** What the first start still needs; Peanuts' setup knows it and does the choosing (SkewerBridge.setup). */
@@ -197,11 +196,10 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     // a low screen or large letters: the step's words scroll with what it holds, so the title and the buttons keep their room
     val low = LocalConfiguration.current.screenHeightDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 400
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
-    Ground(over = { if (step == 0) Closing.Note(this) }) {
+    Ground(over = { if (step == 0) Closing.Note(this, FireWideSpec.run { TOP + BUTTON + EDGE }) }) {
         FireSetupFrame(
-            FireApp.Skewer, pal, steps, step, title, text = if (low) null else text, compact = narrow, animate = anim,
-            modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.ime),   // the last line stands above an open keyboard
-            hints = shownHints(listOfNotNull(FireHint("A", "Select"), if (step > 0 || s.leave != null) FireHint("B", "Back", onClick = back) else null)),
+            FireApp.Skewer, pal, steps, step, title, text = if (low) null else text, compact = narrow, upright = upright(), animate = anim,
+            modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.ime),   // the buttons stand above an open keyboard
             content = {
                 val per = if (upright()) 1 else 2
                 val scroll = remember(name) { androidx.compose.foundation.ScrollState(0) }
@@ -233,9 +231,11 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                 Column(Modifier.weight(1f, fill = false).wider(12.dp).fireListFade(scroll).verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(if (upright() || rows.isNotEmpty()) 12.dp else FireSpec.GAP)) { body() }
             },
             buttons = {
-                if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
-                if (choice) Press({ s.finish.accept(s.kitsNow) }) { f -> FireButton("Build later", pal, f, animate = anim) }
-                Press(next, onFocus = { RowsState.focused = word }, focus = nextSpot, sound = null) { f -> FireButton(word, pal, f, style = if (word == "Skip" || last && missing.isNotEmpty()) FireButtonStyle.Glass else FireButtonStyle.Primary, animate = anim) }
+                // the key that goes back, with the letter printed on it, only while a controller is in use
+                val key = if (app.hearth.skewer.firelight.fireControllerInUse(SkewerLook.controller(c))) SkewerLook.printed(c, "B") else null
+                if (step > 0 || s.leave != null) Press(back, sound = null) { f -> FireWideButton("Back", pal, f, key = key, animate = anim) }
+                if (choice) Press({ s.finish.accept(s.kitsNow) }) { f -> FireWideButton("Build later", pal, f, animate = anim) }
+                Press(next, onFocus = { RowsState.focused = word }, focus = nextSpot, sound = null) { f -> FireWideButton(word, pal, f, main = !(word == "Skip" || last && missing.isNotEmpty()), animate = anim) }
             },
         )
     }

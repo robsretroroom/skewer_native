@@ -39,15 +39,15 @@ internal object Closing {
         asked = now
     }
 
-    /** The message, 12 above the hint bar; it goes after its time, and with the page. */
+    /** The message, 12 above the hint bar ([bar]: what stands there instead); it goes after its time, and with the page. */
     @Composable
-    fun Note(scope: BoxScope) = with(scope) {
+    fun Note(scope: BoxScope, bar: androidx.compose.ui.unit.Dp = FireSpec.BAR) = with(scope) {
         val at = asked
         LaunchedEffect(at) { if (at != 0L) { delay(WAITS); if (asked == at) asked = 0L } }
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { asked = 0L } }
         if (at != 0L) {
             val a = SkewerPages.activity()
-            val m = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR + 12.dp)
+            val m = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = bar + 12.dp)
             if (touch) FireKeyMessage("Swipe back again to close Skewer", LocalFire.current, m) else FireKeyMessage("Press", LocalFire.current, m, key = if (a == null) "B" else app.hearth.skewer.SkewerLook.letter(a, false), after = "again to close Skewer")
         }
     }

@@ -254,10 +254,16 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
     Ground {
         PageFrame(
             if (upright()) "Bring saves over" else BRING, null, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it; if (it) at = null }, hints,
+            wide = if (hinted() || rows.isEmpty()) null else ({
+                WideBar {
+                    WideAct("Another folder") { other() }
+                    if (tickable.isNotEmpty()) WideAct("All", sound = null, run = all)
+                    WideAct("Bring over $chosen", main = true, able = chosen > 0, sound = if (chosen > 0) FireSound.Select else null, run = go)
+                }
+            }),
             barLeft = {
                 if (!wide && rows.isNotEmpty()) {
                     Press({ other() }) { on -> FireButton("Another folder", pal, on, animate = anim) }
-                    if (!hinted() && tickable.isNotEmpty()) Press(all, sound = null) { on -> FireButton("All", pal, on, animate = anim) }
                     ToTheRight()
                     Press(go, Modifier.alpha(if (chosen > 0) 1f else 0.45f), sound = if (chosen > 0) FireSound.Select else null) { on -> FireButton("Bring over $chosen", pal, on, style = FireButtonStyle.Primary, animate = anim) }
                 }

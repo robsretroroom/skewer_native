@@ -395,13 +395,11 @@ private fun StartingPage(s: Starting) {
             val play = s.skip
             val close = s.close
             if (s.stopped != null) SkewerBar(pal, listOf(FireHint("A", s.buttons.getOrNull(s.at)?.first ?: "Select", onClick = { s.buttons.getOrNull(s.at)?.second?.run() }), FireHint("B", "Library", onClick = { close?.run() })), side = side())
-            else if (s.shaders != null) SkewerBar(pal, listOfNotNull(if (play != null && s.note == null) FireHint("X", "Play now", onClick = { s.play() }) else null, FireHint("B", "Close", onClick = { if (close != null) s.leave() })), side = side()) {
-                if (!hinted()) {
-                    Tap("Close", app.hearth.skewer.firelight.FireButtonStyle.Glass, FireSound.Back) { if (close != null) s.leave() }
-                    ToTheRight()
-                    if (play != null && s.note == null) Tap("Play now", app.hearth.skewer.firelight.FireButtonStyle.Primary, null) { s.play() }
-                }
+            else if (s.shaders != null && !hinted()) WideBar {
+                WideTap("Close", sound = FireSound.Back) { if (close != null) s.leave() }
+                if (play != null && s.note == null) WideTap("Play now", main = true, sound = null) { s.play() }
             }
+            else if (s.shaders != null) SkewerBar(pal, listOfNotNull(if (play != null && s.note == null) FireHint("X", "Play now", onClick = { s.play() }) else null, FireHint("B", "Close", onClick = { if (close != null) s.leave() })), side = side())
         }
     }
 }

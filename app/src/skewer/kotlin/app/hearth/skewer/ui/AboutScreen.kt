@@ -69,21 +69,21 @@ import kotlinx.coroutines.launch
 private fun raw(c: Context, id: Int): String = runCatching { c.resources.openRawResource(id).bufferedReader().use { it.readText() } }.getOrDefault("")
 internal fun web(c: Context, url: String) { runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 
-/** Everything Skewer is based on or carries, with the full texts it ships; what has a notice of its own points to it. [text]: how a file's text is laid out. */
-internal fun licences(c: Context, text: (String) -> String = ::licenceText): List<FireLicence> {
+/** Everything Skewer is based on or carries, with the full texts it ships; what has a notice of its own points to it. */
+internal fun licences(c: Context): List<FireLicence> {
     val gpl by lazy { raw(c, R.raw.licence_gpl3) }
     val ofl by lazy { raw(c, R.raw.licence_ofl) }
     val apache by lazy { raw(c, R.raw.licence_apache2) }
     val notice by lazy { raw(c, R.raw.licence_notice) }
-    return listOf(FireLicence("Skewer", "GPL-3.0-or-later", FireAboutWords.COPYRIGHT, text(gpl))) + dev.peanuts.ui.SkewerBridge.licences().map { (name, what, licence, url) ->
-        val whole = when {
+    return listOf(FireLicence("Skewer", "GPL-3.0-or-later", FireAboutWords.COPYRIGHT, gpl)) + dev.peanuts.ui.SkewerBridge.licences().map { (name, what, licence, url) ->
+        val text = when {
             name == "All notices" -> notice
             licence.startsWith("GPL-3") -> gpl
             licence.startsWith("OFL") && name == "Fraunces" -> ofl
             licence.startsWith("Apache") -> apache
             else -> "$what.\n\nLicence: $licence\n\n$url\n\nIts notice, with the others of this app:\n\n$notice"
         }
-        FireLicence(name, licence, what, text(whole))
+        FireLicence(name, licence, what, text)
     }
 }
 

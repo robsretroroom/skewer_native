@@ -194,7 +194,8 @@ internal fun MiiEditPage(m: MiiDo, setKeys: (Keys) -> Unit) {
     val title = if (o != null) o.title else if (m.isNew()) "New Mii" else "Edit this Mii"
     var backOn by remember { mutableStateOf(false) }
     Ground {
-        PageFrame(title, if (o != null && !colors && o !== COLORS) "${o.count} styles" else name, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, hints, barLeft = { if (wide || !hinted()) touch(); if (!hinted()) { ToTheRight(); Press(save, sound = null) { f -> FireButton("Save", pal, f, style = app.hearth.skewer.firelight.FireButtonStyle.Primary, animate = anim) } } },
+        PageFrame(title, if (o != null && !colors && o !== COLORS) "${o.count} styles" else name, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, hints, barLeft = { if (wide) touch() },
+            wide = if (hinted()) null else ({ WideBar { WideAct("Undo", able = m.canUndo(), sound = null, run = undo); WideAct("Random", sound = null, run = random); WideAct("Save", main = true, sound = null, run = save) } }),
             tabs = if (!tabs) null else ({ FireTabs(listOf(FireTab("Style"), FireTab("Color")), if (colors) 1 else 0, pal, Modifier.padding(start = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim, tabModifier = tabTap(turn, colors), onL1 = turn, onR1 = turn) })) {
             val beside: (@Composable () -> Unit)? = if (!wide) null else ({ Aside(middle = true) { live() } })
             if (!wide) Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { live(); if (hinted()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { touch() } }

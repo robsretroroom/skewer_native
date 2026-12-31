@@ -1,6 +1,7 @@
 package app.hearth.skewer.ui
 
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -34,7 +35,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -199,8 +202,15 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     if (!hinted() || LocalCovered.current) return emptyList()
     val c = LocalContext.current
     SkewerLook.version
-    return app.hearth.skewer.firelight.fireInOrder(l) { if (it.key == "Back") "Select" else it.key }.map { h -> SkewerLook.printed(c, h.key).let { if (it == h.key) h else h.copy(key = it) } }
+    return app.hearth.skewer.firelight.fireInOrder(answers(l)) { if (it.key == "Back") "Select" else it.key }.map { h -> SkewerLook.printed(c, h.key).let { if (it == h.key) h else h.copy(key = it) } }
 }
+/** Every hint takes a finger: A presses what has the focus, the D-pad moves its slider or its text on. [mute] keeps what is left without an answer, for the tests. */
+private fun answers(l: List<FireHint>): List<FireHint> = l.map { h ->
+    if (h.onClick != null) h else if (h.key == "A") h.copy(onClick = pressFocused) else if (h.key == "D-pad") h.copy(onClick = moveFocused) else h.also { mute += "${h.key} ${h.label}" }
+}
+private val pressFocused: () -> Unit = { Focused.click?.invoke() }
+private val moveFocused: () -> Unit = { Focused.step?.invoke(1) ?: Focused.read?.invoke(1) }
+internal val mute = java.util.TreeSet<String>()
 /** The outline of the tour's veil round something that stands over the veil: a hint in the bar. */
 private fun Modifier.outlined(pal: FirePal) = this.drawBehind {
     val out = 7.dp.toPx(); val r = 27.dp.toPx()
@@ -216,6 +226,26 @@ private fun Modifier.outlined(pal: FirePal) = this.drawBehind {
         val tap = remember { { go?.invoke(); Unit } }   // the same one all along: a tap is not lost when the bar is drawn anew under the finger
         app.hearth.skewer.firelight.FireHintItem(h, pal, (if (h.onClick != null) Modifier.tapOnly(tap) else Modifier).then(if (h.key == lit) Modifier.outlined(pal) else Modifier))
     })
+/** How high the large row is that a page has in place of the bar, 0 without one: what floats above the bar stands above it. */
+internal var wideHigh by mutableStateOf(0.dp)
+/** The actions of a page on a narrow screen without a controller: one large row ([WideAct]) in place of the bar, the main one last. [end]: the round search. [over]: what stands above the row. */
+@Composable internal fun WideBar(end: (@Composable () -> Unit)? = null, over: (@Composable () -> Unit)? = null, buttons: @Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    DisposableEffect(Unit) { onDispose { wideHigh = 0.dp } }
+    Column(Modifier.fillMaxWidth().onGloballyPositioned { wideHigh = with(d) { it.size.height.toDp() } }) {
+        over?.invoke()
+        app.hearth.skewer.firelight.FireWideRow(app.hearth.skewer.firelight.FireWideSpec.run { Modifier.padding(start = EDGE, end = EDGE, top = TOP, bottom = EDGE) }, end = end, buttons = buttons)
+    }
+}
+/** One of them. [main]: in the accent, never for what can't be undone. */
+@Composable internal fun WideAct(label: String, main: Boolean = false, able: Boolean = true, focus: FocusRequester? = null, sound: FireSound? = FireSound.Select, onFocus: (() -> Unit)? = null, run: () -> Unit) =
+    Press(run, Modifier.graphicsLayer { alpha = if (able) 1f else 0.45f }, focus = focus, sound = sound, onFocus = onFocus) { f -> app.hearth.skewer.firelight.FireWideButton(label, LocalFire.current, f, main = main, animate = LocalAnim.current) }
+/** The same on a screen whose controller buttons are not Compose's (over a game that starts, at the end of a build). */
+@Composable internal fun WideTap(label: String, main: Boolean = false, sound: FireSound? = FireSound.Select, run: () -> Unit) =
+    app.hearth.skewer.firelight.FireWideButton(label, LocalFire.current, false, Modifier.tapOnly { if (sound != null) FireSounds.play(sound); run() }, main = main, animate = LocalAnim.current)
+/** The round search at the end of the row. */
+@Composable internal fun WideSearch(label: String, sound: FireSound? = FireSound.Select, run: () -> Unit) =
+    Press(run, sound = sound) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.search, label, LocalFire.current, f, size = app.hearth.skewer.firelight.FireWideSpec.BUTTON, animate = LocalAnim.current) }
 /** Pushes what follows to the right end of a bar with touch buttons; beside hints the buttons stay together, the hints need the room. */
 @Composable internal fun RowScope.ToTheRight() { if (!hinted()) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
 /** A round button for a finger, beside a row or on a tile, as large as a finger needs around a circle of [size]; the controller has a button of its own for it and never stops here. */
@@ -226,10 +256,6 @@ private fun Modifier.outlined(pal: FirePal) = this.drawBehind {
         Box(Modifier.size(size).fireGlass(pal, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { app.hearth.skewer.firelight.FireIcon(icon, pal.text, size = 17.dp, label = label) }
     }
 }
-
-/** A button for a finger on a screen whose controller buttons are not Compose's (over a game that starts, at the end of a build). */
-@Composable internal fun Tap(label: String, style: app.hearth.skewer.firelight.FireButtonStyle, sound: FireSound? = FireSound.Select, run: () -> Unit) =
-    app.hearth.skewer.firelight.FireButton(label, LocalFire.current, false, Modifier.tapOnly { if (sound != null) FireSounds.play(sound); run() }, style = style, animate = LocalAnim.current)
 
 /** What a row or a tile can do, opened by its round button: a small menu beside it, the rest dimmed half. */
 internal class TouchMenu(val title: String, val entries: List<Pair<String, () -> Unit>>, val at: androidx.compose.ui.geometry.Rect)
@@ -244,7 +270,7 @@ internal class TouchMenu(val title: String, val entries: List<Pair<String, () ->
         var high by remember(m) { mutableStateOf(0.dp) }
         val left = with(d) { m.at.right.toDp() - w }.coerceIn(12.dp, (maxWidth - w - 12.dp).coerceAtLeast(12.dp))
         val below = with(d) { m.at.bottom.toDp() } + 6.dp
-        val top = if (below + high <= maxHeight - app.hearth.skewer.firelight.FireSpec.BAR) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(12.dp)
+        val top = if (below + high <= maxHeight - app.hearth.skewer.firelight.FireSpec.BAR) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(stripHigh() + 12.dp)
         Box(Modifier.offset(left, top).width(w).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             app.hearth.skewer.firelight.FirePopupMenu(pal) {
                 androidx.compose.foundation.text.BasicText(m.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), style = app.hearth.skewer.firelight.fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -257,6 +283,18 @@ internal class TouchMenu(val title: String, val entries: List<Pair<String, () ->
 @Composable fun upright(): Boolean = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
 /** 28 from the sides, 16 on compact screens. */
 @Composable fun side(): Dp = if (LocalConfiguration.current.screenWidthDp < 640) 16.dp else 28.dp
+
+/** How high the kit's strip beside the camera is ([FireCameraStrip]), 0 on a screen that is not held upright. Android's own bar is hidden (SystemBars). */
+@Composable internal fun stripHigh(): Dp {
+    if (!upright()) return 0.dp
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val top = WindowInsets.displayCutout.union(WindowInsets.statusBars).getTop(d)
+    return maxOf(24.dp, with(d) { top.toDp() })
+}
+/** What lies over a page, a window or a menu, keeps clear of that strip. */
+@Composable internal fun Modifier.underTop(): Modifier = if (upright()) this.padding(top = stripHigh()) else this.windowInsetsPadding(WindowInsets.statusBars)
+/** Held upright the first thing of every screen: the time and the battery beside the camera, and nowhere else. The strip holds the camera's room itself. */
+@Composable internal fun Strip(pal: FirePal = LocalFire.current) { if (upright()) { val t = clock(); app.hearth.skewer.firelight.FireCameraStrip(t.time, t.battery, pal) } }
 
 data class Clock(val time: String, val battery: Int?)
 
@@ -305,9 +343,9 @@ fun Screen(
     Box(modifier.fillMaxSize()) {
         FireBackdrop(pal, Modifier.fillMaxSize())
         background?.invoke(this)
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).fireClearOfCamera()) {
-            val t = clock()
-            FireHeader(side = side(), right = { right(); FireStatus(t.time, t.battery, headPal) }, left = head)
+        Column(Modifier.fillMaxSize().then(if (upright()) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)).windowInsetsPadding(WindowInsets.navigationBars).fireClearOfCamera()) {
+            Strip(headPal)
+            FireHeader(side = side(), right = { right(); Status(headPal) }, left = head)
             Column(Modifier.weight(1f).fillMaxWidth(), content = content)
             if (bar != null) bar() else SkewerBar(pal, hints, left = barLeft)
         }
@@ -323,13 +361,16 @@ fun Ground(background: (@Composable BoxScope.() -> Unit)? = null, over: @Composa
     Box(Modifier.fillMaxSize()) {
         FireBackdrop(pal, Modifier.fillMaxSize())
         background?.invoke(this)
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).fireClearOfCamera()) { content() }
+        Column(Modifier.fillMaxSize().then(if (upright()) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)).windowInsetsPadding(WindowInsets.navigationBars).fireClearOfCamera()) {
+            Strip()
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        }
         over()
     }
 }
 
-/** The clock and the battery for the kit's headers. */
-@Composable fun Status(pal: FirePal = LocalFire.current) { val t = clock(); FireStatus(t.time, t.battery, pal) }
+/** The clock and the battery for the kit's headers; held upright they stand in the [Strip] instead. */
+@Composable fun Status(pal: FirePal = LocalFire.current) { if (!upright()) { val t = clock(); FireStatus(t.time, t.battery, pal) } }
 
 /** What a page of Skewer does with the controller's buttons besides A and the D-pad. */
 class Keys(

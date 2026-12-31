@@ -221,9 +221,8 @@ internal fun KeySheet(title: String, sub: String, was: String, min: Int, max: In
             }
             if (upright()) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { side(Modifier.fillMaxWidth()); keys.Grid() }
             else Row(Modifier.padding(start = side(), end = side(), top = 14.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) { keys.Grid(); side(Modifier.weight(1f)) }
-            app.hearth.skewer.firelight.FireBottomBar(pal, if (!hinted()) emptyList() else app.hearth.skewer.firelight.fireInOrder(listOfNotNull(FireHint("A", "Type"), *keys.hints(t), if (t.length >= min) FireHint("Start", "Done", onClick = save) else null, FireHint("B", "Cancel", onClick = leave))), side = app.hearth.skewer.ui.side()) {
-                if (!hinted()) { Press(leave, sound = null) { f -> FireButton("Cancel", pal, f, animate = anim) }; ToTheRight(); Press(save, sound = null) { f -> FireButton("Done", pal, f, style = FireButtonStyle.Primary, animate = anim) } }
-            }
+            if (!hinted()) WideBar { WideAct("Cancel", sound = null, run = leave); WideAct("Done", main = true, sound = null, run = save) }
+            else app.hearth.skewer.firelight.FireBottomBar(pal, app.hearth.skewer.firelight.fireInOrder(listOfNotNull(FireHint("A", "Type", onClick = { Focused.click?.invoke() }), *keys.hints(t), if (t.length >= min) FireHint("Start", "Done", onClick = save) else null, FireHint("B", "Cancel", onClick = leave))), side = app.hearth.skewer.ui.side())
         }
     }
 }

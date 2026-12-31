@@ -128,6 +128,7 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
     Ground(over = { TouchMenuHost(menu) { menu = null } }) {
         PageFrame(
             Model.game?.name ?: m.game(), if (upright()) null else p.title, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, hints,
+            wide = if (hinted() || query.isEmpty()) null else ({ WideBar(end = { WideSearch("Search", sound = null, run = search) }) { WideAct("Show all") { query = "" } } }),
             barLeft = { if (query.isNotEmpty()) Press({ query = "" }) { f -> FireButton("Show all", pal, f, animate = anim) }
                 if (!hinted()) { ToTheRight(); Press(search, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) } } },
             tabs = {

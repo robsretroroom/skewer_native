@@ -85,7 +85,7 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
             // a small item at the left edge: the card begins where it does
             else -> (if (spot.left < maxWidth / 4 && spot.right - spot.left < w / 2) spot.left else spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
         }
-        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(8.dp, (room - high).coerceAtLeast(8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
+        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
                 if (back != null && !hinted()) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
                 if (s.skip != null) Press({ end() }, sound = FireSound.Back) { f -> FireButton(s.skip, pal, f, animate = anim) }

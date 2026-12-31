@@ -1,5 +1,7 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.firelight.fireLicenceParagraphs
+import app.hearth.skewer.firelight.fireLicenceText
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,19 +18,19 @@ import org.robolectric.annotation.Config
 class LicenceTextTest {
     private fun file(n: String) = File("src/skewer/res/raw/licence_$n.txt").readText()
     private fun words(s: String) = s.split(Regex("""\s+""")).filter { it.isNotEmpty() }
-    private fun lines(n: String) = licenceParagraphs(file(n)).flatMap { it.split("\n") }.map { it.trim() }
+    private fun lines(n: String) = fireLicenceParagraphs(file(n)).flatMap { it.split("\n") }.map { it.trim() }
     private fun begins(n: String, vararg s: String) { val l = lines(n); s.forEach { x -> assertTrue("$n: a line begins with $x", l.any { it.startsWith(x) }) } }
     private fun alone(n: String, vararg s: String) { val l = lines(n); s.forEach { x -> assertTrue("$n: $x has a line of its own", x in l) } }
     private fun joined(n: String, vararg s: String) { val l = lines(n); s.forEach { x -> assertTrue("$n: $x stands inside a line", l.any { x in it }) } }
 
     @Test fun everyLicenceKeepsItsWords() {
         val c = RuntimeEnvironment.getApplication()
-        val files = licences(c) { it }; val shown = licences(c)
+        val files = licences(c); val shown = files.map { it.copy(text = fireLicenceText(it.text)) }   // the kit's page joins them so
         assertTrue("${shown.size}", shown.size > 20); assertEquals(files.map { it.name }, shown.map { it.name })
         for ((a, b) in files.zip(shown)) { assertTrue(a.name, words(a.text).size > 100); assertEquals(a.name, words(a.text), words(b.text)); assertTrue("${a.name} is laid out", b.text.lines().size < a.text.lines().size) }
     }
     @Test fun aParagraphIsOneLine() {
-        assertEquals(listOf("  One two three.", "Four five"), licenceParagraphs("  One\ntwo  \n   three.\n\n \n\nFour\nfive\n")); assertEquals("One two\n\nThree", licenceText("One\ntwo\n\n\nThree\n"))
+        assertEquals(listOf("  One two three.", "Four five"), fireLicenceParagraphs("  One\ntwo  \n   three.\n\n \n\nFour\nfive\n")); assertEquals("One two\n\nThree", fireLicenceText("One\ntwo\n\n\nThree\n"))
         joined("gpl3", "designed to take away your freedom to share and change the works.  By contrast, the GNU General Public License is intended", "with two steps: (1) assert copyright")
         joined("notice", "(MIT, \"Copyright (c) 2026 EddizEge\" with the MIT permission notice in [LICENSE](../LICENSE)): `engine/gfx")
     }

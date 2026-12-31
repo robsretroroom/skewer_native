@@ -69,7 +69,9 @@ class StartShotsTest : Shots() {
 class TourShotsTest : Shots() {
     private val none = Runnable {}
     @Test fun history() { fill(); shot("history") { HistoryScreen(HistoryFacts(listOf(Finished("1", "Today", "Lanternfall", "Ready, in about 17 min", "14:02", true, none, none), Finished("2", "Today", "Moth Parade", "Stopped, an update is missing", "11:40", false, none, none), Finished("3", "Tuesday", "Night Ferry", "Ready, in about 12 min", "19:48", true, none, none)), none)) {} } }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun historyUp() { fill(); shot("up-row-history", w = 616, h = 1245) { HistoryScreen(HistoryFacts(listOf(Finished("1", "Today", "Lanternfall", "Ready, in about 17 min", "14:02", true, none, none), Finished("2", "Today", "Moth Parade", "Stopped, an update is missing", "11:40", false, none, none), Finished("3", "Tuesday", "Night Ferry", "Ready, in about 12 min", "19:48", true, none, none)), none)) {} } }
     @Test fun stopped() { fill(); shot("build-stopped") { StoppedScreen(StoppedFacts("Moth Parade", "The update 1.1.0 is missing. This game needs it.", 0, listOf("Add the update\u2026" to none, "Try again" to none, "Share the log" to none), none, none, none, true, true, false, none, none)) {} } }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun stoppedUp() { fill(); shot("up-row-stopped", w = 616, h = 1245) { StoppedScreen(StoppedFacts("Moth Parade", "The update 1.1.0 is missing. This game needs it.", 0, listOf("Add the update\u2026" to none, "Try again" to none, "Share the log" to none), none, none, none, true, true, false, none, none)) {} } }
     private fun card(i: Int) { fill(); shot("tour-${i + 1}", before = { SkewerTour.at = i; SkewerTour.on = true }) { HomeScreen(home) {} }; SkewerTour.on = false }
     @Test fun one() = card(0)
     @Test fun tabs() = card(1)
@@ -163,6 +165,7 @@ class RowsShotsTest : Shots() {
     @Test fun light() = shot("rows-light", app.hearth.skewer.firelight.FireMode.Light) { RowsPage(page("settings", "look", "Look and sound", tabs)) {} }
     @Test fun area() { fill(); Model.game = GameShotsTest.facts("Lanternfall"); shot("rows-area") { RowsPage(page("area", "options", "Game options", listOf("graphics" to "Picture and speed", "mods" to "Mods and cheats", "options" to "Game options", "controls" to "Controls", "help" to "Help"))) {} } }
     @Test fun keys() = shot("game-keys") { KeySheet("Name your boat", "", "Lampli", 1, 12, {}, {}, {}) }
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun keysUp() = shot("up-row-keys", w = 616, h = 1245) { KeySheet("Name your boat", "", "Lampli", 1, 12, {}, {}, {}) }
     @Test fun chips() {
         val v = object : View(activity) { override fun onDraw(c: android.graphics.Canvas) { c.drawColor(0xFF24485A.toInt()); app.hearth.skewer.SkewerChips.draw(c, activity, 622f, 40f, 1.5f, 1180f, true, arrayOf("D-pad", "Move"), arrayOf("L1", "R1", "Next"), arrayOf("L2", "R2", "Size"), arrayOf("X", "Hide"), arrayOf("Y", "Tools"), arrayOf("Start", "Done")) } }
         print("chips", v, 1245, 160)

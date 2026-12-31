@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,13 +92,10 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
         },
         right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOfNotNull(main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
-        barLeft = {
-            if (runs && !hinted()) Press(add, sound = null) { f -> FireButton("Add a game", pal, f, animate = anim) }
-            if (!upright()) {
-                Press({ b.setCharging.run() }) { f -> Switchy("While charging", b.charging, f) }
-                Press({ b.setOvernight.run() }) { f -> Switchy("Overnight", b.overnight, f) }
-            }
-        },
+        barLeft = { if (!upright()) Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) },
+        bar = if (hinted() || !runs) null else ({
+            WideBar(over = if (upright()) null else ({ Over { Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) } })) { WideAct("Add a game", sound = null, run = add) }
+        }),
     ) {
         if (!runs) { NothingOn(b, can, first, add); return@Screen }
         Column(Modifier.fillMaxSize().padding(horizontal = side() + (if (upright()) 0.dp else 8.dp)).padding(top = 2.dp)) {
@@ -187,6 +185,17 @@ private fun Step(name: String, text: String, done: Float, round: Boolean, runs: 
     }
 }
 
+/** When a build may run by itself: the two switches of the bar. */
+@Composable
+private fun Switches(charging: Boolean, overnight: Boolean, setCharging: Runnable, setOvernight: Runnable) {
+    Press({ setCharging.run() }) { f -> Switchy("While charging", charging, f) }
+    Press({ setOvernight.run() }) { f -> Switchy("Overnight", overnight, f) }
+}
+
+/** What stands in a line of its own above the large row. */
+@Composable
+private fun Over(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = side()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically, content = content)
+
 /** A switch as a pill in the bar: an ember and its name. */
 @Composable
 private fun Switchy(name: String, on: Boolean, focused: Boolean) {
@@ -267,13 +276,10 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
         },
         right = { Press({ s.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOf(FireHint("A", "Select"), FireHint("X", "Dismiss", onClick = drop), FireHint("B", "Back", onClick = back)),
-        barLeft = {
-            if (!hinted()) Press(drop, sound = null) { f -> FireButton("Dismiss", pal, f, animate = anim) }
-            if ((!upright() || !hinted()) && s.setCharging != null && s.setOvernight != null) {
-                Press({ s.setCharging.run() }) { f -> Switchy("While charging", s.charging, f) }
-                Press({ s.setOvernight.run() }) { f -> Switchy("Overnight", s.overnight, f) }
-            }
-        },
+        barLeft = { if (!upright() && s.setCharging != null && s.setOvernight != null) Switches(s.charging, s.overnight, s.setCharging, s.setOvernight) },
+        bar = if (hinted()) null else ({
+            WideBar(over = if (s.setCharging == null || s.setOvernight == null) null else ({ Over { Switches(s.charging, s.overnight, s.setCharging, s.setOvernight) } })) { WideAct("Dismiss", sound = null, run = drop) }
+        }),
     ) {
         val names = listOf("Your copy", "Code", "Shaders")
         Beside(false, "Build stopped", s.name, s.why, {
@@ -304,7 +310,8 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
             BasicText("Finished builds", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1)
         },
         hints = listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
-        barLeft = { if (h.list.size > 1 && (!upright() || !hinted())) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
+        barLeft = { if (h.list.size > 1 && !upright()) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
+        bar = if (hinted() || h.list.size < 2) null else ({ WideBar { WideAct("Clear all") { clear = true } } }),
         over = {
             if (clear) Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", { clear = false; h.list.forEach { it.remove.run() } }) { back() }
         },

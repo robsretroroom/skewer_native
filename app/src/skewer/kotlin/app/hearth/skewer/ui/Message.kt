@@ -37,7 +37,7 @@ object SkewerMessage {
     internal fun Host(scope: BoxScope) = with(scope) {
         val m = now
         LaunchedEffect(m) { if (m != null) { delay(m.ms); if (now === m) now = null } }
-        if (m != null) FireMessage(m.text, LocalFire.current, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR + 12.dp), ok = m.ok)
+        if (m != null) FireMessage(m.text, LocalFire.current, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = maxOf(FireSpec.BAR, wideHigh) + 12.dp), ok = m.ok)
     }
 
     /** Over a running game, for five seconds; without a sound, which would lie over the game's. */
