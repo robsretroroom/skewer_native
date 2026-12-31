@@ -14,9 +14,9 @@ Remove this section when the version is out. Commits without `[skip ci]` start t
 - Were there already: the menu's soft fade, the focus on the row that was left, "Screenshot" and "Go back to a save" always on the tab Game.
 
 **Half done:**
-- `eacfbea6a`, compiled, never run: fixes for the 13 failures below, in `Tour.kt`, `Room.kt`, `ReachTest.kt`, `LicenceTextTest.kt`, `MenusTest.kt`, `QuickReachTest.kt`.
-- The commit after it, point 12, brightness, never run: `skewer/java/app/hearth/skewer/GameBrightness.java`, `SidePanel.display()`, `CompanionPage.java`,
-  `BrightnessTest.kt`. The app's code compiled; the last correction in the test wasn't compiled any more.
+- `eacfbea6a`, compiled, result not seen yet: fixes for the 13 failures below, in `Tour.kt`, `Room.kt`, `ReachTest.kt`, `LicenceTextTest.kt`, `MenusTest.kt`, `QuickReachTest.kt`.
+- `7ff52a7fc`, point 12, brightness, compiled, a commit of its own: `skewer/java/app/hearth/skewer/GameBrightness.java`, `SidePanel.display()`, `CompanionPage.java`,
+  `BrightnessTest.kt`. Its result wasn't seen yet.
 
 **Tests:** the last full run (`c7b5123a3`): 336 tests, 13 failed. Both walks passed; the app and the emulator didn't run. What failed, and why:
 - `LicenceTextTest` (2): expected the drawn lines that the kit now takes out.
@@ -26,7 +26,8 @@ Remove this section when the version is out. Commits without `[skip ci]` start t
 - The menu pictures of a game (`menu-game-*`) showed no focus. Cause as far as known: the test's window opened in touch mode. Look at them again.
 
 **Left:**
-1. Run everything, then look at every changed picture. None of them is saved in `app/src/skewer/pictures` yet, and they have to come from a new run.
+1. The run 52976449050 on GitHub tests `7ff52a7fc`, so all of the code; it was still going at the handover. Read its log first instead of
+   starting a new one: `bash app/src/skewer/ci/wait.sh <log>` waits for the newest run. Then look at every changed picture. None of them is saved in `app/src/skewer/pictures` yet, and they come from that run.
 2. `CHANGES.md` for rc15: three points for the update window first, "Firelight kit 42", installs over rc14, keep "Known".
 3. A run with `[apk]`, this page, then the release and its checks as in `AGENTS.md`, and the report.
 
