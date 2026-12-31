@@ -2,7 +2,7 @@
 
 31 December 2026. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc14**, a pre-release, tag `v0.3.0-rc14`, kit 41 (`d5612c8`). Based on Peanuts Native 0.2.3.
+**Newest test version: 0.3.0-rc14**, a pre-release, tag `v0.3.0-rc14`, commit `4b7bc608b`, kit 41 (`d5612c8`). Based on Peanuts Native 0.2.3.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
