@@ -95,10 +95,11 @@ class TourShotsTest : Shots() {
     }
     /** "Back" from the second card on, "Skip tour" only by touch, and "Next" at the right edge of the card. */
     private fun buttons(name: String, v: View, touch: Boolean) {
-        val all = listOfNotNull("Back", if (touch) "Skip tour" else null, "Next").map { n -> Room.box(v, n) ?: throw AssertionError("$name: no \"$n\" in ${Room.texts(v)}") }
-        if (!touch) assertTrue("$name: no \"Skip tour\" on the card", "Skip tour" !in Room.texts(v).filter { t -> Room.box(v, t)!!.bottom < v.height - 56 * 1.5f * app.hearth.skewer.SkewerScale.of(activity) })
-        for ((x, y) in all.zipWithNext()) assertTrue("$name: in this order: $all", x.right < y.left && kotlin.math.abs(x.top - y.top) < 1.5f)
         val one = 1.5f * app.hearth.skewer.SkewerScale.of(activity)
+        val bar = v.height - 56 * one   // the hints there have the same words
+        val all = listOfNotNull("Back", if (touch) "Skip tour" else null, "Next").map { n -> Room.box(v, n, bar) ?: throw AssertionError("$name: no \"$n\" in ${Room.texts(v)}") }
+        if (!touch) assertEquals("$name: no \"Skip tour\" on the card", null, Room.box(v, "Skip tour", bar))
+        for ((x, y) in all.zipWithNext()) assertTrue("$name: in this order: $all", x.right < y.left && kotlin.math.abs(x.top - y.top) < 1.5f)
         val left = Room.box(v, SkewerTour.steps(true, touch, touch, {}, {})[SkewerTour.at].title)!!.left   // the card's words begin 22 from its edge, and "Next" ends 22 from the other
         val wide = minOf(400f * one, v.width - 32 * one)
         assertEquals("$name: \"Next\" at the right edge", left + wide - 44 * one, all.last().right, 2f)

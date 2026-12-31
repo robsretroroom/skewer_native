@@ -69,8 +69,8 @@ object Room {
     }
 
     /** Where these words stand, by the button round them; null when they do not show. */
-    fun box(v: View, text: String): android.graphics.RectF? {
-        val n = nodes(v).lastOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true } ?: return null
+    fun box(v: View, text: String, above: Float = Float.MAX_VALUE): android.graphics.RectF? {
+        val n = nodes(v).lastOrNull { it.positionInRoot.y < above && it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true } ?: return null
         val b = (sequenceOf(n) + n.ups()).firstOrNull { SemanticsActions.OnClick in it.config } ?: n
         return b.positionInRoot.let { android.graphics.RectF(it.x, it.y, it.x + b.size.width, it.y + b.size.height) }
     }
