@@ -29,6 +29,19 @@ class LicenceTextTest {
         assertTrue("${shown.size}", shown.size > 20); assertEquals(files.map { it.name }, shown.map { it.name })
         for ((a, b) in files.zip(shown)) { assertTrue(a.name, words(a.text).size > 100); assertEquals(a.name, words(a.text), words(b.text)); assertTrue("${a.name} is laid out", b.text.lines().size < a.text.lines().size) }
     }
+    /** Lines made only of dashes or equals signs go, with an empty line in their place; nothing else does. */
+    @Test fun noLinesOfDashes() {
+        val rule = Regex("""\s*[-=]{5,}\s*""")
+        for (n in listOf("gpl3", "apache2", "ofl", "notice")) {
+            val was = file(n).split("\n"); val now = withoutRules(file(n)).split("\n")
+            assertEquals(n, was.size, now.size)
+            for ((a, b) in was.zip(now)) assertEquals(n, if (rule.matches(a)) "" else a, b)
+        }
+        assertEquals(2, file("ofl").lines().count { rule.matches(it) })
+        for (l in licences(RuntimeEnvironment.getApplication())) assertFalse(l.name, fireLicenceText(l.text).lines().any { rule.matches(it) })
+        assertEquals("One\n\nTwo", fireLicenceText(withoutRules("One\n=====\nTwo")))
+        val kept = "----\n- one\n|-----|-----|\na ----- b\n* -----\n"; assertEquals(kept, withoutRules(kept))
+    }
     @Test fun aParagraphIsOneLine() {
         assertEquals(listOf("  One two three.", "Four five"), fireLicenceParagraphs("  One\ntwo  \n   three.\n\n \n\nFour\nfive\n")); assertEquals("One two\n\nThree", fireLicenceText("One\ntwo\n\n\nThree\n"))
         joined("gpl3", "designed to take away your freedom to share and change the works.  By contrast, the GNU General Public License is intended", "with two steps: (1) assert copyright")

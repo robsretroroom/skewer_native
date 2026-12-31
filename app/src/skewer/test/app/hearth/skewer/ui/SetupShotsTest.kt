@@ -39,13 +39,15 @@ class SetupShotsTest : Shots() {
         prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom"); putBoolean("follow_hearth", false) }
         val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { Covered(activity) { SetupScreen(some(hearth = roms, games = emptyList(), n = 0).also { it.backup = SetupBackup("26 Dec 2026, 18:04", false) {} }, {}, 0) }; PopupHost(activity) {} } }
         shot("setup-backup", content = page)
-        BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0); shot("setup-backup-question", content = page)
+        BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0); shot("setup-backup-question", look = noHints, content = page)
         Popups.open.clear()
         prefs { putBoolean("follow_hearth", true); putBoolean("print_swapped", false) }
         shot("setup-backup-restored") { SetupScreen(some(hearth = roms, games = emptyList(), n = 0).also { it.backup = SetupBackup("26 Dec 2026, 18:04", true) {} }, {}, 0) }
         prefs { clear() }
         used.value = false
     }
+    /** A window over the setup has no hints, one over a page that the setup opened has them. */
+    private val noHints: (android.view.View) -> Unit = { v -> assertTrue("a window", Room.windows(v).isNotEmpty()); assertEquals("no hints", emptyList<String>(), Room.labels(v).filter { ", " in it }); assertTrue("the setup's buttons stay", "Next" in Room.texts(v)) }
     /** Set by hand in the setup: only that stays when a backup is restored (SkewerBackupTest.restoredInTheSetup). */
     @Test fun byHand() {
         val m = app.hearth.skewer.SetupMarks
@@ -102,7 +104,7 @@ class SetupShotsTest : Shots() {
         shot("setup-done-nothing") { SetupScreen(some(access = false, keys = false, firmware = false, games = emptyList(), n = 0), {}, 4) }
         shot("setup-done-built") { SetupScreen(some().also { it.open = 0 }, {}, 4) }
     }
-    /** With a controller: the row on the first step, the question for the button and the one for its letter; and the whole first step with Hearth. */
+    /** With a controller: the card on the first step (a row below Hearth's), the question for the button and the one for its letter; and the whole first step with Hearth. */
     @Suppress("UNCHECKED_CAST")
     @Test fun confirm() {
         val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
@@ -110,9 +112,9 @@ class SetupShotsTest : Shots() {
         val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { Covered(activity) { SetupScreen(some(access = true), {}, 0) }; PopupHost(activity) {} } }
         shot("setup-confirm-row", content = page)
         app.hearth.skewer.SkewerLook.setPrinted(activity, "A"); shot("setup-confirm-learned", content = page); prefs { clear() }
-        ConfirmAsk.learn(activity); shot("setup-confirm-press", content = page)
+        ConfirmAsk.learn(activity); shot("setup-confirm-press", look = noHints, content = page)
         Popups.open.clear()
-        ConfirmAsk.letter(activity); shot("setup-confirm-letter", content = page)
+        ConfirmAsk.letter(activity); shot("setup-confirm-letter", look = noHints, content = page)
         Popups.open.clear()
         prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom") }
         shot("setup-hearth-all") { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }

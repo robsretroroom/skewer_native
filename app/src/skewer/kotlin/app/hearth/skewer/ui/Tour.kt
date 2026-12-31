@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -24,6 +25,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,9 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
     val skip = { FireSounds.play(FireSound.Back); end() }
     val next: () -> Unit = { if (at == steps.lastIndex) { end(); s.done?.invoke() } else go(at + 1) }
     val menu = s.menu?.takeIf { hinted() }?.let { run -> { FireSounds.play(FireSound.Select); end(); run() } }
+    // with a controller Start skips it, as the hints say; a finger has a button for that
+    val c = LocalContext.current
+    val touch = !app.hearth.skewer.firelight.fireControllerInUse(SkewerLook.controller(c))
     SideEffect { setKeys(Keys(b = back ?: {}, start = menu ?: skip)) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         LaunchedEffect(at) { first.take() }
@@ -87,8 +92,9 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
         }
         Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
-                if (back != null && !hinted()) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
-                if (s.skip != null) Press({ end() }, sound = FireSound.Back) { f -> FireButton(s.skip, pal, f, animate = anim) }
+                if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, animate = anim) }
+                if (s.skip != null && touch) Press({ end() }, sound = FireSound.Back) { f -> FireButton(s.skip, pal, f, animate = anim) }
+                Spacer(Modifier.weight(1f))
                 Press(next, focus = first) { f -> FireButton(s.next, pal, f, style = FireButtonStyle.Primary, animate = anim) }
             }
         }

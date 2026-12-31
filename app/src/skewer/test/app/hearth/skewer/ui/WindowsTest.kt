@@ -48,6 +48,22 @@ open class WindowsTest : Shots() {
         assertEquals(wrong.joinToString("\n"), 0, wrong.size)
     }
 
+    /** Nothing but Close: that is what A does, also from its text, and the only hint. With rows A still selects. */
+    @Test fun close() {
+        keysOnly(); app.hearth.skewer.SkewerLook.controller(activity, app.hearth.skewer.firelight.FireControllerMode.On.ordinal)
+        fun hints(v: View) = Room.labels(v).filter { ", " in it }
+        for ((rows, said) in listOf(listOf(text(120)) to listOf("Close"), listOf(text(1200)) to listOf("Close"), listOf(row(0)) to listOf("Select", "Back"))) {
+            var shut = 0
+            Popups.open(Popup(activity, { PopupFacts("What\u2019s new", rows, listOf(PopupButton("Close", true, true, false) { shut++ }), -1) }) {})
+            shot("windows-${pic}close", w = w, h = h, keep = false, look = { v ->
+                assertEquals(said, hints(v).map { it.substringAfter(", ") })
+                if (said.size == 1) { Focused.click!!.invoke(); assertEquals("A closes it", 1, shut) }
+            }) { Box { PopupHost(activity) {} } }
+            Popups.open.clear()
+        }
+        app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
+    }
+
     /** Several can be chosen: A changes a row and the window stays, Start is Done, and the number stands beside the buttons. */
     @Test fun several() {
         keysOnly()   // before the screen is there: a controller is in use

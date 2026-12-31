@@ -202,7 +202,10 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main   // careful: Cancel first
     SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
     // Peanuts asks for a button there, or only a finger answers: then no button of the controller has a word
-    val hints = if (p.waits || p.plain) emptyList() else listOfNotNull(
+    // a window to read, with nothing but Close: A closes it wherever the focus is
+    val shut = f.buttons.singleOrNull()?.takeIf { it.label == "Close" && body.none { x -> x.stops } }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val hints = if (p.waits || p.plain) emptyList() else if (shut != null) listOf(FireHint("A", "Close", onClick = { shut.run.run() })) else listOfNotNull(
         FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = cancel),
         f.buttons.lastOrNull { it.main && it.enabled }?.takeIf { f.several }?.let { b -> FireHint("Start", b.label, onClick = { FireSounds.play(FireSound.Select); b.run.run() }) },
     )
@@ -220,7 +223,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                         val ends: @Composable (Boolean) -> Unit = { on -> FireScrollEnds(on, x === stops.first(), x === stops.last(), state, anim) }
                         when (x.kind) {
                             PageItem.HEAD -> FireSettingGroup(x.title, pal)
-                            PageItem.TEXT -> Press({}, sound = null, onFocus = { p.at = x.title }, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
+                            PageItem.TEXT -> Press({ if (!view.isInTouchMode) shut?.run?.run() }, sound = null, onFocus = { p.at = x.title }, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
                             PageItem.PROGRESS -> Progress(x.item)
                             PageItem.PICTURE -> Drawing(x.item, Modifier.fillMaxWidth().heightIn(max = 220.dp))
                             else -> ItemRow(x, if (x === first && button == null) start else null, { if (x.kind == PageItem.FIELD) typing = x.item else { x.item.press(); f = p.read.get() } }, { f = p.read.get() }, ends) { p.at = x.title }
@@ -248,14 +251,18 @@ internal fun Covered(a: Activity, page: @Composable () -> Unit) = androidx.compo
 /** Whether a window lies over this page: its bar then belongs to the window. */
 internal val LocalCovered = androidx.compose.runtime.compositionLocalOf { false }
 
-/** Where a window stands: over the dimmed page, in the middle of what the hint bar leaves, so it never reaches into the bar; a tap beside it closes it. [hints] are the window's own. */
+/** Whether a window here lies right over the setup, not over a page that the setup opened. */
+@Composable
+private fun overSetup(): Boolean { val a = activityOf(androidx.compose.ui.platform.LocalContext.current); return a != null && setupOf === a && Popups.open.none { it.owner === a && it.whole } }
+
+/** Where a window stands: over the dimmed page, in the middle of what the hint bar leaves, so it never reaches into the bar; a tap beside it closes it. [hints] are the window's own; over the setup there are none, as it has none itself. */
 @Composable
 internal fun WindowPlace(beside: () -> Unit, hints: List<FireHint>, card: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val pal = LocalFire.current
     Box(Modifier.fillMaxSize()) {
         FireScrim(pal, Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, null, onClick = beside))
         Box(Modifier.fillMaxSize().underTop().windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR), content = card)
-        Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) { SkewerBar(pal, hints) }
+        Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) { SkewerBar(pal, if (overSetup()) emptyList() else hints) }
     }
 }
 
@@ -305,7 +312,7 @@ internal object ViewWindow {
     }
 }
 
-private fun activityOf(c: android.content.Context): Activity? {
+internal fun activityOf(c: android.content.Context): Activity? {
     var x: android.content.Context? = c
     while (x is android.content.ContextWrapper && x !is Activity) x = x.baseContext
     return x as? Activity

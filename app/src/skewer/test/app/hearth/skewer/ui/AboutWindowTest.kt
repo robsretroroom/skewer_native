@@ -39,6 +39,7 @@ open class AboutWindowTest : Shots() {
                 assertEquals("Close", p.at)
                 val all = Room.texts(v).joinToString("\n")
                 for (x in listOf("Version " + version(), "Based on Peanuts Native ${java.io.File("../VERSION").readText().trim()} by igawa6, davdxpx and contributors.", "Menu by davdxpx, design by Rob\u2019s Retro Room", "GPL 3.0")) assertTrue("$x in $all", x in all)
+                val hints = Room.labels(v).filter { ", " in it }; assertTrue("only Close: $hints", hints.all { it.endsWith(", Close") } && (narrow || hints.size == 1))
                 assertTrue("no button is squashed", Room.squashed(v).isEmpty())
                 keys!!.b!!.invoke(); assertTrue("B closes it", Popups.top(activity) == null)
             }) { Box { PopupHost(activity) { keys = it } } }
