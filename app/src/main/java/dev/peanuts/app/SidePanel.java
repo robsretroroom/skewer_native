@@ -65,7 +65,7 @@ final class SidePanel extends FrameLayout {
 
     // The ids of the rows a rebuild gives the focus back to (restyle)
     private static final int ID_SIZE = 5000, ID_TEXT = 5001, ID_LAYOUT = 5002, ID_RATE = 5010, ID_OWN = 5011, ID_CONSOLE = 5012, ID_RES = 5013, ID_RES_PRESET = 5014, ID_UP = 5015, ID_SHARP = 5016,
-            ID_DRS = 5017, ID_FG = 5018, ID_FG_TARGET = 5019, ID_OVERLAY = 5020, ID_LINES = 5021, ID_LOOK = 5022, ID_FIT = 5023, ID_PICTURE = 5024, ID_PLACE = 5025, ID_CRT = 5026,
+            ID_DRS = 5017, ID_FG = 5018, ID_FG_TARGET = 5019, ID_OVERLAY = 5020, ID_LINES = 5021, ID_LOOK = 5022, ID_FIT = 5023, ID_PICTURE = 5024, ID_PLACE = 5025, ID_CRT = 5026, ID_BRIGHT = 5027,
             ID_MAP = 5030, ID_ONE = 5031, ID_TOUCH = 5032, ID_OPT_GROUP = 6000 /* 16 at most */, ID_OPT = 6300 /* the restart options by place (6300-6399) */;
 
     SidePanel(Activity a, Rows rows) {
@@ -735,6 +735,10 @@ final class SidePanel extends FrameLayout {
     private void display() {
         String g = game();
         dev.peanuts.ingame.Cards k = cards();
+        k.section("This device");   // Skewer: this game's window alone, never saved
+        k.slider(ID_BRIGHT, "sun", "Brightness", "Only while this game runs. Android's own brightness stays as it is.", app.hearth.skewer.GameBrightness.STEPS,
+                app.hearth.skewer.GameBrightness.step(act), app.hearth.skewer.GameBrightness::words, i -> app.hearth.skewer.GameBrightness.set(act, i))
+                .restores(() -> app.hearth.skewer.GameBrightness.was(act));
         k.section("Overlay");
         String[] help = {"No numbers over the game.", "The frame rate and its graph.", "Adds heat, power and battery.", "Everything, with GPU, CPU and memory.", "Pick each line yourself."};
         int level = dev.peanuts.overlay.HudSettings.level(act);

@@ -79,6 +79,7 @@ final class CompanionPage {
             // instead of sitting at full while the main screen dims; off, the window sets none, so the panel keeps the brightness Android gives it
             if (dev.peanuts.PeanutsPrefs.companionBrightness(getContext())) {
                 applyBrightness(systemBrightness());
+                app.hearth.skewer.GameBrightness.follow(followsGame);   // Skewer: the quick menu's slider
                 brightnessObserver = new android.database.ContentObserver(ui) {
                     @Override public void onChange(boolean selfChange) { applyBrightness(systemBrightness()); }
                 };
@@ -126,6 +127,7 @@ final class CompanionPage {
     }
 
     private android.database.ContentObserver brightnessObserver;
+    private final Runnable followsGame = () -> { if (brightnessObserver != null) applyBrightness(systemBrightness()); };
 
     private String crtKey;   // the look and sizes last set on the page (CompanionCrt); null: set it again
 
@@ -142,6 +144,7 @@ final class CompanionPage {
 
     /** The system brightness as a window brightness: none (follow) in automatic mode, else the manual level over the panel's own full scale */
     private float systemBrightness() {
+        if (app.hearth.skewer.GameBrightness.own() >= 0) return app.hearth.skewer.GameBrightness.own();   // Skewer: the quick menu's slider is used in this game
         try {
             android.content.ContentResolver r = getContext().getContentResolver();
             boolean auto = android.provider.Settings.System.getInt(r, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
