@@ -50,6 +50,7 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
 
     /** The library's own activity, as in the app: the menu asks through it whether the game knows amiibo, and this one does. */
     @org.junit.Before fun library() {
+        keysOnly()   // before the window is made
         dev.peanuts.amiibo.AmiiboStand.seen(activity.filesDir, id)
         SkewerPages::class.java.getDeclaredField("layer").apply { isAccessible = true }.set(null, Layer(activity, { "" }) {})
     }
@@ -63,6 +64,7 @@ abstract class ReachBase(private val w: Int, private val h: Int) : Shots() {
         val found = LinkedHashSet<String>()
         fill(); view(view); SkewerLook.prefs(activity).edit().putBoolean("game_page_first", first).commit()
         Model.home(games().map { g -> if (g.name != name) (if (g.kind == 2) HomeGame(g.id, g.name, "Ready", 0, -1, false, 0, 0, null, true, acts) else g) else HomeGame(id, g.name, "", kind, if (kind == 2) 40 else -1, false, if (at == "continue") System.currentTimeMillis() else 0, 0, null, listed, acts) }, false, true, listOf("/storage/games"), false, null)
+        Model.icons[id] = picture(name); Model.details[id] = Model.details.getValue(name)
         HomeState.at = at
         if (search) { HomeState.words = "bram"; HomeState.search = true }
         if (pad) Hand.pressed(android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_BUTTON_A)) else Hand.touched()
