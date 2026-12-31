@@ -488,6 +488,8 @@ internal fun PageFrame(title: String, sub: String?, backOn: Boolean, back: Modif
     }
 }
 
+/** Whether what has the focus stands in the list at [p]; a button of the bar below it doesn't, however near it is. */
+private fun within(p: androidx.compose.ui.layout.LayoutCoordinates, c: androidx.compose.ui.layout.LayoutCoordinates) = generateSequence(c) { it.parentCoordinates }.any { it === p }
 /** Lets the walk test see whether the row with the focus stands clear of this list's fade; [above] and [below]: how much more of the list lies there. */
 @Composable
 internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
@@ -495,7 +497,7 @@ internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
     return this.onGloballyPositioned { p ->
         RowsState.fade = {
             val c = Focused.place
-            if (!p.isAttached || c == null || !c.isAttached || !RowsState.held) null else {
+            if (!p.isAttached || c == null || !c.isAttached || !RowsState.held || !within(p, c)) null else {
                 val b = p.localBoundingBoxOf(c, clipBounds = false); val high = p.size.height
                 if (b.center.x !in 0f..p.size.width.toFloat() || b.center.y < 0 && above() == 0 || b.center.y > high && below() == 0 || b.height + 2 * reach > high) null
                 else if (b.top < minOf(reach, above().toFloat()) - 1f || high - b.bottom < minOf(reach, below().toFloat()) - 1f) "from ${b.top} to ${b.bottom} of $high, ${above()} above, ${below()} below" else null
@@ -506,7 +508,7 @@ internal fun Modifier.watched(above: () -> Int, below: () -> Int): Modifier {
 /** How far the list at [p] has to scroll so that the row with the focus stands clear of its ends; 0 when it does, or when the focus is elsewhere. */
 private fun outOfSight(p: androidx.compose.ui.layout.LayoutCoordinates?, air: Float): Float {
     val c = Focused.place
-    if (p == null || c == null || !p.isAttached || !c.isAttached || !RowsState.held) return 0f
+    if (p == null || c == null || !p.isAttached || !c.isAttached || !RowsState.held || !within(p, c)) return 0f
     val b = p.localBoundingBoxOf(c, clipBounds = false)
     return if (b.center.x !in 0f..p.size.width.toFloat() || b.height <= 0f) 0f else app.hearth.skewer.firelight.fireAirScroll(b.top, b.height, p.size.height.toFloat(), air)
 }

@@ -148,7 +148,7 @@ class MenusTest : Shots() {
     }
 }
 
-/** The tour of the library on every shape of screen: what each card has, that Start only ends it, and that it never covers what it points at. */
+/** The tour of the library on every shape of screen: what each card has, that Start only ends it, and that it never covers what it points at, but for "One game" on a square screen: Paul chose the usual card there, over the cover's upper part. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
@@ -173,7 +173,10 @@ class TourFormsTest : Shots() {
                     val count = Room.box(v, "${i + 1} OF ${steps.size}")!!; val next = Room.box(v, steps[i].next, bar)!!
                     val card = android.graphics.RectF(count.left - 22 * one, count.top - 22 * one, next.right + 22 * one, next.bottom + 22 * one)
                     assertTrue("$what: on the screen, $card of $w x $h", card.left >= 0 && card.top >= 0 && card.right <= w + 1 && card.bottom <= h)
-                    tourSpots[steps[i].target]?.let { t -> assertFalse("$what: the card $card covers $t", card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1) }
+                    tourSpots[steps[i].target]?.let { t -> if (form == "square" && steps[i].target == "game") {
+                        assertEquals("$what: as wide as every card", minOf(400f * one, w - 32 * one), card.width(), 2f)
+                        assertTrue("$what: the game's name stays in sight, the card ends at ${card.bottom}, the game at ${t.bottom}", card.bottom < t.top + (t.bottom - t.top) * 0.72f)
+                    } else assertFalse("$what: the card $card covers $t", card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1) }
                     assertEquals("$what: nothing is cut", emptyList<String>(), listOf(steps[i].title, steps[i].next, "Back", "Skip tour").filter { it in Room.cut(v) })
                     if (i > 0) { keys.b!!.invoke(); settle(300); assertEquals(what, i - 1, SkewerTour.at) }
                     keys.start!!.invoke(); settle(300); assertFalse("$what: Start ends it, also after going back a card", SkewerTour.on); assertFalse("$what: and opens nothing", HomeState.start)

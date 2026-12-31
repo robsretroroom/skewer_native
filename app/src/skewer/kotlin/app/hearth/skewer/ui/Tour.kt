@@ -74,26 +74,21 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
     BoxWithConstraints(Modifier.fillMaxSize()) {
         LaunchedEffect(at) { first.take() }
         FireTourVeil(pal, target, s.corner, hole = if (s.row) FireTourSpec.HOLE_ROW else FireTourSpec.HOLE)
-        val full = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp)
+        val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp)
         var high by remember { mutableStateOf(230.dp) }
-        var fullHigh by remember(at) { mutableStateOf<Dp?>(null) }
         val room = maxHeight - FireSpec.BAR - 12.dp
         val gap = 12.dp + FireTourSpec.HOLE
         val spot = if (target == null) null else with(d) { androidx.compose.ui.unit.DpRect(target.left.toDp(), target.top.toDp(), target.right.toDp(), target.bottom.toDp()) }
-        // a square screen has no room for the whole width over, under or beside a cover: the card is then as wide as the room right of it, and never covers it
-        val beside = if (spot == null) 0.dp else maxWidth - 8.dp - spot.right - gap
-        val narrow = spot != null && beside >= 240.dp && beside < full && fullHigh?.let { h -> spot.top - gap - h < stripHigh() + 8.dp && spot.bottom + gap + h > room } == true
-        val w = if (narrow) beside else full
         // beside the item where there is room: right of it, left of it, under it, over it
         val (x, y) = when {
             spot == null -> (maxWidth - w) / 2 to ((room - high) / 2)
             spot.right + gap + w <= maxWidth - 8.dp && spot.bottom - spot.top > 60.dp -> spot.right + gap to (if (spot.bottom - spot.top > 60.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
             spot.left - gap - w >= 4.dp && spot.left > maxWidth / 2 && spot.top > 60.dp || spot.left - gap - w >= 4.dp && spot.bottom - spot.top > 200.dp -> spot.left - gap - w to (if (spot.bottom - spot.top > 200.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
             spot.bottom + gap + high <= room -> (if (spot.right > maxWidth * 0.7f) spot.right - w else spot.left) to spot.bottom + gap
-            // a small item at the left edge: the card begins where it does
+            // a small item at the left edge: the card begins where it does. A square screen has no room for it over a game: it then lies over the cover's upper part (Paul's choice)
             else -> (if (spot.left < maxWidth / 4 && spot.right - spot.left < w / 2) spot.left else spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
         }
-        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() }; if (!narrow) fullHigh = high }) {
+        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
                 TourButtons(Modifier.weight(1f)) {
                     if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, style = FireButtonStyle.Quiet, animate = anim) }

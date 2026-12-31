@@ -9,10 +9,11 @@ A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit 42. Ex
 - "Look for new games" is the one name for it, no longer "Rescan".
 - In the quick menu, "Screenshot" and "Go back to a save" are only on the first tab.
 - Closing: "Press B again to close Skewer" after B, "Go back again to close Skewer" after Android's back. Any other press takes the message away.
-- Tours: Start only skips the tour. On a square screen the card no longer covers the game it explains.
+- Tours: Start only skips the tour.
 - Setup: clearer words for "Confirm button", and even spaces between the cards.
 - L1 and R1, and L2 and R2, can each be tapped in the hints at the bottom.
 - The search has more room on a square screen.
+- "Check this device": the list no longer moves by itself when the results come in.
 
 ## Known
 - From Hearth the picture can still go dark for a moment when a game starts.
