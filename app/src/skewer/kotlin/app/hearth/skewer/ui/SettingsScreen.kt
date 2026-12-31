@@ -58,7 +58,8 @@ import app.hearth.skewer.firelight.markOnFocus
 
 interface SettingsActions { fun open(key: String); fun search(words: String): List<PageItem>; fun back() }
 
-internal object SettingsState { var at = 0; var search by androidx.compose.runtime.mutableStateOf(false) }
+/** [last]: the card of the page that was open last, however it was opened, until Skewer is closed. */
+internal object SettingsState { var last = ""; var search by androidx.compose.runtime.mutableStateOf(false) }
 
 private fun iconOf(key: String): List<String> = when (key) {
     "library" -> FireIcons.folder
@@ -87,14 +88,15 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val back = { FireSounds.play(FireSound.Back); actions.back() }
+    val at = cards.indexOfFirst { it.key == SettingsState.last }.coerceAtLeast(0)
     // from the cards L1 and R1 open the page that was open last, as in Hearth
-    val turn = { cards.getOrNull(SettingsState.at)?.let { FireSounds.play(FireSound.Tab); actions.open(it.key) }; Unit }
+    val turn = { cards.getOrNull(at)?.let { FireSounds.play(FireSound.Tab); actions.open(it.key) }; Unit }
     SideEffect { setKeys(Keys(y = { FireSounds.play(FireSound.Select); SettingsState.search = true }, b = back, l1 = turn, r1 = turn)) }
     val spots = remember(cards.size) { List(cards.size) { FocusRequester() } }
     var on by remember { mutableStateOf(-1) }
     var backOn by remember { mutableStateOf(false) }
     val state = androidx.compose.foundation.rememberScrollState()
-    LaunchedEffect(cards.size) { spots.getOrNull(SettingsState.at)?.take() }
+    LaunchedEffect(cards.size) { spots.getOrNull(at)?.take() }
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 800) 3 else 2
     FireScrollEnds(on in 0 until columns, true, false, state, anim)
     FireScrollEnds(on >= (cards.size - 1) / columns * columns && on >= 0, false, true, state, anim)
@@ -102,10 +104,10 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     Ground {
         FireSettingsHome(
             FireApp.Skewer, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
-            hints = shownHints(listOfNotNull(FireHint("A", "Open"), FireHint("Y", "Search", onClick = { SettingsState.search = true }), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onClick = turn))),
+            hints = shownHints(listOfNotNull(FireHint("A", "Open"), FireHint("Y", "Search", onClick = { SettingsState.search = true }), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onFirst = turn, onClick = turn))),
             // the left of the bar belongs to the library's own button (the guide): beside the hints the search is one of them
             barLeft = { if (!hinted()) androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } } },
-            cardModifier = { i -> Modifier.pressed({ SettingsState.at = i; actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) { on = i; SettingsState.at = i } else if (on == i) on = -1 } },
+            cardModifier = { i -> Modifier.pressed({ actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) on = i else if (on == i) on = -1 } },
             onBack = {}, backFocused = backOn, backModifier = Modifier.pressed({ back() }, sound = null) { backOn = it },
         )
     }

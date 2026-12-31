@@ -89,6 +89,8 @@ val LocalAnim = staticCompositionLocalOf { true }
 internal object Focused {
     var click: (() -> Unit)? = null
     var hold: (() -> Unit)? = null
+    /** A window lies over what has the focus: a tap on the hint "A" never presses it there. */
+    var covered = false
     /** What left and right do on it instead of moving on (a slider). */
     var step: ((Int) -> Unit)? = null
     /** What up (-1) and down (1) do on a text that is read instead of moving on; false at its end ([reads]). */
@@ -122,7 +124,8 @@ internal fun Modifier.pressed(
     val spot = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val press = { Focused.answers++; if (sound != null) { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(sound) }; onClick() }
     val hold: (() -> Unit)? = onHold?.let { h -> { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(FireSound.Select); h() } }
-    SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep } }
+    val covered = LocalCovered.current
+    SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep; Focused.covered = covered } }
     // the same button on the next page of a setup or a tour: it keeps the focus, but under a new requester. Without this [take] would ask for it on and on, and pull it back from where the player went
     SideEffect { if (on && focus != null && Focused.who !== focus && Focused.last === own) Focused.who = focus }
     DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; if (Focused.who === own || Focused.who === focus) Focused.who = null; RowsState.held = false; onFocus(false) } } }
@@ -208,7 +211,7 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
 private fun answers(l: List<FireHint>): List<FireHint> = l.map { h ->
     if (h.onClick != null) h else if (h.key == "A") h.copy(onClick = pressFocused) else if (h.key == "D-pad") h.copy(onClick = moveFocused) else h.also { mute += "${h.key} ${h.label}" }
 }
-private val pressFocused: () -> Unit = { Focused.click?.invoke() }
+private val pressFocused: () -> Unit = { if (!Focused.covered) Focused.click?.invoke() }
 private val moveFocused: () -> Unit = { Focused.step?.invoke(1) ?: Focused.read?.invoke(1) }
 internal val mute = java.util.TreeSet<String>()
 /** The outline of the tour's veil round something that stands over the veil: a hint in the bar. */

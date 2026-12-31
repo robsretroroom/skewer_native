@@ -45,7 +45,7 @@ final class SkewerSections {
                     new Group("Display", r("Screen rotation", "screen-landscape"), r("Arrange screens", "picture"))),
             new Section("mods", "Mods and cheats", "mods", "Mods and cheats of a game are on its page. Here is what holds for all of them.",
                     new Group("Mods and cheats", r("Mods tab", "mods"), r("Mod kits", "kit"))),
-            new Section("users", "Players and saves", "saves", "Who plays, where the saves are kept, and Miis and amiibo.",
+            new Section("users", "Saves", "saves", "Who plays, where the saves are kept, and Miis and amiibo.",
                     new Group("Users", r("Users", "user")), new Group("Miis", r("Miis", "mii")),
                     new Group("Saves", r("Saves folder", "folder-saves"), r("Saves place", "folder-saves"), r("Bring saves from Peanuts", "folder-saves")),
                     new Group("amiibo", r("amiibo", "amiibo"), r("amiibo pictures", "amiibo"))),

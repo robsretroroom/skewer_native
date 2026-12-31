@@ -69,17 +69,13 @@ import kotlinx.coroutines.launch
 private fun raw(c: Context, id: Int): String = runCatching { c.resources.openRawResource(id).bufferedReader().use { it.readText() } }.getOrDefault("")
 internal fun web(c: Context, url: String) { runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 
-private val ruleLine = Regex("""[ \t]*[-=]{5,}[ \t\r]*""")
-/** A licence without the lines made only of dashes or equals signs: an empty line stands there, so what they part stays apart. Every word stays. */
-internal fun withoutRules(text: String): String = text.split("\n").joinToString("\n") { if (ruleLine.matches(it)) "" else it }
-
 /** Everything Skewer is based on or carries, with the full texts it ships; what has a notice of its own points to it. */
 internal fun licences(c: Context): List<FireLicence> {
     val gpl by lazy { raw(c, R.raw.licence_gpl3) }
     val ofl by lazy { raw(c, R.raw.licence_ofl) }
     val apache by lazy { raw(c, R.raw.licence_apache2) }
     val notice by lazy { raw(c, R.raw.licence_notice) }
-    return listOf(FireLicence("Skewer", "GPL-3.0-or-later", FireAboutWords.COPYRIGHT, withoutRules(gpl))) + dev.peanuts.ui.SkewerBridge.licences().map { (name, what, licence, url) ->
+    return listOf(FireLicence("Skewer", "GPL-3.0-or-later", FireAboutWords.COPYRIGHT, gpl)) + dev.peanuts.ui.SkewerBridge.licences().map { (name, what, licence, url) ->
         val text = when {
             name == "All notices" -> notice
             licence.startsWith("GPL-3") -> gpl
@@ -87,7 +83,7 @@ internal fun licences(c: Context): List<FireLicence> {
             licence.startsWith("Apache") -> apache
             else -> "$what.\n\nLicence: $licence\n\n$url\n\nIts notice, with the others of this app:\n\n$notice"
         }
-        FireLicence(name, licence, what, withoutRules(text))
+        FireLicence(name, licence, what, text)
     }
 }
 
@@ -174,7 +170,7 @@ fun LicencesScreen(setKeys: (Keys) -> Unit, back: () -> Unit) {
         Ground {
             FireLicencePage(all[on], pal, Modifier.scrolledBy(scroll, 90f), side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = shut, backFocused = shutOn,
                 backModifier = Modifier.pressed({ shut() }, focus = first, sound = null) { shutOn = it },
-                hints = shownHints(listOfNotNull(if (scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = shut))))
+                hints = shownHints(listOfNotNull(if (scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onFirst = { turn(-1) }, onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = shut))))
         }
         return
     }
@@ -185,7 +181,7 @@ fun LicencesScreen(setKeys: (Keys) -> Unit, back: () -> Unit) {
             FireApp.Skewer, all, on, pal, side = side(), animate = anim, headerRight = { Status() }, textScroll = scroll, onBack = leave, narrow = narrow,
             backFocused = backOn, backModifier = Modifier.pressed({ leave() }, sound = null) { backOn = it },
             rowModifier = { i -> Modifier.pressed({ if (narrow) { on = i; reads = true } else turn(1) }, focus = spots[i], sound = if (narrow) FireSound.Select else null) { f -> if (f) on = i } },
-            hints = shownHints(listOfNotNull(if (backOn) FireHint("A", "Select") else if (narrow) FireHint("A", "Open") else null, if (!narrow && scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = leave))),
+            hints = shownHints(listOfNotNull(if (backOn) FireHint("A", "Select") else if (narrow) FireHint("A", "Open") else null, if (!narrow && scroll.maxValue in 1 until Int.MAX_VALUE) FireHint("L1/R1", "Scroll", onFirst = { turn(-1) }, onClick = { turn(1) }) else null, FireHint("B", "Back", onClick = leave))),
         )
     }
 }
@@ -230,7 +226,7 @@ fun AnswersScreen(setKeys: (Keys) -> Unit, online: () -> Unit, back: () -> Unit)
     val state = rememberScrollState()
     val narrow = upright()
     Ground {
-        PageFrame("Questions and answers", if (narrow) null else "${topics.size} topics", backOn, Modifier.pressed({ leave() }, sound = null) { backOn = it }, listOf(FireHint("L1/R1", "Topic", onClick = { topic(1) }), FireHint("B", "Back", onClick = leave)),
+        PageFrame("Questions and answers", if (narrow) null else "${topics.size} topics", backOn, Modifier.pressed({ leave() }, sound = null) { backOn = it }, listOf(FireHint("L1/R1", "Topic", onFirst = { topic(-1) }, onClick = { topic(1) }), FireHint("B", "Back", onClick = leave)),
             barLeft = { if (!narrow) Press({ online() }) { f -> FireButton("Peanuts\u2019 answers online", pal, f, animate = anim) } }) {
             ListAndAside(state, if (narrow) null else ({
                 all.getOrNull(on)?.let { a -> Aside(Modifier.width(360.dp)) {

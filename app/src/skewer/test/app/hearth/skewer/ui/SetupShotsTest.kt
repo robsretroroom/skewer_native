@@ -19,6 +19,11 @@ class SetupShotsTest : Shots() {
         SetupFacts(access, keys, false, firmware, null, games, n, null, false, {}, {}, {}, {}, {}, hearth, {}, {}, "about 4 hours", {})
     private fun prefs(set: android.content.SharedPreferences.Editor.() -> Unit) = app.hearth.skewer.SkewerLook.prefs(activity).edit().apply(set).commit()
     @Test fun welcome() = shot("setup-1") { SetupScreen(some(access = false, games = emptyList(), n = 0), {}, 0) }
+    /** The message for closing stands 12 above the large buttons, 84 above the lower edge. */
+    @Test fun closing() = shot("setup-close", before = { Closing.pressed(android.view.KeyEvent.KEYCODE_BACK); Closing.back(activity) }, look = { v ->
+        val b = Room.box(v, "Go back again to close Skewer")!!; val one = 1.5f * SkewerScale.of(activity); val next = Room.box(v, "Next") ?: Room.box(v, "Skip")!!
+        assertTrue("above the button: $b $next", b.bottom < next.top && b.bottom > next.top - 40 * one); Closing.asked = 0L
+    }) { SetupScreen(some(), {}, 0) }
     @Test fun console() = shot("setup-2") { SetupScreen(some(firmware = false), {}, 1) }
     @Test fun folders() { shot("setup-folders") { SetupScreen(some(), {}, 2) }; shot("setup-folders-peanuts") { SetupScreen(some().also { it.bringSaves = Runnable {} }, {}, 2) } }
     @Test fun look() = shot("setup-look") { SetupScreen(some(), {}, 3) }
@@ -110,14 +115,16 @@ class SetupShotsTest : Shots() {
         val used = app.hearth.skewer.firelight.FireController::class.java.getDeclaredField("inUse\$delegate").apply { isAccessible = true }.get(app.hearth.skewer.firelight.FireController) as androidx.compose.runtime.MutableState<Boolean>
         used.value = true
         val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { Covered(activity) { SetupScreen(some(access = true), {}, 0) }; PopupHost(activity) {} } }
-        shot("setup-confirm-row", content = page)
-        app.hearth.skewer.SkewerLook.setPrinted(activity, "A"); shot("setup-confirm-learned", content = page); prefs { clear() }
-        ConfirmAsk.learn(activity); shot("setup-confirm-press", look = noHints, content = page)
+        shot("setup-confirm-row", look = { v -> assertTrue("${Room.texts(v)}", "Press here, then press the button you use to confirm" in Room.texts(v)) }, content = page)
+        for (l in listOf("B", "A")) { app.hearth.skewer.SkewerLook.setPrinted(activity, l); shot("setup-confirm-learned", keep = l == "A", look = { v -> assertTrue("${Room.texts(v)}", "$l confirms. Press to change" in Room.texts(v)) }, content = page) }; prefs { clear() }
+        ConfirmAsk.learn(activity); shot("setup-confirm-press", look = { v -> noHints(v); for (w in listOf("Press the button you use to confirm", "Then choose the letter on it.", "Cancel")) assertTrue("$w in ${Room.texts(v)}", w in Room.texts(v)) }, content = page)
         Popups.open.clear()
         ConfirmAsk.letter(activity); shot("setup-confirm-letter", look = noHints, content = page)
         Popups.open.clear()
         prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom") }
         shot("setup-hearth-all") { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
+        prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom") }; app.hearth.skewer.SkewerLook.setPrinted(activity, "A")
+        shot("setup-hearth-learned", look = { v -> assertTrue("a row without a value: ${Room.texts(v)}", "A confirms. Press to change" in Room.texts(v) && "A" !in Room.texts(v)) }) { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
         prefs { clear() }
         used.value = false
     }

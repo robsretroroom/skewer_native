@@ -139,14 +139,14 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                 if (there && SkewerLook.hearthConfirms(c)) SetupRow("Use Hearth\u2019s button layout", "The same button confirms in both apps", on = hearths) { SetupMarks.choose(c, SetupMarks.LAYOUT); SkewerLook.put(c, "hearth_buttons", !SkewerLook.hearthButtons(c)) } else null,
                 if (s.hearthFolder != null) SetupRow("Hearth\u2019s game folder", if (!usesHearth) "Use the same games" else when (s.hearthFound) { -1 -> "Looking for games"; 0 -> "No Switch games in it yet"; else -> "${games(s.hearthFound)} in it" }, on = usesHearth) { if (usesHearth) s.dropHearth?.run() else s.useHearth.run() } else null,
                 if (!FireController.inUse) null
-                else if (!hearths) SetupRow(CONFIRM, "Press here, then press the button you use to confirm", value = if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) else "") { ConfirmAsk.learn(c, setup = true) }
+                else if (!hearths) SetupRow(CONFIRM, if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) + " confirms. Press to change" else "Press here, then press the button you use to confirm") { ConfirmAsk.learn(c, setup = true) }
                 else if (!SkewerLook.hearthLetter(c)) SetupRow(LETTER_ROW, "As printed on the button you confirm with", value = if (remember(v) { SkewerLook.letterKnown(c) }) SkewerLook.letter(c, true) else "") { ConfirmAsk.letter(c) }
                 else null,
             )
             // without a row of Hearth's it is a card like the others
             if (rows.size == 1 && rows[0].title == CONFIRM) {
                 val r = rows[0]
-                cards = cards + Choice(CONFIRM, if (r.value.isEmpty()) r.sub!! else "Set to ${r.value}. Press to choose another", run = r.run)
+                cards = cards + Choice(CONFIRM, r.sub!!, run = r.run)
                 rows = emptyList()
             }
         }
@@ -208,7 +208,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
     // a low screen or large letters: the step's words scroll with what it holds, so the title and the buttons keep their room
     val low = LocalConfiguration.current.screenHeightDp / androidx.compose.ui.platform.LocalDensity.current.fontScale < 400
     val narrow = upright() || LocalConfiguration.current.screenWidthDp < 700
-    Ground(over = { if (step == 0) Closing.Note(this, FireWideSpec.run { TOP + BUTTON + EDGE }) }) {
+    Ground(over = { if (step == 0) Closing.Note(this, FireWideSpec.run { BUTTON + EDGE }) }) {
         FireSetupFrame(
             FireApp.Skewer, pal, steps, step, title, text = if (low) null else text, compact = narrow, upright = upright(), animate = anim,
             modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.ime),   // the buttons stand above an open keyboard
@@ -219,7 +219,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     if (low) BasicText(text, style = fireText(FireType.SETUP_TEXT, pal.sub, FontWeight.Normal).copy(lineHeight = 24.sp))
                     val lines = cards.chunked(per)
                     lines.forEachIndexed { at, row ->
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                             row.forEach { o ->
                                 Press(o.run, Modifier.weight(1f).fillMaxHeight(), onFocus = { RowsState.focused = o.title }, focus = if (o === (offered ?: if (learn) cards.firstOrNull { it.title == CONFIRM } else open ?: if (name == "Folders") cards[1] else null)) first else null) { f ->
                                     FireScrollEnds(f, at == 0, at == lines.lastIndex && rows.isEmpty(), scroll, anim)
@@ -240,7 +240,7 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                     }
                 }
                 // what a step holds scrolls when it doesn't fit, never the title or the buttons; the room around keeps the focus's glow whole
-                Column(Modifier.weight(1f, fill = false).wider(12.dp).fireListFade(scroll).verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(if (upright() || rows.isNotEmpty()) 12.dp else FireSpec.GAP)) { body() }
+                Column(Modifier.weight(1f, fill = false).wider(12.dp).fireListFade(scroll).verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { body() }
             },
             buttons = {
                 // the key that goes back, with the letter printed on it, only while a controller is in use

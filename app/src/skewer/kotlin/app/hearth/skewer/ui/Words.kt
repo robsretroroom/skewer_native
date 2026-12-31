@@ -113,6 +113,8 @@ internal fun say(s: String): String {
     return x
 }
 private val SWAPS = listOf(
+    // the one name for scanning; "Rescan" alone is the key of Peanuts' row
+    Regex("\\bthen Rescan\\b") to "then look for new games", Regex("\\bRescan your games\\b") to "Look for new games", Regex("\\bRescan(?=[, ])") to "Look for new games",
     Regex(" Settings \u203A Library \u203A Add folder \u203A Frontend pictures takes them from ES-DE or Cocoon\\.") to "", Regex("\\bFrontend pictures\\b") to "Pictures from ES-DE or Cocoon",   // not in Add a folder any more
     Regex("Settings \u203A Console\\b") to "Settings \u203A Library",   // Skewer keeps the keys and the firmware there
     Regex("\\bPhone's language\\b") to "The device's language", Regex("\\bThe phone's clock\\b") to "The device's own", Regex("\\bThis phone\\b") to "This device", Regex("\\bthis phone\\b") to "this device", Regex("\\bphone's\\b") to "device's", Regex("\\bphones\\b") to "devices", Regex("\\bPhone\\b") to "Device", Regex("\\bphone\\b") to "device",

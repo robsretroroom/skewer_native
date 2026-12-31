@@ -55,7 +55,7 @@ internal object Hand {
 
     /** The window's callback with an ear on it: nothing is used up. */
     class Ear(private val was: android.view.Window.Callback, private val a: android.app.Activity) : android.view.Window.Callback by was {
-        override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) touched(); return was.dispatchTouchEvent(e) }
+        override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) touched() else if (e.actionMasked == android.view.MotionEvent.ACTION_UP) Closing.tapped(); return was.dispatchTouchEvent(e) }
         override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean { if (e.action == android.view.KeyEvent.ACTION_DOWN) { pressed(e); app.hearth.skewer.firelight.FireController.onKey(e) }; return was.dispatchKeyEvent(if (plain()) SkewerLook.own(a, e) else e) }
         /** One of Peanuts' screens that Skewer does not draw: it knows only A for yes and B for back. The game takes its own. */
         private fun plain() = Layers.of(a) == null && a.javaClass.simpleName.let { it != "GameActivity" }

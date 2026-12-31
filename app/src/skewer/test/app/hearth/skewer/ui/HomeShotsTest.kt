@@ -18,9 +18,9 @@ class HomeShotsTest : Shots() {
     @Test fun build() { fill(); HomeState.tab = "build"; shot("home-build") { HomeScreen(home) {} }; fill(); HomeState.tab = "build"; view(2); shot("home-showcase-build") { HomeScreen(home) {} }; fill(); HomeState.tab = "build"; view(1); shot("home-list-build") { HomeScreen(home) {} } }
     /** B on the library asks for a second press; the second one closes, a late one asks again. */
     @Test fun close() {
-        fill(); shot("home-close", before = { Hand.pressed(android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_BUTTON_B)); Closing.back(activity) }) { HomeScreen(home) {} }
+        fill(); shot("home-close", before = { Closing.pressed(android.view.KeyEvent.KEYCODE_BUTTON_B); Closing.back(activity) }) { HomeScreen(home) {} }
         org.junit.Assert.assertFalse(activity.isFinishing)
-        fill(); shot("home-close-touch", before = { Hand.touched(); Closing.back(activity) }) { HomeScreen(home) {} }
+        fill(); shot("home-close-touch", before = { Closing.pressed(android.view.KeyEvent.KEYCODE_BACK); Closing.back(activity) }) { HomeScreen(home) {} }
         Closing.asked = 0L
         Closing.back(activity); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(3500)); Closing.back(activity)
         org.junit.Assert.assertFalse(activity.isFinishing)
@@ -44,7 +44,7 @@ class MenuShotsTest : Shots() {
             fill(); view(v); HomeState.start = true
             shot("view-$v", w = w, h = h, keep = false, look = { x ->
                 val words = Room.texts(x); val at = words.indexOf("Settings")
-                org.junit.Assert.assertTrue("the rows: $words", at >= 0 && "View" in words.drop(at + 1).take(2)); org.junit.Assert.assertTrue(words.indexOf("Sort by") > words.indexOf("View")); org.junit.Assert.assertTrue(words.indexOf("Builds") > words.indexOf("Sort by"))
+                org.junit.Assert.assertTrue("the rows: $words", at >= 0 && "View" in words.drop(at + 1).take(2)); org.junit.Assert.assertTrue(words.indexOf("Sort by") > words.indexOf("View")); org.junit.Assert.assertTrue(words.indexOf("Look for new games") > words.indexOf("Sort by"))
                 org.junit.Assert.assertEquals("it says the view of now", listOf("Grid", "List", "Showcase")[v], words[words.indexOf("View") + 1])
                 org.junit.Assert.assertTrue(Room.press(x, "View")); settle(800)
                 val open = Room.texts(x)

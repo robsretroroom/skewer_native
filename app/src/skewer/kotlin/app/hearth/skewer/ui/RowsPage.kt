@@ -425,7 +425,7 @@ private fun hintsOf(c: android.content.Context, s: RowsState, back: () -> Unit, 
             ?: if (n?.item?.flip != null && n.item.view.hasOnClickListeners()) FireHint("X", "Details", onClick = { n.item.more() }) else null,
         s.laid.y?.let { FireHint("Y", it.title, onClick = { if (it.kind == PageItem.FIELD) s.typing = it.item else it.item.press() }) } ?: if (s.laid.all) FireHint("Y", "All", onClick = { tickAll(s) }) else null,
         s.laid.bar.firstOrNull { it.title == SEND && it.item.enabled }?.let { FireHint("Start", SEND, onClick = { it.item.press() }) },
-        FireHint("B", "Back", onClick = back), if (step != null) FireHint("L1/R1", if (s.p.kind == "settings" || s.p.kind == "area") "Page" else s.laid.tabWord, onClick = { step(1) }) else null,
+        FireHint("B", "Back", onClick = back), if (step != null) FireHint("L1/R1", if (s.p.kind == "settings" || s.p.kind == "area") "Page" else s.laid.tabWord, onFirst = { step(-1) }, onClick = { step(1) }) else null,
     )
 }
 

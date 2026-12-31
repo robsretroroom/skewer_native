@@ -116,28 +116,23 @@ public final class PeanutsTab extends LinearLayout {
         now.sub(Doctor.Finding.NOTHING_YET.helps).leads(false);
         Watch watch = new Watch(a);
         live.add(() -> { Doctor.Finding f = watch.look(tid); now.name(f.says).sub(f.helps).value(f.act() ? "Fix" : "").leads(f.act()); });
-        Row pic = k.open(ID + 1, "picture", "Screenshot", "The game alone, without the menu. It goes to Pictures, Skewer.", "", null);
-        pic.leads(false).act(() -> { pic.value("Saving"); h.capture(ok -> pic.value(ok ? "Saved" : "Not saved")); });
+        // Skewer: "Screenshot" and "Go back to a save" stand on Game
         if (before == null && h.note().isEmpty()) noteRow(a, k, h);
 
-        // Saves: a copy each time the game saves (SaveGuard), and the way back to one
+        // Saves: a copy each time the game saves (SaveGuard); a finger on one of their pictures leads back to them
         k.section("Saves");
         TextView[] guardLine = new TextView[1];
-        Row[] back = new Row[1];
         Runnable[] load = new Runnable[1];
         k.toggle(ID + 5, "saves", "Save timeline", "Keeps a copy each time the game saves, with its picture.", h.guardOn(), on -> { h.guard(on); guardLine[0].setText(guardText(h)); });
-        back[0] = k.open(ID + 6, "history", "Go back to a save", "The game's own saves. The game starts again from the one you pick.", "", () -> SaveTimeline.open(a, saves, h, load[0]));
         LinearLayout strip = new LinearLayout(a);
         strip.setPadding(Look.dp(a, 12), 0, Look.dp(a, 12), Look.dp(a, 6));
         k.add(strip);
         guardLine[0] = k.note(guardText(h));
         load[0] = () -> h.saves(l -> {
             saves = l;
-            back[0].setVisibility(l.isEmpty() ? GONE : VISIBLE);
-            back[0].value(l.size() == 1 ? "1 save" : l.size() + " saves");
-            strip(a, strip, l, back[0]);
+            strip(a, strip, l, () -> SaveTimeline.open(a, saves, h, load[0]));
         });
-        back[0].setVisibility(GONE);
+        strip.setVisibility(GONE);
         load[0].run();
         h.guardListen(() -> { guardLine[0].setText(guardText(h)); load[0].run(); });
         live.add(() -> guardLine[0].setText(guardText(h)));
@@ -260,7 +255,7 @@ public final class PeanutsTab extends LinearLayout {
     }
 
     /** The newest four saves' pictures under the row, a tap opens the timeline as the row does */
-    private static void strip(Activity a, LinearLayout strip, List<SaveTimeline.Save> l, Row open) {
+    private static void strip(Activity a, LinearLayout strip, List<SaveTimeline.Save> l, Runnable open) {
         strip.removeAllViews();
         int n = Math.min(4, l.size());
         strip.setVisibility(n == 0 ? GONE : VISIBLE);
@@ -282,9 +277,9 @@ public final class PeanutsTab extends LinearLayout {
             t.setPadding(0, Look.dp(a, 4), 0, 0);
             cell.addView(t);
             ((LayoutParams) t.getLayoutParams()).width = ViewGroup.LayoutParams.MATCH_PARENT;
-            cell.setOnClickListener(x -> open.performClick());
+            cell.setOnClickListener(x -> open.run());
             cell.setFocusable(false);
-            cell.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);   // the row says it
+            cell.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);   // the row on Game says it
         }
         new Thread(() -> {
             for (int i = 0; i < views.size(); i++) {

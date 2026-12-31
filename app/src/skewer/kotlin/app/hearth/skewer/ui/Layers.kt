@@ -81,6 +81,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
     /** The press as the button layout means it. */
     private fun pressed(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
+        if (down && e.repeatCount == 0) Closing.pressed(e.keyCode)
         // the first A after a touch only shows where the focus is, as Android's own first D-pad press does
         if (down && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_BUTTON_A && view.isInTouchMode) { view.requestFocusFromTouch(); return true }
         if (e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) GameKeys.enter?.let { if (down && (e.repeatCount == 0 || (popup ?: keys).held)) it(); return true }   // a real keyboard in a text of ours

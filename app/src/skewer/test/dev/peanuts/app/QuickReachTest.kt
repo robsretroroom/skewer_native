@@ -43,6 +43,17 @@ class QuickReachTest : Shots() {
         val all = (game + session).joinToString("\n")
         val gone = listOf("Resume", "Pause", "Back up the save", "Go back to a save", "Screenshot", "Back to library", "Stop the game", "Save timeline", "Aim", "Play for", "Learn shaders while playing").filter { it !in all }
         assertEquals("every action of the quick menu", emptyList<String>(), gone)
+        // "Screenshot" and "Go back to a save" stand on Game only; the rest of the session stays
+        for (x in listOf("Screenshot", "Go back to a save")) { assertTrue("Game: $x", game.any { it.startsWith(x) }); assertTrue("not on the session: $x", x !in words(box)) }
+        assertTrue("${words(box)}", listOf("Save timeline", "Right now", "Battery target", "Session report").all { it in words(box) })
+        for (m in listOf("dark", "light", "amoled")) for ((shape, w) in listOf("" to 640, "-up" to 540)) {
+            if (shape.isNotEmpty() && m != "dark") continue
+            app.hearth.skewer.SkewerLook.prefs(a).edit().putString("mode", m).commit(); app.hearth.skewer.SkewerLook.changed(a); SkewerMenuLook.load(a)
+            val page = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(SkewerMenuLook.solid); setPadding(16, 16, 16, 16) }
+            InGamePeanuts.build(a, page, InGamePeanuts.TAB); settle(300)
+            print("menu-session$shape" + if (m == "dark") "" else "-$m", page, w, 1500)
+        }
+        app.hearth.skewer.SkewerLook.prefs(a).edit().clear().commit()
         root.removeAllViews()
     }
 }

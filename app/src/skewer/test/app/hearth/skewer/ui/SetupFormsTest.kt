@@ -38,6 +38,19 @@ class SetupFormsTest : Shots() {
     }
     private fun cards(form: String, w: Int, h: Int, pad: Boolean) = step("setup-$form-cards" + if (pad) "-pad" else "", 2, w, h, pad)
 
+    /** Two cards beside each other stand 24 apart, rows of cards 12, in every shape. */
+    private fun apart(w: Int, h: Int, two: Boolean) {
+        for (letters in listOf(1f, 1.3f)) { org.robolectric.RuntimeEnvironment.setFontScale(letters); try { shot("apart", w = w, h = h, keep = false, look = { v ->
+            val one = 1.5f * SkewerScale.of(activity); val (a, b, c) = listOf("Keys", "Firmware", "Games").map { Room.box(v, it)!! }
+            if (two) { assertEquals("beside: $a $b", 24 * one, b.left - a.right, 1.6f); assertEquals("below: $a $c", 12 * one, c.top - maxOf(a.bottom, b.bottom), 1.6f) }
+            else for ((x, y) in listOf(a to b, b to c)) assertEquals("below: $x $y", 12 * one, y.top - x.bottom, 1.6f)
+        }) { SetupScreen(SetupShotsTest.facts(true), {}, 1) } } finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) } }
+    }
+    @Test fun apartWide() = apart(1245, 700, true)
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun apartClassic() = apart(960, 720, true)
+    @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun apartSquare() = apart(720, 720, true)
+    @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun apartSideways() = apart(1170, 540, true)
+    @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun apartUpright() = apart(540, 1170, false)
     @Test fun wideWithAController() { for (i in 0..4) step("setup-pad-${i + 1}", i, 1245, 700, true) }
     @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun classic() = cards("43", 960, 720, false)
     @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun classicPad() = cards("43", 960, 720, true)

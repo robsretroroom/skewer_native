@@ -23,7 +23,7 @@ object ConfirmAsk {
         var p: Popup? = null
         val close = { p?.let { Popups.closed(it) }; Unit }
         val cancel = Runnable { FireSounds.play(FireSound.Back); close() }
-        val facts = PopupFacts("Confirm button", listOf(PageItem(PageItem.TEXT, "Press the button you use to confirm.", "", a.window.decorView)), listOf(PopupButton("Cancel", false, true, false, cancel)), -1)
+        val facts = PopupFacts("Press the button you use to confirm", listOf(PageItem(PageItem.TEXT, "Then choose the letter on it.", "", a.window.decorView)), listOf(PopupButton("Cancel", false, true, false, cancel)), -1)
         p = Popup(a, { facts }, cancel).also {
             it.setWaits { true }
             it.plain = true
@@ -42,7 +42,7 @@ object ConfirmAsk {
     /** The letter on the button that confirms now, whoever set that button. */
     @JvmStatic fun letter(c: Context) {
         val a = activity(c) ?: return
-        choose(a, "Which letter is on that button?", listOf("A" to null, "B" to null), if (SkewerLook.letterKnown(a)) (if (SkewerLook.letter(a, true) == "A") 0 else 1) else -1) { i ->
+        choose(a, "Which letter is on that button?", listOf("A" to null, "B" to null), if (SkewerLook.letter(a, true) == "A") 0 else 1) { i ->
             SkewerLook.setPrinted(a, if (i == 0) "A" else "B")
             SkewerMessage.show("Confirm button set")
         }

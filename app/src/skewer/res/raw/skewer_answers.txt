@@ -66,13 +66,13 @@ With Back. You can also set a button of your own in Settings › Controls › Bu
 ## Saves and players
 
 **Where are my saves?**
-In Skewer's own storage. The game's page shows them under Saves. You can also keep all saves in a folder of your choice, in Settings › Players and saves, or in the setup.
+In Skewer's own storage. The game's page shows them under Saves. You can also keep all saves in a folder of your choice, in Settings › Saves, or in the setup.
 
 **What happens to my saves if I uninstall Skewer?**
 Android can delete them together with the app. Back them up first, or keep them in a folder of your own.
 
 **Can two people play with their own saves?**
-Yes. Add a player in Settings › Players and saves, or in the setup. Every player has their own save in every game, up to eight players.
+Yes. Add a player in Settings › Saves, or in the setup. Every player has their own save in every game, up to eight players.
 
 ## GPU drivers
 

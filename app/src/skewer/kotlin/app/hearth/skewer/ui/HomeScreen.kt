@@ -215,6 +215,8 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     }
     val upShow = showcase && upright()
     fun tap(g: HomeGame) { if (g.kind == 2) g.actions.builds() else if (g.kind != 0 || pageFirst && !upShow) g.actions.page(null) else start(g) }
+    /** Whether A on it opens its page; where it does something else, the menu has a row for the page. */
+    fun leads(g: HomeGame, at: String) = g.kind != 2 && (g.kind != 0 || at != "continue" && pageFirst && !upShow)
     suspend fun reveal(i: Int) {
         if (i < 0) return
         when { upShow -> {}; showcase -> row.scrollToItem(i); view == 1 -> lazy.scrollToItem((i - 1).coerceAtLeast(0)); else -> grid.scrollToItem(i + (if (goOn != null || update != null || queue != null) 1 else 0)) }
@@ -282,7 +284,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     LaunchedEffect(game?.id) { game?.let { g -> if (g.id !in Model.details) { kotlinx.coroutines.delay(250); g.actions.details { d -> Model.details[g.id] = d } } } }
 
     if (HomeState.search) {
-        SearchScreen(games, setKeys, { tap(it) }, { g -> if (g.kind == 0 && !(pageFirst && !upShow)) "Play" else "Open" }, { favorite(it) }) { HomeState.words = ""; HomeState.search = false; back(HomeState.at) }
+        SearchScreen(games, setKeys, { tap(it) }, { g -> if (g.kind == 0 && !(pageFirst && !upShow)) "Play" else "Open" }, { favorite(it) }, { leads(it, it.id) }) { HomeState.words = ""; HomeState.search = false; back(HomeState.at) }
         return
     }
 
@@ -299,7 +301,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     // on a phone without a controller the row at the bottom has Builds, Search and Menu, and the header neither of the two
     val touchRow = !hinted()
     var barOn by remember { mutableStateOf(-1) }
-    val tour = SkewerTour.steps(games.isNotEmpty(), androidx.compose.ui.platform.LocalView.current.isInTouchMode, touchRow, { HomeState.start = true }) { actions.addGames() }
+    val tour = SkewerTour.steps(games.isNotEmpty(), androidx.compose.ui.platform.LocalView.current.isInTouchMode, touchRow) { actions.addGames() }
     val building = games.firstOrNull { it.kind == 2 && it.percent >= 0 }
     val work = building?.let { if (it.failed) FireWork.Failed else FireWork.Working }
     val progress = building?.takeIf { !it.failed }?.let { it.percent / 100f }
@@ -330,7 +332,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             )
         }),
         hints = if (SkewerTour.on) emptyList() else buildList {
-            if (many) add(FireHint("L2/R2", "Letter", onClick = { letter(1) }))
+            if (many) add(FireHint("L2/R2", "Letter", onFirst = { letter(-1) }, onClick = { letter(1) }))
             if (barOn == 0) add(FireHint("A", "Open", onClick = { actions.builds() }))
             else if (shown.isEmpty() && games.isEmpty()) add(FireHint("A", "Choose", onClick = { actions.addGames() }))
             else if (game != null || focused == "continue") add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
@@ -341,7 +343,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         background = if (showcase && game != null) ({ SoftArt(Model.icons[game.id]) }) else null,
         over = {
             if (!menus) Closing.Note(this)
-            HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, { favorite(g) }) }
+            HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, menuRows(g, leads(g, if (focused == "continue") "continue" else g.id)) { favorite(g) }, if (touchRow) FireTouchSpec.HEIGHT else FireSpec.BAR) }
             if (HomeState.start) StartMenu(actions, { closeMenus() }, view, sort, chooseSort, touchRow)
             if (SkewerTour.on) {
                 Tour(tour, SkewerTour.at, { SkewerTour.at = it }, { SkewerTour.on = false; back(HomeState.at) }, setKeys)
@@ -469,9 +471,41 @@ internal fun BoxScope.Art(g: HomeGame, name: Boolean = false) {
     else Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, colorFilter = if (g.kind == 3) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null)
 }
 
-/** The small menu beside a game: its cover stays lit, the rest dims about half. The same eleven things in every view and on the upright game page. */
+/** One row of a game's menu; [area]: the area of the game's page it opens, null for what is not one. [stays]: the menu stays open. */
+internal class MenuRow(val label: String, val icon: List<String>, val value: String? = null, val area: String? = null, val lit: Boolean? = null, val sound: FireSound? = FireSound.Select, val run: () -> Unit) { val stays get() = lit != null }
+
+private fun favoriteRow(g: HomeGame, favorite: () -> Unit) = (g.id in Model.favorites).let { MenuRow("Favorite", FireIcons.star, if (it) "On" else "Off", lit = it, sound = null, run = favorite) }
+private fun removeRow(g: HomeGame) = if (g.listed) MenuRow("Remove from list\u2026", FireIcons.close) { g.actions.remove() } else null
+private fun areaRow(g: HomeGame, label: String, area: String, value: String? = null) = MenuRow(label, areaIcon(area), value, area) { g.actions.page(area) }
+private fun mostUsed(g: HomeGame): List<MenuRow> = if (g.kind == 3 || !g.listed) emptyList() else Model.details[g.id].let { d ->
+    listOf(areaRow(g, "Mods and cheats", "mods", d?.mods?.takeIf { it > 0 }?.let { "$it on" }), areaRow(g, "Saves", "saves", d?.saves?.takeIf { it > 0 }?.toString()), areaRow(g, "Picture and speed", "graphics"))
+}
+private fun firstRow(g: HomeGame): MenuRow? = when (g.kind) {
+    0 -> MenuRow("Play", FireIcons.play, sound = null) { start(g) }
+    2 -> MenuRow("Show the build", FireIcons.layers) { g.actions.builds() }
+    else -> null
+}
+/** X, or holding, on a game in the library and its search. [leads]: A opens its page; else a row does, for all that is only there. */
+internal fun menuRows(g: HomeGame, leads: Boolean, favorite: () -> Unit): List<MenuRow> = listOfNotNull(
+    if (g.kind == 1) MenuRow("Build", SkewerIcons.kit) { g.actions.page(null) } else firstRow(g),   // the page, on its Build
+    if (leads) null else MenuRow("Game page", FireIcons.page) { g.actions.page(null) },
+    favoriteRow(g, favorite),
+) + mostUsed(g) + listOfNotNull(if (g.kind == 0) areaRow(g, "Build again", "build") else null, removeRow(g))
+/** X on the game's page, held upright: everything, as nothing else on that page leads there. */
+@Composable internal fun pageRows(g: HomeGame, favorite: () -> Unit): List<MenuRow> {
+    val amiibo = remember(g.id) { SkewerPages.activity()?.let { dev.peanuts.ui.SkewerBridge.has(it, g.id, "amiibo") } == true }
+    return listOfNotNull(
+    if (g.kind == 1) (if (upright()) areaRow(g, "What goes into the build", "build") else null) else firstRow(g), favoriteRow(g, favorite),
+) + mostUsed(g) + (if (g.kind == 3 || !g.listed) emptyList() else listOfNotNull(
+    areaRow(g, "Game options", "options"), areaRow(g, "Controls", "controls"), areaRow(g, "Companion", "companion"),
+    if (amiibo) areaRow(g, "amiibo", "amiibo") else null,
+)) + listOfNotNull(
+    if (g.kind == 0) areaRow(g, "Build again", "build") else null, if (g.kind != 3 && g.listed) areaRow(g, "Advanced", "advanced") else null, areaRow(g, "Help", "help"), removeRow(g),
+) }
+
+/** The small menu beside a game: its cover stays lit, the rest dims about half. [bar]: how high the bar is that it ends above. */
 @Composable
-internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () -> Unit, favorite: () -> Unit) {
+internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () -> Unit, rows: List<MenuRow>, bar: Dp = FireSpec.BAR) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val d = LocalDensity.current
@@ -479,9 +513,8 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
     val first = remember { FocusRequester() }
     val tap = Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() }
     FireScrim(pal, tap.focusProperties { canFocus = false }, light = true)
-    val mods = Model.details[g.id]?.mods ?: 0
     val strip = stripHigh()   // the cover is drawn again where it stands, so the menu alone keeps clear of the strip
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (upright()) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = FireSpec.BAR)) {
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (upright()) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = bar)) {
         val w = 300.dp
         LaunchedEffect(g.id) { first.take() }   // in here: the rows exist only once this is laid out
         if (r != null && at == g.id && view == 0) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
@@ -494,30 +527,10 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
                 Column(Modifier.fireListFade(state).verticalScroll(state)) {
                     BasicText(g.name, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp), style = fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(if (g.kind == 0 && g.used > 0) "Ready \u00B7 Played " + ago(g.used) else g.state, Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp), style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val fav = g.id in Model.favorites
-                    val rows = buildList<Triple<String, String?, () -> Unit>> {
-                        when (g.kind) {
-                            0 -> add(Triple("Play", null) { start(g) })
-                            1 -> if (at != "@page") add(Triple("Build", null) { g.actions.page(null) })   // the page, on its Build
-                                else if (upright()) add(Triple("What goes into the build", null) { g.actions.page("build") })
-                            2 -> add(Triple("Show the build", null) { g.actions.builds() })
-                        }
-                        add(Triple("Favorite", if (fav) "On" else "Off", favorite))
-                        if (g.kind != 3 && g.listed) {
-                            add(Triple("Mods and cheats", if (mods > 0) "$mods on" else null) { g.actions.page("mods") }); add(Triple("Saves", Model.details[g.id]?.saves?.takeIf { it > 0 }?.toString()) { g.actions.page("saves") })
-                            add(Triple("Picture and speed", null) { g.actions.page("graphics") }); add(Triple("Game options", null) { g.actions.page("options") })
-                            add(Triple("Controls", null) { g.actions.page("controls") }); add(Triple("Companion", null) { g.actions.page("companion") })
-                            if (SkewerPages.activity()?.let { dev.peanuts.ui.SkewerBridge.has(it, g.id, "amiibo") } == true) add(Triple("amiibo", null) { g.actions.page("amiibo") })
-                        }
-                        if (g.kind == 0) add(Triple("Build again", null) { g.actions.page("build") })
-                        if (g.kind != 3 && g.listed) add(Triple("Advanced", null) { g.actions.page("advanced") })
-                        add(Triple("Help", null) { g.actions.page("help") })
-                        if (g.listed) add(Triple("Remove from list\u2026", null) { g.actions.remove() })
-                    }
-                    rows.forEachIndexed { i, (label, value, run) ->
-                        Press({ if (label == "Favorite") run() else { close(); run() } }, focus = if (i == 0) first else null, sound = if (label == "Favorite" || label == "Play") null else FireSound.Select) { f ->
+                    rows.forEachIndexed { i, x ->
+                        Press({ if (!x.stays) close(); x.run() }, focus = if (i == 0) first else null, sound = x.sound) { f ->
                             FireScrollEnds(f, i == 0, i == rows.lastIndex, state, anim)
-                            FireRow(label, pal, f, animate = anim, trailing = value?.let { v -> { if (label == "Favorite") FireEmberDot(fav, pal); BasicText(v, Modifier.padding(start = 8.dp), style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim))) } })
+                            FireRow(x.label, pal, f, icon = x.icon, animate = anim, trailing = x.value?.let { v -> { if (x.lit != null) FireEmberDot(x.lit, pal); BasicText(v, Modifier.padding(start = 8.dp), style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim))) } })
                         }
                     }
                 }
@@ -547,10 +560,6 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
         FireMenuPanel("Menu", pal) {
             val state = rememberScrollState()
             Column(Modifier.fireListFade(state).verticalScroll(state), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val follows = SkewerLook.followsHearth(c) && SkewerLook.hearthThere(c)
-                val v = SkewerLook.version
-                val mode = remember(v) { SkewerLook.modeName(c).replaceFirstChar { it.uppercase() }.replace("Amoled", "AMOLED") }
-                val sounds = remember(v) { SkewerLook.sounds(c) }
                 val row = @Composable { label: String, icon: List<String>, value: String?, focus: FocusRequester?, stay: Boolean, run: () -> Unit ->
                     Press({ if (!stay) close(); run() }, focus = focus) { f ->
                         FireRow(label, pal, f, icon = icon, animate = anim, trailing = value?.let { x -> { BasicText(x, style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1) } })
@@ -558,15 +567,11 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
                 }
                 row("Settings", FireIcons.settings, null, first, false) { actions.settings() }
                 row("View", VIEWS[view].icon, VIEWS[view].title, null, true) { chooseView(c, null) }
-                row("Sort by", FireIcons.sliders, listOf("Last played", "A to Z", "Recently added", "Play time")[sort], null, true) { chooseSort() }
-                row("Builds", FireIcons.layers, Model.queue?.let { "${it.count} waiting" }, null, false) { actions.builds() }
-                if (Model.games.any { it.kind == 1 }) row("Build all", FireIcons.play, null, null, false) { actions.buildAll() }
-                row("Game folder", FireIcons.folder, null, null, false) { actions.addGames() }
-                row("Look for new games", FireIcons.search, null, null, false) { actions.rescan() }
-                row("Theme", if (pal.isDark) FireIcons.moon else FireIcons.sun, if (follows) "Set in Hearth" else mode, null, true) {
-                    if (!follows) SkewerLook.choose(c, "mode", SkewerLook.MODES.let { it[(it.indexOf(SkewerLook.modeName(c)) + 1) % it.size] })
-                }
-                row("Interface sounds", if (sounds) FireIcons.volume else FireIcons.mute, if (sounds) "On" else "Off", null, true) { SkewerLook.put(c, app.hearth.skewer.SkewerFeel.SOUNDS, !SkewerLook.sounds(c)) }
+                // Recent always goes by when a game was played
+                if (HomeState.tab != "recent") row("Sort by", FireIcons.sortBy, listOf("Last played", "A to Z", "Recently added", "Play time")[sort], null, true) { chooseSort() }
+                row("Look for new games", FireIcons.lookForGames, null, null, false) { actions.rescan() }
+                // held sideways the tab "To build" has the button for it
+                if (upright() && Model.games.any { it.kind == 1 }) row("Build all", FireIcons.play, null, null, false) { actions.buildAll() }
             }
         }
     }
@@ -574,7 +579,7 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
 
 /** The search of the library: every game by a part of its name, those that begin with it first. A on a result does what it does in the library. */
 @Composable
-private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (HomeGame) -> Unit, word: (HomeGame) -> String, favorite: (HomeGame) -> Unit, close: () -> Unit) {
+private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (HomeGame) -> Unit, word: (HomeGame) -> String, favorite: (HomeGame) -> Unit, leads: (HomeGame) -> Boolean, close: () -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val q = HomeState.words
@@ -588,9 +593,9 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     val shut = { val g = menu; menu = null; scope.launch { spot.spot(g?.id.orEmpty(), hits.indexOfFirst { it.id == g?.id }).take() }; Unit }
     SearchPage(
         spot, { HomeState.words }, { HomeState.words = it }, "Type a title", if (hits.size == 1) "1 game" else "${hits.size} games", hits.isNotEmpty(),
-        if (q.isBlank()) FireSearchEmpty("Search your games", pickLetters()) else if (hits.isEmpty()) FireSearchEmpty("Nothing found", "No game has \u201C${q.trim()}\u201D in its name.") else null,
+        if (q.isBlank()) FireSearchEmpty("Search your games", if (upright() && Hand.touch) "Type above. Results show up here." else pickLetters()) else if (hits.isEmpty()) FireSearchEmpty("Nothing found", "No game has \u201C${q.trim()}\u201D in its name.") else null,
         now?.let(word) ?: "Open", { now?.let(go) }, { now?.let { FireSounds.play(FireSound.Select); menu = it } }, setKeys, close, menu != null, { FireSounds.play(FireSound.Back); shut() },
-        over = { menu?.let { g -> OptionsMenu(g, g.id, 1, shut, { favorite(g) }) } },
+        over = { menu?.let { g -> OptionsMenu(g, g.id, 1, shut, menuRows(g, leads(g)) { favorite(g) }) } },
     ) {
         LazyColumn(Modifier.wider(8.dp).fillMaxSize().fireListFade(list), list, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             itemsIndexed(hits, key = { _, g -> g.id }) { i, g ->

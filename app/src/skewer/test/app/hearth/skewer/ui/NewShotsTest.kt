@@ -86,7 +86,7 @@ class TourShotsTest : Shots() {
         shot(name, w = w, h = h, before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
             val said = Room.labels(v)
             if (i == 3) { assertTrue("$name: $said", said.any { it.startsWith("Builds") }); assertTrue(tourSpots["builds"]!!.let { it.top > v.height * 0.8f && it.left < v.width / 4f }) }
-            if (i == 4 && w > h) { assertTrue("$name: $said", "Start, Menu" in said && "Start, Skip tour" !in said); assertTrue("no menu button in the header", "Menu" !in said) }
+            if (i == 4 && w > h) { assertTrue("$name: $said", "Start, Skip tour" in said && "Start, Menu" !in said); assertTrue("no menu button in the header", "Menu" !in said) }
             if (i == 4 && w <= h) assertTrue("$name: $said", "Menu" in said)
             buttons(name, v, touch = w <= h)
             if (w > h) assertTrue("the focus stays on the card", Focused.wanted != null && Focused.who === Focused.wanted)
@@ -100,7 +100,7 @@ class TourShotsTest : Shots() {
         val all = listOfNotNull("Back", if (touch) "Skip tour" else null, "Next").map { n -> Room.box(v, n, bar) ?: throw AssertionError("$name: no \"$n\" in ${Room.texts(v)}") }
         if (!touch) assertEquals("$name: no \"Skip tour\" on the card", null, Room.box(v, "Skip tour", bar))
         for ((x, y) in all.zipWithNext()) assertTrue("$name: in this order: $all", x.right < y.left && kotlin.math.abs(x.top - y.top) < 1.5f)
-        val left = Room.box(v, SkewerTour.steps(true, touch, touch, {}, {})[SkewerTour.at].title)!!.left   // the card's words begin 22 from its edge, and "Next" ends 22 from the other
+        val left = Room.box(v, SkewerTour.steps(true, touch, touch) {}[SkewerTour.at].title)!!.left   // the card's words begin 22 from its edge, and "Next" ends 22 from the other
         val wide = minOf(400f * one, v.width - 32 * one)
         assertEquals("$name: \"Next\" at the right edge", left + wide - 44 * one, all.last().right, 2f)
     }

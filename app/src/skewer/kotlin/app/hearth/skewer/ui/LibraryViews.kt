@@ -392,10 +392,10 @@ internal fun ThumbRow(word: String?, fav: Boolean, run: () -> Unit, favorite: ()
 }
 
 @Composable
-internal fun RowScope.ThumbButtons(word: String?, fav: Boolean, run: () -> Unit, favorite: () -> Unit, options: () -> Unit, focus: FocusRequester? = null) {
+internal fun RowScope.ThumbButtons(word: String?, fav: Boolean, run: () -> Unit, favorite: () -> Unit, options: () -> Unit, focus: FocusRequester? = null, filled: Boolean = false) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    if (word != null) Press(run, Modifier.weight(1f), focus = focus, sound = null) { f -> FireButton(word, pal, f, Modifier.fillMaxWidth(), style = FireButtonStyle.Primary, icon = if (word == "Play") FireIcons.play else null, animate = anim, height = 50.dp) }
+    if (word != null) Press(run, Modifier.weight(1f), focus = focus, sound = null) { f -> FireButton(word, pal, f, Modifier.fillMaxWidth(), style = FireButtonStyle.Primary, icon = if (word == "Play") FireIcons.play else null, iconFilled = filled, animate = anim, height = 50.dp) }
     Press(favorite, sound = null, focus = if (word == null) focus else null) { f -> StarButton(fav, f, 50.dp) }
     Press(options) { f -> FireIconButton(FireIcons.more, "Options", pal, f, Modifier.size(50.dp), animate = anim) }
 }
@@ -446,8 +446,8 @@ internal fun ColumnScope.Empty(actions: HomeActions, focus: FocusRequester) {
         none && Model.scanning -> "Looking for games" to "In your game folder"
         none && Model.folders.isEmpty() -> "No game folder yet" to "The setup helps you to choose it. Skewer needs it, and the keys from your console, to build your games."
         none -> "No games yet" to "Put the files of games you dumped yourself into your game folder. Skewer brings none."
-        HomeState.tab == "favorites" -> "No favorites yet" to (if (hinted()) SkewerLook.printed(androidx.compose.ui.platform.LocalContext.current, "Y") + " on a game makes it a favorite" else "The star on a game makes it a favorite")
-        HomeState.tab == "recent" -> "Nothing played yet" to "Games you play show up here"
+        HomeState.tab == "favorites" -> "No favorites yet" to (if (hinted() && !androidx.compose.ui.platform.LocalView.current.isInTouchMode) "Press " + SkewerLook.printed(androidx.compose.ui.platform.LocalContext.current, "Y") + " on a game to add it." else "Hold a game, then tap Favorite.")
+        HomeState.tab == "recent" -> "Nothing played yet" to "Games you play show up here."
         HomeState.tab == "ready" -> "Nothing is ready yet" to "Build a game first"
         else -> "Everything is built" to "New games show up here"
     }
@@ -458,7 +458,7 @@ internal fun ColumnScope.Empty(actions: HomeActions, focus: FocusRequester) {
                 Press({ actions.addGames() }) { f -> FireButton("Choose a folder", pal, f, icon = FireIcons.folder, animate = anim) }
             } else if (none && !Model.scanning) {
                 Press({ actions.addGames() }, focus = focus) { f -> FireButton("Choose a folder", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.folder, animate = anim) }
-                Press({ actions.rescan() }) { f -> FireButton("Look again", pal, f, icon = FireIcons.restart, animate = anim) }
+                Press({ actions.rescan() }) { f -> FireButton("Look for new games", pal, f, icon = FireIcons.lookForGames, animate = anim) }
             }
         }
     }

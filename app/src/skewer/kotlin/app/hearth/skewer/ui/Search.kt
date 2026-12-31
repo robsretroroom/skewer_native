@@ -83,12 +83,14 @@ internal fun SearchPage(
     }
     Ground(over = { Box(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(), content = over) }) {
         FireSearchScreen(
-            FireApp.Skewer, words, hint, count, pal, keys = !phone, upright = upright(), headerRight = { Status() }, keyGrid = { keys.Grid(search = true) },
+            FireApp.Skewer, words, hint, count, pal, keys = !phone, upright = searchBelow(), headerRight = { Status() }, keyGrid = { keys.Grid(search = true) },
             backFocused = backOn, backModifier = Modifier.pressed(leave, sound = null) { backOn = it }, typing = keys.on != null, fieldModifier = Modifier.touchedUpright { finger = true },
             field = if (phone) ({ m -> PhoneField(words, hint, type, m) }) else null, empty = empty, side = side(), animate = LocalAnim.current, bar = { SkewerBar(pal, hints) }, results = results,
         )
     }
 }
 
+/** Whether the results stand below the keys: held upright and on a square screen. */
+@Composable private fun searchBelow(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.let { app.hearth.skewer.firelight.fireSearchBelow(androidx.compose.ui.unit.Dp(it.screenWidthDp.toFloat()), androidx.compose.ui.unit.Dp(it.screenHeightDp.toFloat())) }
 /** The sentence under the logo while nothing is typed: where the letters are. */
-@Composable internal fun pickLetters(): String = if (!upright()) "Pick letters on the left. Results show up here." else if (Hand.touch) "Results show up here." else "Pick letters above. Results show up here."
+@Composable internal fun pickLetters(): String = if (!searchBelow()) "Pick letters on the left. Results show up here." else if (upright() && Hand.touch) "Results show up here." else "Pick letters above. Results show up here."
