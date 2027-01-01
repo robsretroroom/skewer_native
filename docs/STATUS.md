@@ -2,8 +2,8 @@
 
 1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc15**, a pre-release, tag `v0.3.0-rc15`, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
-**0.3.0-rc16 with kit 43** (`e81ab4d`) comes next, on `skewer-trial`; Paul and the guide chat have checked its backup before an update. It is his answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: the guide chat checks rc16 against it.
+**Newest test version: 0.3.0-rc16**, a pre-release, tag `v0.3.0-rc16`, kit 43 (`e81ab4d`). Before it: rc15, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
+It is Paul's answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: the guide chat checks rc16 against it.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
@@ -31,6 +31,7 @@ Nothing yet.
 
 ## Only Paul can try
 
+- The hints in windows over a real game: the questions, "Your note", "Button mapping", "This session's" card; they go with a finger and come back with a button (rc16).
 - The quick menu's handle in a real game: pull it or flick it, and it closes (rc16).
 - "Background blur" with Hearth on the device: Hearth's value counts while Match Hearth is on (rc16).
 - An update from rc16 on: "Install apps" turned off first, then allowed in Android, and it goes on by itself; no Hearth folder, and Skewer asks (rc16).
