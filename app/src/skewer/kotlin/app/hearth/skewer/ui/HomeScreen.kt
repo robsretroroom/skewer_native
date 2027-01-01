@@ -105,6 +105,7 @@ import app.hearth.skewer.firelight.FireKeys
 import app.hearth.skewer.firelight.FireField
 import app.hearth.skewer.firelight.FireLoadingLine
 import app.hearth.skewer.firelight.FireMenuPanel
+import app.hearth.skewer.firelight.FireMenuRows
 import app.hearth.skewer.firelight.FireMenuScrim
 import app.hearth.skewer.firelight.FireMissingCover
 import app.hearth.skewer.firelight.FirePal
@@ -154,6 +155,8 @@ internal object HomeState {
     /** What is typed there, still there after a game's page. */
     var words by mutableStateOf("")
     val bounds = HashMap<String, Rect>()
+    /** Opens a tab with the focus on its first game: what L1, R1, a tap on the tab and the button of an empty tab do. The library sets it. */
+    var go: (String) -> Unit = { tab = it }
 }
 
 internal val TABS = listOf(FireScrollTab("all", "All"), FireScrollTab("favorites", "Favorites"), FireScrollTab("recent", "Recent"), FireScrollTab("ready", "Ready", lineBefore = true), FireScrollTab("build", "To build"))
@@ -225,16 +228,13 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     fun back(id: String?) = scope.launch { (when {
         shown.isNotEmpty() && upShow -> spot("showcase")
         id != null && (shown.any { it.id == id } || id == "continue" && goOn != null || id == "update" && update != null || id == "queue" && queue != null) -> spot(id)
-        Model.accessNeeded -> spot("access")
         goOn != null -> spot("continue")
         shown.isNotEmpty() -> spot(shown.first().id)
         else -> spot("empty")
     }).take() }
     fun closeMenus() { val g = HomeState.options?.id; HomeState.options = null; HomeState.start = false; back(if (HomeState.at == "continue") "continue" else g ?: HomeState.at) }
-    fun step(by: Int) {
-        val i = TABS.indexOfFirst { it.id == HomeState.tab }
-        HomeState.tab = TABS[(i + by + TABS.size) % TABS.size].id
-        FireSounds.play(FireSound.Tab)
+    fun open(tab: String) {
+        HomeState.tab = tab
         scope.launch {
             androidx.compose.runtime.withFrameNanos { }
             grid.scrollToItem(0); lazy.scrollToItem(0); row.scrollToItem(0)
@@ -242,9 +242,11 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             val first = shownIn(HomeState.tab, Model.games, Model.favorites, sort).firstOrNull()
             val best = if (HomeState.tab == "all" && view != 1) games.filter { it.kind == 0 && it.used > 0 && it.listed }.maxByOrNull { it.used } else null
             HomeState.at = if (best != null && view == 0) "continue" else (best ?: first)?.id
-            (if (upShow) spots["showcase"] else if (best != null) spots[if (view == 0) "continue" else best.id] else first?.let { spots[it.id] })?.take()
+            (if (upShow) spots["showcase"] else if (best != null) spots[if (view == 0) "continue" else best.id] else if (first != null) spots[first.id] else spots["empty"])?.take()
         }
     }
+    fun step(by: Int) { FireSounds.play(FireSound.Tab); open(TABS[(TABS.indexOfFirst { it.id == HomeState.tab } + by + TABS.size) % TABS.size].id) }
+    SideEffect { HomeState.go = ::open }
     fun letter(by: Int) {
         val i = shown.indexOfFirst { it.id == HomeState.at }.coerceAtLeast(0)
         val sorted = shown.map { it.name.firstOrNull()?.uppercaseChar() ?: '#' }
@@ -312,7 +314,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             Box(Modifier.tourSpot("tabs")) { FireScrollTabs(
                 TABS, HomeState.tab, pal, animate = anim, keys = !upright() && hinted(), onL1 = { step(-1) }, onR1 = { step(1) },
                 item = { _, t, isOn ->
-                    Press({ if (HomeState.tab != t.id) { HomeState.tab = t.id; scope.launch { grid.scrollToItem(0) } } }, sound = FireSound.Tab) { f ->
+                    Press({ if (HomeState.tab != t.id) open(t.id) }, sound = FireSound.Tab) { f ->
                         Box(Modifier.fireFocus(f, FireFocusKind.Dense, 18.dp, pal, anim)) { FireScrollTabLabel(t, isOn, f, pal, anim) }
                     }
                 },
@@ -331,10 +333,11 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
                 itemModifier = { i -> (if (i == 0) Modifier.tourSpot("builds") else Modifier.tourSpot("buttons", i)).upTo { back(HomeState.at) }.pressed({ when (i) { 0 -> actions.builds(); 1 -> HomeState.search = true; else -> HomeState.start = true } }) { if (it) barOn = i else if (barOn == i) barOn = -1 } },
             )
         }),
-        hints = if (SkewerTour.on) emptyList() else buildList {
+        leftVerb = "Open",
+        // the window of a game has hints of its own; the Start menu opens from the bar and leaves the page's there
+        hints = if (SkewerTour.on) emptyList() else if (HomeState.options != null) menuHints(::closeMenus) else buildList {
             if (many) add(FireHint("L2/R2", "Letter", onFirst = { letter(-1) }, onClick = { letter(1) }))
-            if (barOn == 0) add(FireHint("A", "Open", onClick = { actions.builds() }))
-            else if (shown.isEmpty() && games.isEmpty()) add(FireHint("A", "Choose", onClick = { actions.addGames() }))
+            if (shown.isEmpty()) emptyVerb(actions)?.let { (word, run) -> add(FireHint("A", word, onClick = run)) }
             else if (game != null || focused == "continue") add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
             if (game != null && barOn < 0) add(FireHint("X", "Options", onClick = { game?.let { HomeState.options = it } }))
             if (game != null && barOn < 0 && !upright()) add(FireHint("Y", "Favorite", onClick = { game?.let { favorite(it) } }))
@@ -351,15 +354,12 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         },
     ) {
         if (Model.scanning) FireLoadingLine(pal, animate = anim) else Spacer(Modifier.height(3.dp))
-        if (shown.isEmpty() && !Model.accessNeeded) { Empty(actions, spot("empty")); return@Screen }
+        if (shown.isEmpty()) { Empty(actions, spot("empty")); return@Screen }
         val build = HomeState.tab == "build"
         if (build && !upright() && !showcase) BuildBar(list, actions)
         when {
-            Model.accessNeeded && shown.isEmpty() -> Press({ actions.access() }, Modifier.padding(horizontal = side(), vertical = FireSpec.EDGE), focus = spot("access")) { f ->
-                Box(Modifier.fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS))) { FireRow("Allow file access", pal, f, sub = "Skewer needs it to read your game folder", icon = FireIcons.folder, animate = anim) }
-            }
             view == 1 -> GameList(shown, stay.now, lazy, stay.spot, stay.on, stay.tap, stay.options)
-            upShow -> UprightShowcase(shown, shown.indexOfFirst { it.id == game?.id }.coerceAtLeast(0), last?.id, spot("showcase"), { i -> on(shown[i]) }, { tap(it) }, { favorite(it) }) { HomeState.options = it }
+            upShow -> UprightShowcase(shown, shown.indexOfFirst { it.id == game?.id }.coerceAtLeast(0), spot("showcase"), { i -> on(shown[i]) }, { tap(it) }, { favorite(it) }) { HomeState.options = it }
             showcase -> CoversAir { Showcase(shown, game ?: shown.first(), last, row, ::spot, on, ::tap, if (build) ({ BuildBar(list, actions, Modifier) }) else null) { HomeState.options = it } }
             else -> CoversAir { CoverGrid(list, grid, header = if (goOn != null || update != null || queue != null) ({ TopCards(goOn, update, queue, { focused = it; HomeState.at = it }, ::spot, { start(it) }, { HomeState.options = it }) }) else null, ::spot, on, ::tap) { HomeState.options = it } }
         }
@@ -384,7 +384,7 @@ private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: 
                 if (narrow) ContinueNarrow(goOn, f)
                 else FireContinueTile(
                     "Continue", goOn.name, listOfNotNull("Played " + ago(goOn.used), hours(goOn.playedMs)).joinToString(" · "), pal, f, Modifier.fillMaxSize(), titleSize = FireType.CARD_TITLE.value, animate = anim,
-                    cover = { Box(Modifier.size(72.dp).clip(RoundedCornerShape(10.dp))) { Art(goOn) } },
+                    cover = { Box(Modifier.size(72.dp).clip(RoundedCornerShape(14.dp))) { Art(goOn) } },
                     trailing = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         FireIcon(FireIcons.play, fireInk(f, pal.onFocusAccent, pal.text, anim), size = 18.dp, filled = true)
                         BasicText("Play", style = fireText(FireType.BODY, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold))
@@ -409,7 +409,7 @@ private fun ContinueNarrow(g: HomeGame, focused: Boolean) {
         Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp))) { Art(g) }
+        Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp))) { Art(g) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText("CONTINUE", style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.accent, anim)), maxLines = 1)
             WholeWords(g.name, fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium).copy(lineHeight = 21.sp))
@@ -503,6 +503,9 @@ internal fun menuRows(g: HomeGame, leads: Boolean, favorite: () -> Unit): List<M
     if (g.kind == 0) areaRow(g, "Build again", "build") else null, if (g.kind != 3 && g.listed) areaRow(g, "Advanced", "advanced") else null, areaRow(g, "Help", "help"), removeRow(g),
 ) }
 
+/** The hints of a menu for one thing, in place of the page's. */
+internal fun menuHints(close: () -> Unit) = listOf(FireHint("A", "Select"), FireHint("B", "Back", onClick = { FireSounds.play(FireSound.Back); close() }))
+
 /** The small menu beside a game: its cover stays lit, the rest dims about half. [bar]: how high the bar is that it ends above. */
 @Composable
 internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () -> Unit, rows: List<MenuRow>, bar: Dp = FireSpec.BAR) {
@@ -524,20 +527,22 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
         Box(Modifier.offset(left, top).heightIn(max = maxHeight - strip - 24.dp).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             FirePopupMenu(pal) {
                 val state = rememberScrollState()
-                Column(Modifier.fireListFade(state).verticalScroll(state)) {
                     BasicText(g.name, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp), style = fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(if (g.kind == 0 && g.used > 0) "Ready \u00B7 Played " + ago(g.used) else g.state, Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp), style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    rows.forEachIndexed { i, x ->
+                    FireMenuRows(rows.size, scroll = state) { i ->
+                        val x = rows[i]
                         Press({ if (!x.stays) close(); x.run() }, focus = if (i == 0) first else null, sound = x.sound) { f ->
                             FireScrollEnds(f, i == 0, i == rows.lastIndex, state, anim)
                             FireRow(x.label, pal, f, icon = x.icon, animate = anim, trailing = x.value?.let { v -> { if (x.lit != null) FireEmberDot(x.lit, pal); BasicText(v, Modifier.padding(start = 8.dp), style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim))) } })
                         }
                     }
-                }
             }
         }
     }
 }
+
+/** One row of the Start menu. [stay]: a window opens over the menu, which stays. */
+private class StartRow(val label: String, val icon: List<String>, val value: String? = null, val stay: Boolean = false, val run: () -> Unit)
 
 /** Start: the app's own things, at the bottom right above its hint. */
 @Composable
@@ -559,19 +564,21 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
     Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).underTop().padding(end = side() - 12.dp, bottom = if (touchRow) FireTouchSpec.HEIGHT - 10.dp else FireSpec.BAR)) {
         FireMenuPanel("Menu", pal) {
             val state = rememberScrollState()
-            Column(Modifier.fireListFade(state).verticalScroll(state), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val row = @Composable { label: String, icon: List<String>, value: String?, focus: FocusRequester?, stay: Boolean, run: () -> Unit ->
-                    Press({ if (!stay) close(); run() }, focus = focus) { f ->
-                        FireRow(label, pal, f, icon = icon, animate = anim, trailing = value?.let { x -> { BasicText(x, style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1) } })
-                    }
-                }
-                row("Settings", FireIcons.settings, null, first, false) { actions.settings() }
-                row("View", VIEWS[view].icon, VIEWS[view].title, null, true) { chooseView(c, null) }
+            val rows = listOfNotNull(
+                StartRow("Settings", FireIcons.settings) { actions.settings() },
+                StartRow("View", VIEWS[view].icon, VIEWS[view].title, true) { chooseView(c, null) },
                 // Recent always goes by when a game was played
-                if (HomeState.tab != "recent") row("Sort by", FireIcons.sortBy, listOf("Last played", "A to Z", "Recently added", "Play time")[sort], null, true) { chooseSort() }
-                row("Look for new games", FireIcons.lookForGames, null, null, false) { actions.rescan() }
+                if (HomeState.tab != "recent") StartRow("Sort by", FireIcons.sortBy, listOf("Last played", "A to Z", "Recently added", "Play time")[sort], true) { chooseSort() } else null,
+                StartRow("Look for new games", FireIcons.lookForGames) { actions.rescan() },
                 // held sideways the tab "To build" has the button for it
-                if (upright() && Model.games.any { it.kind == 1 }) row("Build all", FireIcons.play, null, null, false) { actions.buildAll() }
+                if (upright() && Model.games.any { it.kind == 1 }) StartRow("Build all", FireIcons.play) { actions.buildAll() } else null,
+            )
+            FireMenuRows(rows.size, scroll = state) { i ->
+                val x = rows[i]
+                Press({ if (!x.stay) close(); x.run() }, focus = if (i == 0) first else null) { f ->
+                    FireScrollEnds(f, i == 0, i == rows.lastIndex, state, anim)
+                    FireRow(x.label, pal, f, icon = x.icon, animate = anim, trailing = x.value?.let { v -> { BasicText(v, style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1) } })
+                }
             }
         }
     }
@@ -593,11 +600,11 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     val shut = { val g = menu; menu = null; scope.launch { spot.spot(g?.id.orEmpty(), hits.indexOfFirst { it.id == g?.id }).take() }; Unit }
     SearchPage(
         spot, { HomeState.words }, { HomeState.words = it }, "Type a title", if (hits.size == 1) "1 game" else "${hits.size} games", hits.isNotEmpty(),
-        if (q.isBlank()) FireSearchEmpty("Search your games", if (upright() && Hand.touch) "Type above. Results show up here." else pickLetters()) else if (hits.isEmpty()) FireSearchEmpty("Nothing found", "No game has \u201C${q.trim()}\u201D in its name.") else null,
+        if (q.isBlank()) FireSearchEmpty("Search your games", pickLetters()) else if (hits.isEmpty()) FireSearchEmpty("Nothing found", "No game has \u201C${q.trim()}\u201D in its name.") else null,
         now?.let(word) ?: "Open", { now?.let(go) }, { now?.let { FireSounds.play(FireSound.Select); menu = it } }, setKeys, close, menu != null, { FireSounds.play(FireSound.Back); shut() },
         over = { menu?.let { g -> OptionsMenu(g, g.id, 1, shut, menuRows(g, leads(g)) { favorite(g) }) } },
     ) {
-        LazyColumn(Modifier.wider(8.dp).fillMaxSize().fireListFade(list), list, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(Modifier.wider(8.dp).fillMaxSize().fireListFade(list), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = if (searchLow()) 2.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(if (searchLow()) 2.dp else 4.dp)) {
             itemsIndexed(hits, key = { _, g -> g.id }) { i, g ->
                 Press({ go(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot() }, onHold = { spot.at = g.id; menu = g }, onFocus = { spot.at = g.id }, focus = spot.spot(g.id, i)) { f ->
                     FireScrollEnds(f, i == 0, i == hits.lastIndex, list, anim)
@@ -606,16 +613,4 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
             }
         }
     }
-}
-
-/** The search field for a finger: the phone's own keyboard writes into it. */
-@Composable
-internal fun PhoneField(text: String, hint: String, change: (String) -> Unit, modifier: Modifier = Modifier) {
-    val pal = LocalFire.current
-    val at = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { at.requestFocus() } }
-    androidx.compose.foundation.text.BasicTextField(
-        text, change, modifier.height(42.dp).fireGlass(pal, RoundedCornerShape(50)).padding(horizontal = 18.dp).focusRequester(at), singleLine = true, textStyle = fireText(FireType.ROW, pal.text), cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.accent),
-        decorationBox = { inner -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { FireIcon(FireIcons.search, pal.text, size = 18.dp); Box(Modifier.weight(1f)) { if (text.isEmpty()) BasicText(hint, style = fireText(FireType.ROW, pal.sub)); inner() } } },
-    )
 }

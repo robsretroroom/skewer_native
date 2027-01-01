@@ -31,6 +31,9 @@ public final class MenuSheet extends Drawable {
         r = Look.dp(c, 22); at = Look.dp(c, upright ? 12 : 11); thin = Look.dp(c, 3); lng = Look.dp(c, 36);
     }
 
+    /** The handle while a finger holds it: 45 % in place of 20 */
+    public void held(boolean on) { grip.setColor(Look.TEXT & 0x00FFFFFF | (on ? 0x73000000 : 0x33000000)); invalidateSelf(); }
+
     @Override public void draw(Canvas c) {
         float l = getBounds().left, t = getBounds().top, e = getBounds().right, b = getBounds().bottom, h = w / 2, d = 2 * (r - h);
         Path p = new Path(), k = new Path();

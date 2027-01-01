@@ -90,7 +90,7 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     val back = { FireSounds.play(FireSound.Back); actions.back() }
     val at = cards.indexOfFirst { it.key == SettingsState.last }.coerceAtLeast(0)
     // from the cards L1 and R1 open the page that was open last, as in Hearth
-    val turn = { cards.getOrNull(at)?.let { FireSounds.play(FireSound.Tab); actions.open(it.key) }; Unit }
+    val turn = { cards.getOrNull(at)?.let { FireSounds.play(FireSound.Tab); firstRow("settings"); actions.open(it.key) }; Unit }
     SideEffect { setKeys(Keys(y = { FireSounds.play(FireSound.Select); SettingsState.search = true }, b = back, l1 = turn, r1 = turn)) }
     val spots = remember(cards.size) { List(cards.size) { FocusRequester() } }
     var on by remember { mutableStateOf(-1) }
@@ -104,10 +104,10 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     Ground {
         FireSettingsHome(
             FireApp.Skewer, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,
-            hints = shownHints(listOfNotNull(FireHint("A", "Open"), FireHint("Y", "Search", onClick = { SettingsState.search = true }), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onFirst = turn, onClick = turn))),
+            hints = shownHints(listOfNotNull(FireHint("A", if (backOn) "Select" else "Open"), FireHint("Y", "Search", onClick = { SettingsState.search = true }), FireHint("B", "Back", onClick = back), if (upright()) null else FireHint("L1/R1", "Page", onFirst = turn, onClick = turn))),
             // the left of the bar belongs to the library's own button (the guide): beside the hints the search is one of them
             barLeft = { if (!hinted()) androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Press({ SettingsState.search = true }) { f -> if (upright()) FireIconButton(FireIcons.search, "Search settings", pal, f, animate = anim) else FireButton("Search settings", pal, f, icon = FireIcons.search, animate = anim) } } },
-            cardModifier = { i -> Modifier.pressed({ actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) on = i else if (on == i) on = -1 } },
+            cardModifier = { i -> Modifier.pressed({ firstRow("settings"); actions.open(cards[i].key) }, focus = spots[i]) { f -> if (f) on = i else if (on == i) on = -1 } },
             onBack = {}, backFocused = backOn, backModifier = Modifier.pressed({ back() }, sound = null) { backOn = it },
         )
     }
@@ -128,7 +128,7 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
         if (q.isBlank()) FireSearchEmpty("Search the settings", pickLetters()) else if (rows.isEmpty()) FireSearchEmpty("Nothing found", "No setting has \u201C${q.trim()}\u201D in its name or its text.") else null,
         "Open", { spot.at?.toIntOrNull()?.let(rows::getOrNull)?.let(open) }, null, setKeys, close,
     ) {
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.wider(8.dp).fillMaxSize().fireListFade(list), list, contentPadding = PaddingValues(8.dp)) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.wider(8.dp).fillMaxSize().fireListFade(list), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = if (searchLow()) 2.dp else 8.dp)) {
             items(rows.size) { i ->
                 val x = rows[i]
                 Press({ open(x) }, onFocus = { spot.at = "$i" }, focus = spot.spot("$i", i)) { f ->

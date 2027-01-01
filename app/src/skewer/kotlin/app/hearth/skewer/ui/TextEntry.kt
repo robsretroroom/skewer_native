@@ -93,13 +93,13 @@ fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String
     // Enter on a real keyboard: a new line where there are several, else Done
     androidx.compose.runtime.DisposableEffect(Unit) { val mine = { if (several) keys.type("Enter") else save() }; GameKeys.enter = mine; onDispose { if (GameKeys.enter === mine) GameKeys.enter = null } }
     Screen(
-        head = { if (!hinted()) Press(leave, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }; BasicText(title, style = fireTitle(if (title.length > (if (upright()) 14 else 28)) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE, pal.text), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+        head = { Press(leave, sound = null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }; BasicText(title, style = fireTitle(if (title.length > (if (upright()) 14 else 28)) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE, pal.text), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         hints = listOf(FireHint("A", if (keys.on != null) "Type" else "Select"), *keys.hints(t), FireHint("Start", "Done", onClick = save), FireHint("B", "Cancel", onClick = leave)),
     ) {
         val right = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (several) { if (phone) PhoneLines(t, example.orEmpty()) { at = FireLines(it) } else FireLinesField(at, example.orEmpty(), pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, animate = anim, onPlace = { p -> at = at.copy(caret = p) }) }
-                else if (phone) PhoneField(t, title, { at = FireLines(it) }, Modifier.fillMaxWidth()) else FireField(t, title, pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, icon = null, height = 42.dp, animate = anim, typing = keys.on != null)
+                if (several) { if (phone) ByHand(t, example.orEmpty(), { at = FireLines(it) }, Modifier.fillMaxWidth(), lines = true) else FireLinesField(at, example.orEmpty(), pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, animate = anim, onPlace = { p -> at = at.copy(caret = p) }) }
+                else if (phone) ByHand(t, title, { at = FireLines(it) }, Modifier.fillMaxWidth(), icon = null) else FireField(t, title, pal, false, Modifier.fillMaxWidth().touchedUpright { finger = true }, icon = null, height = 42.dp, animate = anim, typing = keys.on != null)
                 Press(save, sound = null) { f -> FireButton("Done", pal, f, style = FireButtonStyle.Primary, animate = anim) }
             }
         }
@@ -108,18 +108,12 @@ fun TextEntry(title: String, was: String, setKeys: (Keys) -> Unit, done: (String
     }
 }
 
-/** Several lines for a finger on a screen held upright: the phone's own keyboard writes into them. */
+/** The kit's field for a finger on a screen held upright: the device's own keyboard writes into it, and opens at once. */
 @Composable
-private fun PhoneLines(text: String, example: String, change: (String) -> Unit) {
-    val pal = LocalFire.current
+internal fun ByHand(text: String, hint: String, change: (String) -> Unit, modifier: Modifier = Modifier, icon: List<String>? = app.hearth.skewer.firelight.FireIcons.search, lines: Boolean = false) {
     val at = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { at.requestFocus() } }
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(FireSpec.ROW_RADIUS)
-    val style = fireText(FireType.ROW, pal.text).copy(lineHeight = 24.sp)
-    androidx.compose.foundation.text.BasicTextField(
-        text, change, Modifier.fillMaxWidth().height(200.dp).fireGlass(pal, shape).padding(horizontal = 18.dp, vertical = 12.dp).focusRequester(at), textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.accent),
-        decorationBox = { inner -> androidx.compose.foundation.layout.Box { if (text.isEmpty()) BasicText(example, style = style.copy(color = pal.sub)); inner() } },
-    )
+    app.hearth.skewer.firelight.FireTypeField(text, hint, LocalFire.current, change, modifier.focusRequester(at), icon = icon, lines = lines)
 }
 
 /** Hearth's keys with their shift and their sounds, on any text. */
@@ -157,11 +151,14 @@ class Typing(private val text: () -> String, private val set: (String) -> Unit, 
 
     /** [search]: beside the results of a search, where a small screen has the smaller keys. */
     @Composable fun Grid(search: Boolean = false) {
-        val rows = if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
-        val key = if (search) app.hearth.skewer.firelight.fireSearchKey(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp) else FireKeys.KEY
+        val screen = androidx.compose.ui.platform.LocalConfiguration.current
+        val wide = screen.screenWidthDp.dp; val high = screen.screenHeightDp.dp
+        // the way of the focus takes its rows from here too: on a low screen the search has one fewer
+        val rows = if (search) app.hearth.skewer.firelight.fireSearchRows(wide, high, shift) else if (shift) FireKeys.SHIFTED else FireKeys.PLAIN
+        val key = if (search) app.hearth.skewer.firelight.fireSearchKey(wide) else FireKeys.KEY
         LaunchedEffect(Unit) { first.take() }
         androidx.compose.runtime.DisposableEffect(Unit) { val mine = ::type; GameKeys.letters = mine; onDispose { if (GameKeys.letters === mine) GameKeys.letters = null } }
-        FireKeyGrid(rows, LocalFire.current, on, key = key, gap = if (key < FireKeys.KEY) FireKeys.GAP_SMALL else FireKeys.GAP, shift = shift, animate = LocalAnim.current, enter = lines != null, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (home == r to k) first else null, { on = it }, ::type) { home = it; if (on == it) on = null } })
+        FireKeyGrid(rows, LocalFire.current, on, key = key, gap = if (key < FireKeys.KEY) FireKeys.GAP_SMALL else FireKeys.GAP, shift = shift, animate = LocalAnim.current, enter = lines != null, keyHeight = if (search) app.hearth.skewer.firelight.fireSearchKeyHeight(wide, high) else key, keyModifier = { r, k -> Modifier.searchKey(r, k, rows, if (home == r to k) first else null, { on = it }, ::type) { home = it; if (on == it) on = null } })
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { on = null } }
     }
 }

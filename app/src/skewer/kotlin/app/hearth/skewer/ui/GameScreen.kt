@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -148,19 +151,23 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     val glow = remember(picture ?: cover, pal.isDark) { (picture ?: cover)?.let { runCatching { fireGlow(it, pal.isDark) }.getOrNull() } }
     LaunchedEffect(g.id) { first.take() }
 
+    // where the name begins on the screen: both fades of the picture follow it
+    var nameAt by remember { androidx.compose.runtime.mutableFloatStateOf(FireBannerSpec.NAME) }
+    // what has the focus, for the word of A: the main button, a row at the right, or another one
+    var on by remember { mutableStateOf(if (g.action != null) "main" else "") }
     val name = @Composable {
         val (wide, close) = fireHalos(pal)
         val size = app.hearth.skewer.firelight.fireGameTitle(g.name, androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 640)
-        Box {
+        Box(Modifier.onGloballyPositioned { nameAt = it.positionInRoot().y / it.findRootCoordinates().size.height.coerceAtLeast(1) }) {
             BasicText(g.name, style = fireTitle(size, pal.text).copy(shadow = wide, lineHeight = size), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText(g.name, style = fireTitle(size, pal.text).copy(shadow = close, lineHeight = size), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
     val buttons = @Composable {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (g.action != null) Press({ run() }, focus = first, sound = null) { f -> FireButton(g.action, art, f, style = FireButtonStyle.Primary, icon = if (g.action == "Play") FireIcons.play else null, iconFilled = true, animate = anim, height = 48.dp) }
-            Press({ favorite() }, sound = null, focus = if (g.action == null) first else null) { f -> StarButton(fav, f) }
-            if (options != null) Press({ options() }) { f -> FireIconButton(FireIcons.more, "Options", art, f, animate = anim) }
+            if (g.action != null) Press({ run() }, onFocus = { on = "main" }, focus = first, sound = null) { f -> FireButton(g.action, art, f, style = FireButtonStyle.Primary, icon = if (g.action == "Play") FireIcons.play else null, iconFilled = true, animate = anim, height = 48.dp) }
+            Press({ favorite() }, sound = null, onFocus = { on = "" }, focus = if (g.action == null) first else null) { f -> StarButton(fav, f) }
+            if (options != null) Press({ options() }, onFocus = { on = "" }) { f -> FireIconButton(FireIcons.more, "Options", art, f, animate = anim) }
         }
     }
     val facts = listOfNotNull(
@@ -184,16 +191,15 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     val build = parts?.laid?.lines.orEmpty()
     fun part(name: String) = build.firstOrNull { it.item.title == name }
     val note = g.note ?: if (parts == null) null else listOfNotNull(part("Time")?.item?.line?.substringBefore(", ")?.takeIf { it.isNotBlank() }?.let { "Building takes " + it.replaceFirstChar { c -> c.lowercase() } + "." }, part("Space")?.item?.line?.let(::say)).joinToString(" ").ifEmpty { null }
-    var onTile by remember { mutableStateOf(false) }
     val tiles = @Composable { m: Modifier ->
         val list = rememberScrollState()
-        Column(m.onFocusChanged { onTile = it.hasFocus }.fireListFade(list).verticalScroll(list).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(m.onFocusChanged { if (it.hasFocus) on = "row" }.fireListFade(list).verticalScroll(list).padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             notice?.let { t -> Press({ g.open.accept(t.key) }) { f -> FireScrollEnds(f, true, false, list, anim); AreaTile(t, f, true) } }
             if (parts != null) Column(Modifier.fillMaxWidth().fireGlass(art, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(6.dp)) {
                 val now = build.dropWhile { it.title != "Right now" }.drop(1).takeWhile { it.kind != PageItem.HEAD }
                 app.hearth.skewer.firelight.FireSettingGroup("Goes into the build", pal)
                 val rows = now + listOf("Update", "DLC", "Build kit", "Install the companion too", "Destination").mapNotNull(::part)
-                rows.forEach { l -> androidx.compose.runtime.key(l.item.title) { ItemRow(l, null, { parts.press(l) }, { parts.again() }) } }
+                rows.forEach { l -> androidx.compose.runtime.key(l.item.title) { ItemRow(l, null, { parts.press(l) }, { parts.again() }) { on = if (l.item.on != null) "" else "row" } } }
                 val more = remember(parts) { Line(PageItem(PageItem.ROW, "@more", "", a0(c)).also { it.opens = true }, "More about this build", "Time, space, a build from elsewhere") }
                 ItemRow(more, null, { g.open.accept("build") }, {})
             }
@@ -206,10 +212,11 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             if (picture != null) FireArtLabel(art) { BasicText("Library", style = fireText(FireType.HINT, art.sub, FontWeight.SemiBold)) }
             else { FireMark(FireApp.Skewer, pal, 30.dp, label = null); BasicText("Library", style = fireText(FireType.HINT, pal.sub, FontWeight.SemiBold)) }
         },
-        hints = listOfNotNull(if (onTile) FireHint("A", "Open") else g.action?.let { FireHint("A", it, onClick = { run() }) }, options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
+        onPicture = picture != null,
+        hints = if (menu) menuHints(::closeMenu) else listOfNotNull(if (on == "row") FireHint("A", "Open") else if (on == "main" && g.action != null) FireHint("A", g.action, onClick = { run() }) else FireHint("A", "Select"), options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
         barLeft = { if (!phone) status() },
         background = if (phone) ({ SoftArt(cover) }) else if (picture == null && glow == null) null else ({
-            FireBanner(nameTop = { FireBannerSpec.NAME }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
+            FireBanner(nameTop = { nameAt }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
                 picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = FireBannerSpec.ALIGN, filterQuality = FilterQuality.High) }
             }
         }),
@@ -223,7 +230,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             g.name, facts, note ?: g.publisher?.let { "By $it" }, listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" \u00B7 "), pal, Modifier.weight(1f), lit = g.lit, bottom = 10.dp, aspect = 1f,
             cover = cover?.let { b -> { m -> Image(b.asImageBitmap(), null, m.clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) } },
             logoBox = { w, h -> FireLogoBox(g.name, pal, w, h, center = true) },
-            buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first, filled = true) },
+            buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first) },
         )
         else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
@@ -242,8 +249,7 @@ internal fun StarButton(on: Boolean, focused: Boolean, size: androidx.compose.ui
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(50)
     Box(Modifier.fireFocus(focused, FireFocusKind.Dense, size / 2, pal, anim).size(size).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)), contentAlignment = Alignment.Center) {
-        val gold = if (pal.isDark) Color(0xFFF2D14B) else Color(0xFFD99A00)
-        FireIcon(FireIcons.star, if (on) gold else fireInk(focused, pal.onFocus, pal.text, anim), size = 18.dp, filled = on, label = if (on) "Favorite, on" else "Favorite, off")
+        FireIcon(FireIcons.star, if (on) pal.star else fireInk(focused, pal.onFocus, pal.text, anim), size = 18.dp, filled = on, label = if (on) "Favorite, on" else "Favorite, off")
     }
 }
 

@@ -99,7 +99,7 @@ import app.hearth.skewer.firelight.fireLongName
 import app.hearth.skewer.firelight.fireText
 import app.hearth.skewer.firelight.fireTitle
 import app.hearth.skewer.firelight.FireApp
-import app.hearth.skewer.firelight.FireMark
+import app.hearth.skewer.firelight.FireDimMark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -125,14 +125,20 @@ internal fun litOf(g: HomeGame) = g.kind == 0 || g.kind == 2 && !g.failed
 internal fun playedOf(g: HomeGame): String = listOfNotNull(if (g.kind == 0) "Ready" else stateOf(g), if (g.used > 0) "Played " + ago(g.used) else null, hours(g.playedMs)).joinToString(" \u00B7 ")
 internal fun factsOf(g: HomeGame, size: Boolean): String = Model.details[g.id]?.let { d -> listOfNotNull(d.version?.let { "Version $it" }, if (d.mods == 1) "1 mod on" else if (d.mods > 0) "${d.mods} mods on" else null, if (size) d.size else null, if (!size && d.mods == 0) d.publisher?.let { "By $it" } else null).joinToString(" \u00B7 ") }.orEmpty()
 
-@Composable internal fun Star(modifier: Modifier = Modifier, size: Float = 18f, onCream: Boolean = false) =
-    FireIcon(FireIcons.star, if (LocalFire.current.isDark && !onCream) Color(0xFFF2D14B) else Color(0xFFD99A00), modifier, size = size.dp, filled = true)
+@Composable internal fun Star(modifier: Modifier = Modifier, size: Float = 18f) =
+    FireIcon(FireIcons.star, LocalFire.current.star, modifier, size = size.dp, filled = true)
 
-/** "Last played", always at the bottom left of the cover. */
+/** What stands on a cover in every view: the star of a favorite at the top right, and "Last played" at the bottom left of the game played last. While the name lies over the cover ([named]: it has no picture) the sign goes. */
+@Composable
+internal fun BoxScope.OnCover(g: HomeGame, named: Boolean = false) {
+    if (g.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp))
+    if (g.id == Model.last && !(named && Model.icons[g.id] == null)) BoxWithConstraints(Modifier.matchParentSize()) { if (maxWidth >= 104.dp) LastPlayed(Modifier.align(Alignment.BottomStart).padding(8.dp)) }   // a very small cover has no room for it
+}
+
 @Composable
 private fun LastPlayed(modifier: Modifier) {
     val pal = LocalFire.current
-    Box(modifier.clip(RoundedCornerShape(50)).background(pal.accent).padding(horizontal = 10.dp, vertical = 3.dp)) { BasicText("Last played", style = fireText(FireType.CAPS, pal.onAccent, FontWeight.SemiBold)) }
+    Box(modifier.clip(RoundedCornerShape(50)).background(pal.accent).padding(horizontal = 10.dp, vertical = 3.dp)) { BasicText("Last played", style = fireText(FireType.CAPS, pal.onAccent, FontWeight.SemiBold), maxLines = 1, softWrap = false) }
 }
 
 /** A cover: the square picture with its label under it, glass on the screen and cream with dark words on focus, as Hearth's Systems tiles. */
@@ -147,7 +153,7 @@ internal fun Cover(g: HomeGame, focused: Boolean, modifier: Modifier = Modifier)
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (g.kind == 3) 0.45f else 1f)) {
             Art(g)
-            if (g.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp))
+            OnCover(g)
         }
         Column(Modifier.fillMaxWidth().height(50.dp).fireFocusFill(focused, pal, RectangleShape, anim).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
             BasicText(g.name, if (state != null) Modifier.fireLongName(focused, anim) else Modifier, style = fireText(FireType.SMALL, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = if (state == null) 2 else 1, overflow = TextOverflow.Ellipsis)
@@ -200,7 +206,7 @@ internal fun ColumnScope.CoverGrid(list: List<HomeGame>, grid: LazyGridState, he
     }
 }
 
-/** Over To build: everything at once, and what builds now. */
+/** Over To build: everything at once. What builds now has its button in the bar. */
 @Composable
 internal fun BuildBar(list: List<HomeGame>, actions: HomeActions, modifier: Modifier = Modifier.padding(start = side(), end = side(), top = 8.dp, bottom = 2.dp)) {
     val pal = LocalFire.current
@@ -210,7 +216,6 @@ internal fun BuildBar(list: List<HomeGame>, actions: HomeActions, modifier: Modi
     val min = open.sumOf { it.minutes }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Press({ actions.buildAll() }) { f -> FireButton("Build all" + if (min > 0) ", about " + (if (min < 60) "$min min" else "${min / 60} h ${min % 60}") else "", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
-        Press({ actions.builds() }) { f -> FireButton("Builds", pal, f, icon = FireIcons.layers, animate = anim) }
     }
 }
 
@@ -240,7 +245,7 @@ private fun ListAside(chosen: () -> HomeGame?) {
     val pal = LocalFire.current
     val now = chosen() ?: return
     Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(240.dp).clip(RoundedCornerShape(18.dp))) { Art(now, true); if (now.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp)) }
+        Box(Modifier.size(240.dp).clip(RoundedCornerShape(18.dp))) { Art(now, true); OnCover(now, true) }
         Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             FireEmberDot(litOf(now), pal)
             BasicText((if (now.kind == 0) "Ready" else stateOf(now)) + if (now.used > 0) " \u00B7 Played " + ago(now.used) else "", style = fireText(FireType.HINT, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -267,13 +272,13 @@ private fun GameRow(g: HomeGame, f: Boolean, phone: Boolean) {
         Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(if (phone) 58.dp else 54.dp).clip(shape).fireFocusFill(f, pal, shape, anim).padding(start = if (phone) 8.dp else 18.dp, end = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (phone) Box(Modifier.size(42.dp).clip(RoundedCornerShape(6.dp))) { Art(g) }
+        if (phone) Box(Modifier.size(42.dp).clip(RoundedCornerShape(8.dp))) { Art(g) }
         Column(Modifier.weight(1f).alpha(if (g.kind == 3) 0.6f else 1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             BasicText(g.name, Modifier.fireLongName(f, anim), style = if (f) fireTitle(FireType.LIST_NAME_FOCUSED, ink) else fireText(FireType.LIST_NAME, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (phone && state != null) chip() else if (phone || f && state == null) BasicText((if (g.kind == 0) "Ready" else state.orEmpty()) + if (!phone && g.used > 0) " \u00B7 " + ago(g.used) else "", style = fireText(FireType.SMALL, sub), maxLines = 1)
         }
         if (!phone && state != null) chip()
-        if (g.id in Model.favorites) Star(size = 15f, onCream = f && pal.isDark)
+        if (g.id in Model.favorites) Star(size = 15f)
         hours(g.playedMs)?.let { BasicText(it, style = fireText(FireType.HINT, sub, FontWeight.SemiBold), maxLines = 1) }
     }
 }
@@ -282,7 +287,7 @@ private fun GameRow(g: HomeGame, f: Boolean, phone: Boolean) {
 @Composable
 internal fun ColumnScope.Showcase(list: List<HomeGame>, now: HomeGame, last: HomeGame?, state: LazyListState, spot: (String) -> FocusRequester, on: (HomeGame) -> Unit, tap: (HomeGame) -> Unit, beside: (@Composable () -> Unit)? = null, options: (HomeGame) -> Unit) {
     val pal = LocalFire.current
-    val gap = with(LocalDensity.current) { 156.dp.roundToPx() }
+    val gap = with(LocalDensity.current) { (136.dp + FireSpec.GAP).roundToPx() }
     val i = list.indexOfFirst { it.id == now.id }.coerceAtLeast(0)
     // the one before stays in sight, so the row shows that it goes on to the left
     val glide = LocalAnim.current
@@ -306,7 +311,7 @@ internal fun ColumnScope.Showcase(list: List<HomeGame>, now: HomeGame, last: Hom
                 beside?.invoke()
             }
         }
-        LazyRow(state = state, contentPadding = PaddingValues(horizontal = side(), vertical = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        LazyRow(state = state, contentPadding = PaddingValues(horizontal = side(), vertical = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) {
             itemsIndexed(list, key = { _, g -> g.id }) { n, g ->
                 Press(
                     { tap(g) }, Modifier.width(if (g.id == last?.id) 398.dp else 136.dp).height(186.dp).onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot(); if (n == 0) tourSpots["game"] = it.boundsInRoot() },
@@ -326,8 +331,7 @@ private fun WideCover(g: HomeGame, f: Boolean) {
     Row(Modifier.fillMaxSize().fireFocus(f, FireFocusKind.Grow, 14.dp, pal, anim).clip(shape).fireGlass(pal, shape).semantics { contentDescription = g.name + ", last played" }) {
         Box(Modifier.fillMaxHeight().aspectRatio(1f)) {
             Art(g)
-            LastPlayed(Modifier.align(Alignment.BottomStart).padding(8.dp))
-            if (g.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp))
+            OnCover(g)
         }
         Column(Modifier.weight(1f).fillMaxHeight().fireFocusFill(f, pal, RectangleShape, anim).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
             val sub = fireInk(f, pal.onFocusSub, pal.sub, anim)
@@ -343,7 +347,7 @@ private fun WideCover(g: HomeGame, f: Boolean) {
 /** Showcase held upright, which is the game's page there too: the cover in the middle, everything about it below, Play near the thumb (as Hearth's). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-internal fun ColumnScope.UprightShowcase(list: List<HomeGame>, at: Int, last: String?, focus: FocusRequester, go: (Int) -> Unit, play: (HomeGame) -> Unit, favorite: (HomeGame) -> Unit, options: (HomeGame) -> Unit) {
+internal fun ColumnScope.UprightShowcase(list: List<HomeGame>, at: Int, focus: FocusRequester, go: (Int) -> Unit, play: (HomeGame) -> Unit, favorite: (HomeGame) -> Unit, options: (HomeGame) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val g = list[at]
@@ -359,7 +363,7 @@ internal fun ColumnScope.UprightShowcase(list: List<HomeGame>, at: Int, last: St
     }
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val w = maxWidth
-        val cover = minOf(w * FireLogoSpec.SHOWCASE_COVER, maxHeight - FireLogoSpec.WORDS - 100.dp).coerceAtLeast(120.dp)
+        val cover = minOf(w * FireLogoSpec.SHOWCASE_COVER, maxHeight - FireLogoSpec.WORDS - 106.dp).coerceAtLeast(120.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
             Press({ play(g) }, Modifier.fillMaxWidth(), onHold = { options(g) }, onFocus = { go(at) }, focus = focus, sound = null, onStep = { by -> val to = at + by; if (to in list.indices) go(to) else FireSounds.play(FireSound.Edge) }) { f ->
@@ -373,8 +377,7 @@ internal fun ColumnScope.UprightShowcase(list: List<HomeGame>, at: Int, last: St
                             .notFocusable().combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { if (page == at) options(x) else go(page) }) { if (page != at) { FireSounds.play(FireSound.Move); go(page) } else if (!pager.isScrollInProgress) play(x) },
                     ) {
                         Art(x, true)
-                        if (x.id == last) LastPlayed(Modifier.align(Alignment.BottomStart).padding(8.dp))
-                        if (x.id in Model.favorites) Star(Modifier.align(Alignment.TopEnd).padding(8.dp))
+                        OnCover(x, true)
                     }
                 }
             }
@@ -392,15 +395,15 @@ internal fun ThumbRow(word: String?, fav: Boolean, run: () -> Unit, favorite: ()
 }
 
 @Composable
-internal fun RowScope.ThumbButtons(word: String?, fav: Boolean, run: () -> Unit, favorite: () -> Unit, options: () -> Unit, focus: FocusRequester? = null, filled: Boolean = false) {
+internal fun RowScope.ThumbButtons(word: String?, fav: Boolean, run: () -> Unit, favorite: () -> Unit, options: () -> Unit, focus: FocusRequester? = null) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
-    if (word != null) Press(run, Modifier.weight(1f), focus = focus, sound = null) { f -> FireButton(word, pal, f, Modifier.fillMaxWidth(), style = FireButtonStyle.Primary, icon = if (word == "Play") FireIcons.play else null, iconFilled = filled, animate = anim, height = 50.dp) }
-    Press(favorite, sound = null, focus = if (word == null) focus else null) { f -> StarButton(fav, f, 50.dp) }
-    Press(options) { f -> FireIconButton(FireIcons.more, "Options", pal, f, Modifier.size(50.dp), animate = anim) }
+    if (word != null) Press(run, Modifier.weight(1f), focus = focus, sound = null) { f -> FireButton(word, pal, f, Modifier.fillMaxWidth(), style = FireButtonStyle.Primary, icon = if (word == "Play") FireIcons.play else null, iconFilled = true, animate = anim, height = 56.dp) }
+    Press(favorite, sound = null, focus = if (word == null) focus else null) { f -> StarButton(fav, f, 56.dp) }
+    Press(options) { f -> FireIconButton(FireIcons.more, "Options", pal, f, Modifier.size(56.dp), animate = anim) }
 }
 
-/** The cover of a game as the ground of a screen: the whole of it spread over the screen and so soft that no shape is left, toned down so words read on it. */
+/** The cover of a game as the ground of a screen: blurred as Hearth does it, by the setting "Background blur" (Hearth's while Skewer matches it), under the family's veil so words read on it. */
 @Composable
 internal fun BoxScope.SoftArt(cover: Bitmap?) {
     val pal = LocalFire.current
@@ -408,58 +411,55 @@ internal fun BoxScope.SoftArt(cover: Bitmap?) {
     // it waits a moment, so moving on quickly does not flicker, then it fades
     var shown by remember { mutableStateOf(cover) }
     LaunchedEffect(cover) { if (shown !== cover) { if (anim) kotlinx.coroutines.delay(300); shown = cover } }
-    val soft by produceState<Bitmap?>(null, shown) { value = withContext(Dispatchers.Default) { shown?.let { runCatching { soften(it) }.getOrNull() } } }
-    Crossfade(soft, animationSpec = tween(if (anim) 350 else 0), label = "art") { b ->
+    val c = LocalContext.current
+    val blur = remember(SkewerLook.version) { SkewerLook.blur(c) }
+    val soft by produceState<Bitmap?>(null, shown, blur) { value = withContext(Dispatchers.Default) { shown?.let { runCatching { app.hearth.skewer.firelight.fireBlur(if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it, blur) }.getOrNull() } } }
+    Crossfade(soft, animationSpec = tween(if (anim) 300 else 0), label = "art") { b ->
         app.hearth.skewer.firelight.FireBackdrop(pal, Modifier.fillMaxSize(), art = if (b == null) null else ({
-            Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High)
-            Box(Modifier.fillMaxSize().background(pal.bg.copy(alpha = if (pal.isDark) 0.42f else 0.62f)))
+            Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
+            app.hearth.skewer.firelight.FireVeil(pal)
         }))
     }
 }
 
-/** A tiny copy of the whole picture, blurred in the bitmap itself (never Modifier.blur, which leaves dark bands on some devices). */
-internal fun soften(b: Bitmap): Bitmap {
-    val w = 48; val h = 48; val r = 7
-    val from = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
-    var small = from
-    while (small.width > w * 2 && small.height > h * 2) small = Bitmap.createScaledBitmap(small, small.width / 2, small.height / 2, true)
-    small = Bitmap.createScaledBitmap(small, w, h, true)
-    val px = IntArray(w * h)
-    small.getPixels(px, 0, w, 0, 0, w, h)
-    val part = Array(3) { p -> FloatArray(w * h) { ((px[it] shr (16 - 8 * p)) and 255).toFloat() } }
-    for (p in part) repeat(3) {
-        val t = FloatArray(p.size)
-        for (y in 0 until h) for (x in 0 until w) { var s = 0f; for (d in -r..r) s += p[y * w + (x + d).coerceIn(0, w - 1)]; t[y * w + x] = s / (2 * r + 1) }
-        for (y in 0 until h) for (x in 0 until w) { var s = 0f; for (d in -r..r) s += t[(y + d).coerceIn(0, h - 1) * w + x]; p[y * w + x] = s / (2 * r + 1) }
-    }
-    val out = IntArray(w * h) { (255 shl 24) or (part[0][it].toInt() shl 16) or (part[1][it].toInt() shl 8) or part[2][it].toInt() }
-    return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
+/** Every empty page, in the kit's layout: Skewer's logo, dim, a serif title, one sentence, and at most one button that helps. A very low screen leaves the logo out, so the words and the button stay in sight. */
+@Composable
+internal fun EmptyPage(title: String, text: String, modifier: Modifier = Modifier, button: (@Composable RowScope.() -> Unit)? = null) = BoxWithConstraints(modifier) {
+    val pal = LocalFire.current
+    val low = maxHeight < 270.dp
+    FireStateScreen(title, text, pal, mark = { if (!low) FireDimMark(FireApp.Skewer, pal) }) { button?.invoke(this) }
 }
 
-/** Nothing to show: Skewer's logo, dimmed, a title, a sentence and what helps. */
+/** What the library says while it has nothing to show, and the one button that helps: its words, its icon and what it does. */
+private class Absent(val title: String, val text: String, val button: String? = null, val icon: List<String>? = null, val second: Triple<String, List<String>, () -> Unit>? = null, val run: () -> Unit = {})
+
 @Composable
 internal fun ColumnScope.Empty(actions: HomeActions, focus: FocusRequester) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
+    val c = LocalContext.current
+    val n = nothing(actions, hinted() && !androidx.compose.ui.platform.LocalView.current.isInTouchMode, SkewerLook.printed(c, "Y"))
+    EmptyPage(n.title, n.text, Modifier.weight(1f).fillMaxWidth(), if (n.button == null) null else ({
+        Press(n.run, focus = focus, sound = null) { f -> FireButton(n.button, pal, f, style = FireButtonStyle.Primary, icon = n.icon, animate = anim) }
+        n.second?.let { (word, icon, run) -> Press(run) { f -> FireButton(word, pal, f, icon = icon, animate = anim) } }
+    }))
+}
+
+/** What A does there, for the hint: the button's first word; null without a button. */
+internal fun emptyVerb(actions: HomeActions): Pair<String, () -> Unit>? = nothing(actions, false, "Y").let { n -> n.button?.let { (if (it == ACCESS) "Allow" else "Select") to n.run } }
+private const val ACCESS = "Allow access"
+
+private fun nothing(actions: HomeActions, pad: Boolean, y: String): Absent {
     val none = Model.games.isEmpty()
-    val (title, text) = when {
-        none && Model.scanning -> "Looking for games" to "In your game folder"
-        none && Model.folders.isEmpty() -> "No game folder yet" to "The setup helps you to choose it. Skewer needs it, and the keys from your console, to build your games."
-        none -> "No games yet" to "Put the files of games you dumped yourself into your game folder. Skewer brings none."
-        HomeState.tab == "favorites" -> "No favorites yet" to (if (hinted() && !androidx.compose.ui.platform.LocalView.current.isInTouchMode) "Press " + SkewerLook.printed(androidx.compose.ui.platform.LocalContext.current, "Y") + " on a game to add it." else "Hold a game, then tap Favorite.")
-        HomeState.tab == "recent" -> "Nothing played yet" to "Games you play show up here."
-        HomeState.tab == "ready" -> "Nothing is ready yet" to "Build a game first"
-        else -> "Everything is built" to "New games show up here"
-    }
-    Box(Modifier.weight(1f).fillMaxWidth()) {
-        FireStateScreen(title, text, pal, mark = { FireMark(FireApp.Skewer, pal.copy(mark = pal.markDim), 72.dp, label = null) }) {
-            if (none && !Model.scanning && Model.folders.isEmpty()) {
-                Press({ actions.setup() }, focus = focus) { f -> FireButton("Back to the setup", pal, f, style = FireButtonStyle.Primary, animate = anim) }
-                Press({ actions.addGames() }) { f -> FireButton("Choose a folder", pal, f, icon = FireIcons.folder, animate = anim) }
-            } else if (none && !Model.scanning) {
-                Press({ actions.addGames() }, focus = focus) { f -> FireButton("Choose a folder", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.folder, animate = anim) }
-                Press({ actions.rescan() }) { f -> FireButton("Look for new games", pal, f, icon = FireIcons.lookForGames, animate = anim) }
-            }
-        }
+    fun select(run: () -> Unit): () -> Unit = { FireSounds.play(FireSound.Select); run() }
+    return when {
+        none && Model.accessNeeded -> Absent("Skewer can\u2019t see your games yet", "Android asks for it on its own page.", ACCESS, run = select(actions::access))
+        none && Model.scanning -> Absent("Looking for games", "Skewer is looking in your game folder.")
+        none && Model.folders.isEmpty() -> Absent("No game folder yet", "The setup helps you to choose it. Skewer needs it, and the keys from your console, to build your games.", "Back to the setup", null, Triple("Choose a folder", FireIcons.folder, actions::addGames), select(actions::setup))
+        none -> Absent("No games yet", "Put the files of games you dumped yourself into your game folder. Skewer brings none.", "Choose a folder", FireIcons.folder, Triple("Look for new games", FireIcons.lookForGames, actions::rescan), select(actions::addGames))
+        HomeState.tab == "favorites" -> Absent("No favorites yet", if (pad) "Press $y on a game to add it." else "Hold a game, then tap Favorite.")
+        HomeState.tab == "recent" -> Absent("Nothing played yet", "Games you play show up here.")
+        HomeState.tab == "ready" -> Absent("Nothing is ready yet", "Build a game first, then it shows up here.", "To build", run = { FireSounds.play(FireSound.Tab); HomeState.go("build") })
+        else -> Absent("Everything is built", "New games show up here.", "Look for new games", FireIcons.lookForGames, run = select(actions::rescan))
     }
 }

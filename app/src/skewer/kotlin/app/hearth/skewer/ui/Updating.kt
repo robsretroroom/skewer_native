@@ -31,6 +31,7 @@ import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.FireUpdate
 import app.hearth.skewer.firelight.FireUpdateAnswer
 import app.hearth.skewer.firelight.FireUpdateDialog
+import app.hearth.skewer.firelight.fireStillDownloading
 import app.hearth.skewer.firelight.fireUpdateNotes
 import dev.peanuts.ui.SkewerBridge
 import dev.peanuts.update.Updates
@@ -60,12 +61,19 @@ object SkewerUpdate {
         if (!listens) { listens = true; val app = a.applicationContext; Updates.listen { heard(app) }; Updates.before = java.util.function.Predicate { x -> backedUp(x) } }
         started = android.os.SystemClock.uptimeMillis()
         app.hearth.skewer.SkewerBackup.opened(a, dev.peanuts.PeanutsPrefs.setupDone(a))
-        return automatic(a) && due(a)
+        return waits(a) || automatic(a) && due(a)   // back from Android's settings, which can end the app: the update goes on
     }
+
+    /** The player went to Android's settings to allow installing apps: the update goes on by itself after that, also when Android ended Skewer for it. */
+    @JvmStatic fun permission(a: Activity) { SkewerLook.prefs(a).edit().putLong("update_waits", System.currentTimeMillis()).commit(); Updates.openPermission(a) }
+    private fun waits(c: Context) = System.currentTimeMillis() - SkewerLook.prefs(c).getLong("update_waits", 0) in 0 until 600_000L && c.packageManager.canRequestPackageInstalls()
+
+    /** What is downloaded goes on to Android when it only waited for that permission. */
+    internal fun ready(a: Activity): Boolean { if (!waits(a)) return false; SkewerLook.prefs(a).edit().remove("update_waits").apply(); Updates.install(a); return true }
 
     private var saved = false
     private var saving = false
-    /** Updates.install, right before Android's own window: a backup first, by the rules of the weekly one. Silent when it works or there is no Hearth folder; else the player is asked. */
+    /** Updates.install, right before Android's own window: a backup first, by the rules of the weekly one. Silent when it works; else, and without a Hearth folder, the player is asked. */
     internal fun backedUp(a: Activity): Boolean {
         if (saved) return true
         if (saving) return false
@@ -95,7 +103,9 @@ object SkewerUpdate {
         val o = Updates.offer()
         if (p == Phase.NONE || p == Phase.FOUND) SkewerLook.prefs(c).edit().putLong("update_looked", System.currentTimeMillis()).putString("update_known", o?.version).apply()
         if (p == Phase.CHECKING || p == Phase.RUNNING) return
+        if (p == Phase.INSTALLING) SkewerLook.prefs(c).edit().remove("update_waits").apply()
         val a = SkewerPages.activity() ?: return
+        if (p == Phase.READY && ready(a)) return
         if (p == Phase.FAILED && Updates.failedIn() != Phase.CHECKING) { SkewerBridge.updateFailed(a, Updates.problem()); return }
         if (asked) {
             asked = false
@@ -123,7 +133,7 @@ object SkewerUpdate {
             Phase.NONE -> SkewerBridge.look(a)
             Phase.CHECKING -> {}
             Phase.FOUND -> dialog(a)
-            Phase.RUNNING -> Updates.pause()
+            Phase.RUNNING -> SkewerMessage.tell(fireStillDownloading(if (Updates.total() > 0) Updates.done() / Updates.total().toFloat() else null))
             Phase.PAUSED -> { Updates.onPage(true); Updates.download(a, false) }
             Phase.READY, Phase.INSTALLING -> Updates.install(a)
             Phase.FAILED -> if (Updates.failedIn() == Phase.CHECKING) SkewerBridge.look(a) else SkewerBridge.updateFailed(a, Updates.problem())

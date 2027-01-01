@@ -147,7 +147,7 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
                 val first = rows.firstOrNull { it.cards.isNotEmpty() || it.add }
                 LazyColumn(
                     Modifier.fillMaxSize().fireListFade(list), list,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = side(), end = side(), top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = side(), end = side(), top = FireSpec.EDGE, bottom = FireSpec.EDGE), verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(rows.size) { i ->
                         val r = rows[i]

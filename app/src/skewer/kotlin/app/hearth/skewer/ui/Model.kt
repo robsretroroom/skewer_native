@@ -64,6 +64,8 @@ object Model {
     var accessNeeded by mutableStateOf(false)
     var queue by mutableStateOf<HomeQueue?>(null)
     val icons = mutableStateMapOf<String, Bitmap>()
+    /** The game played last, of those that are ready. */
+    val last: String? by androidx.compose.runtime.derivedStateOf { games.filter { it.kind == 0 && it.used > 0 && it.listed }.maxByOrNull { it.used }?.id }
     /** Counts up when a chosen picture changed, so a banner is read again. */
     var pictures by mutableStateOf(0)
     val favorites = mutableStateListOf<String>()
@@ -181,6 +183,17 @@ class PageItem(@JvmField val kind: Int, @JvmField val title: String, @JvmField v
         val b = view as? android.widget.SeekBar ?: return
         val code = if (by < 0) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT
         b.onKeyDown(code, android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code))
+    }
+
+    /** A value of a bar at once, under a finger or back to the old one: as the player's own change, which is what Peanuts listens to. */
+    fun slideTo(v: Int) {
+        val b = view as? android.widget.SeekBar ?: return
+        val by = v - b.progress
+        if (by == 0) return
+        val was = b.keyProgressIncrement
+        b.keyProgressIncrement = kotlin.math.abs(by)
+        step(by)
+        b.keyProgressIncrement = was
     }
 
     companion object {

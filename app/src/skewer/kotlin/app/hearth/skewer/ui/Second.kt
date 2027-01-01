@@ -110,6 +110,9 @@ private fun SecondFrame(title: String, line: String, end: @Composable RowScope.(
     }
 }
 
+/** The main action, which Peanuts names first, stands at the right. */
+private fun <T> mainLast(l: List<T>) = l.drop(1) + l.take(1)
+
 /** A button as wide as its half of the screen, its words in the middle. */
 @Composable
 private fun Wide(name: String, icon: List<String>?, main: Boolean) {
@@ -125,7 +128,7 @@ private fun Wide(name: String, icon: List<String>?, main: Boolean) {
 @Composable
 fun SecondCardScreen(k: SecondCard, icon: Bitmap?) {
     val pal = LocalFire.current
-    SecondFrame(k.name, k.line, foot = k.buttons.map { (n, r) -> Triple(n, if (n == "Play") FireIcons.play else null, r) }, main = 0) {
+    SecondFrame(k.name, k.line, foot = mainLast(k.buttons).map { (n, r) -> Triple(n, if (n == "Play") FireIcons.play else null, r) }, main = k.buttons.lastIndex) {
         val rows = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                 k.rows.forEach { (n, v) ->
@@ -140,14 +143,14 @@ fun SecondCardScreen(k: SecondCard, icon: Bitmap?) {
         val art = @Composable { m: Modifier -> if (icon != null) Image(icon.asImageBitmap(), null, m.clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop) else Box(m.fireGlass(pal, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { FireMark(FireApp.Skewer, pal, 72.dp, label = null) } }
         val whole = rememberScrollState()
         if (upright()) Column(Modifier.fillMaxSize().fireListFade(whole).verticalScroll(whole), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) { art(Modifier.size(220.dp)); rows(Modifier.fillMaxWidth()) }
-        else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) { art(Modifier.weight(0.8f, fill = false).widthIn(max = 280.dp).aspectRatio(0.75f)); rows(Modifier.weight(1f).fillMaxHeight()) }
+        else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) { art(Modifier.weight(0.8f, fill = false).widthIn(max = 280.dp).aspectRatio(1f)); rows(Modifier.weight(1f).fillMaxHeight()) }
     }
 }
 
 @Composable
 fun SecondBuildScreen(b: SecondBuild) {
     val pal = LocalFire.current
-    SecondFrame(b.name, b.line, foot = b.buttons.map { (n, r) -> Triple(n, null, r) }, main = 0) {
+    SecondFrame(b.name, b.line, foot = mainLast(b.buttons).map { (n, r) -> Triple(n, null, r) }, main = b.buttons.lastIndex) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1.2f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                 if (pal.warmth > 0f && b.percent >= 0) Canvas(Modifier.fillMaxSize()) { drawRect(androidx.compose.ui.graphics.Brush.radialGradient(0f to pal.ember.copy(alpha = 0.28f), 0.6f to pal.ember.copy(alpha = 0.07f), 1f to androidx.compose.ui.graphics.Color.Transparent, center = Offset(size.width / 2, size.height * 0.56f), radius = size.minDimension * 0.52f)) }

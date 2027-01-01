@@ -56,6 +56,36 @@ class DownloadsTest : Shots() {
         set(Updates.Phase.NONE, 0); put("offer", null)
     }
 
+    /** While it loads a press on the row only says so: no window, and no second download. */
+    @Test fun pressWhileItLoads() {
+        set(Updates.Phase.RUNNING, 32_240_000); app.hearth.skewer.ui.SkewerMessage.gone()
+        val job = Updates::class.java.getDeclaredField("job").apply { isAccessible = true }; val was = job.get(null)
+        repeat(3) { SkewerUpdate.press(activity); settle(200) }
+        assertEquals("Still downloading, 52%", app.hearth.skewer.ui.SkewerMessage.says)
+        assertEquals("it goes on", Updates.Phase.RUNNING, Updates.phase()); org.junit.Assert.assertSame("the same download", was, job.get(null)); org.junit.Assert.assertFalse((was as java.util.concurrent.atomic.AtomicBoolean).get())
+        org.junit.Assert.assertNull("no window", app.hearth.skewer.ui.Popups.top(activity))
+        app.hearth.skewer.ui.SkewerMessage.gone(); set(Updates.Phase.NONE, 0); put("offer", null)
+    }
+
+    /** Android first wants "Install apps" allowed: once it is, the update goes on by itself, in the running app and after Android ended it. */
+    @Test fun goesOn() {
+        val asked = ArrayList<String>(); val p = app.hearth.skewer.SkewerLook.prefs(activity); val before = Updates.before
+        val front = Updates::class.java.getDeclaredField("FRONT").apply { isAccessible = true }.get(null) as android.app.Application.ActivityLifecycleCallbacks
+        val may = org.robolectric.Shadows.shadowOf(activity.packageManager)
+        try {
+            Updates.before = java.util.function.Predicate { asked += "install"; false }
+            set(Updates.Phase.FAILED, 62_000_000); put("failedIn", Updates.Phase.INSTALLING); put("problem", dev.peanuts.update.Problem(dev.peanuts.update.Problem.Why.NOT_ALLOWED, ""))
+            may.setCanRequestPackageInstalls(false); front.onActivityResumed(activity); assertEquals("not allowed yet", emptyList<String>(), asked)
+            may.setCanRequestPackageInstalls(true); front.onActivityResumed(activity); assertEquals("allowed: it goes on", listOf("install"), asked)
+            // after Android ended the app: the start looks again, also when it looked today, and what is downloaded is installed
+            asked.clear(); p.edit().clear().putLong("update_looked", System.currentTimeMillis()).commit(); set(Updates.Phase.NONE, 0)
+            org.junit.Assert.assertFalse("nothing waits", SkewerUpdate.start(activity)); Updates.before = java.util.function.Predicate { asked += "install"; false }
+            p.edit().putLong("update_waits", System.currentTimeMillis()).commit(); org.junit.Assert.assertTrue("the update waits", SkewerUpdate.start(activity))
+            set(Updates.Phase.READY, 62_000_000); SkewerUpdate.ready(activity); assertEquals(listOf("install"), asked)
+            SkewerUpdate.ready(activity); assertEquals("once", listOf("install"), asked)
+        } finally { Updates.before = before; p.edit().clear().commit(); set(Updates.Phase.NONE, 0); put("offer", null); put("failedIn", Updates.Phase.NONE); put("problem", null) }
+    }
+
     @Test fun others() {
         val kit = downloads(listOf(x(PageItem.TEXT, "Echo Harbor, build kit 1.3"), x(PageItem.TEXT, "Downloading, 2 MB of 5 MB"), x(PageItem.PROGRESS, "") { at = 0.4f })).single()
         assertEquals("Echo Harbor, build kit 1.3", kit.title); assertEquals("Downloading, 2 MB of 5 MB", kit.line)

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -56,7 +57,7 @@ internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean
     var at by remember { mutableStateOf<String?>(null) }
     FireSettingGroup(accentHeading(l.title, at, name, l.locked), pal, lock = l.locked)
     if (l.locked) {
-        Press({}, onFocus = onFocus, focus = focus, sound = null) { f ->
+        Press({ if (Hand.touch) SkewerMessage.tell(HEARTH_SETS) }, onFocus = onFocus, focus = focus, sound = null) { f ->
             ends(f)
             val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
             // as every locked row of the kit: greyed, and at full strength while it has the focus
@@ -78,7 +79,7 @@ internal fun Accents(l: Line, focus: FocusRequester?, ends: @Composable (Boolean
 
 /** Six in a row, as many as fit on a narrow screen. */
 @Composable
-private fun Circles(one: @Composable (Int, Color) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+private fun Circles(modifier: Modifier = Modifier.padding(horizontal = 12.dp), one: @Composable (Int, Color) -> Unit) = BoxWithConstraints(modifier.fillMaxWidth()) {
     val per = ((maxWidth + 8.dp) / 60.dp).toInt().coerceIn(3, 6)
     Column {
         SkewerLook.ACCENTS.indices.chunked(per).forEach { row ->
@@ -100,8 +101,9 @@ internal fun AccentChoice() {
     val anim = LocalAnim.current
     val name = SkewerLook.accentName(c)
     var at by remember { mutableStateOf<String?>(null) }
-    FireSettingGroup(accentHeading("Accent colour", at, name), pal)
-    Circles { i, color ->
+    // the heading and the colours begin where the row of the themes does: a circle has 7 of air around it
+    androidx.compose.foundation.text.BasicText(accentHeading("Accent colour", at, name).uppercase(), Modifier.padding(top = 4.dp, bottom = 4.dp), style = app.hearth.skewer.firelight.fireCaps(pal.sub))
+    Circles(Modifier.offset(x = (-7).dp)) { i, color ->
         val own = SkewerLook.ACCENTS[i].first
         Press({ SkewerLook.choose(c, "accent", own) }) { f ->
             Named(own, f, { at }) { at = it }

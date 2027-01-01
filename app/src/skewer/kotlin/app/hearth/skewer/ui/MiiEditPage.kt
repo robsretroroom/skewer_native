@@ -176,7 +176,7 @@ internal fun MiiEditPage(m: MiiDo, setKeys: (Keys) -> Unit) {
     else listOfNotNull(if (at is Much || !wide) null else FireHint("A", "Change"), if (at is Much && wide) FireHint("D-pad", "Change") else null, if (wide && m.canUndo()) FireHint("X", "Undo", onClick = undo) else null, if (wide) FireHint("Y", "Random", onClick = random) else null, FireHint("Start", "Save", onClick = save), FireHint("B", "Back", onClick = back))
     // for a finger
     val touch: @Composable () -> Unit = {
-        Press({ undo() }, sound = null) { f -> FireButton("Undo", pal, f, Modifier.alpha(if (m.canUndo()) 1f else 0.45f), animate = anim) }
+        Press({ undo() }, sound = null) { f -> FireButton("Undo", pal, f, Modifier.alpha(if (m.canUndo()) 1f else GREYED), animate = anim) }
         Press({ random() }, sound = null) { f -> FireButton("Random", pal, f, animate = anim) }
     }
     val live: @Composable ColumnScope.() -> Unit = {

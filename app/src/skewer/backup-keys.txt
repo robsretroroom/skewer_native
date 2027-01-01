@@ -3,6 +3,7 @@
 #   backup      in the backup of the settings (whatever SkewerBackup does not name is in it)
 #   device      belongs only to this device: SkewerBackup.STORES names the key, or SkewerBackup.DEVICE the whole file
 #   no setting  not kept in a settings file (a screen's state, a message between screens)
+Access.kt	key(k)	skewer	device
 AdvancedSettings.java	key(name, titleId)	launcher	backup
 AmiiboSwitch.java	ALL	peanuts_amiibo	backup
 AmiiboSwitch.java	PICTURES	peanuts_amiibo	backup
@@ -86,6 +87,7 @@ MainActivity.java	"game_settings"	-	no setting
 MainActivity.java	"game_settings_id"	-	no setting
 MainActivity.java	"settings"	-	no setting
 MainActivity.java	rememberKey	launcher	device
+Message.kt	"message_later"	skewer	device
 Nextendo.java	NextendoProvider.REJECTED	-	no setting
 Nextendo.java	NextendoProvider.UID	-	no setting
 Nextendo.java	SHOW_PLAYING + uid	peanuts_online_choices	backup
@@ -259,10 +261,12 @@ SkewerBridge.java	"setup_runs"	skewer	device
 SkewerFeel.kt	key	skewer	backup
 SkewerFeel.kt	key + AT	skewer	backup
 SkewerLook.kt	"accent"	skewer	backup
+SkewerLook.kt	"background_blur"	skewer	backup
 SkewerLook.kt	"buttons_note"	skewer	device
 SkewerLook.kt	"controller"	skewer	backup
 SkewerLook.kt	"follow_hearth"	skewer	backup
 SkewerLook.kt	"hearth_accent"	skewer	device
+SkewerLook.kt	"hearth_blur"	skewer	device
 SkewerLook.kt	"hearth_confirm"	skewer	device
 SkewerLook.kt	"hearth_dark"	skewer	device
 SkewerLook.kt	"hearth_folder"	skewer	device
@@ -322,6 +326,7 @@ Updates.java	"skipped"	peanuts_update	device
 Updating.kt	"update_check"	skewer	backup
 Updating.kt	"update_known"	skewer	device
 Updating.kt	"update_looked"	skewer	device
+Updating.kt	"update_waits"	skewer	device
 Upstream.java	"added"	ondevice	device
 Users.java	KEY	launcher	backup
 Users.java	KEY_DEFAULT	launcher	backup

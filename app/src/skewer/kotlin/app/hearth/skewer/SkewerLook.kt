@@ -24,6 +24,7 @@ import app.hearth.skewer.firelight.FireFlare
 import app.hearth.skewer.firelight.FireLetters
 import app.hearth.skewer.firelight.FireMode
 import app.hearth.skewer.firelight.FirePal
+import app.hearth.skewer.firelight.FirePictureSpec
 import app.hearth.skewer.firelight.FireSounds
 import app.hearth.skewer.firelight.fireModeOf
 import app.hearth.skewer.firelight.firePal
@@ -174,7 +175,13 @@ object SkewerLook {
     @JvmStatic fun choose(c: Context, key: String, value: String) = set(c) { putString(key, value); if (follows(c)) keepHearths(c, this, key); putBoolean("follow_hearth", false) }
     /** Skewer's own volume; while it follows Hearth the row is locked, and this changes nothing else. */
     @JvmStatic fun keepVolume(c: Context, v: Int) = set(c) { putInt("sound_volume", v) }
-    @JvmStatic fun hear(v: Int) { FireSounds.volume = v / 100f; FireSounds.play(app.hearth.skewer.firelight.FireSound.Move) }
+    /** The volume while the window for it is open: the next sound has it. */
+    @JvmStatic fun loud(v: Int) { FireSounds.volume = v / 100f }
+
+    /** Background blur, 0 to 30: the picture behind Showcase and the upright game page. Hearth's while Skewer matches it and it says one. */
+    @JvmStatic fun blur(c: Context): Int = prefs(c).run { if (hearthBlurs(c)) getInt("hearth_blur", FirePictureSpec.BLUR) else getInt("background_blur", FirePictureSpec.BLUR) }.coerceIn(0, FirePictureSpec.BLUR_MAX)
+    @JvmStatic fun blur(c: Context, v: Int) = set(c) { putInt("background_blur", v.coerceIn(0, FirePictureSpec.BLUR_MAX)) }
+    @JvmStatic fun hearthBlurs(c: Context): Boolean = follows(c) && prefs(c).contains("hearth_blur")
     /** The chime of a message: only while one of Skewer's own screens is in front, never over a running game (its process is named :game) or another app. */
     @JvmStatic fun chime() {
         if (android.app.Application.getProcessName().endsWith(":game")) return
@@ -255,7 +262,7 @@ object SkewerLook {
                 app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
                     fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
                     if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
-                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(HearthFolder.COLUMN_FOLDER).orEmpty())
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(HearthFolder.COLUMN_FOLDER).orEmpty(), text("backgroundBlur").orEmpty())
                 }
             }.getOrNull()
             main.removeCallbacks(stop)
@@ -268,6 +275,7 @@ object SkewerLook {
                         putString("hearth_roms", got[5]); putString("hearth_folder", got[8])
                         if (got[6].isEmpty()) remove("hearth_confirm") else putString("hearth_confirm", got[6])
                         if (got[7] == "A" || got[7] == "B") putString("hearth_letter", got[7]) else remove("hearth_letter")
+                        got[9].toIntOrNull().let { if (it == null) remove("hearth_blur") else putInt("hearth_blur", it.coerceIn(0, FirePictureSpec.BLUR_MAX)) }   // an older Hearth says none
                         putInt("hearth_volume", (got[3].toIntOrNull() ?: 60).coerceIn(0, 100))
                     }
                     if (observer == null) runCatching {
@@ -275,7 +283,7 @@ object SkewerLook {
                         app.contentResolver.registerContentObserver(uri, true, o)
                         observer = o
                     }
-                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_confirm"); remove("hearth_letter") }
+                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_blur"); remove("hearth_confirm"); remove("hearth_letter") }
             }
         }
     }

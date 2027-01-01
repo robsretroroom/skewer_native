@@ -49,6 +49,7 @@ public final class Toasts {
     private static final Runnable GONE = Toasts::dismiss;
 
     static void show(Context c, CharSequence text, int duration) {
+        if (app.hearth.skewer.ui.SkewerMessage.peanuts(c, text, duration == Toast.LENGTH_LONG)) return;   // Skewer: its own message at the bottom, everywhere but in a game
         boolean main = Looper.myLooper() == Looper.getMainLooper();
         Activity a = main ? Themes.resumed() : null;
         if (a == null || a.isFinishing() || a.isDestroyed() || !ThemeParts.glassNotes(a)) { Toast.makeText(c, text, duration).show(); return; }

@@ -76,7 +76,7 @@ object BackupAsk {
         // a game may have been started while the question was open
         val why = dev.peanuts.app.SkewerRestart.busy(a)
         if (why != null) SkewerMessage.show(why, ok = false) else work(a, { SkewerBackup.restore(a, b, stay).also { done() } }) { missing ->
-            if (missing > 0) android.widget.Toast.makeText(a.applicationContext, "Restored, but " + pictures(missing) + (if (missing == 1) " is" else " are") + " not there any more", android.widget.Toast.LENGTH_LONG).show()
+            if (missing > 0) SkewerMessage.later(a, "Restored, but " + pictures(missing) + (if (missing == 1) " is" else " are") + " not there any more", false)   // said after the restart: before it nobody could read it
             dev.peanuts.app.SkewerRestart.now(a)
         }
     }
@@ -112,7 +112,7 @@ object BackupAsk {
             val r = runCatching(job)
             a.runOnUiThread {
                 if (a.isDestroyed) return@runOnUiThread
-                r.onSuccess(then).onFailure { e -> android.util.Log.w("skewer", "backup", e); SkewerMessage.show(e.message?.takeIf { e is java.io.IOException && it.length < 60 } ?: "That did not work", ok = false) }
+                r.onSuccess(then).onFailure { e -> android.util.Log.w("skewer", "backup", e); SkewerMessage.show(Notes.wrong(e), ok = false) }
             }
         }, "skewer-backup").start()
     }

@@ -196,7 +196,7 @@ public final class SkewerBridge {
             case AGAIN: word = "Download again"; run = () -> dev.peanuts.update.Updates.download(a, false); break;
             case PAGE: if (o != null && o.page != null) { word = "Open release page"; run = () -> dev.peanuts.update.Updates.openPage(a); } break;
             default:
-                if (p.why == dev.peanuts.update.Problem.Why.NOT_ALLOWED) { word = "Android settings"; run = () -> dev.peanuts.update.Updates.openPermission(a); }
+                if (p.why == dev.peanuts.update.Problem.Why.NOT_ALLOWED) { word = "Continue"; run = () -> app.hearth.skewer.ui.SkewerUpdate.permission(a); }
                 break;
         }
         Runnable go = run;
@@ -223,7 +223,7 @@ public final class SkewerBridge {
         List<String> saves = dev.peanuts.folders.FolderKinds.SAVES.list(a);
         app.hearth.skewer.ui.SetupFacts setup = new app.hearth.skewer.ui.SetupFacts(st.access, st.keys, SetupPage.keysRejected, st.firmware, fw, new ArrayList<>(games), Library.titlesNow().size(),
                 builds.isEmpty() ? null : builds.get(0), st.kits,
-                () -> LibrarySettings.openAccessSettings(a), () -> LibrarySettings.pickKeys(a), () -> LibrarySettings.pickFirmwareSource(a),
+                () -> access(a), () -> LibrarySettings.pickKeys(a), () -> LibrarySettings.pickFirmwareSource(a),
                 () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.GAMES, false), () -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.BUILDS, false),
                 h == null ? null : h.getPath(), () -> { if (h != null) LibraryFolders.picked(a, dev.peanuts.folders.FolderKinds.GAMES, h.getPath(), null); },
                 kits -> {
@@ -312,7 +312,7 @@ public final class SkewerBridge {
 
     public static void buildAll(Activity a) { Library.buildAll(a); }
     public static void rescan(Activity a) { Library.rescan(a); }
-    public static void access(Activity a) { LibrarySettings.openAccessSettings(a); }
+    public static void access(Activity a) { app.hearth.skewer.ui.Access.files(a); }
     public static List<app.hearth.skewer.ui.PageItem> search(Activity a, String words) { return SkewerMirror.read(SettingsPage.found(a, words), 0); }
 
     // ---- A game's page ----
@@ -715,6 +715,11 @@ public final class SkewerBridge {
         c.addView(new PUi.Setting(a, "", "Back up now", v -> app.hearth.skewer.ui.BackupAsk.now(a, () -> restore.value(app.hearth.skewer.ui.BackupAsk.newest(a)))).chevron(a).value(app.hearth.skewer.ui.BackupAsk.line(a)).view);
         c.addView(new PUi.Setting(a, "", "Weekly backup", null).value("Keeps the newest ten").toggle(a, app.hearth.skewer.SkewerBackup.weekly(a), (b, on) -> app.hearth.skewer.SkewerBackup.weekly(a, on)).view);
         c.addView(restore.view);
+        for (app.hearth.skewer.ui.Access.Kind k : app.hearth.skewer.ui.Access.Kind.values()) {
+            PUi.Setting may = new PUi.Setting(a, "", k.row, v -> app.hearth.skewer.ui.Access.press(a, k)).chevron(a).value(app.hearth.skewer.ui.Access.line(a, k));
+            fresh(may.view, () -> may.value(app.hearth.skewer.ui.Access.line(a, k)));
+            c.addView(may.view);
+        }
         String asHearth = there && follows ? "As in Hearth. " : "";
         c.addView(new PUi.Setting(a, "", "Look", v -> choose(a, "Look", new String[] {"Dark", "Light", "AMOLED", "Follow system"}, SkewerLook.INSTANCE.getMODES().indexOf(mode),
                 i -> SkewerLook.choose(a, "mode", SkewerLook.INSTANCE.getMODES().get(i)))).chevron(a).value(asHearth + (mode.equals("amoled") ? "AMOLED" : mode.equals("system") ? "Follow system" : up(mode))).view);
@@ -724,9 +729,12 @@ public final class SkewerBridge {
         c.addView(new PUi.Setting(a, "", "Accent", v -> choose(a, "Accent", names, java.util.Arrays.asList(names).indexOf(accent), i -> SkewerLook.choose(a, "accent", names[i]))).chevron(a).value(asHearth + names[at]).view);
         c.addView(new PUi.Setting(a, "", "Animations", null).value("Screens and focus move softly, and the splash plays").toggle(a, app.hearth.skewer.SkewerFeel.on(a, "animations"), (b, on) -> SkewerLook.put(a, "animations", on)).view);
         c.addView(new PUi.Setting(a, "", "Interface sounds", null).value("Small sounds for the controller, and the splash's").toggle(a, SkewerLook.sounds(a), (b, on) -> SkewerLook.put(a, "sounds", on)).view);
-        PUi.Setting vol = new PUi.Setting(a, "", "Sound volume", null).chevron(a).value(asHearth + SkewerLook.volume(a) + "%");
+        PUi.Setting vol = new PUi.Setting(a, "", "Sound volume", null).chevron(a).value(asHearth + volumeWord(SkewerLook.volume(a)));
         vol.view.setOnClickListener(v -> volume(a, vol));
         c.addView(vol.view);
+        PUi.Setting soft = new PUi.Setting(a, "", BLUR, null).chevron(a).value((SkewerLook.hearthBlurs(a) ? "As in Hearth. " : "") + blurWord(SkewerLook.blur(a)));
+        soft.view.setOnClickListener(v -> blur(a, soft));
+        c.addView(soft.view);
         c.addView(new PUi.Setting(a, "", "Open game page first", null).value(SkewerLook.letter(a, true) + " on a game opens its page. Off: the game starts at once").toggle(a, SkewerLook.gamePageFirst(a), (b, on) -> SkewerLook.put(a, "game_page_first", on)).view);
         PUi.Setting view = new PUi.Setting(a, "", "View", null).chevron(a).value(app.hearth.skewer.ui.LibraryViewsKt.viewName(a));
         view.view.setOnClickListener(v -> app.hearth.skewer.ui.LibraryViewsKt.chooseView(a, () -> view.value(app.hearth.skewer.ui.LibraryViewsKt.viewName(a))));
@@ -805,6 +813,15 @@ public final class SkewerBridge {
         c.addView(graph.view);
     }
 
+    /** Says a row again whenever its screen is in front again: the answer was given in Android's settings */
+    private static void fresh(View v, Runnable say) {
+        android.view.ViewTreeObserver.OnWindowFocusChangeListener l = has -> { if (has) say.run(); };
+        v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View x) { x.getViewTreeObserver().addOnWindowFocusChangeListener(l); say.run(); }
+            @Override public void onViewDetachedFromWindow(View x) { x.getViewTreeObserver().removeOnWindowFocusChangeListener(l); }
+        });
+    }
+
     private static String up(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 
     private static void choose(Activity a, String title, String[] words, int now, java.util.function.IntConsumer pick) {
@@ -813,24 +830,14 @@ public final class SkewerBridge {
 
     /** Steps of 5; the new volume is heard while it moves; Cancel brings the old one back */
     private static void volume(Activity a, PUi.Setting row) {
-        int was = SkewerLook.volume(a);
-        android.widget.TextView words = PUi.body(a, was + "%");
-        android.widget.SeekBar bar = new android.widget.SeekBar(a);
-        bar.setMax(20);
-        bar.setProgress(Math.round(was / 5f));
-        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) { words.setText(p * 5 + "%"); SkewerLook.hear(p * 5); }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar b) {}
-            @Override public void onStopTrackingTouch(android.widget.SeekBar b) {}
-        });
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.addView(words);
-        PUi.add(box, bar, 10);
-        boolean[] kept = {false};
-        android.app.AlertDialog d = PUi.sheet(a, "Sound volume", box).setPositiveButton("Save", (x, w) -> { kept[0] = true; SkewerLook.keepVolume(a, bar.getProgress() * 5); row.value(bar.getProgress() * 5 + "%"); })
-                .setNegativeButton("Cancel", null).create();
-        d.setOnDismissListener(x -> { if (!kept[0]) SkewerLook.changed(a); });
-        d.show();
+        app.hearth.skewer.ui.SliderWindow.open(a, "Sound volume", 0, 100, 5, SkewerLook.volume(a), "%", SkewerLook::loud, v -> { SkewerLook.keepVolume(a, v); row.value(volumeWord(v)); });
     }
+    private static String volumeWord(int v) { return v == 0 ? "Off" : v + "%"; }
+
+    /** How soft the picture behind Showcase and the upright game page is: seen at once; Cancel brings the old one back */
+    private static void blur(Activity a, PUi.Setting row) {
+        app.hearth.skewer.ui.SliderWindow.open(a, BLUR, 0, 30, 1, SkewerLook.blur(a), "", v -> SkewerLook.blur(a, v), v -> { SkewerLook.blur(a, v); row.value(blurWord(v)); });
+    }
+    private static String blurWord(int v) { return v == 0 ? "Off" : String.valueOf(v); }
+    private static final String BLUR = app.hearth.skewer.ui.WordsKt.BLUR_ROW;
 }

@@ -83,7 +83,7 @@ class LockTest : Shots() {
         val a = activity
         dev.peanuts.ui.Themes.apply(a); SkewerMenuLook.load(a)
         fun bar(x: String, back: String, free: Boolean) = Pop.menuHints(a, x, back, free, {}, {})
-        assertEquals(listOf("A", "Change", "L1", "R1", "Tab", "B", "Back"), words(bar("Change", "Back", false)))
+        assertEquals(listOf("L1", "R1", "Tab", "A", "Change", "B", "Back"), words(bar("Change", "Back", false)))
         assertEquals(listOf(Pop.ARROWS, "Change", "A", "Confirm", "B", "Cancel"), words(bar("Change", "Back", true)))
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24); setBackgroundColor(SkewerMenuLook.solid) }
         box.addView(bar("Change", "Back", false)); box.addView(bar("Change", "Back", true))

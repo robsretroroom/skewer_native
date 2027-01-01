@@ -150,8 +150,7 @@ internal fun ChangesPage(host: Popup, setKeys: (Keys) -> Unit, given: List<Skewe
     Ground {
         PageFrame(CHANGES, if (upright()) null else "Skewer", backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOfNotNull(if (reading) FireHint("D-pad", "Scroll") else FireHint("A", "Read", onClick = read), FireHint("B", "Back", onClick = back))) {
             if (wide) {
-                val half = (LocalConfiguration.current.screenWidthDp.dp - side() * 2 - FireSpec.GAP) / 2
-                ListAndAside(list, { notes(Modifier.width(half)) }, rows = rows)
+                ListAndAside(list, { notes(Modifier.width(280.dp)) }, rows = rows)
             } else {
                 Column(Modifier.weight(0.42f)) { ListAndAside(list, null, rows = rows) }
                 Column(Modifier.weight(0.58f).padding(start = side(), end = side(), bottom = FireSpec.EDGE)) { notes(Modifier.fillMaxWidth().fillMaxHeight()) }

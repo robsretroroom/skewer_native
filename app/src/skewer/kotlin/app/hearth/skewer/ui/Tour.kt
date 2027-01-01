@@ -129,7 +129,7 @@ object SkewerTour {
 
     /** [phone]: Builds, Search and Menu stand in a row at the bottom, and no hints. */
     internal fun steps(games: Boolean, touch: Boolean, phone: Boolean, choose: () -> Unit): List<TourStep> = listOfNotNull(
-        TourStep("Welcome to Skewer", "A few short cards show the buttons that matter. You can see this tour again in Settings, System.", next = "Start the tour"),
+        TourStep("Welcome to Skewer", "A few short cards show the buttons that matter. You can see this tour again in Settings, System."),
         TourStep("Your games", (if (touch) "The tabs" else "L1 and R1 switch the tabs") + (if (touch) " show " else ": ") + "all games, your favorites, the ones you played last, the ones ready to play and the ones still to build.", "tabs", 23.dp),
         if (!games) null else TourStep("One game", if (touch) "Tap it to open its page, where you play or build it. Hold it for its options." else SkewerPages.letter() + " opens its page, where you play or build it. X opens its options. Y makes it a favorite. L2 and R2 jump to the next letter.", "game", 14.dp),
         TourStep("Each game is built once", "That takes a few minutes, and you can play other games meanwhile. Builds shows what is being built and what waits.", "builds", if (phone) 28.dp else 22.dp),

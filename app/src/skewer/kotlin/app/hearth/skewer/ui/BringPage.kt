@@ -240,7 +240,13 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val all: () -> Unit = { FireSounds.play(FireSound.Select); val on = tickable.any { !it.ticked }; tickable.forEach { it.ticked = on }; Bring.turn++ }
     val more = at?.takeIf { it.all.size > 1 && !backOn }
     val go = { Bring.start(a) }
-    SideEffect { setKeys(Keys(x = more?.let { r -> { FireSounds.play(FireSound.Select); older(r) } }, y = if (tickable.isEmpty()) null else all, b = back)) }
+    // X: the row's older backups, and what stands beside the list for a finger
+    val x: (() -> Unit)? = if (rows.isEmpty()) null else ({
+        FireSounds.play(FireSound.Select)
+        val l = listOfNotNull(more?.let { r -> "Other backups" to { older(r) } }, if (chosen > 0) (if (chosen == 1) "Bring over 1 game" else "Bring over $chosen games") to go else null, "Another folder" to other)
+        if (l.size == 1) l[0].second() else choose(a, more?.label() ?: BRING, l.map { it.first to null }, -1) { l[it].second() }
+    })
+    SideEffect { setKeys(Keys(x = x, y = if (tickable.isEmpty()) null else all, b = back)) }
     LaunchedEffect(f) { if (f != null) start.take() }
     val wide = !upright() && LocalConfiguration.current.screenWidthDp >= 700
     val none = f != null && rows.isEmpty()
@@ -248,7 +254,7 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val what = if (f?.live == true) "These are the saves in this folder now, not backups." to "Close the games in Peanuts first. Later play in Peanuts does not come along by itself."
     else "These are backups, not your current saves." to "Played in Peanuts since then? Make a new backup there first: the game\u2019s page, Saves, \u201CBack up saves\u201D."
     val hints = if (f == null) listOf(FireHint("B", "Back", onClick = back)) else if (none) listOf(FireHint("A", "Select"), FireHint("B", "Back", onClick = back)) else listOfNotNull(
-        FireHint("A", if (at != null && !backOn) "Choose" else "Select"), more?.let { r -> FireHint("X", "Other backups", onClick = { older(r) }) },
+        FireHint("A", if (at != null && !backOn) "Choose" else "Select"), FireHint("X", "Options", onClick = x),
         if (tickable.isNotEmpty()) FireHint("Y", "All", onClick = all) else null, FireHint("B", "Back", onClick = back),
     )
     Ground {
@@ -265,24 +271,18 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
                 if (!wide && rows.isNotEmpty()) {
                     Press({ other() }) { on -> FireButton("Another folder", pal, on, animate = anim) }
                     ToTheRight()
-                    Press(go, Modifier.alpha(if (chosen > 0) 1f else 0.45f), sound = if (chosen > 0) FireSound.Select else null) { on -> FireButton("Bring over $chosen", pal, on, style = FireButtonStyle.Primary, animate = anim) }
+                    Press(go, Modifier.alpha(if (chosen > 0) 1f else GREYED), sound = if (chosen > 0) FireSound.Select else null) { on -> FireButton("Bring over $chosen", pal, on, style = FireButtonStyle.Primary, animate = anim) }
                 }
             },
         ) {
             if (f == null) { FireLoadingLine(pal, animate = anim); Box(Modifier.weight(1f)) }
-            else if (none) Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = side()), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                BasicText("No backups found", style = fireTitle(FireType.STATE_TITLE, pal.text))
-                BasicText(if (f.folder == null) "Skewer looked in your game and build folders." else "There are no saves or backups in ${place(f.folder.path)}.", style = fireText(FireType.BODY, pal.sub).copy(textAlign = TextAlign.Center))
-                for ((t, l) in listOf(
-                    "One game" to "In Peanuts: the game\u2019s page, Saves, \u201CBack up saves\u201D. Then come back.",
-                    "All games at once" to "In Peanuts: Settings, Library, \u201CSaves folder\u201D. Choose an empty folder there, then the same one here.",
-                )) Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().fireGlass(pal, RoundedCornerShape(FireSpec.CARD_RADIUS)).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    BasicText(t, style = fireText(FireType.ROW, pal.text, FontWeight.SemiBold)); BasicText(l, style = fireText(FireType.SMALL, pal.sub).copy(lineHeight = 18.sp))
-                }
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Press({ other() }, focus = start) { on -> FireButton("Choose a folder", pal, on, style = FireButtonStyle.Primary, animate = anim) }
-                    if (remember { Bring.installed(a) }) Press({ Bring.peanuts(a) }) { on -> FireButton("Open Peanuts", pal, on, animate = anim) }
-                }
+            else if (none) EmptyPage(
+                "No backups found",
+                if (f.folder == null) "In Peanuts open a game\u2019s page, Saves, \u201CBack up saves\u201D. Then come back, or choose the folder they are in." else "There are no saves or backups in ${place(f.folder.path)}.",
+                Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                Press({ other() }, focus = start) { on -> FireButton("Choose a folder", pal, on, style = FireButtonStyle.Primary, animate = anim) }
+                if (remember { Bring.installed(a) }) Press({ Bring.peanuts(a) }) { on -> FireButton("Open Peanuts", pal, on, animate = anim) }
             } else {
                 val state = rememberScrollState()
                 val without = remember(f) { if (f.live) emptyList() else Bring.names().filter { (id, _) -> rows.none { it.id == id } }.values.sortedBy { it.lowercase() } }
@@ -308,13 +308,14 @@ internal fun BringPage(p: Popup, setKeys: (Keys?) -> Unit) {
                     }
                 }
                 if (wide) ListAndAside(state, {
-                    Aside(Modifier.width(300.dp), middle = true) {
+                    Aside(middle = true, foot = {
+                        Press(go, Modifier.alpha(if (chosen > 0) 1f else GREYED), onFocus = { at = null; p.at = "Bring over" }, sound = if (chosen > 0) FireSound.Select else null) { on -> FireButton("Bring over", pal, on, style = FireButtonStyle.Primary, animate = anim) }
+                        Press({ other() }, onFocus = { at = null; p.at = "Another folder" }) { on -> FireButton("Another folder", pal, on, animate = anim) }
+                    }) {
                         BasicText(if (chosen == 1) "1 game" else "$chosen games", style = fireTitle(FireType.CARD_TITLE, pal.text))
                         BasicText("chosen", style = fireText(FireType.HINT, pal.sub))
                         BasicText(what.first, Modifier.padding(top = 4.dp), style = fireText(FireType.HINT, pal.text, FontWeight.SemiBold).copy(textAlign = TextAlign.Center, lineHeight = 19.sp))
                         BasicText(what.second, style = fireText(FireType.SMALL, pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 19.sp))
-                        Press(go, Modifier.padding(top = 6.dp).alpha(if (chosen > 0) 1f else 0.45f), onFocus = { at = null; p.at = "Bring over" }, sound = if (chosen > 0) FireSound.Select else null) { on -> FireButton("Bring over", pal, on, style = FireButtonStyle.Primary, animate = anim) }
-                        Press({ other() }, onFocus = { at = null; p.at = "Another folder" }) { on -> FireButton("Another folder", pal, on, animate = anim) }
                     }
                 }, rows = list)
                 else {

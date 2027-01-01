@@ -93,7 +93,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
             }
         }
         if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || e.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) Focused.step?.let { s ->
-            if (down) { FireSounds.play(FireSound.Move); s(if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1) }
+            if (down) { s(if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1); FireSounds.play(FireSound.Move) }   // after the step: a new volume is heard at once
             return true
         }
         if (down && (e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) && Focused.read?.invoke(if (e.keyCode == KeyEvent.KEYCODE_DPAD_UP) -1 else 1) == true) return true
@@ -137,6 +137,9 @@ object Layers {
         "DriverActivity", "KitsPage", "ControllersActivity", "MiiActivity", "MiiEditor", "PictureActivity", "TouchPage", "TouchColors", "TouchSkins", "ReadinessActivity", "GameCatalogPage", "UpdatePage", "WhoPlaysActivity", "ClearDataPage", "ModShareActivity", "SelftestActivity",
     )
 
+    private var inFront: java.lang.ref.WeakReference<Activity>? = null
+    /** The screen in front now; null while another app is. */
+    internal val front: Activity? get() = inFront?.get()
     private var watching = false
     /** NxApp.onCreate (through SkewerPages): from the first activity on. */
     @JvmStatic fun watch(app: Application) {
@@ -147,8 +150,8 @@ object Layers {
             override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it, a) } } }
             override fun onActivityCreated(a: Activity, s: Bundle?) {}
             override fun onActivityStarted(a: Activity) {}
-            override fun onActivityResumed(a: Activity) { cover(a); Selftest.resumed(a); if (a.javaClass.simpleName == "MainActivity") SkewerUpdate.resumed(a) }
-            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityResumed(a: Activity) { inFront = java.lang.ref.WeakReference(a); cover(a); Selftest.resumed(a); if (a.javaClass.simpleName == "MainActivity") SkewerUpdate.resumed(a); SkewerMessage.resumed(a) }
+            override fun onActivityPaused(a: Activity) { if (inFront?.get() === a) inFront = null }
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}
             override fun onActivityDestroyed(a: Activity) { all.remove(a) }

@@ -52,7 +52,7 @@ final class SkewerSections {
             new Section("hearth", "Hearth", "external", "What Skewer shares with Hearth while Hearth is installed.",
                     new Group("Hearth", r("Match Hearth", "contrast"), r("Use Hearth's button layout", "buttons"), r("Hearth's game folder", "folder-games"), r("Frontend folder", "external"), r("Open Hearth", "external"))),
             new Section("look", "Look and sound", "contrast", "Colors, animations, sounds and vibration.",
-                    new Group("Look", r("Look", "contrast"), r("Accent", "picture")),
+                    new Group("Look", r("Look", "contrast"), r("Accent", "picture"), r("Background blur", "picture")),
                     new Group("Sound", r("Interface sounds", "sound"), r("Sound volume", "audio"), r("Haptics", "haptics"), r("Animations", "motion")),
                     new Group("Pop-ups", r("Pop-ups", "info"), r("Place in games", "aim"), r("Pop-up time", "clock"), r("Pop-up size", "resize"), r("Pop-ups at once", "layers"), r("Pop-up sound", "sound"))),
             new Section("controls", "Controls", "controller", "Buttons, touch controls and controllers, for every game.",
@@ -62,6 +62,7 @@ final class SkewerSections {
             new Section("app", "System", "settings", "Updates, help and testing.",
                     new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Check automatically", "update"), r("Beta updates", "update"), r("Changelog", "log")),
                     new Group("Backup", r("Back up now", "folder-saves"), r("Weekly backup", "folder-saves"), r("Restore", "folder-saves")),
+                    new Group("Access", r("Access to files", "folder-games"), r("Access to alarms", "clock"), r("Access to notifications", "info")),
                     new Group("Help", r("Tour of Skewer", "question"), r("Setup again", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Answers", "question"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info"), r("Licences", "info")),
                     new Group("About", r("About Skewer", "info"), r("Source code", "external"), r("Licences", "info"), r("The people behind Peanuts Native", "user"), r("Games Skewer can build", "game")),
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
@@ -69,9 +70,9 @@ final class SkewerSections {
 
     /** The cards' second lines (the board's words) */
     static final String[][] CARDS = {
-            {"library", "Keys, folders, sorting"}, {"building", "Queue, charging, folder"}, {"graphics", "Resolution, speed, driver"},
-            {"screens", "Companions, stats, swap"}, {"mods", "Import, order, updates"}, {"users", "Players, folder, amiibo"}, {"hearth", "Folder, Match Hearth"},
-            {"look", "Theme, accent, sounds"}, {"controls", "Buttons, touch layout"}, {"app", "Updates, help, about"}};
+            {"library", "Game folders, pictures"}, {"building", "Queue, charging"}, {"graphics", "Resolution, driver"},
+            {"screens", "Companions, stats"}, {"mods", "Import, order"}, {"users", "Players, amiibo"}, {"hearth", "Folder, Match Hearth"},
+            {"look", "Theme, accent, keys"}, {"controls", "Buttons, touch"}, {"app", "Updates, help, about"}};
 
     /** Rows of Peanuts' own looks and views, which Skewer does not have */
     static final Set<String> HIDDEN = new HashSet<>(Arrays.asList("Home view", "Theme", "Sounds", "Controller: in-game panel"));

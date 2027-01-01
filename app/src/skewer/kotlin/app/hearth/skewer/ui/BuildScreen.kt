@@ -78,6 +78,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
     val first = remember { FocusRequester() }
     val add = { FireSounds.play(FireSound.Select); HomeState.tab = "build"; HomeState.at = null; b.back.run() }   // the games that can be built
     val can = Model.games.count { it.kind == 1 }
+    var on by remember(runs) { mutableStateOf("main") }   // what has the focus, for the word of A: the main button or another one
     val main: Pair<String, Runnable>? = b.pause?.let { "Pause" to it } ?: b.resume?.let { "Resume" to it }
     SideEffect { setKeys(Keys(x = b.stop?.let { s -> { FireSounds.play(FireSound.Select); s.run() } }, y = if (runs) add else null, b = back)) }
     LaunchedEffect(runs) { first.take() }
@@ -91,13 +92,13 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
             BasicText("Builds", style = fireText(FireType.HINT, pal.sub, FontWeight.SemiBold))
         },
         right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
-        hints = listOfNotNull(main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
+        hints = listOfNotNull(if (on != "main") FireHint("A", "Select") else main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else if (!runs) FireHint("A", "Select") else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
         barLeft = { if (!upright()) Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) },
         bar = if (hinted() || !runs) null else ({
             WideBar(over = if (upright()) null else ({ Over { Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) } })) { WideAct("Add a game", sound = null, run = add) }
         }),
     ) {
-        if (!runs) { NothingOn(b, can, first, add); return@Screen }
+        if (!runs) { NothingOn(b, can, first, add) { on = it }; return@Screen }
         Column(Modifier.fillMaxSize().padding(horizontal = side() + (if (upright()) 0.dp else 8.dp)).padding(top = 2.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
@@ -129,9 +130,9 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                     Step("Code", if (b.code >= 1f) "For this chip" else if (b.copy >= 1f) b.detail else "Rewritten for this chip", b.code, true, runs)
                     Step("Shaders", if (b.shaders >= 1f) "Made for this device" else if (b.code >= 1f) b.detail else "Made for this device", b.shaders, false, runs)
                     Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (main != null) Press({ main.second.run() }, focus = first) { f -> FireButton(main.first, pal, f, style = FireButtonStyle.Primary, animate = anim) }
-                        if (b.goOn != null) Press({ b.goOn.run() }) { f -> FireButton("Go on anyway", pal, f, animate = anim) }
-                        if (b.stop != null && (upright() || main == null)) Press({ b.stop.run() }) { f -> FireButton("Stop", pal, f, animate = anim) }
+                        if (main != null) Press({ main.second.run() }, onFocus = { on = "main" }, focus = first) { f -> FireButton(main.first, pal, f, style = FireButtonStyle.Primary, animate = anim) }
+                        if (b.goOn != null) Press({ b.goOn.run() }, onFocus = { on = "" }) { f -> FireButton("Go on anyway", pal, f, animate = anim) }
+                        if (b.stop != null && (upright() || main == null)) Press({ b.stop.run() }, onFocus = { on = "" }) { f -> FireButton("Stop", pal, f, animate = anim) }
                         BasicText(b.after, Modifier.weight(1f), style = fireText(FireType.SMALL, pal.sub), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!runs) Press({ b.buildAll.run() }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, animate = anim) }
                     }
@@ -142,9 +143,9 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                     BasicText("NEXT ON THE FIRE", style = fireCaps(pal.sub))
                     if (b.waiting.isEmpty()) BasicText("No game is waiting", style = fireText(FireType.HINT, pal.sub))
                     b.waiting.forEach { w ->
-                        Press({ w.menu.run() }) { f ->
+                        Press({ w.menu.run() }, onFocus = { on = "" }) { f ->
                             Box(Modifier.then(if (f) Modifier else Modifier.fireGlass(pal, RoundedCornerShape(FireSpec.ROW_RADIUS)))) {
-                                FireRow(w.name, pal, f, animate = anim, leading = { Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp))) { Model.games.find { it.id.equals(w.id, true) }?.let { Art(it) } } },
+                                FireRow(w.name, pal, f, animate = anim, leading = { Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))) { Model.games.find { it.id.equals(w.id, true) }?.let { Art(it) } } },
                                     trailing = { BasicText(w.time, style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1) })
                             }
                         }
@@ -154,8 +155,8 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
             val whole = rememberScrollState()
             if (upright()) Column(Modifier.fillMaxSize().fireListFade(whole).verticalScroll(whole).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 logo(Modifier.fillMaxWidth().height(240.dp)); steps(Modifier.fillMaxWidth()); queue(Modifier.fillMaxWidth())
-                Press({ b.setCharging.run() }) { f -> Switchy("While charging", b.charging, f) }
-                Press({ b.setOvernight.run() }) { f -> Switchy("Overnight", b.overnight, f) }
+                Press({ b.setCharging.run() }, onFocus = { on = "" }) { f -> Switchy("While charging", b.charging, f) }
+                Press({ b.setOvernight.run() }, onFocus = { on = "" }) { f -> Switchy("Overnight", b.overnight, f) }
             } else Row(Modifier.fillMaxSize().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 logo(Modifier.width(240.dp).fillMaxHeight())
                 val one = rememberScrollState(); val two = rememberScrollState()
@@ -238,13 +239,13 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
 }
 
 @Composable
-private fun NothingOn(b: BuildFacts, can: Int, first: FocusRequester, choose: () -> Unit) {
+private fun NothingOn(b: BuildFacts, can: Int, first: FocusRequester, choose: () -> Unit, on: (String) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     Beside(true, "Builds", "Nothing on the fire", if (Model.games.isEmpty()) "Your games show up here when they are in your game folder." else if (can == 0) "Every game that can be built is ready." else if (can == 1) "1 game can be built." else "$can games can be built.", {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (can > 0) Press({ b.buildAll.run() }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
-            Press(choose, focus = if (can > 0) null else first, sound = null) { f -> FireButton("Choose games\u2026", pal, f, animate = anim) }
+            if (can > 0) Press({ b.buildAll.run() }, onFocus = { on("main") }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
+            Press(choose, onFocus = { on(if (can > 0) "" else "main") }, focus = if (can > 0) null else first, sound = null) { f -> FireButton("Choose games\u2026", pal, f, animate = anim) }
         }
     }, listOf(Triple("Your copy", "Read from your game file", null), Triple("Code", "Rewritten for this chip", null), Triple("Shaders", "Made for this device", null)))
 }
@@ -309,14 +310,14 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
             if (!upright()) FireMark(FireApp.Skewer, pal, 34.dp, label = null)
             BasicText("Finished builds", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1)
         },
-        hints = listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
+        hints = if (clear) listOf(FireHint("A", "Select"), FireHint("B", "Back", onClick = back)) else listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
         barLeft = { if (h.list.size > 1 && !upright()) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
         bar = if (hinted() || h.list.size < 2) null else ({ WideBar { WideAct("Clear all") { clear = true } } }),
         over = {
             if (clear) Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", { clear = false; h.list.forEach { it.remove.run() } }) { back() }
         },
     ) {
-        if (h.list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText("The builds that end on this device show up here.", style = fireText(FireType.BODY, pal.sub)) }
+        if (h.list.isEmpty()) EmptyPage("No finished builds yet", "Builds that end on this device show up here.", Modifier.fillMaxSize())
         else androidx.compose.foundation.lazy.LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = side(), vertical = FireSpec.EDGE).fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).clip(RoundedCornerShape(FireSpec.TILE_RADIUS)).fireListFade(ended), ended, contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -326,7 +327,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Press({ x.open.run() }, Modifier.weight(1f), onFocus = { at = i }, focus = if (i == at.coerceAtMost(h.list.lastIndex)) first else null) { f ->
                         Row(Modifier.fillMaxWidth().fireFocus(f, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(RoundedCornerShape(FireSpec.ROW_RADIUS)).fireFocusFill(f, pal, RoundedCornerShape(FireSpec.ROW_RADIUS), anim).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(34.dp, 42.dp).clip(RoundedCornerShape(7.dp))) { Model.games.find { it.name == x.name }?.let { Art(it) } }
+                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(8.dp))) { Model.games.find { it.name == x.name }?.let { Art(it) } }
                             Column(Modifier.weight(1f)) {
                                 BasicText(x.name, style = if (f) fireTitle(FireType.LIST_NAME_FOCUSED, pal.onFocus) else fireText(FireType.LIST_NAME, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 BasicText(x.line, style = fireText(FireType.SMALL, fireInk(f, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -350,9 +351,9 @@ internal fun Ask(title: String, text: String, yes: String, go: () -> Unit, no: (
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.take() }
     Box(Modifier.fillMaxSize().background(pal.scrim).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = no).padding(bottom = app.hearth.skewer.firelight.FireSpec.BAR), contentAlignment = Alignment.Center) {
-        app.hearth.skewer.firelight.FireDialogCard(title, pal, text = text) {
-            Press(no, focus = first, sound = null) { f -> FireButton("Cancel", pal, f, animate = anim) }
-            Press(go) { f -> FireButton(yes, pal, f, animate = anim) }
+        app.hearth.skewer.firelight.FireDialogCard(title, pal, Modifier.tapOnly { }, text = text) {
+            Press(no, focus = first, sound = null) { f -> FireButton("Cancel", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
+            Press(go) { f -> FireButton(yes, pal, f, style = FireButtonStyle.Accent, animate = anim) }
         }
     }
 }

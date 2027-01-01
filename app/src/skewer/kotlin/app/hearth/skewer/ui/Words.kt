@@ -47,7 +47,26 @@ internal class Laid(
     val dots: List<Line> = emptyList(),
     /** What X and Y do on the page, whatever has the focus. */
     val x: Line? = null, val y: Line? = null, val all: Boolean = false,
+    /** There is nothing to list: what the page says instead, and the button that helps. */
+    val bare: Bare? = null,
 )
+
+/** The words of an empty page ([EmptyPage]). [help]: Peanuts' button that helps there, by its words; null where none does. */
+internal class Bare(val title: String, val text: String, val help: String? = null)
+/** Peanuts' words for a page with nothing in it, and Skewer's. */
+private val BARE = mapOf(
+    "No games yet" to Bare("No games yet", "Your games show up here once they are in the library."),
+    "Everything is up to date" to Bare("Everything is up to date", "Skewer looks again tomorrow.", "Check now"),
+    "Nothing waits" to Bare("Nothing waits", "Everything here works with this Skewer."),
+    "Nothing from a file" to Bare("Nothing from a file", "What you import from a file shows up here."),
+    "Nothing to show yet" to Bare("Nothing to show yet", "Skewer hasn\u2019t looked for anything yet.", "Check now"),
+    "No game with that name" to Bare("No game with that name", "Try a part of it."),
+    "Nothing to clean up." to Bare("Nothing to clean up", "Leftovers and old files show up here when there are any."),
+)
+private fun bare(p: RowsFacts, l: List<PageItem>): Bare? = if (p.key != "KitsPage" && p.key != "Storage") null else l.firstNotNullOfOrNull { BARE[it.title] }
+
+/** Beside the list of the companions, where the build kits say what a kit is. */
+private const val COMPANION = "Extra pages for one game, such as a map or your items, live while you play. They show on a second screen, on a TV or beside the game."
 
 /** One row's words. [from]: Peanuts' title; one that ends in * matches what begins so. */
 internal class R(
@@ -219,14 +238,15 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
     ),
     "hearth" to listOf(
         G("Hearth",
-            R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. The theme, the accent colour and the volume are then set in Hearth."),
+            R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. Theme, accent colour, volume and blur are then set in Hearth."),
             R("Use Hearth's button layout", sub = t("The same button confirms in both apps"), about = "Which button confirms in Skewer's menus is then set in Hearth. What a game gets stays the layout of each controller."),
             R("Hearth's game folder", sub = t("Use the same games"), value = { it.line.substringAfterLast(" \u00B7 ") }, about = "The folder Hearth keeps your games in. With the same one, each app shows what the other finds. Press it again to turn it off; no file is deleted."),
             R("Frontend folder", "Show built games in Hearth", { if (it.line.startsWith("/")) place(it.line) else "Each built game gets a small file that starts it" }, t(""), "Each game that is ready gets a small file in a folder Hearth can read. Pressed there, it starts the game here."), R("Open Hearth")),
     ),
     "look" to listOf(
         G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }, "Dark, Light and AMOLED, or as Android has it now."), R("Light", sub = t("Light background")), R("Dark", sub = t("The default")), R("AMOLED", sub = t("True black")), R("Follow system", sub = t("Switches with Android")),
-            R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it.")),
+            R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."),
+            R(BLUR_ROW, sub = t("Behind Showcase and the game's page"), value = { it.line.removePrefix("As in Hearth. ") }, about = "How soft the cover behind Showcase and behind a game's page held upright is. At 0 it is sharp.")),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
         G("Sound and feel", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":").substringBefore(". ") }),
             R("Animations", sub = t("The splash and moving focus"))),
@@ -249,8 +269,14 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
             R("Beta updates", "Include pre-releases", t("Test versions count too"), about = "A pre-release comes out before a version is done and may still have faults."), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub.")),
         G("Backup",
             R("Back up now", sub = { it.line }, value = t(""), about = "Every setting, your players, Miis, amiibo and the pictures you chose. Not in it: games, saves, builds, keys, firmware, sign-ins, mods, cheat files and imported amiibo files."),
-            R("Weekly backup", sub = t("Keeps the newest ten"), about = "Once a week, when Skewer starts and something changed. Without a Hearth folder there is none."),
+            R("Weekly backup", sub = t("Keeps the newest ten"), about = "Once a week, when Skewer starts and something changed. Without a Hearth folder there is none. Before an update a backup is always made."),
             R("Restore", sub = { it.line }, value = t(""), about = "Puts a backup\u2019s settings in place of yours. Games, builds and saves stay, and so does an amiibo a game wrote to since. Mods and cheats follow once installed.")),
+        G("Access",
+            *Access.Kind.entries.map { k -> R(k.row, k.row.substringAfter("to ").replaceFirstChar { it.uppercase() }, { it.line.substringBefore(" \u00B7 ") }, { it.line.substringAfter(" \u00B7 ", "") }, when (k) {
+                Access.Kind.Files -> "Skewer reads your game folders with it, and keeps saves and builds where you want them."
+                Access.Kind.Alarms -> "Overnight sets an alarm so builds start on time. Without it Android may stop the wait before the night."
+                Access.Kind.Notifications -> "They show how far a build is, and say when it is done while you do something else."
+            }, k.row, { it.line.endsWith(" Allowed") }) }.toTypedArray()),
         G("Help",
             R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
             R("Answers", "Questions and answers", { it.line }, t("")), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
@@ -376,7 +402,7 @@ internal const val SEND = "Open GitHub"
 internal const val FIGURE = "amiibo of yours"
 
 /** Popups by Peanuts' title: what they are called here, and the words of their choices. */
-private val POPUPS = mapOf("" to "Skewer", "Resolution scale" to "Resolution", "Frame rate cap" to "Frame rate limit", "CRT filter" to "Screen filter", "Console language" to "Language of the games", "Quick menu button" to "Button for the quick menu", "Delete the app's data?" to "Delete Skewer's data?", "Bottom screen" to "Second screen", "Open Peanuts" to "Open Skewer")
+private val POPUPS = mapOf("Resolution scale" to "Resolution", "Frame rate cap" to "Frame rate limit", "CRT filter" to "Screen filter", "Console language" to "Language of the games", "Quick menu button" to "Button for the quick menu", "Delete the app's data?" to "Delete Skewer's data?", "Bottom screen" to "Second screen", "Open Peanuts" to "Open Skewer")
 
 internal fun key(p: RowsFacts) = p.kind + "/" + p.key
 
@@ -500,8 +526,12 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 
 /** The locked rows while Skewer follows Hearth: their value is set there. */
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
+/** The softness of the picture behind Showcase and the upright game page. */
+const val BLUR_ROW = "Background blur"
 /** Skewer's own row for the saves folder: always there, also while the saves are in its own storage. */
 const val SAVES_ROW = "Saves place"
+/** What a tap on a row says that Hearth sets. */
+internal const val HEARTH_SETS = "Hearth sets this. See Settings, Hearth"
 /** The rows of the group About, as they are called here and in the bridge. */
 const val ABOUT_ROW = "About Skewer"
 const val PEOPLE_ROW = "The people behind Peanuts Native"
@@ -516,7 +546,7 @@ internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: 
         val x = l.item
         if (p.key == "users") card(l, items)
         else if (follows && p.key == "look" && x.title == "Accent") Line(x, l.title, null, l.value, "Hearth\u2019s accent colour is ${l.value}. $IN_HEARTH", locked = true)   // its heading says "Set in Hearth"
-        else if (follows && p.key == "look" && x.title in FOLLOWED) Line(x, l.title, "Set in Hearth", l.value, IN_HEARTH, locked = true)
+        else if (follows && p.key == "look" && (x.title in FOLLOWED || x.title == BLUR_ROW && x.line.startsWith("As in Hearth. "))) Line(x, l.title, "Set in Hearth", l.value, IN_HEARTH, locked = true)
         else if (p.key == "controls" && x.title in BY_BUTTONS && x.idle) Line(x, l.title, "Set in Hearth", l.value, "Skewer uses Hearth\u2019s button layout, so this is set there. To choose it here, turn that off on the Hearth page.", locked = true)
         else l
     }), verbs = { x -> if (x.title == SAVES_ROW) (if (x.line.startsWith("/")) "Open" else "Choose") else null })
@@ -592,8 +622,8 @@ private fun page(p: RowsFacts, all: List<PageItem>, inside: Boolean): Laid {
     }
     return Laid(
         heading, (if (p.line.isNotEmpty() && (p.key == "Advanced" || p.key == "DriverActivity" && w === PAGES[p.key])) "For ${p.line}" else w.sub?.invoke(all))?.let(::say), order(w.groups, rows.filter { it !in beside && !(big != null && it.kind == PageItem.TEXT && (it.title == big.first || it.title == big.second)) }).map(::tick).let { l -> if (p.key == "MiiActivity") l.map { if (it.title == "New Mii") Line(it.item, "New") else it }.sortedBy { it.title == "New" } else l }, barred + loose.map { Line(it, say(it.title)) },
-        if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: w.aside, w.verb, w.verbs, picture,
-        w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, w.barBeside, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all && rows.any { it.on != null },
+        if (big != null || w.aside != null && w.icon != null) emptyList() else beside.map { Line(it, say(it.title)) }, big?.first ?: w.asideTitle?.invoke(items), big?.second ?: if (w.aside != null && (heading == "Companions" || heading.startsWith("Companion of "))) COMPANION else w.aside, w.verb, w.verbs, picture,
+        w.icon, big != null, tabs.map { Line(it, say(it.title)) }, w.tabWord, w.tabRow, w.grid, side.map { (r, i) -> line(r, i) }, w.barBeside, dots.map { Line(it, say(it.title)) }, x?.let { Line(it, w.x!!.second) }, y?.let { Line(it, w.y!!.second) }, w.all && rows.any { it.on != null }, bare(p, rows),
     )
 }
 
@@ -614,9 +644,40 @@ internal fun sayPopup(f: PopupFacts): PopupWords {
     if (f.items.any { it.title == "What is in the folder?" }) return folders(f)
     if (f.title == "Add a folder") return another(f)
     if (f.title == SavesPlace.ASK) return PopupWords(f.title, f.items.map { Line(it, it.title, it.line.ifBlank { null }) }, null)   // its lines are whole sentences, none is a value
-    val rows = downloads(f.items).filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
+    if (f.title.isBlank()) untitled(f)?.let { return sayPopup(it) }
+    val rows = downloads(sized(f.items)).filter { !(it.kind == PageItem.TEXT && Regex("[0-9]+%").matches(it.title)) }.map { x -> choice(line(null, x), f.title) }
     return PopupWords(POPUPS[f.title] ?: say(f.title), rows, f.chosen.takeIf { it >= 0 }?.let { c -> rows.firstOrNull { it.item === f.items.getOrNull(c) } })
 }
+
+/** A text that ends in a bar's value and the bar under it (the frame rate overlay's "Size 125%") are one value. */
+private fun sized(l: List<PageItem>): List<PageItem> {
+    val out = ArrayList<PageItem>()
+    for (x in l) {
+        val m = out.lastOrNull()?.takeIf { x.kind == PageItem.SLIDER && x.title == "Value" && it.kind == PageItem.TEXT }?.let { Regex("^(.+?) ?([0-9]+ ?%)$").find(it.title) }
+        if (m != null) out[out.size - 1] = x.named(m.groupValues[1], m.groupValues[2].replace(" ", "")).also { it.at = x.at } else out += x
+    }
+    return out
+}
+
+/** Peanuts' windows without a title get one that says what happened: a short first sentence is it, else what the sentence is about. */
+internal fun untitled(f: PopupFacts): PopupFacts? {
+    val at = f.items.indexOfFirst { it.kind == PageItem.TEXT }
+    if (at < 0) return if (f.items.isEmpty() && f.buttons.isEmpty()) null else titled(f, "Choose", f.items)
+    val s = f.items[at].title.trim()
+    val (title, text) = when {
+        s == "No log yet." -> "No log yet" to "Skewer writes one each time a game runs."
+        s == "No log of this game yet." -> "No log yet" to "Skewer writes one each time this game runs."
+        Regex("[^.:\u2026]{1,44}\u2026").matches(s) -> s.dropLast(1) to ""   // what it does now
+        s.endsWith("\u2026") && "\n" in s -> s.substringAfterLast("\n").trim().dropLast(1) to s.substringBeforeLast("\n").trim()
+        s.endsWith(" freed.") -> "Removed" to s
+        "is running" in s || "still working" in s || "already running" in s -> "Not right now" to s
+        Regex("^Not (copied|restored): .*", RegexOption.DOT_MATCHES_ALL).matches(s) -> s.substringBefore(":") to s.substringAfter(": ").replaceFirstChar { it.uppercase() }
+        Regex("^[^.:/]{3,44}\\.( .*)?$", RegexOption.DOT_MATCHES_ALL).matches(s) -> s.substringBefore(".") to s.substringAfter(".").trim()
+        else -> "That didn\u2019t work" to s
+    }
+    return titled(f, title, f.items.toMutableList().also { l -> if (text.isEmpty()) l.removeAt(at) else l[at] = f.items[at].named(text, "") })
+}
+private fun titled(f: PopupFacts, title: String, items: List<PageItem>) = PopupFacts(title, items, f.buttons, if (items.size == f.items.size) f.chosen else -1).also { it.several = f.several }
 
 /** Add a folder: what can be in it, the four kinds the player has first. */
 private fun folders(f: PopupFacts): PopupWords {

@@ -129,9 +129,11 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
     val now = saves.getOrNull(at)
     val keepNow: (() -> Unit)? = now?.takeIf { it.guard }?.let { s -> { FireSounds.play(FireSound.Select); keep(s) } }
     val back = close
+    val up = upright()
     val press = { i: Int -> ask { why = go(saves[i]) } }
     SideEffect { setKeys(Keys(y = keepNow, b = back)) }
-    LaunchedEffect(Unit) { spots.firstOrNull()?.take() }
+    val none = remember { FocusRequester() }
+    LaunchedEffect(Unit) { (spots.firstOrNull() ?: if (up) none else null)?.take() }
     val list = rememberLazyListState()
     val gap = 10.dp
 
@@ -156,10 +158,12 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
             }
             Column(Modifier.width(panel).fillMaxHeight().sheet(pal).clickable(remember { MutableInteractionSource() }, null) {}) {
                 Strip(pal)
-                Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = if (upright()) 16.dp else 22.dp, end = 22.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(if (upright()) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // the sheet fills the whole width there: nothing beside it to tap
+                    if (upright()) Press(back, sound = null, focus = if (saves.isEmpty()) none else null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }
                     Column(Modifier.weight(1f)) {
                         BasicText("Go back to a save", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        BasicText(if (saves.isEmpty()) "None yet" else "The newest ones, and the ones you keep", style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText(if (saves.isEmpty()) "Of this game" else "The newest ones, and the ones you keep", style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (!upright()) {   // there both stand in the strip
                         val c = clock()
@@ -167,7 +171,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                         if (c.battery != null) BasicText("${c.battery}%", Modifier.padding(start = 8.dp), style = fireText(FireType.SMALL, pal.sub, FontWeight.SemiBold))
                     }
                 }
-                if (saves.isEmpty()) BasicText("When the game saves, Skewer keeps a copy with its picture. It shows up here.", Modifier.padding(22.dp).weight(1f), style = fireText(FireType.BODY, pal.sub))
+                if (saves.isEmpty()) EmptyPage("No saves yet", "When the game saves, Skewer keeps a copy with its picture here.", Modifier.weight(1f).fillMaxWidth())
                 else LazyColumn(Modifier.weight(1f).fillMaxWidth().fireListFade(list), list, contentPadding = PaddingValues(start = 18.dp, end = 20.dp, top = 12.dp + FireSkewerRailSpec.TOP, bottom = FireSkewerRailSpec.BOTTOM), verticalArrangement = Arrangement.spacedBy(gap)) {
                     itemsIndexed(saves, key = { _, s -> s.name }) { i, s ->
                         val open = i == at

@@ -32,7 +32,8 @@ object SkewerBackup {
     val STORES: Map<String, List<String>> = linkedMapOf(
         // Skewer's own
         "skewer" to listOf(
-            "hearth_mode", "hearth_accent", "hearth_dark", "hearth_roms", "hearth_confirm", "hearth_letter", "hearth_volume", "hearth_folder",   // what Hearth answered here
+            "hearth_mode", "hearth_accent", "hearth_dark", "hearth_roms", "hearth_confirm", "hearth_letter", "hearth_volume", "hearth_blur", "hearth_folder",   // what Hearth answered here
+            "asked_files", "asked_alarms", "asked_notifications", "update_waits", "message_later",   // what Android was asked here, and a message on its way
             "backup_folder", "last_backup", "update_looked", "update_known", "setup_runs", "splash_full_seen", "tour_due", "menu_tour_seen", "buttons_note",
             "print_swapped",   // the letters printed on this device's controller
             "setup_chosen", "setup_restored", "setup_again",   // the setup that runs here
@@ -384,12 +385,12 @@ object SkewerBackup {
     @JvmStatic fun weekly(c: Context, on: Boolean) { SkewerLook.prefs(c).edit().putBoolean("weekly_backup", on).apply() }
     fun due(c: Context, now: Long = System.currentTimeMillis()): Boolean = weekly(c) && now - SkewerLook.prefs(c).getLong("last_backup", 0) !in 0 until WEEK
 
-    /** Before an update is installed: null when a backup was made, nothing changed since the newest one or there is no Hearth folder; else why there is none. Of several Hearth folders the player chooses one, never Skewer: nothing is written then. Off the main thread. */
+    /** Before an update is installed: also while the weekly backup is off: null when a backup was made or nothing changed since the newest one; else why there is none, and the player is asked. Of several Hearth folders the player chooses one, never Skewer: nothing is written then. Off the main thread. */
     fun beforeUpdate(c: Context, there: List<File> = folders(c)): String? {
         val p = place(c, there)
         if (p.lost) return "The Hearth folder can't be found, so your settings were not backed up."
         if (p.folder == null && there.size > 1) return (if (there.size == 2) "Two" else "${there.size}") + " Hearth folders were found, and none is chosen yet. \u201CBack up now\u201D in Settings, System lets you choose one."
-        val f = p.folder ?: return null
+        val f = p.folder ?: return "There is no Hearth folder, so your settings were not backed up."
         return runCatching { write(c, f, changed = true) }.exceptionOrNull()?.let { android.util.Log.w("skewer", "backup before an update", it); "Your settings could not be backed up." }
     }
 

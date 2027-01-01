@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -73,6 +75,7 @@ import app.hearth.skewer.firelight.FireBottomBar
 import app.hearth.skewer.firelight.FireFontScale
 import app.hearth.skewer.firelight.FireHeader
 import app.hearth.skewer.firelight.FireHint
+import app.hearth.skewer.firelight.FireMenuRows
 import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
@@ -209,7 +212,7 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
 }
 /** Every hint takes a finger: A presses what has the focus, the D-pad moves its slider or its text on. [mute] keeps what is left without an answer, for the tests. */
 private fun answers(l: List<FireHint>): List<FireHint> = l.map { h ->
-    if (h.onClick != null) h else if (h.key == "A") h.copy(onClick = pressFocused) else if (h.key == "D-pad") h.copy(onClick = moveFocused) else h.also { mute += "${h.key} ${h.label}" }
+    if (h.onClick != null) h else if (h.key == "A") h.copy(onClick = pressFocused) else if (h.key == "D-pad" || h.key == "\u25C0\u25B6") h.copy(onClick = moveFocused) else h.also { mute += "${h.key} ${h.label}" }
 }
 private val pressFocused: () -> Unit = { if (!Focused.covered) Focused.click?.invoke() }
 private val moveFocused: () -> Unit = { Focused.step?.invoke(1) ?: Focused.read?.invoke(1) }
@@ -229,20 +232,26 @@ private fun Modifier.outlined(pal: FirePal) = this.drawBehind {
         val tap = remember { { go?.invoke(); Unit } }   // the same one all along: a tap is not lost when the bar is drawn anew under the finger
         app.hearth.skewer.firelight.FireHintItem(h, pal, (if (h.onClick != null) Modifier.tapOnly(tap) else Modifier).then(if (h.key == lit) Modifier.outlined(pal) else Modifier))
     })
-/** How high the large row is that a page has in place of the bar, 0 without one: what floats above the bar stands above it. */
+/** [hints] while the focus is on something beside the page's own content (the back button, a button of the bar): A does what that one does, the page's other buttons stay. */
+internal fun elsewhere(hints: List<FireHint>, word: String = "Select"): List<FireHint> = listOf(FireHint("A", word)) + hints.filter { it.key != "A" }
+/** How high the row is that a page has in place of the bar, 0 without one: what floats above the bar stands above it. */
 internal var wideHigh by mutableStateOf(0.dp)
-/** The actions of a page on a narrow screen without a controller: one large row ([WideAct]) in place of the bar, the main one last. [end]: the round search. [over]: what stands above the row. */
-@Composable internal fun WideBar(end: (@Composable () -> Unit)? = null, over: (@Composable () -> Unit)? = null, buttons: @Composable () -> Unit) {
+/** Something that stands in place of the bar. */
+@Composable internal fun Modifier.isBar(): Modifier {
     val d = androidx.compose.ui.platform.LocalDensity.current
     DisposableEffect(Unit) { onDispose { wideHigh = 0.dp } }
-    Column(Modifier.fillMaxWidth().onGloballyPositioned { wideHigh = with(d) { it.size.height.toDp() } }) {
+    return this.onGloballyPositioned { wideHigh = with(d) { it.size.height.toDp() } }
+}
+/** The actions of a page on a narrow screen without a controller: one large row ([WideAct]) in place of the bar, the main one last. [end]: the round search. [over]: what stands above the row. */
+@Composable internal fun WideBar(end: (@Composable () -> Unit)? = null, over: (@Composable () -> Unit)? = null, buttons: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().isBar()) {
         over?.invoke()
         app.hearth.skewer.firelight.FireWideRow(app.hearth.skewer.firelight.FireWideSpec.run { Modifier.padding(start = EDGE, end = EDGE, top = TOP, bottom = EDGE) }, end = end, buttons = buttons)
     }
 }
 /** One of them. [main]: in the accent, never for what can't be undone. */
 @Composable internal fun WideAct(label: String, main: Boolean = false, able: Boolean = true, focus: FocusRequester? = null, sound: FireSound? = FireSound.Select, onFocus: (() -> Unit)? = null, run: () -> Unit) =
-    Press(run, Modifier.graphicsLayer { alpha = if (able) 1f else 0.45f }, focus = focus, sound = sound, onFocus = onFocus) { f -> app.hearth.skewer.firelight.FireWideButton(label, LocalFire.current, f, main = main, animate = LocalAnim.current) }
+    Press(run, Modifier.graphicsLayer { alpha = if (able) 1f else GREYED }, focus = focus, sound = sound, onFocus = onFocus) { f -> app.hearth.skewer.firelight.FireWideButton(label, LocalFire.current, f, main = main, animate = LocalAnim.current) }
 /** The same on a screen whose controller buttons are not Compose's (over a game that starts, at the end of a build). */
 @Composable internal fun WideTap(label: String, main: Boolean = false, sound: FireSound? = FireSound.Select, run: () -> Unit) =
     app.hearth.skewer.firelight.FireWideButton(label, LocalFire.current, false, Modifier.tapOnly { if (sound != null) FireSounds.play(sound); run() }, main = main, animate = LocalAnim.current)
@@ -269,15 +278,16 @@ internal class TouchMenu(val title: String, val entries: List<Pair<String, () ->
     val d = androidx.compose.ui.platform.LocalDensity.current
     app.hearth.skewer.firelight.FireScrim(pal, Modifier.tapOnly { FireSounds.play(FireSound.Back); close() }, light = true)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = 260.dp
+        val w = app.hearth.skewer.firelight.FireMenuSpec.POPUP_WIDTH.coerceAtMost(maxWidth - 24.dp)
         var high by remember(m) { mutableStateOf(0.dp) }
         val left = with(d) { m.at.right.toDp() - w }.coerceIn(12.dp, (maxWidth - w - 12.dp).coerceAtLeast(12.dp))
         val below = with(d) { m.at.bottom.toDp() } + 6.dp
-        val top = if (below + high <= maxHeight - app.hearth.skewer.firelight.FireSpec.BAR) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(stripHigh() + 12.dp)
-        Box(Modifier.offset(left, top).width(w).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
+        val room = maxHeight - maxOf(app.hearth.skewer.firelight.FireSpec.BAR, wideHigh) - stripHigh() - 24.dp
+        val top = if (below + high <= maxHeight - maxOf(app.hearth.skewer.firelight.FireSpec.BAR, wideHigh)) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(stripHigh() + 12.dp)
+        Box(Modifier.offset(left, top).width(w).heightIn(max = room).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
             app.hearth.skewer.firelight.FirePopupMenu(pal) {
                 androidx.compose.foundation.text.BasicText(m.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), style = app.hearth.skewer.firelight.fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                m.entries.forEach { (name, run) -> Press({ close(); run() }) { f -> app.hearth.skewer.firelight.FireRow(name, pal, f, animate = anim) } }
+                FireMenuRows(m.entries.size) { i -> val (name, run) = m.entries[i]; Press({ close(); run() }) { f -> app.hearth.skewer.firelight.FireRow(name, pal, f, animate = anim) } }
             }
         }
     }
@@ -340,17 +350,28 @@ fun Screen(
     over: @Composable BoxScope.() -> Unit = {},
     /** A bar of its own instead of the hints. */
     bar: (@Composable () -> Unit)? = null,
+    /** The clock stands right on a picture: it gets the glass of the round buttons there. */
+    onPicture: Boolean = false,
+    /** What A does on the button at the left of the bar. */
+    leftVerb: String = "Select",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val pal = LocalFire.current
+    // the hint of A says what it does where the focus is, also in the header and on the bar's own buttons
+    var headOn by remember { mutableStateOf(false) }
+    var leftOn by remember { mutableStateOf(false) }
+    val said = if (headOn) elsewhere(hints) else if (leftOn) elsewhere(hints, leftVerb) else hints
     Box(modifier.fillMaxSize()) {
         FireBackdrop(pal, Modifier.fillMaxSize())
         background?.invoke(this)
         Column(Modifier.fillMaxSize().then(if (upright()) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)).windowInsetsPadding(WindowInsets.navigationBars).fireClearOfCamera()) {
             Strip(headPal)
-            FireHeader(side = side(), right = { right(); Status(headPal) }, left = head)
+            Box(Modifier.onFocusChanged { headOn = it.hasFocus }) {
+                FireHeader(side = side(), right = { right(); if (onPicture && !upright()) app.hearth.skewer.firelight.FireArtLabel(headPal, Modifier.padding(start = 8.dp)) { Status(headPal, plain = true) } else Status(headPal) }, left = head)
+            }
             Column(Modifier.weight(1f).fillMaxWidth(), content = content)
-            if (bar != null) bar() else SkewerBar(pal, hints, left = barLeft)
+            if (bar != null) Box(Modifier.isBar()) { bar() }
+            else SkewerBar(pal, said, left = { Row(Modifier.onFocusChanged { leftOn = it.hasFocus }, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = barLeft) })
         }
         // a menu keeps the controller inside until it closes
         Box(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(), content = over)
@@ -373,7 +394,7 @@ fun Ground(background: (@Composable BoxScope.() -> Unit)? = null, over: @Composa
 }
 
 /** The clock and the battery for the kit's headers; held upright they stand in the [Strip] instead. */
-@Composable fun Status(pal: FirePal = LocalFire.current) { if (!upright()) { val t = clock(); FireStatus(t.time, t.battery, pal) } }
+@Composable fun Status(pal: FirePal = LocalFire.current, /** In a label of its own, which has the room round it. */ plain: Boolean = false) { if (!upright()) { val t = clock(); FireStatus(t.time, t.battery, pal, if (!plain) Modifier else Modifier.layout { m, c -> val p = m.measure(c); val cut = 8.dp.roundToPx(); layout(p.width - cut, p.height) { p.place(-cut, 0) } }) } }
 
 /** What a page of Skewer does with the controller's buttons besides A and the D-pad. */
 class Keys(

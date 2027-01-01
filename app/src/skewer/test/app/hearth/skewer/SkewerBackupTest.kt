@@ -170,7 +170,7 @@ class SkewerBackupTest {
         prefs("skewer").edit().putString("hearth_folder", "/storage/ABCD-1234/Hearth").commit()
         assertTrue("the card is out", SkewerBackup.beforeUpdate(c)!!.contains("can't be found"))
         prefs("skewer").edit().remove("hearth_folder").remove("backup_folder").commit()
-        assertNull("no Hearth folder: nothing is asked", SkewerBackup.beforeUpdate(c, emptyList()))
+        assertTrue("no Hearth folder: the player is asked", SkewerBackup.beforeUpdate(c, emptyList())!!.contains("no Hearth folder"))
     }
 
     /** Two Hearth folders: while none is chosen it is said and nothing is written; the chosen one gets the backup. */

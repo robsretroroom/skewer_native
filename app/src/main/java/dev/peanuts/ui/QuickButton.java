@@ -49,7 +49,7 @@ public final class QuickButton {
             case KeyEvent.KEYCODE_DPAD_DOWN: return "D-pad down";
             case KeyEvent.KEYCODE_DPAD_LEFT: return "D-pad left";
             case KeyEvent.KEYCODE_DPAD_RIGHT: return "D-pad right";
-            case KeyEvent.KEYCODE_DPAD_CENTER: return "D-pad centre";
+            case KeyEvent.KEYCODE_DPAD_CENTER: return "D-pad center";
             default:
                 if (k >= KeyEvent.KEYCODE_BUTTON_1 && k <= KeyEvent.KEYCODE_BUTTON_16) return "Button " + (k - KeyEvent.KEYCODE_BUTTON_1 + 1);
                 String s = KeyEvent.keyCodeToString(k).replace("KEYCODE_", "").replace("BUTTON_", "").replace('_', ' ').toLowerCase(java.util.Locale.ROOT);

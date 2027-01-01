@@ -101,7 +101,13 @@ final class SidePanel extends FrameLayout {
         InGamePanel.frame(this, sh, tabs, scroll);   // the quick menu, its tabs on a rail at the left with a header over the rows (dev.peanuts.ingame.Rail)
         dev.peanuts.ingame.Look.focusListener(this, this::focusMoved);   // kept from window to window (the bottom screen's menu gets a new window at each opening)
         setVisibility(GONE);
+        pull = new app.hearth.skewer.QuickPull(this, sh, dev.peanuts.ingame.Rail.upright(a), this::close);
     }
+
+    /** Skewer: a finger pulls the menu shut by its handle */
+    private final app.hearth.skewer.QuickPull pull;
+    @Override public boolean onInterceptTouchEvent(MotionEvent e) { return open && pull.intercept(e) || super.onInterceptTouchEvent(e); }
+    @Override public boolean onTouchEvent(MotionEvent e) { return open && pull.touch(e) || super.onTouchEvent(e); }
 
     /** The controller's confirm and back keys (PadPanel.confirmBack: the buttons that are the Switch's A and B in this game) */
     void padButtons(int[] cb) { confirm = cb[0]; back = cb[1]; }
@@ -767,7 +773,7 @@ final class SidePanel extends FrameLayout {
             dev.peanuts.ingame.FilterPick.open(act, names, CrtFilter.mode(act, g), i -> CrtFilter.mode(act, g, i), () -> restyle(ID_CRT));
         });
         if (crt != CrtFilter.OFF && dev.peanuts.companion.CompanionCrt.supported())   // the bottom screen's companion page, live (dev.peanuts.companion.CompanionPage follows it)
-            k.toggle(0, "companion", "Also on the bottom screen", "The companion gets the same filter.", CrtFilter.bottom(act), on -> CrtFilter.bottom(act, on));
+            k.toggle(0, "companion", "Also on the second screen", "The companion gets the same filter.", CrtFilter.bottom(act), on -> CrtFilter.bottom(act, on));
     }
 
     private String overlayStyle() { return dev.peanuts.overlay.HudSettings.STYLE_NAMES[dev.peanuts.overlay.HudSettings.style(act)]; }
@@ -804,7 +810,7 @@ final class SidePanel extends FrameLayout {
         size[0] = k.slider(ID_PICTURE, "resize", "Size", "Smaller leaves room for the touch controls.", PictureFit.steps(), PictureFit.stepOfSize(sz), i -> PictureFit.sizeOfStep(i) + "%", i -> send.run());
         TouchControls t = rows.touch();
         float y = t.picturePosition();
-        k.choice(ID_PLACE, "place", "Position", "Where the picture sits in the free space of this screen.", new String[] {"Top", "Centre", "Bottom"}, Math.abs(y * 2 - Math.round(y * 2)) < 0.02f ? Math.round(y * 2) : -1, i -> t.setPicturePosition(i / 2f));   // -1: moved somewhere else (Arrange screens)
+        k.choice(ID_PLACE, "place", "Position", "Where the picture sits in the free space of this screen.", new String[] {"Top", "Center", "Bottom"}, Math.abs(y * 2 - Math.round(y * 2)) < 0.02f ? Math.round(y * 2) : -1, i -> t.setPicturePosition(i / 2f));   // -1: moved somewhere else (Arrange screens)
         k.open(0, "picture", "Arrange screens", "Move the picture and the companion where you want them.", "", () -> {
             if (t.onEditStart != null) t.onEditStart.run();   // closes the panel
             dev.peanuts.companion.ArrangeScreens.open(act);
@@ -825,7 +831,7 @@ final class SidePanel extends FrameLayout {
             k.open(ID_MAP, "buttons", "Button mapping", "Which button does what in this game.", moved == 0 ? "Default" : moved + " changed", () -> PadMapUi.forGame(act, ga.game(), () -> restyle(ID_MAP))).sub("From the next start");
         }
         // Rumble: the game's vibration on the controller or the phone, this game's setting (Game settings › Rumble), applied at once (GameActivity.rumble)
-        k.toggle(0, "rumble", "Rumble", "The game's vibration on the controller or the phone.", Prefs.rumble(act, g), on -> { if (ga != null) ga.rumble(on); else Prefs.rumble(act, g, on); });
+        k.toggle(0, "rumble", "Rumble", "The game's vibration on the controller or the device.", Prefs.rumble(act, g), on -> { if (ga != null) ga.rumble(on); else Prefs.rumble(act, g, on); });
         String[] ends = new String[Prefs.MOTION_NAMES.length];   // the phone's gyro scale (Prefs.MOTION_PCT), applied at each step and kept for the game (the same setting as Game settings › Controls)
         java.util.Arrays.fill(ends, "");
         ends[0] = "Slow";

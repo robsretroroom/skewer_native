@@ -128,7 +128,7 @@ internal fun AboutCard(p: Popup, setKeys: (Keys?) -> Unit, close: () -> Unit) {
             Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }.scrolledBy(scroll, 90f)
                 .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
             basedOn = AboutWindow.BASED, scroll = scroll,
-        ) { Press(close, focus = first, sound = null) { f -> FireButton("Close", pal, f, animate = anim) } }
+        ) { Press(close, focus = first, sound = null) { f -> FireButton("Close", pal, f, style = app.hearth.skewer.firelight.FireButtonStyle.Quiet, animate = anim) } }
     }
 }
 
@@ -229,7 +229,7 @@ fun AnswersScreen(setKeys: (Keys) -> Unit, online: () -> Unit, back: () -> Unit)
         PageFrame("Questions and answers", if (narrow) null else "${topics.size} topics", backOn, Modifier.pressed({ leave() }, sound = null) { backOn = it }, listOf(FireHint("L1/R1", "Topic", onFirst = { topic(-1) }, onClick = { topic(1) }), FireHint("B", "Back", onClick = leave)),
             barLeft = { if (!narrow) Press({ online() }) { f -> FireButton("Peanuts\u2019 answers online", pal, f, animate = anim) } }) {
             ListAndAside(state, if (narrow) null else ({
-                all.getOrNull(on)?.let { a -> Aside(Modifier.width(360.dp)) {
+                all.getOrNull(on)?.let { a -> Aside {
                     BasicText(a.topic.uppercase(), style = fireCaps(pal.sub))
                     BasicText(a.question, style = fireTitle(FireType.CARD_TITLE, pal.text))
                     a.text.forEach { t -> BasicText(t, style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 23.sp)) }

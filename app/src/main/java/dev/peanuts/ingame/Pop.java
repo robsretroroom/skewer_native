@@ -280,7 +280,7 @@ public final class Pop {
         return h;
     }
 
-    /** Skewer: the quick menu's own bar, in the kit's sizes: A Select (Change on a row with a value), L1 R1 Tab, B Close or Back; on an unlocked row Change, Confirm and Cancel */
+    /** Skewer: the quick menu's own bar, in the kit's sizes: L1 R1 Tab, A Select (Change on a row with a value), B Close or Back; on an unlocked row Change, Confirm and Cancel */
     public static LinearLayout menuHints(Context c, String a, String back, boolean free, Runnable onBack, java.util.function.IntConsumer step) {
         LinearLayout h = new LinearLayout(c);
         h.setGravity(Gravity.CENTER_VERTICAL);
@@ -291,9 +291,9 @@ public final class Pop {
             big(h, app.hearth.skewer.SkewerLook.letter(c, false), "Cancel", onBack);
             return h;
         }
-        big(h, app.hearth.skewer.SkewerLook.letter(c, true), a, null);
         big(h, "L1", null, () -> step.accept(-1));
         big(h, "R1", "Tab", () -> step.accept(1));
+        big(h, app.hearth.skewer.SkewerLook.letter(c, true), a, null);
         big(h, app.hearth.skewer.SkewerLook.letter(c, false), back, onBack);
         return h;
     }

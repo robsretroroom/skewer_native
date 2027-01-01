@@ -78,6 +78,7 @@ internal fun SearchPage(
         }
     }
     val hints = when {
+        menu -> listOf(FireHint("A", "Select"), FireHint("B", "Back", onClick = shut))   // the small menu of a game: its own hints
         on || keys.on != null -> fireSearchHints(typed, found, on, open, options != null, tap).filter { !(phone && it.key == "L1") }
         else -> listOfNotNull(if (found) FireHint("R1", "Results", onClick = toResults) else null, if (backOn) FireHint("A", "Select", onClick = leave) else null, FireHint("B", "Back", onClick = leave))
     }
@@ -85,12 +86,14 @@ internal fun SearchPage(
         FireSearchScreen(
             FireApp.Skewer, words, hint, count, pal, keys = !phone, upright = searchBelow(), headerRight = { Status() }, keyGrid = { keys.Grid(search = true) },
             backFocused = backOn, backModifier = Modifier.pressed(leave, sound = null) { backOn = it }, typing = keys.on != null, fieldModifier = Modifier.touchedUpright { finger = true },
-            field = if (phone) ({ m -> PhoneField(words, hint, type, m) }) else null, empty = empty, side = side(), animate = LocalAnim.current, bar = { SkewerBar(pal, hints) }, results = results,
+            low = !phone && searchLow(), field = if (phone) ({ m -> ByHand(words, hint, type, m) }) else null, empty = empty, side = side(), animate = LocalAnim.current, bar = { SkewerBar(pal, hints) }, results = results,
         )
     }
 }
 
 /** Whether the results stand below the keys: held upright and on a square screen. */
 @Composable private fun searchBelow(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.let { app.hearth.skewer.firelight.fireSearchBelow(androidx.compose.ui.unit.Dp(it.screenWidthDp.toFloat()), androidx.compose.ui.unit.Dp(it.screenHeightDp.toFloat())) }
+/** Whether the keys give way so that three results stand below them in full: a square or a very low screen. */
+@Composable internal fun searchLow(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.let { app.hearth.skewer.firelight.fireSearchLow(androidx.compose.ui.unit.Dp(it.screenWidthDp.toFloat()), androidx.compose.ui.unit.Dp(it.screenHeightDp.toFloat())) }
 /** The sentence under the logo while nothing is typed: where the letters are. */
-@Composable internal fun pickLetters(): String = if (!searchBelow()) "Pick letters on the left. Results show up here." else if (upright() && Hand.touch) "Results show up here." else "Pick letters above. Results show up here."
+@Composable internal fun pickLetters(): String = if (!searchBelow()) "Pick letters on the left. Results show up here." else if (upright() && Hand.touch) "Type above. Results show up here." else "Pick letters above. Results show up here."

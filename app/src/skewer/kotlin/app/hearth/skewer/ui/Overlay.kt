@@ -129,9 +129,9 @@ object GraphicsCover {
 @Composable
 internal fun GraphicsScreen(name: String, cancel: () -> Unit) {
     val pal = LocalFire.current
-    val say = "Finishing the graphics. This ends on its own."
+    val say = "This ends on its own."
     Box(Modifier.fillMaxSize()) {
-        app.hearth.skewer.firelight.FireStarting(app.hearth.skewer.firelight.FireApp.Hearth, name, pal, Modifier.fillMaxSize(), mark = { app.hearth.skewer.firelight.FireMark(app.hearth.skewer.firelight.FireApp.Skewer, pal, 64.dp, label = null) }, loading = true, animate = LocalAnim.current)
+        app.hearth.skewer.firelight.FireStarting(app.hearth.skewer.firelight.FireApp.Hearth, name, pal, Modifier.fillMaxSize(), mark = { app.hearth.skewer.firelight.FireMark(app.hearth.skewer.firelight.FireApp.Skewer, pal, 64.dp, label = null) }, loading = true, animate = LocalAnim.current, word = "Preparing the graphics")
         Column(Modifier.align(Alignment.BottomCenter)) {
             if (upright()) androidx.compose.foundation.text.BasicText(say, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp), style = app.hearth.skewer.firelight.fireText(FireType.HINT, pal.sub))
             if (!hinted()) WideBar { WideTap("Cancel the build", sound = null, run = cancel) }

@@ -67,6 +67,14 @@ class PopupButton(@JvmField val label: String, @JvmField val main: Boolean, @Jvm
     fun same(o: PopupButton) = label == o.label && main == o.main && enabled == o.enabled
 }
 
+/** How the buttons of every window look, here and over a game: the main action has the accent, also one that takes something away; every other one is quiet, and so is one that stands alone and only closes. Never glass. */
+object WindowButtons {
+    private val closes = Regex("(?i)cancel|close|ok|got it|not now|later|hide|back|keep playing")
+    private val alone = Regex("(?i)done")
+    @JvmStatic fun accent(label: String, main: Boolean, lone: Boolean): Boolean = main && if (lone) !closes.matches(label.trim()) && !alone.matches(label.trim()) else !closes.matches(label.trim()) || label.trim().equals("ok", true)
+    internal fun style(b: PopupButton, all: List<PopupButton>): FireButtonStyle = if (accent(b.label, b.main, all.size == 1)) FireButtonStyle.Accent else FireButtonStyle.Quiet
+}
+
 /** What a popup shows now. [chosen]: the place in [items] of the current choice, -1 without one. */
 class PopupFacts(@JvmField val title: String, @JvmField val items: List<PageItem>, @JvmField val buttons: List<PopupButton>, @JvmField val chosen: Int) {
     /** Several of [items] can be chosen: A changes one and the popup stays, Start is the main button, and their number stands beside the buttons. */
@@ -148,7 +156,7 @@ internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
         LaunchedEffect(p) { if (p === page) held[0]?.let(setKeys) }
         PopupPage(page, set)
     } }
-    if (p !== page) key(p) { p.draw?.invoke(p, setKeys) ?: PopupCard(p, setKeys) }
+    if (p !== page) key(p) { p.draw?.invoke(p, setKeys) ?: androidx.compose.runtime.CompositionLocalProvider(LocalBars provides a.javaClass.simpleName.startsWith("Touch")) { PopupCard(p, setKeys) } }
 }
 
 /** One of Peanuts' popups that is a whole page here: the same rows and buttons, on the page's own ground. */
@@ -169,7 +177,9 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val anim = LocalAnim.current
     var f by remember { mutableStateOf(p.read.get()) }
     LaunchedEffect(p) { while (true) { delay(200); val n = p.read.get(); if (!n.same(f)) f = n } }
+    sayPopup(f).let { w -> sliderOf(f, w)?.let { bar -> SheetSlider(p, f, bar, { f = p.read.get() }, w, setKeys); return } }
     val cancel = { Popups.back(p) }
+    val left = remember { p.at }   // another window lay over this one: the focus is back on the row it came from
     var typing by remember { mutableStateOf<PageItem?>(null) }
     typing?.let { x -> TextEntry(x.title, x.line, { setKeys(it) }, { t -> (x.view as? android.widget.EditText)?.setText(t); typing = null }, { typing = null }, x.example); return }
     LaunchedEffect(Unit) { setKeys(Keys(b = cancel, start = if (f.several) ({ f.buttons.lastOrNull { it.main && it.enabled }?.let { FireSounds.play(FireSound.Select); it.run.run() } }) else null)) }
@@ -195,23 +205,25 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val head = if (long || texts.isEmpty()) null else texts.joinToString("\n\n") { it.title }
     val body = if (head != null) rows.filter { it.kind != PageItem.TEXT } else rows
     val stops = body.filter { it.stops || it.kind == PageItem.TEXT }
-    val first = say.chosen ?: body.firstOrNull { it.item.picked == true && !f.several } ?: body.firstOrNull { it.stops && (it.item.does || f.buttons.none { b -> b.careful }) }
+    val first = body.firstOrNull { it.stops && it.title == left } ?: say.chosen ?: body.firstOrNull { it.item.picked == true && !f.several } ?: body.firstOrNull { it.stops && (it.item.does || f.buttons.none { b -> b.careful }) }
     val number = "${body.count { it.item.picked == true }} selected"
     val narrow = upright()   // there the buttons need the whole width: the number stands over them
     val main = f.buttons.lastOrNull { it.main }
     val button = if (first != null && first.stops) null else if (main != null && !main.careful && !long) main else f.buttons.firstOrNull { !it.main } ?: main   // careful: Cancel first
     SideEffect { p.title = say.title; if (p.first == null) p.first = button?.label ?: first?.title ?: f.buttons.lastOrNull()?.label ?: texts.firstOrNull()?.title }
     // Peanuts asks for a button there, or only a finger answers: then no button of the controller has a word
-    // a window to read, with nothing but Close: A closes it wherever the focus is
-    val shut = f.buttons.singleOrNull()?.takeIf { it.label == "Close" && body.none { x -> x.stops } }
+    // a window to read, with one button: A presses it wherever the focus is, and that is its one hint
+    val shut = f.buttons.singleOrNull()?.takeIf { body.none { x -> x.stops } }
+    var on by remember { mutableStateOf<String?>(null) }   // the button with the focus
+    val grey = (if (shut != null) shut else f.buttons.firstOrNull { it.label == on })?.enabled == false
     val view = androidx.compose.ui.platform.LocalView.current
-    val hints = if (p.waits || p.plain) emptyList() else if (shut != null) listOf(FireHint("A", "Close", onClick = { shut.run.run() })) else listOfNotNull(
-        FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = cancel),
+    val hints = if (p.waits || p.plain) emptyList() else if (shut != null) (if (grey) emptyList() else listOf(FireHint("A", shut.label, onClick = { shut.run.run() }))) else listOfNotNull(
+        if (grey || f.buttons.isEmpty() && body.none { it.stops }) null else FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = cancel),
         f.buttons.lastOrNull { it.main && it.enabled }?.takeIf { f.several }?.let { b -> FireHint("Start", b.label, onClick = { FireSounds.play(FireSound.Select); b.run.run() }) },
     )
     WindowPlace(cancel, hints) {
         FireDialogCard(
-            say.title.ifEmpty { "Skewer" }, pal,
+            say.title, pal,
             Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
                 .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
             text = head, maxWidth = if (long || f.several || body.any { (it.sub?.length ?: 0) > 40 || it.title.length > 34 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
@@ -223,10 +235,14 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
                         val ends: @Composable (Boolean) -> Unit = { on -> FireScrollEnds(on, x === stops.first(), x === stops.last(), state, anim) }
                         when (x.kind) {
                             PageItem.HEAD -> FireSettingGroup(x.title, pal)
-                            PageItem.TEXT -> Press({ if (!view.isInTouchMode) shut?.run?.run() }, sound = null, onFocus = { p.at = x.title }, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
+                            PageItem.TEXT -> Press({ if (!view.isInTouchMode) shut?.takeIf { it.enabled }?.run?.run() }, sound = null, onFocus = { p.at = x.title }, focus = if (button == null && x === first) start else null) { on -> ends(on); Paragraph(x.title, on) }
                             PageItem.PROGRESS -> Progress(x.item)
                             PageItem.PICTURE -> Drawing(x.item, Modifier.fillMaxWidth().heightIn(max = 220.dp))
-                            else -> ItemRow(x, if (x === first && button == null) start else null, { if (x.kind == PageItem.FIELD) typing = x.item else { x.item.press(); f = p.read.get() } }, { f = p.read.get() }, ends) { p.at = x.title }
+                            else -> ItemRow(x, if (x === first && button == null) start else null, {
+                                if (x.kind == PageItem.FIELD) typing = x.item
+                                else if (x.kind == PageItem.SLIDER) SliderWindow.bar(x, { sayPopup(p.read.get()).rows.firstOrNull { it.item.view === x.item.view }?.value.orEmpty() }) { f = p.read.get() }
+                                else { x.item.press(); f = p.read.get() }
+                            }, { f = p.read.get() }, ends) { p.at = x.title }
                         }
                     }
                 }
@@ -235,8 +251,8 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
             buttons = if (f.buttons.isEmpty()) null else ({
             if (f.several && !narrow) BasicText(number, Modifier.weight(1f), style = fireText(FireType.HINT, pal.sub), maxLines = 1)
             f.buttons.forEach { b ->
-                Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
-                    FireButton(b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else 0.45f), style = if (b.main && (!b.careful || say.title.endsWith(RUNS) || say.title == BackupAsk.UPDATE)) FireButtonStyle.Accent else FireButtonStyle.Quiet, animate = anim)
+                Press({ if (b.enabled) b.run.run() else FireSounds.play(FireSound.Edge) }, Modifier.onFocusChanged { if (it.hasFocus) on = b.label else if (on == b.label) on = null }, onFocus = { p.at = b.label }, focus = if (b === button || button == null && first == null && b === f.buttons.last()) start else null, sound = if (b.main) FireSound.Select else null) { on ->
+                    FireButton(b.label, pal, on && !p.plain, Modifier.alpha(if (b.enabled) 1f else GREYED), style = WindowButtons.style(b, f.buttons), animate = anim)
                 }
             }
             }),
@@ -326,5 +342,15 @@ internal fun choose(c: android.content.Context, title: String, options: List<Pai
     val items = options.mapIndexed { i, (name, line) -> PageItem(PageItem.ROW, name, line.orEmpty(), a.window.decorView).also { it.picked = i == now; it.act = Runnable { close(); pick(i) } } }
     val facts = PopupFacts(title, items, emptyList(), now)
     p = Popup(a, { facts }) { FireSounds.play(FireSound.Back); close() }
+    Popups.open(p)
+}
+
+/** A question of Skewer's own in the popup host. [careful]: its yes takes something away or replaces it, so the focus starts on [no]. [asked]: it was answered, either way. */
+internal fun window(a: Activity, title: String, text: String, yes: String, no: String, careful: Boolean, asked: () -> Unit = {}, go: () -> Unit) {
+    var p: Popup? = null
+    val close = { p?.let { Popups.closed(it) }; asked() }
+    val back = { FireSounds.play(FireSound.Back); close() }
+    val facts = PopupFacts(title, listOf(PageItem(PageItem.TEXT, text, "", a.window.decorView)), listOf(PopupButton(no, false, true, false) { back() }, PopupButton(yes, true, true, careful) { close(); go() }), -1)
+    p = Popup(a, { facts }) { back() }
     Popups.open(p)
 }

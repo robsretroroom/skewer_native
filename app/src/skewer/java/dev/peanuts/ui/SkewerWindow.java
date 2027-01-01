@@ -54,8 +54,8 @@ final class SkewerWindow {
             b.setTextSize(15);
             b.setLetterSpacing(0);
             b.setTypeface(PUi.face(600));
-            // the main action beside another one is in the accent, as in the kit's dialogs; one to think about stays quiet
-            boolean main = which == AlertDialog.BUTTON_POSITIVE && d.getButton(AlertDialog.BUTTON_NEGATIVE) != null && d.getButton(AlertDialog.BUTTON_NEGATIVE).getText().length() > 0 && !SkewerSheets.careful(String.valueOf(b.getText()));
+            // one rule for every window, here and over a screen of Skewer's: the main action has the accent, every other button is quiet
+            boolean main = app.hearth.skewer.ui.WindowButtons.accent(String.valueOf(b.getText()), which == AlertDialog.BUTTON_POSITIVE, lone(d, b));
             b.setTextColor(ColorStateList.valueOf(main ? SkewerMenuLook.onAccent : text));
             GradientDrawable pill = new GradientDrawable();
             pill.setColor(main ? SkewerMenuLook.c(0xFFFFD54F) : text & 0x00FFFFFF | 0x14000000);
@@ -74,6 +74,15 @@ final class SkewerWindow {
         }
         alone(a, d);
         tall(d);
+    }
+
+    /** Whether b is the only button that shows */
+    private static boolean lone(AlertDialog d, Button b) {
+        for (int w : new int[] {AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
+            Button o = d.getButton(w);
+            if (o != null && o != b && o.getVisibility() == View.VISIBLE && o.getText().length() > 0) return false;
+        }
+        return true;
     }
 
     /** A window without a button has no room for them either; its list then ends as far from the edge as a text would */
