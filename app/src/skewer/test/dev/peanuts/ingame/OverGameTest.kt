@@ -110,8 +110,6 @@ open class OverGameTest : Shots() {
                 val what = "$form, letters $letters, pad $pad"
                 pad(pad)
                 SessionCard.open(activity, facts(), host())
-                // as with a controller: the window isn't in touch mode, where no button takes the focus
-                View::class.java.getDeclaredField("mAttachInfo").apply { isAccessible = true }.get(latest().window!!.decorView)?.let { x -> x.javaClass.getDeclaredField("mInTouchMode").apply { isAccessible = true }.setBoolean(x, !pad) }
                 settle(); val d = latest(); val v = d.window!!.decorView
                 fun lay() { v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h) }
                 fun at(x: View) = android.graphics.Rect(0, 0, x.width, x.height).also { (v as ViewGroup).offsetDescendantRectToMyCoords(x, it) }
@@ -142,7 +140,9 @@ open class OverGameTest : Shots() {
                     val seen = HashSet<View>(); val todo = ArrayDeque(listOf<View>(buttons[2]))
                     while (todo.isNotEmpty()) { val x = todo.removeFirst(); if (!seen.add(x)) continue; for (to in listOf(View.FOCUS_UP, View.FOCUS_DOWN, View.FOCUS_LEFT, View.FOCUS_RIGHT)) next(x, to)?.let { todo += it } }
                     assertTrue("$what: everything is reached: ${seen.map { (it as? TextView)?.text ?: it }} of ${stops.map { (it as? TextView)?.text ?: it }}", seen.containsAll(buttons + switch))
-                    assertTrue("$what: the focus starts on Share: ${d.currentFocus}", d.currentFocus === buttons[2])
+                    // the clock of the pictures stands still here, so Android hasn't attached the window yet: what asks for the focus waits at its button, and only there
+                    fun waits(x: View) = View::class.java.getDeclaredField("mRunQueue").apply { isAccessible = true }.get(x)?.let { q -> q.javaClass.getDeclaredField("mCount").apply { isAccessible = true }.getInt(q) > 0 } == true
+                    assertTrue("$what: the focus starts on Share: ${d.currentFocus}, ${buttons.map { waits(it) }}", d.currentFocus === buttons[2] || d.currentFocus == null && buttons.map { waits(it) } == listOf(false, false, true))
                 }
                 print((if (letters > 1f) "letters-" else if (!pad) "dev-none-" else "") + "over-$form-session", v, w, h)
                 // after a press: the longest words

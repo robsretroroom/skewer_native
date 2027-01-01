@@ -23,7 +23,7 @@ env:
   NDK_VERSION: 28.2.13676358
 
 # Every push runs only the quick check: Skewer's and Peanuts' app code compiles and the pictures of Skewer's screens are drawn, several groups at a time
-# (one test class is one group), in three jobs side by side: the pictures, the walks with a controller, and the walks on the smallest screen. The whole app with its native parts, and its start on an emulator, only when the commit message has [apk] or [pre-release].
+# (one test class is one group), in four jobs side by side: the pictures, the ones in every shape, the walks with a controller, and the walks on the smallest screen. The whole app with its native parts, and its start on an emulator, only when the commit message has [apk] or [pre-release].
 jobs:
   quick:
     name: ${{ matrix.name }}
@@ -34,6 +34,7 @@ jobs:
       matrix:
         include:
           - { group: pictures, name: Code and pictures }
+          - { group: shapes, name: Pictures in every shape }
           - { group: walks, name: Walks }
           - { group: small, name: Walks on the smallest screen }
     steps:
@@ -82,7 +83,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # What changed on screen since the saved references (app/src/skewer/pictures), over all three groups. A run of one group of tests has too few pictures to compare.
+  # What changed on screen since the saved references (app/src/skewer/pictures), over all four groups. A run of one group of tests has too few pictures to compare.
   compare:
     name: Compare the pictures
     needs: quick

@@ -2,45 +2,13 @@
 
 1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc16**, a pre-release, tag `v0.3.0-rc16`, commit `e6dda7dd8`, version code 299916, kit 43 (`e81ab4d`). Before it: rc15, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
-The guide chat has checked rc16 and found nothing to correct.
+**Newest test version: 0.3.0-rc31**, a pre-release, tag `v0.3.0-rc31`, version code 299931, kit alpha (`283e6b6`, 44 in the code). Before it: rc16, kit 43 (`e81ab4d`). Based on Peanuts Native 0.2.3.
+From this round on all Firelight apps share one number, so rc17 to rc30 never existed. The round stands in `rounds/rc31.md` of `firelight_kit`.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
 
-It starts when Paul says "start".
-
-- **With kit 44** (planned, not built; wait for Paul's message): the Start menu and the menu on X get the same blurred glass, 82 % solid. Fully solid on AMOLED and over a game.
-  Paul sees it in Light before any app gets it. And a tap on a row that Hearth locks says "Hearth sets this". The details stand in `docs/STATUS.md` of `firelight_kit`.
-- **The session card over a game** ("This session", `SessionCard.open`): on a square screen and a phone held upright its buttons are wider than the screen. To be fixed, also if Peanuts has it too.
-  1. The switch "Show my device" and "Close", "Save picture" and "Share" stand in one row, only as wide as the card. Where they fit in one row, everything stays exactly as it is.
-  2. Where they don't fit: the switch gets a line of its own under the card, the three buttons one row below it, in the same order. If even those don't fit, they stand under each other.
-     No word is cut and no button gets smaller.
-  3. Measure what fits, never guess from the screen's shape. Count the longest words the buttons can show ("Saving", "Not saved", "Not shared"), so nothing moves or is cut after a press, and large letters.
-  4. The card gives way in height, so that card, switch, buttons and the controller's hints are all on the screen. Today 104 is reserved for the one row; more lines need more.
-  5. The focus starts on "Share" as today. Up, down, left and right reach the switch and every button, B closes, touch works as before. What the buttons do stays the same.
-  6. Test: `OverGameTest.card()` lets the card's own buttons be too wide on narrow screens (`w < 900 && ...`). That exception goes. Check them all in every shape, by touch and with a controller,
-     with large letters and with the longest words. The test has to fail with the code of rc16.
-  7. New pictures of the card: 16:9, 4:3, square, a phone upright and sideways; with large letters on square and upright.
-- **The tour over Showcase on a square screen** has no test and no picture yet: add both, and tell Paul if something is covered or cut.
-  Read in the code: only Grid gives way for the card (`tourPush` in `LibraryViews.kt`), and Showcase reports only the part of the cover that is on the screen (`boundsInRoot`).
-
-After the big check of all seven apps (Paul, 1 January). Words and pictures stand in `mockups/README.md` on `main` of `firelight_kit`; its table counts before the pictures, and the guide before both.
-The words in the pictures are meant exactly, the sizes come from the kit.
-
-- **1, "Starting"** (waits for kit 44): a name in two lines is centered, with 24 free at each side. Skewer does the same in its own `HandWords` (`Starting.kt`).
-- **2, the accent on Light** (waits for kit 44): the kit gets one function that darkens an accent, in place of Skewer's 22 % (`SkewerLook.palOf`). A color from Skewer's own list always goes through it,
-  once, also with Match Hearth, where Hearth's accent is taken by its name. A color that comes along itself, at a start from Hearth or Roost, is used as it is, never darkened.
-  Hearth's color isn't stored. A test for both, and one that all twelve accents on Light are the same as Hearth's.
-- **12, questions over a game:** 10 between buttons that stand below each other. The order and the focus stay.
-- **12b, "Button mapping":** the handheld drawn as in Ember (`HandheldPicture`), also over a game and with a separate controller. On 4:3, square and upright no picture, so the eight rows have room (`PadMapUi.java`).
-- **19, second lines of shared settings** (waits for kit 44): one line for each, from the kit, also "Animations" ("The splash and everything that moves"), "Button layout" and "Letter on the button".
-  Only "Vibration" keeps Skewer's own: "In the menus, not in games".
-- **20, "Join a room" from a game's page:** "Looking for rooms…" and "Checking…", no round spinner (`RoomsView.java`), with a first picture of it. Over a game it stays as it is.
-- **21, the chime is for news:** the last column of the table counts. New in Skewer: a chime for the answer to "Check for updates", a finished download (once), one that didn't work, and
-  "Update without a backup?"; none for "Still downloading, 52%". Every other message: with an ember or a coal the chime, in place of the press's sound, never both; without one silent right
-  after a press ("Hearth sets this"), and the chime when it comes later by itself or after a search. Over a running game no chime, as today. A test for the three cases.
-- **22, a preview of the theme** in "Look and sound" (waits for kit 44), with Skewer's own small picture.
+It starts when Paul says "start". Nothing stands on it yet.
 
 ## Open faults
 
@@ -60,6 +28,11 @@ The words in the pictures are meant exactly, the sizes come from the kit.
 
 ## Only Paul can try
 
+- The glass of the Start menu and the menu on X on the device, on Light and on Dark (rc31).
+- "Button mapping" over a real game: the handheld with the pressed button lit, also with a separate controller (rc31).
+- "This session" over a real game: saving and sharing the picture, on a square screen too (rc31).
+- "Join a room" with a real room: "Checking…" on its row, and the start (rc31).
+- The chime: a check for updates, a finished download, one that didn't work; once, and never over a game (rc31).
 - The hints in windows over a real game: the questions, "Your note", "Button mapping", "This session's" card; they go with a finger and come back with a button (rc16).
 - The quick menu's handle in a real game: pull it or flick it, and it closes (rc16).
 - "Background blur" with Hearth on the device: Hearth's value counts while Match Hearth is on (rc16).
