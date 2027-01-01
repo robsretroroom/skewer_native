@@ -604,6 +604,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf<HomeGame?>(null) }
+    val short = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp in 600..699   // 4:3: the results stand in a narrow column beside the keys
     val now = hits.firstOrNull { it.id == spot.at }
     val go = { g: HomeGame -> close(); open(g) }
     val shut = { val g = menu; menu = null; scope.launch { spot.spot(g?.id.orEmpty(), hits.indexOfFirst { it.id == g?.id }).take() }; Unit }
@@ -617,7 +618,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
             itemsIndexed(hits, key = { _, g -> g.id }) { i, g ->
                 Press({ go(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot() }, onHold = { spot.at = g.id; menu = g }, onFocus = { spot.at = g.id }, focus = spot.spot(g.id, i)) { f ->
                     FireScrollEnds(f, i == 0, i == hits.lastIndex, list, anim)
-                    FireRow(g.name, pal, f, sub = if (g.kind == 0) "Ready" + (if (g.used > 0) " \u00B7 Played " + ago(g.used) else "") else g.state, animate = anim, leading = { Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))) { Art(g) } })
+                    FireRow(g.name, pal, f, sub = if (g.kind == 0) "Ready" + (if (g.used > 0) " \u00B7 " + (if (short) "" else "Played ") + ago(g.used) else "") else g.state, animate = anim, leading = { Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))) { Art(g) } })
                 }
             }
         }

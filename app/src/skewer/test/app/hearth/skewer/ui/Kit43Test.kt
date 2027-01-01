@@ -162,7 +162,7 @@ class Kit43Test : Shots() {
                 fill(); tourSpots.clear(); tourParts.clear()
                 shot("tour-finger", w = w, h = h, keep = false, before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
                     val what = "${w}x$h, ${if (pad) "controller" else "touch"}, card ${i + 1}"
-                    fun frame() { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(100) }
+                    fun frame() = repeat(3) { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(60) }   // a new card is measured in one frame and placed in the next
                     fun tap(x: Float, y: Float, own: Boolean = false) { // the card and the tour's own hints answer, whatever lies under them
                         if (!own && (tourCard.contains(androidx.compose.ui.geometry.Offset(x, y)) || listOf("A, Next", "B, Back", "Start, Skip tour").any { h -> Room.called(v, h)?.let { x >= it.left - 24 && x <= it.right + 24 && y >= v.height - 84f } == true })) return
                         Room.finger(v, x, y) { settle(60) }; settle(250); frame() }

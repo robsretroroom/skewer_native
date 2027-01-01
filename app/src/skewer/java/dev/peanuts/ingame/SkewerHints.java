@@ -160,7 +160,7 @@ public final class SkewerHints {
                 if (h + high > most) {
                     beside = free(w) >= wants;
                     if (!beside) {   // closer, before anything has to scroll
-                        hints.setPadding(air, Look.dp(a, 2), air, Look.dp(a, 4));
+                        hints.setPadding(air, Look.dp(a, 1), air, Look.dp(a, 2));
                         hints.measure(any, any);
                         high = hints.getMeasuredHeight() + hair;
                     }
