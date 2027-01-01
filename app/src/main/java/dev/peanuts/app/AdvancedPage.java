@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.peanuts.ui.Toasts;
 
 /**
  * Settings > Advanced and a game's Advanced page: a full page (MainActivity.openAdvanced puts it in place of the page it was opened from; Back returns). Every row is the
@@ -258,7 +259,7 @@ final class AdvancedPage {
             String v = t.getText().toString().trim();
             if (v.isEmpty()) AdvancedSettings.set(a, r.name, titleId, null);
             else if (r.accepts(v)) AdvancedSettings.set(a, r.name, titleId, v);
-            else dev.peanuts.ui.Toasts.makeText(a, "Not a value this row takes", android.widget.Toast.LENGTH_SHORT).show();
+            else Toasts.makeText(a, "Not a value this row takes", android.widget.Toast.LENGTH_SHORT).show();
             after.run();
         }).setNeutralButton("Auto", (x, w) -> { AdvancedSettings.set(a, r.name, titleId, null); after.run(); }).setNegativeButton("Cancel", null).show();
     }
