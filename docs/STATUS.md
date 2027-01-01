@@ -16,11 +16,11 @@ It starts when Paul says "start".
   3. A room one can join has no check: it looks as if it were chosen already. Only the room that was picked is marked. "Build first" and "Checking…" stay.
   4. A long room name takes two lines where it doesn't fit in one.
   5. What the pages do stays: looking for rooms, the code, joining and hosting. Over a running game nothing changes. "Join a room" stays without its "Back" button (rc31).
-- **"Button mapping", the handheld has A and B in the wrong places** (Paul, 1 January, 22:41, on his Retroid: A is at the right there, and he set it so). A mockup is shown, his answer is open.
+- **"Button mapping", the handheld has A and B in the wrong places** (Paul, 1 January, 22:41, on his Retroid: A is at the right there, and he set it so). Decided, see below.
   - Cause: for the built-in controls Peanuts takes Android's places (`PadSetup.parts`: BUTTON_A at the bottom, BUTTON_B at the right); only the AYN Thor is known to be otherwise (`defaultParts`). "Button layout" and
     "Letter on the button" are not asked. The old controller picture had the same places.
   - Paul's answers (22:44): his right button acts as A in games, so it sends BUTTON_A and only the places in the picture are wrong. **No letters on the drawn buttons.** What a button does doesn't change.
-  - Android says which button was pressed, never where it sits. Proposal, his answer is open: the place counts in this order: what the controller's own set-up found (`PadPrefs.parts`, it asks for each place), then
+  - Android says which button was pressed, never where it sits. Decided (22:45): the place counts in this order: what the controller's own set-up found (`PadPrefs.parts`, it asks for each place), then
     one more question in "Learn the confirm button", in the settings and in the setup: "Where is it?", "Right" or "Bottom", each with the handheld and that button lit; from it X and Y follow. Without an answer as today.
     Never by the model alone: some handhelds can switch what their buttons send. A mockup of the question before it is built.
 
