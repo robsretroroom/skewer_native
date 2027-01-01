@@ -8,7 +8,14 @@ From this round on all Firelight apps share one number, so rc17 to rc30 never ex
 
 ## List for the next version
 
-It starts when Paul says "start". Nothing stands on it yet.
+It starts when Paul says "start".
+
+- **"Join a room" and "Host a room", opened from a game's page** (Paul, 1 January, 22:38; `LocalPage`, `PlayTogether`, `RoomsView`). **First a picture of both pages** in 16:9, 4:3, square and on a phone, upright and sideways; only then build.
+  1. The same frame as Skewer's other pages, as the guide has it: the header with the time and the battery, the hints at the bottom, room below the header, a list that fades out at its end, no grey scroll bar over the rows.
+  2. The focus is always visible, and everything can be reached with the controller and by touch.
+  3. A room one can join has no check: it looks as if it were chosen already. Only the room that was picked is marked. "Build first" and "Checking…" stay.
+  4. A long room name takes two lines where it doesn't fit in one.
+  5. What the pages do stays: looking for rooms, the code, joining and hosting. Over a running game nothing changes. "Join a room" stays without its "Back" button (rc31).
 
 ## Open faults
 
