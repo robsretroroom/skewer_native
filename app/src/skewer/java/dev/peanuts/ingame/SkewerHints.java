@@ -115,8 +115,10 @@ public final class SkewerHints {
             boolean slides = on instanceof SeekBar, presses = something() && !slides && !(on instanceof ScrollView) && !(on != null && !on.isEnabled());
             boolean b = closes && (one == null || !presses);
             boolean show = !finger && !typing && !waits.getAsBoolean() && (presses || slides || b);
-            Pop.does(hints, one != null ? String.valueOf(one.getText()) : "Select", "Back", slides);
-            shows(1, presses); shows(2, presses); shows(3, b); shows(4, b);
+            String word = one != null ? String.valueOf(one.getText()) : "Select";
+            TextView says = (TextView) hints.getChildAt(2);
+            if (!word.contentEquals(says.getText())) says.setText(word);   // only what changed: this runs before every frame, and a text that is set asks for the next one
+            shows(0, slides); shows(1, presses); shows(2, presses); shows(3, b); shows(4, b);
             shows(hints, show); shows(line, show);
         }
         private void shows(int i, boolean on) { shows(hints.getChildAt(i), on); }
