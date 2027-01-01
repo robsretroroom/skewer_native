@@ -16,6 +16,11 @@ It starts when Paul says "start".
   3. A room one can join has no check: it looks as if it were chosen already. Only the room that was picked is marked. "Build first" and "Checking…" stay.
   4. A long room name takes two lines where it doesn't fit in one.
   5. What the pages do stays: looking for rooms, the code, joining and hosting. Over a running game nothing changes. "Join a room" stays without its "Back" button (rc31).
+- **"Button mapping", the handheld has A and B in the wrong places** (Paul, 1 January, 22:41, on his Retroid: A is at the right there, and he set it so). A mockup is shown, his answer is open.
+  - Cause: for the built-in controls Peanuts takes Android's places (`PadSetup.parts`: BUTTON_A at the bottom, BUTTON_B at the right); only the AYN Thor is known to be otherwise (`defaultParts`). "Button layout" and
+    "Letter on the button" are not asked. The old controller picture had the same places.
+  - Proposal: A right, B bottom, X top, Y left on a device like his, and the letters on the drawn buttons, over a game and in the settings; also on the controller's own pages. What a button does doesn't change.
+  - First to know: does his right button act as A in a game? Yes: it sends BUTTON_A, and only the places are wrong. No: it sends BUTTON_B, and the letters and the default mapping are wrong for it.
 
 ## Open faults
 
