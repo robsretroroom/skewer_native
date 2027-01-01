@@ -119,6 +119,7 @@ internal fun areaIcon(area: String): List<String> = when (area) {
     else -> FireIcons.settings
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     val c = LocalContext.current
@@ -173,8 +174,9 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     val facts = listOfNotNull(
         g.version?.let { FireFact("Version", it) }, g.played?.let { FireFact("Played", it) }, size?.let { FireFact("Size", it) }, g.builtOn?.let { FireFact("Built", it) }, g.publisher?.takeIf { g.played == null }?.let { FireFact("Publisher", it) },
     )
+    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val factsRow = @Composable {
-        if (facts.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        if (facts.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(if (tight < 700) 16.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             facts.forEach { x -> Column { BasicText(x.label, style = fireText(FireType.CAPS, art.sub), maxLines = 1); Spacer(Modifier.height(2.dp)); BasicText(x.value, style = fireText(FireType.ROW, pal.text, FontWeight.SemiBold), maxLines = 1) } }
         }
     }
@@ -213,7 +215,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             else { FireMark(FireApp.Skewer, pal, 30.dp, label = null); BasicText("Library", style = fireText(FireType.HINT, pal.sub, FontWeight.SemiBold)) }
         },
         onPicture = picture != null,
-        hints = if (menu) menuHints(::closeMenu) else listOfNotNull(if (on == "row") FireHint("A", "Open") else if (on == "main" && g.action != null) FireHint("A", g.action, onClick = { run() }) else FireHint("A", "Select"), options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
+        hints = if (menu) emptyList() else listOfNotNull(if (on == "row") FireHint("A", "Open") else if (on == "main" && g.action != null) FireHint("A", g.action, onClick = { run() }) else FireHint("A", "Select"), options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
         barLeft = { if (!phone) status() },
         background = if (phone) ({ SoftArt(cover) }) else if (picture == null && glow == null) null else ({
             FireBanner(nameTop = { nameAt }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
@@ -232,13 +234,13 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             logoBox = { w, h -> FireLogoBox(g.name, pal, w, h, center = true) },
             buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first) },
         )
-        else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(if (tight < 600) 16.dp else 28.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
                 if (picture == null) square(Modifier.size(if (parts == null) 120.dp else 108.dp))
                 name(); if (parts != null) said(); g.marks?.let { BasicText(it, style = fireText(FireType.SMALL, art.sub, FontWeight.SemiBold), maxLines = 1) }; buttons()
                 if (parts == null) { factsRow(); said() }
             }
-            tiles(Modifier.width(if (parts == null) 288.dp else 330.dp).fillMaxHeight())
+            tiles((if (tight < 600) Modifier.weight(1f) else Modifier.width(if (parts == null) 288.dp else 330.dp)).fillMaxHeight())   // a square screen: half for the name and its buttons
         }
     }
 }

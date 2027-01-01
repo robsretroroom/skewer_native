@@ -93,7 +93,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
         },
         right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOfNotNull(if (on != "main") FireHint("A", "Select") else main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else if (!runs) FireHint("A", "Select") else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
-        barLeft = { if (!upright()) Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) },
+        barLeft = { if (barSwitches() || !runs && !upright()) Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) },
         bar = if (hinted() || !runs) null else ({
             WideBar(over = if (upright()) null else ({ Over { Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) } })) { WideAct("Add a game", sound = null, run = add) }
         }),
@@ -111,16 +111,17 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                     BasicText(b.left, style = fireText(FireType.HINT, pal.sub), maxLines = 1)
                 }
             }
+            val wide = logoWide(); val skewer = minOf(230.dp, wide)
             val logo = @Composable { m: Modifier ->
                 Box(m, contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         if (pal.warmth > 0f && runs) drawRect(Brush.radialGradient(0f to pal.ember.copy(alpha = 0.28f), 0.6f to pal.ember.copy(alpha = 0.07f), 1f to Color.Transparent, center = Offset(size.width / 2, size.height * 0.56f), radius = size.minDimension * 0.52f))
                     }
                     FireSkewerProgress(
-                        if (runs) listOf(b.copy, b.code, b.shaders) else listOf(0f, 0f, 0f), pal, Modifier.size(230.dp), flicker,
+                        if (runs) listOf(b.copy, b.code, b.shaders) else listOf(0f, 0f, 0f), pal, Modifier.size(skewer), flicker,
                         if (runs) "${b.name}: ${b.percent} percent built" else null,
                     )
-                    if (runs) (Model.icons[b.id] ?: Model.icons[b.id!!.uppercase()])?.let { BallCover(it, b.code, Modifier.size(230.dp)) }
+                    if (runs) (Model.icons[b.id] ?: Model.icons[b.id!!.uppercase()])?.let { BallCover(it, b.code, Modifier.size(skewer)) }
                 }
             }
             val steps = @Composable { m: Modifier ->
@@ -158,14 +159,27 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                 Press({ b.setCharging.run() }, onFocus = { on = "" }) { f -> Switchy("While charging", b.charging, f) }
                 Press({ b.setOvernight.run() }, onFocus = { on = "" }) { f -> Switchy("Overnight", b.overnight, f) }
             } else Row(Modifier.fillMaxSize().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                logo(Modifier.width(240.dp).fillMaxHeight())
+                logo(Modifier.width(wide).fillMaxHeight())
                 val one = rememberScrollState(); val two = rememberScrollState()
-                steps(Modifier.weight(1.1f).fillMaxHeight().wider(12.dp).fireListFade(one).verticalScroll(one).padding(12.dp))
-                queue(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(two).verticalScroll(two).padding(12.dp).padding(bottom = 12.dp))
+                // 4:3 and square: no room for three beside each other, the queue stands under the steps
+                if (wide < 240.dp) Column(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(one).verticalScroll(one).padding(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    steps(Modifier.fillMaxWidth()); queue(Modifier.fillMaxWidth())
+                    if (!barSwitches() && hinted()) { Press({ b.setCharging.run() }, onFocus = { on = "" }) { f -> Switchy("While charging", b.charging, f) }; Press({ b.setOvernight.run() }, onFocus = { on = "" }) { f -> Switchy("Overnight", b.overnight, f) } }
+                } else {
+                    steps(Modifier.weight(1.1f).fillMaxHeight().wider(12.dp).fireListFade(one).verticalScroll(one).padding(12.dp))
+                    queue(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(two).verticalScroll(two).padding(12.dp).padding(bottom = 12.dp))
+                }
             }
         }
     }
 }
+
+/** How wide the skewer and its flame stand beside the rest: smaller on a 4:3 and a square screen. */
+@Composable
+private fun logoWide() = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.let { if (upright() || it >= 700) 240.dp else if (it >= 600) 180.dp else 130.dp }
+/** Whether the bar has room for the two switches beside the hints: not on a square screen. */
+@Composable
+private fun barSwitches() = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
 
 /** One step of the build beside the piece of the skewer it stands for. */
 @Composable
@@ -213,10 +227,11 @@ private fun Switchy(name: String, on: Boolean, focused: Boolean) {
 @Composable
 private fun Beside(lit: Boolean, label: String, title: String, line: String, buttons: @Composable () -> Unit, rows: List<Triple<String, String, Boolean?>>) {
     val pal = LocalFire.current
+    val wide = logoWide(); val skewer = minOf(230.dp, wide)
     val logo = @Composable { m: Modifier ->
         Box(m, contentAlignment = Alignment.Center) {
             if (pal.warmth > 0f) Canvas(Modifier.fillMaxSize()) { drawRect(Brush.radialGradient(0f to pal.ember.copy(alpha = 0.28f), 0.6f to pal.ember.copy(alpha = 0.07f), 1f to Color.Transparent, center = Offset(size.width / 2, size.height * 0.56f), radius = size.minDimension * 0.52f)) }
-            FireSkewerProgress(listOf(0f, 0f, 0f), if (lit) pal else pal.copy(mark = pal.mark.copy(alpha = 0.4f)), Modifier.size(230.dp))
+            FireSkewerProgress(listOf(0f, 0f, 0f), if (lit) pal else pal.copy(mark = pal.mark.copy(alpha = 0.4f)), Modifier.size(skewer))
         }
     }
     val words = @Composable { m: Modifier ->
@@ -235,7 +250,7 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
     }
     val whole = rememberScrollState()
     if (upright()) Column(Modifier.fillMaxSize().fireListFade(whole).verticalScroll(whole).padding(horizontal = side(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) { logo(Modifier.fillMaxWidth().height(240.dp)); words(Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxSize().padding(horizontal = side() + 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) { logo(Modifier.width(240.dp).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(whole).verticalScroll(whole).padding(12.dp).padding(top = 4.dp, bottom = 10.dp)) }
+    else Row(Modifier.fillMaxSize().padding(horizontal = side() + 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) { logo(Modifier.width(wide).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(whole).verticalScroll(whole).padding(12.dp).padding(top = 4.dp, bottom = 10.dp)) }
 }
 
 @Composable
@@ -310,7 +325,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
             if (!upright()) FireMark(FireApp.Skewer, pal, 34.dp, label = null)
             BasicText("Finished builds", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1)
         },
-        hints = if (clear) listOf(FireHint("A", "Select"), FireHint("B", "Back", onClick = back)) else listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
+        hints = if (clear) emptyList() else listOfNotNull(now?.let { FireHint("A", if (it.ready) "Open" else "What helps", onClick = { it.open.run() }) }, drop?.let { FireHint("X", "Remove", onClick = it) }, FireHint("B", "Back", onClick = back)),
         barLeft = { if (h.list.size > 1 && !upright()) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
         bar = if (hinted() || h.list.size < 2) null else ({ WideBar { WideAct("Clear all") { clear = true } } }),
         over = {
@@ -350,8 +365,8 @@ internal fun Ask(title: String, text: String, yes: String, go: () -> Unit, no: (
     val anim = LocalAnim.current
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.take() }
-    Box(Modifier.fillMaxSize().background(pal.scrim).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = no).padding(bottom = app.hearth.skewer.firelight.FireSpec.BAR), contentAlignment = Alignment.Center) {
-        app.hearth.skewer.firelight.FireDialogCard(title, pal, Modifier.tapOnly { }, text = text) {
+    WindowPlace(no, listOf(FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = no))) {
+        app.hearth.skewer.firelight.FireDialogCard(title, pal, Modifier.align(Alignment.Center).tapOnly { }, text = text) {
             Press(no, focus = first, sound = null) { f -> FireButton("Cancel", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
             Press(go) { f -> FireButton(yes, pal, f, style = FireButtonStyle.Accent, animate = anim) }
         }

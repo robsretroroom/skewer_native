@@ -186,7 +186,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                         val b = picture(s.picture)
-                                        if (!open || upright()) Box(Modifier.size(72.dp, 41.dp).clip(RoundedCornerShape(8.dp)).background(pal.coal)) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                                        if (upright() || !open && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) Box(Modifier.size(72.dp, 41.dp).clip(RoundedCornerShape(8.dp)).background(pal.coal)) { if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                                         Column(Modifier.weight(1f)) {
                                             BasicText(s.whenIt, style = fireText(FireType.BODY, fireInk(f, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             BasicText(s.kind, style = fireText(FireType.CAPS, fireInk(f, pal.onFocusSub, pal.sub, anim), FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)

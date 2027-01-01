@@ -78,7 +78,7 @@ internal fun SearchPage(
         }
     }
     val hints = when {
-        menu -> listOf(FireHint("A", "Select"), FireHint("B", "Back", onClick = shut))   // the small menu of a game: its own hints
+        menu -> emptyList()   // the small menu of a game brings its own
         on || keys.on != null -> fireSearchHints(typed, found, on, open, options != null, tap).filter { !(phone && it.key == "L1") }
         else -> listOfNotNull(if (found) FireHint("R1", "Results", onClick = toResults) else null, if (backOn) FireHint("A", "Select", onClick = leave) else null, FireHint("B", "Back", onClick = leave))
     }

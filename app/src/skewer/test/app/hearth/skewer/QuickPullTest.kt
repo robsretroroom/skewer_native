@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-mdpi")
 class QuickPullTest {
     private val a = Robolectric.buildActivity(Activity::class.java).setup().get()
-    private var closed = 0; private var tapped = 0; private var inside = 0
+    private var closed = 0; private var tapped = 0; private var inside = 0; private var said = ""
     private lateinit var sheet: View; private lateinit var pull: QuickPull
 
     private fun panel(upright: Boolean): FrameLayout {
@@ -39,11 +39,11 @@ class QuickPullTest {
     }
     /** From [x0],[y0] by [dx],[dy] in [ms], and up after a [rest] there. */
     private fun drag(p: FrameLayout, x0: Float, y0: Float, dx: Float, dy: Float, ms: Long = 600, rest: Long = 400) {
-        val t0 = SystemClock.uptimeMillis(); val n = 20
-        fun send(what: Int, t: Long, f: Float) { MotionEvent.obtain(t0, t0 + t, what, x0 + dx * f, y0 + dy * f, 0).let { p.dispatchTouchEvent(it); it.recycle() } }
+        val t0 = SystemClock.uptimeMillis(); val n = 20; val speed = android.view.VelocityTracker.obtain()
+        fun send(what: Int, t: Long, f: Float) { MotionEvent.obtain(t0, t0 + t, what, x0 + dx * f, y0 + dy * f, 0).let { speed.addMovement(it); p.dispatchTouchEvent(it); it.recycle() } }
         send(MotionEvent.ACTION_DOWN, 0, 0f); for (i in 1..n) send(MotionEvent.ACTION_MOVE, ms * i / n, i / n.toFloat())
         for (i in 1..4) if (rest > 0) send(MotionEvent.ACTION_MOVE, ms + rest * i / 4, 1f)
-        send(MotionEvent.ACTION_UP, ms + rest + 2, 1f); shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+        send(MotionEvent.ACTION_UP, ms + rest + 2, 1f); speed.computeCurrentVelocity(1000); said = "${speed.xVelocity} ${speed.yVelocity}, at ${sheet.translationX} ${sheet.translationY}, 600 dp are ${dev.peanuts.ingame.Look.dp(a, 600)}"; shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
     }
 
     private fun pulls(upright: Boolean) {
@@ -54,7 +54,7 @@ class QuickPullTest {
         go(far * 0.28f); assertEquals("less than a third: it slides back", 0, closed); assertEquals(0f, if (upright) sheet.translationY else sheet.translationX, 0.5f); assertEquals(1f, p.getChildAt(0).alpha, 0.01f)
         go(far * 0.5f); assertEquals("past a third it closes", 1, closed)
         sheet.translationX = 0f; sheet.translationY = 0f
-        go(far * 0.2f, 60, 0); assertEquals("a flick closes it", 2, closed)
+        go(far * 0.2f, 60, 0); assertEquals("a flick closes it: $said", 2, closed)
         sheet.translationX = 0f; sheet.translationY = 0f
         drag(p, if (upright) 200f else 620f, if (upright) 600f else 200f, if (upright) 0f else 150f, if (upright) 150f else 0f); assertEquals("not by the inside", 2, closed)
         assertEquals(0f, sheet.translationX + sheet.translationY, 0.1f)

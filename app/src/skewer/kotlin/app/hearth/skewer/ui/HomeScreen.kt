@@ -334,8 +334,8 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             )
         }),
         leftVerb = "Open",
-        // the window of a game has hints of its own; the Start menu opens from the bar and leaves the page's there
-        hints = if (SkewerTour.on) emptyList() else if (HomeState.options != null) menuHints(::closeMenus) else buildList {
+        // the menu of a game brings hints of its own ([OptionsMenu]); the Start menu opens from the bar and leaves the page's there
+        hints = if (SkewerTour.on) emptyList() else if (HomeState.options != null) emptyList() else buildList {
             if (many) add(FireHint("L2/R2", "Letter", onFirst = { letter(-1) }, onClick = { letter(1) }))
             if (shown.isEmpty()) emptyVerb(actions)?.let { (word, run) -> add(FireHint("A", word, onClick = run)) }
             else if (game != null || focused == "continue") add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
@@ -372,6 +372,7 @@ private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: 
     val anim = LocalAnim.current
     // a 4:3 screen: the cards share the row so that the name of the game has room
     val narrow = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 700
+    val high = 96.dp * (1 + (androidx.compose.ui.platform.LocalDensity.current.fontScale - 1).coerceIn(0f, 1f) * 0.6f)   // large letters: the third line stays whole
     val small = @Composable { m: Modifier ->
         if (update != null) Press({ update.actions.start() }, m.fillMaxHeight(), onFocus = { at("update") }, focus = spot("update")) { f -> Note("Update found", update.name, update.found ?: "", f) }
         if (queue != null) Press({ queue.open.run() }, m.fillMaxHeight(), onFocus = { at("queue") }, focus = spot("queue")) { f ->
@@ -394,9 +395,9 @@ private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: 
         }
     }
     if (upright()) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        big(Modifier.fillMaxWidth().height(96.dp))
-        if (update != null || queue != null) Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) { small(Modifier.weight(1f)) }
-    } else Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { big(Modifier.weight(if (narrow) 230f else 1f).fillMaxHeight()); small(if (narrow) Modifier.weight(165f) else Modifier.width(180.dp)) }
+        big(Modifier.fillMaxWidth().height(high))
+        if (update != null || queue != null) Row(Modifier.fillMaxWidth().height(high), horizontalArrangement = Arrangement.spacedBy(16.dp)) { small(Modifier.weight(1f)) }
+    } else Row(Modifier.fillMaxWidth().height(high), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { big(Modifier.weight(if (narrow) 230f else 1f).fillMaxHeight()); small(if (narrow) Modifier.weight(165f) else Modifier.width(180.dp)) }
 }
 
 /** Continue on a 4:3 screen: a smaller cover, the icon without its word, and the name in up to two lines. */
@@ -409,7 +410,7 @@ private fun ContinueNarrow(g: HomeGame, focused: Boolean) {
         Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp))) { Art(g) }
+        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp))) { Art(g) }   // on a square screen the name needs the room
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText("CONTINUE", style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.accent, anim)), maxLines = 1)
             WholeWords(g.name, fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium).copy(lineHeight = 21.sp))
@@ -504,7 +505,7 @@ internal fun menuRows(g: HomeGame, leads: Boolean, favorite: () -> Unit): List<M
 ) }
 
 /** The hints of a menu for one thing, in place of the page's. */
-internal fun menuHints(close: () -> Unit) = listOf(FireHint("A", "Select"), FireHint("B", "Back", onClick = { FireSounds.play(FireSound.Back); close() }))
+internal fun menuHints(close: () -> Unit) = listOf(FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = { FireSounds.play(FireSound.Back); close() }))
 
 /** The small menu beside a game: its cover stays lit, the rest dims about half. [bar]: how high the bar is that it ends above. */
 @Composable
@@ -522,6 +523,8 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
         LaunchedEffect(g.id) { first.take() }   // in here: the rows exist only once this is laid out
         if (r != null && at == g.id && view == 0) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
         val left = if (r == null) (maxWidth - w) / 2 else with(d) { if (at != g.id) r.left.toDp() + 24.dp else if (r.right.toDp() + 20.dp + w < maxWidth) r.right.toDp() + 20.dp else (r.left.toDp() - 20.dp - w).let { if (it < 12.dp) maxWidth - w - 20.dp else it } }
+        // its own hints, bright over the dimmed page
+        Box(Modifier.align(Alignment.BottomCenter).offset(y = bar)) { SkewerBar(pal, menuHints(close)) }
         var high by remember { mutableStateOf(330.dp) }
         val top = if (r == null) 40.dp else with(d) { r.top.toDp() }.coerceAtMost(maxHeight - high - 12.dp).coerceAtLeast(strip + 12.dp)
         Box(Modifier.offset(left, top).heightIn(max = maxHeight - strip - 24.dp).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {

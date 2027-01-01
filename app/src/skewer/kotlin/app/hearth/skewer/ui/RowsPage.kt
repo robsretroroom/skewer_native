@@ -358,6 +358,7 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
         else if (l.icon != null) FireRow(l.title, pal, f, m, sub = l.sub, icon = l.icon, animate = anim)
         else if (b == null) FireSettingRow(l.title, pal, f, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked || !x.enabled, lock = l.locked, download = x.loads?.let { d -> app.hearth.skewer.firelight.FireDownload(d.takeIf { it >= 0 }) }, right = end)
         else FireRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, leading = { Image(b.asImageBitmap(), null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop) }, trailing = end)
+        if (l.locked) Box(Modifier.matchParentSize().tapOnly(press))   // the kit's locked row keeps taps to itself: this one says who sets it
     }
 }
 
@@ -687,7 +688,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
             if (l.bare != null) {
                 val help = l.bare.help?.let { h -> (l.sideRows + l.bar + l.lines).firstOrNull { it.item.title == h } }
                 EmptyPage(l.bare.title, l.bare.text, Modifier.weight(1f).fillMaxWidth(), if (help == null) null else ({ Press({ s.press(help) }, onFocus = { s.on(help) }, focus = s.start) { f -> FireButton(help.title, pal, f, style = app.hearth.skewer.firelight.FireButtonStyle.Primary, animate = anim) } }))
-            } else if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, wide)
+            } else if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, !upright() && LocalConfiguration.current.screenWidthDp >= 600)   // a 4:3 screen has room for both beside each other
             else if (l.grid) {
                 Column(Modifier.weight(1f).fillMaxWidth().fireListFade(state).verticalScroll(state).padding(horizontal = side(), vertical = FireSpec.EDGE)) {
                     RowList(s, l.lines.map { if (it.kind == PageItem.ROW) Line(it.item, it.title, it.sub ?: it.value.ifEmpty { null }, "", it.about, it.name, it.ember, it.locked, it.acts, card = true) else it }, state, "")
@@ -753,7 +754,7 @@ private fun ColumnScope.PicturePage(l: Laid, s: RowsState, n: Line?, state: Scro
         }
     }
     if (wide) Row(Modifier.weight(1f).padding(start = side(), end = side(), top = 6.dp, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { grid(Modifier.weight(1f).fillMaxHeight()); panel() }
-    else Column(Modifier.weight(1f).padding(horizontal = side(), vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { grid(Modifier.weight(1f).fillMaxWidth()); Box(Modifier.height(330.dp)) { panel() } }
+    else Column(Modifier.weight(1f).padding(horizontal = side(), vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { grid(Modifier.weight(0.45f).fillMaxWidth()); Box(if (upright()) Modifier.height(330.dp) else Modifier.weight(0.55f)) { panel() } }
 }
 
 /** The button beside the list that belongs to the row with the focus: the row stays the chosen one. */

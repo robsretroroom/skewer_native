@@ -49,6 +49,8 @@ class TourStep(val title: String, val text: String, val target: String? = null, 
 /** Where the items a tour shows really are on this screen, however it is held. */
 internal val tourSpots = mutableStateMapOf<String, Rect>()
 internal fun Modifier.tourSpot(name: String): Modifier = this.onGloballyPositioned { tourSpots[name] = it.boundsInRoot() }
+/** Where the card stands, for the tests. */
+internal var tourCard = Rect.Zero
 /** One of several items that a card explains together, by its number: the hole goes round them all. */
 internal val tourParts = mutableStateMapOf<String, Map<Int, Rect>>()
 internal fun Modifier.tourSpot(name: String, part: Int): Modifier = this.onGloballyPositioned { c ->
@@ -88,7 +90,7 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
             // a small item at the left edge: the card begins where it does. A square screen has no room for it over a game: it then lies over the cover's upper part (Paul's choice)
             else -> (if (spot.left < maxWidth / 4 && spot.right - spot.left < w / 2) spot.left else spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
         }
-        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
+        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() }; tourCard = it.boundsInRoot() }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
                 TourButtons(Modifier.weight(1f)) {
                     if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, style = FireButtonStyle.Quiet, animate = anim) }

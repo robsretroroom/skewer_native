@@ -247,9 +247,9 @@ fun SetupScreen(s: SetupFacts, setKeys: (Keys) -> Unit, start: Int = 0) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false)) {
                     val air = 12.dp   // the room around keeps the focus's glow whole
                     val letters = androidx.compose.ui.platform.LocalDensity.current.fontScale
-                    // the cards stand still and the box scrolls in the room that is left, as long as that holds a row and the next one's name; where it doesn't, all of it scrolls together
-                    val left = maxHeight - (if (low) 60.dp * letters else 0.dp) - (96.dp * letters + air) * lines.size
-                    if (rows.isNotEmpty() && left >= 100.dp * letters) Column(Modifier.wider(air).padding(air), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // the cards stand still and the box scrolls in the room that is left, as long as that holds a row; where it doesn't, all of it scrolls together
+                    val left = maxHeight - (if (low) 60.dp * letters else 0.dp) - (82.dp * letters + air) * lines.size
+                    if (rows.isNotEmpty() && left >= 72.dp * letters) Column(Modifier.wider(air).padding(air), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (low) BasicText(text, style = fireText(FireType.SETUP_TEXT, pal.sub, FontWeight.Normal).copy(lineHeight = 24.sp))
                         tasks(false)
                         box(Modifier.weight(1f, fill = false), scroll)

@@ -77,7 +77,7 @@ abstract class Forms(private val form: String, private val w: Int, private val h
     @Test fun restore() = window("restore", { BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0) }, listOf("Restore this backup?", "Cancel", "Restore"))
     @Test fun update() = window("no-backup", { BackupAsk.anyway(activity, "There is no Hearth folder, so your settings were not backed up.") {} }, listOf("Update without a backup?", "Not now", "Update anyway"))
     @Test fun permission() = window("permission", { Access.press(activity, Access.Kind.Alarms) }, listOf("Allow alarms?", "Not now", "Continue"))
-    @Test fun clear() { fill(); see("clear", listOf("Clear the list?", "Cancel", "Clear all")) { HomeScreen(home) {}; Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", {}) {} } }
+    @Test fun clear() { fill(); see("clear", listOf("Clear the list?", "Cancel", "Clear all")) { Box { Ground {}; Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", {}) {} } } }
     /** The menu behind a row's round button: as wide as the one of a game, and it scrolls where it does not fit. */
     @Test fun rowMenu() = see("row-menu", listOf("Ada"), look = { v -> assertEquals("as wide as the menu of a game", (300f - 16f) * 1.5f * SkewerScale.of(activity), Room.box(v, "Entry 1")!!.width(), 2f) }) {
         Box { Ground {}; TouchMenuHost(TouchMenu("Ada", List(8) { "Entry ${it + 1}" to {} }, androidx.compose.ui.geometry.Rect(w * 0.7f, h * 0.4f, w * 0.7f + 60f, h * 0.4f + 60f))) {} }
@@ -87,6 +87,7 @@ abstract class Forms(private val form: String, private val w: Int, private val h
 
     @Test fun game() { fill(); see("game") { GameScreen(GameShotsTest.facts("Lanternfall")) {} } }
     @Test fun builds() { fill(); see("builds") { BuildScreen(GameShotsTest.build()) {} } }
+    @Test fun nothing() { fill(); see("builds-none") { BuildScreen(GameShotsTest.build(false)) {} } }
     @Test fun history() = see("none-history", listOf("No finished builds yet", "Builds that end on this device show up here.")) { HistoryScreen(HistoryFacts(emptyList()) {}) {} }
     @Test fun finished() { fill(); see("history", listOf("Finished builds")) { HistoryScreen(HistoryFacts(listOf("Lanternfall", "Glasswing").map { Finished(it, "Today", it, "Ready to play", "18 min", true, {}, {}) }) {}) {} } }
     @Test fun saves() = see("none-saves", listOf("No saves yet")) { SavesScreen(emptyList(), {}, { null }, {}, {}) }
