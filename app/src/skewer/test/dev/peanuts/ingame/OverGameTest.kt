@@ -37,6 +37,7 @@ open class OverGameTest : Shots() {
     /** "A Select", "B Back": what shows now */
     private fun hints(d: Dialog): List<String> { d.window!!.decorView.viewTreeObserver.dispatchOnPreDraw(); return listOfNotNull(does(d, Pop.DOES_A)?.let { "A $it" }, does(d, Pop.DOES_B)?.let { "B $it" }) }
 
+    private fun touch(d: Dialog, on: Boolean) { android.view.ViewTreeObserver::class.java.getDeclaredMethod("dispatchOnTouchModeChanged", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(d.window!!.decorView.viewTreeObserver, on) }
     private fun start() { keysOnly(); activity.setTheme(dev.peanuts.app.R.style.Theme_Skewer_Game); Themes.apply(activity); SkewerMenuLook.load(activity) }
     @After fun clean() { SkewerHints.used = java.util.function.Predicate { Pop.padUsed(it) }; SkewerLook.prefs(activity).edit().clear().commit() }
 
@@ -69,8 +70,8 @@ open class OverGameTest : Shots() {
                 for ((t, r) in parts) assertTrue("$what: \"$t\" at $r of ${v.width} x ${v.height}", r.height() > 0 && r.left >= 0 && r.right <= v.width && r.top >= 0 && r.bottom <= v.height)
                 for (i in parts.indices) for (j in 0 until i) assertFalse("$what: ${parts[i]} over ${parts[j]}", android.graphics.Rect.intersects(parts[i].second, parts[j].second))
                 for (t in all(v).filterIsInstance<TextView>().filter { up(it) && it !is android.widget.EditText && it.layout != null }) assertTrue("$what: \"${t.text}\" is cut", (0 until t.layout.lineCount).none { t.layout.getEllipsisCount(it) > 0 } && t.layout.height <= t.height)
-                d.window!!.decorView.viewTreeObserver.dispatchOnTouchModeChanged(true); settle(100); assertEquals("$what: a finger", emptyList<String>(), hints(d))
-                d.window!!.decorView.viewTreeObserver.dispatchOnTouchModeChanged(false); settle(100); assertEquals("$what: a button again", want, hints(d)); assertTrue("$what: the focus stays", d.currentFocus === focus)
+                touch(d, true); settle(100); assertEquals("$what: a finger", emptyList<String>(), hints(d))
+                touch(d, false); settle(100); assertEquals("$what: a button again", want, hints(d)); assertTrue("$what: the focus stays", d.currentFocus === focus)
                 d.dismiss(); settle(100)
             } finally { RuntimeEnvironment.setFontScale(1f) }
         }
