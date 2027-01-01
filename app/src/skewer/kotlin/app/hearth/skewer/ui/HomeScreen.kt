@@ -397,8 +397,12 @@ private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: 
     if (upright()) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         big(Modifier.fillMaxWidth().height(high))
         if (update != null || queue != null) Row(Modifier.fillMaxWidth().height(high), horizontalArrangement = Arrangement.spacedBy(16.dp)) { small(Modifier.weight(1f)) }
-    } else Row(Modifier.fillMaxWidth().height(high), horizontalArrangement = Arrangement.spacedBy(FireSpec.GAP)) { big(Modifier.weight(if (narrow) 230f else 1f).fillMaxHeight()); small(if (narrow) Modifier.weight(165f) else Modifier.width(180.dp)) }
+    } else Row(Modifier.fillMaxWidth().height(high), horizontalArrangement = Arrangement.spacedBy(if (roomy()) FireSpec.GAP else 12.dp)) { big(Modifier.weight(if (narrow) 230f else 1f).fillMaxHeight()); small(if (narrow) Modifier.weight(165f) else Modifier.width(180.dp)) }
 }
+
+/** Whether the cards of a narrow screen have room for more than words: not on a square one, and not on a 4:3 one with large letters. */
+@Composable
+private fun roomy() = upright() || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale >= 600
 
 /** Continue on a 4:3 screen: a smaller cover, the icon without its word, and the name in up to two lines. */
 @Composable
@@ -410,7 +414,7 @@ private fun ContinueNarrow(g: HomeGame, focused: Boolean) {
         Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp))) { Art(g) }   // on a square screen the name needs the room
+        if (roomy()) Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp))) { Art(g) }   // else the name needs the room
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText("CONTINUE", style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.accent, anim)), maxLines = 1)
             WholeWords(g.name, fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium).copy(lineHeight = 21.sp))
@@ -451,7 +455,7 @@ private fun Note(caps: String, title: String, sub: String, focused: Boolean) {
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.TILE_RADIUS)
     Column(
-        Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = 16.dp, vertical = 13.dp),
+        Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = if (roomy()) 16.dp else 12.dp, vertical = 13.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         BasicText(caps.uppercase(), style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.sub, anim)), maxLines = 1)

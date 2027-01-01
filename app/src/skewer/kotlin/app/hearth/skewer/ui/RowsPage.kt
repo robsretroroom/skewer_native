@@ -688,7 +688,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
             if (l.bare != null) {
                 val help = l.bare.help?.let { h -> (l.sideRows + l.bar + l.lines).firstOrNull { it.item.title == h } }
                 EmptyPage(l.bare.title, l.bare.text, Modifier.weight(1f).fillMaxWidth(), if (help == null) null else ({ Press({ s.press(help) }, onFocus = { s.on(help) }, focus = s.start) { f -> FireButton(help.title, pal, f, style = app.hearth.skewer.firelight.FireButtonStyle.Primary, animate = anim) } }))
-            } else if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, !upright() && LocalConfiguration.current.screenWidthDp >= 600)   // a 4:3 screen has room for both beside each other
+            } else if (l.grid && l.dots.isNotEmpty()) PicturePage(l, s, n, state, !upright())   // a 4:3 and a square screen have room for both beside each other
             else if (l.grid) {
                 Column(Modifier.weight(1f).fillMaxWidth().fireListFade(state).verticalScroll(state).padding(horizontal = side(), vertical = FireSpec.EDGE)) {
                     RowList(s, l.lines.map { if (it.kind == PageItem.ROW) Line(it.item, it.title, it.sub ?: it.value.ifEmpty { null }, "", it.about, it.name, it.ember, it.locked, it.acts, card = true) else it }, state, "")

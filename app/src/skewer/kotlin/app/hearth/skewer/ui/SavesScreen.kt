@@ -196,7 +196,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                                     if (open) {
                                         BasicText(why ?: "The game closes and starts again from this save. Your save of now stays here too.", style = fireText(FireType.CAPS, fireInk(f, if (why != null) pal.onFocusAccent else pal.onFocusSub, pal.sub, anim)).copy(lineHeight = 17.sp))
                                         Box(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50)).background(if (f) pal.onFocus else pal.accent), contentAlignment = Alignment.Center) {
-                                            BasicText("Go back to this save", style = fireText(FireType.HINT, if (f) pal.focusFill else pal.onAccent, FontWeight.Bold), maxLines = 1)
+                                            BasicText(if (upright() || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale >= 450) "Go back to this save" else "Go back", style = fireText(FireType.HINT, if (f) pal.focusFill else pal.onAccent, FontWeight.Bold), maxLines = 1)
                                         }
                                     }
                                 }

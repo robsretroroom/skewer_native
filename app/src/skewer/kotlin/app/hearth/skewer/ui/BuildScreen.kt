@@ -253,12 +253,13 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
     else Row(Modifier.fillMaxSize().padding(horizontal = side() + 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) { logo(Modifier.width(wide).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(whole).verticalScroll(whole).padding(12.dp).padding(top = 4.dp, bottom = 10.dp)) }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun NothingOn(b: BuildFacts, can: Int, first: FocusRequester, choose: () -> Unit, on: (String) -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     Beside(true, "Builds", "Nothing on the fire", if (Model.games.isEmpty()) "Your games show up here when they are in your game folder." else if (can == 0) "Every game that can be built is ready." else if (can == 1) "1 game can be built." else "$can games can be built.", {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (can > 0) Press({ b.buildAll.run() }, onFocus = { on("main") }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
             Press(choose, onFocus = { on(if (can > 0) "" else "main") }, focus = if (can > 0) null else first, sound = null) { f -> FireButton("Choose games\u2026", pal, f, animate = anim) }
         }

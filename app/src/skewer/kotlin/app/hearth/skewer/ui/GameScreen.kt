@@ -261,9 +261,10 @@ private fun AreaTile(t: GameTile, focused: Boolean, notice: Boolean = false) {
     val pal = LocalFire.current.onArt()
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
+    val square = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600   // its rows are narrow: every word of the line counts
     Row(
-        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(50.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape).then(if (notice) Modifier.border(1.dp, pal.accent.copy(alpha = 0.6f), shape) else Modifier)).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().fireFocus(focused, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).height(50.dp).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape).then(if (notice) Modifier.border(1.dp, pal.accent.copy(alpha = 0.6f), shape) else Modifier)).padding(horizontal = if (square) 11.dp else 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (square) 9.dp else 14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         FireIcon(areaIcon(t.key), fireInk(focused, pal.onFocusAccent, pal.text, anim), size = 18.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

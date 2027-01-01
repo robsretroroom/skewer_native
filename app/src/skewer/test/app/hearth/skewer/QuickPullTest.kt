@@ -34,6 +34,7 @@ class QuickPullTest {
         pull = QuickPull(p, sheet, upright) { closed++ }
         val w = if (upright) 400 else 800; val h = if (upright) 800 else 400
         p.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); p.layout(0, 0, w, h)
+        a.setContentView(p, FrameLayout.LayoutParams(w, h)); shadowOf(android.os.Looper.getMainLooper()).idle()   // a click only comes in a window
         closed = 0; tapped = 0; inside = 0
         return p
     }
@@ -43,7 +44,7 @@ class QuickPullTest {
         fun send(what: Int, t: Long, f: Float) { MotionEvent.obtain(t0, t0 + t, what, x0 + dx * f, y0 + dy * f, 0).let { speed.addMovement(it); p.dispatchTouchEvent(it); it.recycle() } }
         send(MotionEvent.ACTION_DOWN, 0, 0f); for (i in 1..n) send(MotionEvent.ACTION_MOVE, ms * i / n, i / n.toFloat())
         for (i in 1..4) if (rest > 0) send(MotionEvent.ACTION_MOVE, ms + rest * i / 4, 1f)
-        send(MotionEvent.ACTION_UP, ms + rest + 2, 1f); speed.computeCurrentVelocity(1000); said = "${speed.xVelocity} ${speed.yVelocity}, at ${sheet.translationX} ${sheet.translationY}, 600 dp are ${dev.peanuts.ingame.Look.dp(a, 600f)}"; shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+        send(MotionEvent.ACTION_UP, ms + rest + 2, 1f); speed.computeCurrentVelocity(1000); said = "${speed.xVelocity} ${speed.yVelocity}, at ${sheet.translationX} ${sheet.translationY}, 600 dp are ${dev.peanuts.ingame.Look.dp(a, 600f)}"; shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms + rest + 600))   // the clock goes on past the last event
     }
 
     private fun pulls(upright: Boolean) {
