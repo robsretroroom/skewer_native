@@ -104,7 +104,7 @@ internal object Notes {
     class Note(val text: String, val ok: Boolean?, /** Something of it was left out. */ val cut: Boolean)
     internal const val MOST = 78
 
-    private val fails = Regex("(?i)\\b(could not|couldn.t|can.?not|can.t|not (saved|removed|installed|copied|restored|kept|reset|deleted|added|valid|allowed|in the library)|was not|were not|failed|refused|no longer|ignored|unsupported|did not|needs? a name|need a log|no base game|no browser|no app|no file picker|has no|no \\.zip|no (cover|banner) for)\\b")
+    private val fails = Regex("(?i)\\b(could not|couldn.t|can.?not|can.t|not (a value|saved|removed|installed|copied|restored|kept|reset|deleted|added|valid|allowed|in the library)|was not|were not|failed|refused|no longer|ignored|unsupported|did not|needs? a name|need a log|no base game|no browser|no app|no file picker|has no|no \\.zip|no (cover|banner) for)\\b")
     private val explains = Regex("(?i)^(pick|open|choose|checking|building now|turn on|set the|there are already|another game|the build stops|the new order|developer|the mod is still|.* is already in the list|imported already|.*\\b(is|are) (being built|in the build queue)|.* waits in the build queue|.* from the game.s next start)")
     /** What an error says after a colon is for the log. */
     private val raw = Regex("^([^:]*\\b(?:could not|failed|not installed|not saved|not copied|not restored|not removed)\\b[^:]*): .+$", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
