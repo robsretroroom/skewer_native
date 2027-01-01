@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -99,10 +100,10 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
                 }
             }
         }
-        // the lit item stands in the bar itself (Builds): on a narrow screen the hints that the card's own buttons say too make room for it
-        val free = if (spot == null || spot.top < maxHeight - FireSpec.BAR - 1.dp) maxWidth else (maxWidth - spot.right - side() - 12.dp) / d.fontScale.coerceAtLeast(1f)
+        // the lit item stands in the bar itself (Builds): its room stays free, and the kit's bar drops "B Back" first, which the card's own button says too
+        val inBar = if (spot != null && spot.top >= maxHeight - FireSpec.BAR - 1.dp) (spot.right - side()).coerceAtLeast(0.dp) else 0.dp
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {
-            SkewerBar(pal, listOfNotNull(if (free < 250.dp && !ends) null else FireHint("A", if (at == steps.lastIndex) s.next else "Next", onClick = next), back?.takeIf { free >= 350.dp }?.let { FireHint("B", "Back", onClick = it) }, if (ends) null else FireHint("Start", "Skip tour", onClick = skip)), side = side())
+            SkewerBar(pal, listOfNotNull(FireHint("A", if (at == steps.lastIndex) s.next else "Next", onClick = next), back?.let { FireHint("B", "Back", onClick = it) }, if (ends) null else FireHint("Start", "Skip tour", onClick = skip)), side = side()) { if (inBar > 0.dp) androidx.compose.foundation.layout.Spacer(Modifier.width(inBar)) }
         }
     }
 }

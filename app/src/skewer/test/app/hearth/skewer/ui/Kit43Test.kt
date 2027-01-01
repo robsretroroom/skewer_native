@@ -155,7 +155,9 @@ class Kit43Test : Shots() {
                 shot("tour-finger", w = w, h = h, keep = false, before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
                     val what = "${w}x$h, ${if (pad) "controller" else "touch"}, card ${i + 1}"
                     fun frame() { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(100) }
-                    fun tap(x: Float, y: Float, own: Boolean = false) { if (!own && tourCard.contains(androidx.compose.ui.geometry.Offset(x, y))) return; Room.finger(v, x, y) { settle(60) }; settle(250); frame() }
+                    fun tap(x: Float, y: Float, own: Boolean = false) { // the card and the tour's own hints answer, whatever lies under them
+                        if (!own && (tourCard.contains(androidx.compose.ui.geometry.Offset(x, y)) || listOf("A, Next", "B, Back", "Start, Skip tour").any { h -> Room.called(v, h)?.let { x >= it.left - 24 && x <= it.right + 24 && y >= v.height - 84f } == true })) return
+                        Room.finger(v, x, y) { settle(60) }; settle(250); frame() }
                     steps[i].target?.let { t -> val r = tourSpots[t]!!; tap(r.left + 4, r.center.y); tap(r.center.x, r.top + 4); tap(r.right - 4, r.center.y) }
                     for ((x, y) in listOf(0.03f to 0.05f, 0.5f to 0.04f, 0.97f to 0.05f, 0.02f to 0.6f, 0.98f to 0.6f)) tap(w * x, h * y)
                     assertEquals("$what: nothing behind it", emptyList<String>(), done); assertEquals("all", HomeState.tab); assertFalse(HomeState.search); assertFalse(HomeState.start); assertNull(HomeState.options)
