@@ -95,6 +95,7 @@ open class OverGameTest : Shots() {
     }
     @Test fun note() { start(); see("note", 440, two) { PeanutsTab.write(activity, host()) {} } }
     @Test fun card() {
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))   // the card floats for ever
         start()
         fun facts() = SessionCard.Facts().apply { game = "Lanternfall"; played = "42 min"; average = "59.8"; device = "Retroid"; how = "Turnip, 60 fps"; numbers = arrayOf(arrayOf("59.8", "fps"), arrayOf("42", "min")); line = FloatArray(20) { 55f + it % 5 } }
         for (pad in listOf(false, true)) {

@@ -64,7 +64,7 @@ final class SkewerSections {
                     new Group("Backup", r("Back up now", "folder-saves"), r("Weekly backup", "folder-saves"), r("Restore", "folder-saves")),
                     new Group("Access", r("Access to files", "folder-games"), r("Access to alarms", "clock"), r("Access to notifications", "info")),
                     new Group("Help", r("Tour of Skewer", "question"), r("Setup again", "question"), r("Readiness check", "check"), r("Graphics self-test", "self-test"), r("Answers", "question"), r("Questions and answers", "question"), r("Share log", "share"), r("Send log", "share"), r("About, licences and credits", "info"), r("Licences", "info")),
-                    new Group("About", r("About Skewer", "info"), r("Source code", "external"), r("Licences", "info"), r("The people behind Peanuts Native", "user"), r("Games Skewer can build", "game")),
+                    new Group("About", r("About Skewer", "info"), r("Source code", "external"), r("Licences", "info")),
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
             new Section("about", "About", "info", "Skewer, the games it supports and the people who made it.")));
 

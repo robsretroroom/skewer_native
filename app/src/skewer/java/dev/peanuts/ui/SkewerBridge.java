@@ -661,7 +661,6 @@ public final class SkewerBridge {
         l.addAll(java.util.Arrays.asList(AboutData.THIRD_PARTY));
         return l;
     }
-    public static void catalog(Activity a) { GameCatalogPage.open(a, null); }
     public static void answersOnline(Activity a) { app.hearth.skewer.ui.AboutScreenKt.web(a, dev.peanuts.app.SkewerPort.ANSWERS); }
 
     /** Hearth's button map, for every game (Settings, Controls) */
@@ -775,8 +774,6 @@ public final class SkewerBridge {
         c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.ABOUT_ROW, v -> app.hearth.skewer.ui.AboutWindow.open(a)).chevron(a).value(app.hearth.skewer.firelight.FireAboutWords.INSTANCE.version(app.hearth.skewer.ui.AboutScreenKt.version())).view);
         c.addView(new PUi.Setting(a, "", app.hearth.skewer.firelight.FireAboutWords.SOURCE, v -> app.hearth.skewer.ui.AboutScreenKt.web(a, "https://" + source)).chevron(a).value(source).view);
         c.addView(new PUi.Setting(a, "", app.hearth.skewer.firelight.FireAboutWords.LICENCES, v -> SkewerPages.show(a, "licences")).chevron(a).value(app.hearth.skewer.firelight.FireAboutWords.LICENCES_SUB).view);
-        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.PEOPLE_ROW, v -> app.hearth.skewer.ui.AboutScreenKt.web(a, AboutData.CONTRIBUTORS)).chevron(a).value("Everyone who worked on it, on GitHub").view);
-        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.GAMES_ROW, v -> catalog(a)).chevron(a).value("With what each one needs").view);
     }
 
     /** What the second screen shows in a game without a companion: Peanuts' row goes round its three with each press, here they are a choice. False: nothing to choose while the screen is left to Android */

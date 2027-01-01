@@ -281,7 +281,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
             R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
             R("Answers", "Questions and answers", { it.line }, t("")), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
         G("For finding faults", R("Graphics self-test", sub = t("About 10 seconds"), value = t("Start")), R("Tester settings", sub = t("More rows in a game's settings")), R("Developer view", sub = t("Messages for testers over the game")), R("ADB control (debug)", "Control over USB", t("For tools on a computer")), R("Advanced", sub = t("Every switch, with a search"), value = { if ("set" in it.line) it.line else "" })),
-        G("About", R(ABOUT_ROW, sub = { it.line }, value = t("")), R("Source code", sub = { it.line }, value = t("")), R("Licences", sub = { it.line }, value = t("")), R(PEOPLE_ROW, sub = { it.line }, value = t("")), R(GAMES_ROW, sub = { it.line }, value = t(""))),
+        G("About", R(ABOUT_ROW, sub = { it.line }, value = t("")), R("Source code", sub = { it.line }, value = t("")), R("Licences", sub = { it.line }, value = t(""))),
     ),
 )
 
@@ -534,8 +534,6 @@ const val SAVES_ROW = "Saves place"
 internal const val HEARTH_SETS = "Hearth sets this. See Settings, Hearth"
 /** The rows of the group About, as they are called here and in the bridge. */
 const val ABOUT_ROW = "About Skewer"
-const val PEOPLE_ROW = "The people behind Peanuts Native"
-const val GAMES_ROW = "Games Skewer can build"
 internal val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
 /** Locked while Skewer uses Hearth's button layout; the letter only once Hearth sends it. */
 private val BY_BUTTONS = setOf("Button layout", LEARN_ROW, LETTER_ROW)

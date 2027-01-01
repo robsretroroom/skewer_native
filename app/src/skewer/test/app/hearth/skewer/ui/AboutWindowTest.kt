@@ -117,9 +117,9 @@ class SettingsOrderTest : Shots() {
             groups("controls", "Controller", "Button layout", LEARN_ROW, LETTER_ROW, "Controllers", "Button mapping", "Touch controls", "Quick menu button"))
         assertEquals(listOf("Hearth" to listOf("Match Hearth", "Use Hearth's button layout", "Hearth's game folder", "Show built games in Hearth", "Open Hearth")),
             groups("hearth", "Match Hearth", "Use Hearth's button layout", "Hearth's game folder", "Frontend folder", "Open Hearth"))
-        val system = groups("app", "Check for updates", "Check automatically", "Beta updates", "Changelog", "Back up now", "Weekly backup", "Restore", "Tour of Skewer", "Setup again", "Readiness check", "Share log", "Graphics self-test", "Advanced", ABOUT_ROW, "Source code", "Licences", PEOPLE_ROW, GAMES_ROW)
+        val system = groups("app", "Check for updates", "Check automatically", "Beta updates", "Changelog", "Back up now", "Weekly backup", "Restore", "Tour of Skewer", "Setup again", "Readiness check", "Share log", "Graphics self-test", "Advanced", ABOUT_ROW, "Source code", "Licences")
         assertEquals(listOf("Updates", "Backup", "Help", "For finding faults", "About"), system.map { it.first })
-        assertEquals(listOf("About Skewer", "Source code", "Licences", PEOPLE_ROW, GAMES_ROW), system.last().second)
+        assertEquals(listOf("About Skewer", "Source code", "Licences"), system.last().second)
         assertEquals(listOf("Show the tour", "Run the setup again"), system[2].second.take(2))
     }
 
