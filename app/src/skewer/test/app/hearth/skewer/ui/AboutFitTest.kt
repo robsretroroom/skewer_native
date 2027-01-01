@@ -78,7 +78,8 @@ class TourViewsTest : Shots() {
                 assertTrue("$form, view $view: $card over $t", t != null && !(card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1))
                 assertEquals(emptyList<String>(), listOf("One game", "Next", "Back").filter { it in Room.cut(v) })
                 keys!!.start!!.invoke(); settle(600); repeat(3) { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(100) }
-                assertEquals(view, app.hearth.skewer.SkewerLook.view(activity)); assertTrue("$form, view $view: a game has the focus again: ${hintsOf(v)}", hintsOf(v).any { it.startsWith("X, ") })
+                assertEquals(view, app.hearth.skewer.SkewerLook.view(activity)); assertTrue("$form, view $view: a game has the focus again: ${hintsOf(v)}", hintsOf(v).any { it == "A, Open" || it == "A, Play" }   // a narrow bar leaves "X, Options" out
+                )
             }) { HomeScreen(home) { keys = it } }
             SkewerTour.on = false
         }
