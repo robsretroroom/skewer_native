@@ -59,6 +59,16 @@ class JoinRoomTest : Shots() {
                 if (!light) print((if (letters > 1f) "letters-" else "") + "join-$form-checking", v, w, h)
                 render.invoke(rooms); lay(); assertEquals("$what: also when the list is built again", 1, words().count { it.text.toString() == LocalText.CHECKING })
                 RoomsView.checking(list, null); lay(); assertEquals("$what: and gone after it", before, words().map { it.text.toString() })
+                assertTrue("$what: no Back button, the arrow does it", words().none { it.text.toString() == "Back" })
+                // beside the list: the room's details, and Y to the code and back. The focus is always on something that is there
+                @Suppress("UNCHECKED_CAST") (field(rooms, "onFocus").get(rooms) as java.util.function.Consumer<RoomsView.Room>?)?.let { show ->
+                    fun there(where: String) { val x = v.findFocus(); println("STATE join $what, $where: ${(x as? TextView)?.text ?: x}"); assertTrue("$what, $where: the focus is on $x", x == null || up(x) && x.width > 0) }
+                    fun y() { for (a in 0..1) d.dispatchKeyEvent(android.view.KeyEvent(a, android.view.KeyEvent.KEYCODE_BUTTON_Y)); lay() }
+                    show.accept(room); lay(); val start = all(v).first { up(it) && it.hasOnClickListeners() && all(it).any { t -> (t as? TextView)?.text?.toString() == LocalText.START_AND_JOIN } }
+                    start.requestFocusFromTouch(); start.requestFocus(); there("the details"); whole()
+                    y(); assertTrue("$what: the code", all(v).any { it is android.widget.EditText && up(it) } && !up(start)); there("the code")
+                    y(); assertTrue("$what: the details again", up(start)); there("the details again"); assertTrue(words().none { it.text.toString() == "Back" })
+                }
                 d.dismiss(); settle(100)
             } finally { RuntimeEnvironment.setFontScale(1f); SkewerLook.prefs(activity).edit().clear().commit() }
         }

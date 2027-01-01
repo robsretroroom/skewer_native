@@ -5,6 +5,7 @@
 A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit alpha. Expect rough edges. It installs over 0.3.0-rc16 and keeps your games, builds, saves and settings. The number skips from rc16 to rc31, so it is the same in every Firelight app.
 
 ## Changed
+- The tour always shows your library as Grid, so each card points at the right thing. Your own view is back after it.
 - The accent colours on Light are the same as in the other Firelight apps, and small words in the accent are easier to read.
 - Button mapping shows your handheld, with the chosen and the pressed button lit. On narrow screens the list has the whole room.
 - "This session" over a game: on square screens and a phone held upright its buttons are all on the screen, and no word is cut.

@@ -34,7 +34,7 @@ object SkewerPages {
         Model.favorites.addAll(SkewerLook.prefs(a).getStringSet("favorites", emptySet())!!)
         val l = Layer(a, { Model.page + Model.rows?.takeIf { Model.page == "rows" }?.let { it.kind + it.key }.orEmpty() + Model.game?.takeIf { Model.page == "game" }?.id.orEmpty() }) { set -> Page(a, set) }
         l.view.visibility = if (Model.page.isEmpty()) View.GONE else View.VISIBLE
-        l.gone = { if (layer === l) layer = null; if (a.isFinishing) SettingsState.last = "" }   // closed: the settings begin at their first card again
+        l.gone = { if (layer === l) layer = null; if (a.isFinishing) { SettingsState.last = ""; SkewerTour.on = false } }   // closed: the settings begin at their first card again, and a tour that wasn't over is: the next start has the player's own view
         l.attach(1)
         layer = l
         if (a.window.callback !is Layers.Moves) a.window.callback = Layers.Moves(a.window.callback, a)

@@ -1,5 +1,6 @@
 package dev.peanuts.ui
 
+import app.hearth.skewer.ui.SkewerTour as TheTour
 import android.app.Activity
 import android.content.Intent
 import app.hearth.skewer.SkewerLook
@@ -210,3 +211,17 @@ private const val SMALL = "w740dp-h360dp-land-hdpi"
 @Config(sdk = [34], qualifiers = SMALL) class SmallAppTest : WalkBase() { override val small = true; @Test fun walk() = settings("users", "app") }
 @Config(sdk = [34], qualifiers = SMALL) class SmallTwoTest : WalkTwoTest() { override val small = true }
 @Config(sdk = [34], qualifiers = SMALL) class SmallDeepTest : WalkDeepTest() { override val small = true }
+
+/** Skewer is closed in the middle of the tour, while its process lives on (a build runs): the next start has no tour, and the player's own view. */
+class WalkTourClosedTest : WalkBase() {
+    @Test fun closed() {
+        ready(); val app = org.robolectric.RuntimeEnvironment.getApplication(); SkewerLook.view(app, 2)
+        val c = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup(); Walk.idle(600)
+        TheTour.at = 2; TheTour.on = true; Walk.idle(300)
+        c.get().finish(); c.pause().stop().destroy(); Walk.idle(200)
+        assertTrue("the tour is over with it", !TheTour.on)
+        val again = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup(); Walk.idle(600)
+        assertTrue("and doesn't come again", !TheTour.on); org.junit.Assert.assertEquals(2, SkewerLook.view(again.get()))
+        again.get().finish(); again.pause().stop().destroy()
+    }
+}

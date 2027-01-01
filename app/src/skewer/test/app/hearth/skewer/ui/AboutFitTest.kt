@@ -77,11 +77,18 @@ class TourViewsTest : Shots() {
                 assertTrue("$form, view $view: $card of $w x $h", card.left >= 0 && card.top >= 0 && card.right <= w + 1 && card.bottom <= h)
                 assertTrue("$form, view $view: $card over $t", t != null && !(card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1))
                 assertEquals(emptyList<String>(), listOf("One game", "Next", "Back").filter { it in Room.cut(v) })
+                assertEquals("only shown as Grid, never stored", view, app.hearth.skewer.SkewerLook.view(activity))
                 keys!!.start!!.invoke(); settle(600); repeat(3) { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(100) }
                 assertEquals(view, app.hearth.skewer.SkewerLook.view(activity)); assertTrue("$form, view $view: a game has the focus again: ${hintsOf(v)}", hintsOf(v).any { it == "A, Open" || it == "A, Play" }   // a narrow bar leaves "X, Options" out
                 )
             }) { HomeScreen(home) { keys = it } }
             SkewerTour.on = false
+            // stopped in the middle of the tour: a new start knows nothing of it, and has the player's own view
+            SkewerTour.start(activity); assertTrue("the tour doesn't come again", !SkewerTour.on); tourSpots.clear()
+            shot("tour-$form-view$view-again", w = w, h = h, keep = false, look = { v ->
+                assertEquals(view, app.hearth.skewer.SkewerLook.view(activity)); val said = Room.texts(v)
+                assertTrue("$form: not Grid, $said", "NEXT ON THE FIRE" !in said && "NEXT" !in said && "UPDATE FOUND" !in said && "UPDATE" !in said)
+            }) { HomeScreen(home) {} }
         }
         FireUsed.set(false); app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
     }

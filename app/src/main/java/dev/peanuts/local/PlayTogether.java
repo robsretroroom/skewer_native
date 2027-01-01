@@ -300,7 +300,7 @@ public final class PlayTogether {
             y[0] = p.button(p.keys, "Y", LocalText.CODE_BUTTON, PUi.Kind.TONAL, Feel.button(v -> { open.run(); field.requestFocus(); p.reveal(code); }));
             RoomsView.onChange(list[0], () -> { if (RoomsView.empty(list[0])) open.run(); });
         }
-        if (p.wide) p.backButton(p.keys);   // a phone goes back with B, the arrow and the system back (P3 has no Back button)
+        // Skewer: no Back button here, in no shape: B, the arrow and the system back do it, and it stood below the edge
         p.show(null);
     }
 
@@ -319,10 +319,12 @@ public final class PlayTogether {
 
         void code(boolean on) {
             coding = on || shown == null;
+            boolean goes = startButton.hasFocus() || code.hasFocus() || tip.hasFocus();   // Skewer: what has the focus may go: it moves to what comes in its place
             box.setVisibility(coding ? View.GONE : View.VISIBLE);
             code.setVisibility(coding ? View.VISIBLE : View.GONE);
             tip.setVisibility(coding ? View.VISIBLE : View.GONE);
             startButton.setVisibility(coding ? View.GONE : View.VISIBLE);
+            if (goes) (coding ? code : startButton).requestFocus();
             if (codeButton != null) codeButton.setVisibility(shown == null ? View.GONE : View.VISIBLE);   // Skewer: without a room the code is all there is, and the button would do nothing
         }
 
