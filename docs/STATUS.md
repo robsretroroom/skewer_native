@@ -25,17 +25,22 @@ It starts when Paul says "start".
 - **The tour over Showcase on a square screen** has no test and no picture yet: add both, and tell Paul if something is covered or cut.
   Read in the code: only Grid gives way for the card (`tourPush` in `LibraryViews.kt`), and Showcase reports only the part of the cover that is on the screen (`boundsInRoot`).
 
-After the big check of all seven apps (Paul, 1 January). Words and pictures stand in `mockups/README.md` on `main` of `firelight_kit`; where a picture and the guide differ, the guide counts.
+After the big check of all seven apps (Paul, 1 January). Words and pictures stand in `mockups/README.md` on `main` of `firelight_kit`; its table counts before the pictures, and the guide before both.
 The words in the pictures are meant exactly, the sizes come from the kit.
 
 - **1, "Starting"** (waits for kit 44): a name in two lines is centered, with 24 free at each side. Skewer does the same in its own `HandWords` (`Starting.kt`).
-- **2, the accent on Light** (waits for kit 44): the kit darkens it. Then Skewer's own 22 % goes (`SkewerLook.kt`), or it is done twice.
+- **2, the accent on Light** (waits for kit 44): the kit gets one function that darkens an app's own accent; Skewer calls it once in place of its 22 % (`SkewerLook.palOf`). An accent that comes from
+  Hearth is darkened already and is used as it is, with Match Hearth and at a start from Hearth or Roost. Look out: with Match Hearth, Skewer keeps only the accent's name (`hearth_accent`) and takes
+  the color from its own list, where it isn't darkened. Suggested, Paul is asked: keep Hearth's color itself (`accentBase`)
+  beside Hearth's other answers, not in the backup. Otherwise the accent gets too bright there.
 - **12, questions over a game:** 10 between buttons that stand below each other. The order and the focus stay.
 - **12b, "Button mapping":** the handheld drawn as in Ember (`HandheldPicture`), also over a game and with a separate controller. On 4:3, square and upright no picture, so the eight rows have room (`PadMapUi.java`).
-- **19, second lines of shared settings** (waits for kit 44): one line for each, from the kit. Open: whether "Animations" and "Vibration" keep Skewer's own line; Paul is asked.
+- **19, second lines of shared settings** (waits for kit 44): one line for each, from the kit, also "Animations" ("The splash and everything that moves"), "Button layout" and "Letter on the button".
+  Only "Vibration" keeps Skewer's own: "In the menus, not in games".
 - **20, "Join a room" from a game's page:** "Looking for rooms…" and "Checking…", no round spinner (`RoomsView.java`), with a first picture of it. Over a game it stays as it is.
 - **21, the chime is for news:** the last column of the table counts. New in Skewer: a chime for the answer to "Check for updates", a finished download (once), one that didn't work, and
-  "Update without a backup?"; none for "Still downloading, 52%".
+  "Update without a backup?"; none for "Still downloading, 52%". Every other message: with an ember or a coal the chime, in place of the press's sound, never both; without one silent right
+  after a press ("Hearth sets this"), and the chime when it comes later by itself or after a search. Over a running game no chime, as today. A test for the three cases.
 - **22, a preview of the theme** in "Look and sound" (waits for kit 44), with Skewer's own small picture.
 
 ## Open faults
