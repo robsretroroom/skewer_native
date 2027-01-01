@@ -19,6 +19,7 @@ It starts when Paul says "start". Nothing stands on it yet.
   - He is almost unlit on the loading screens, handheld and docked. Ruled out: his lamp's shadow map, missing textures, skipped draws, `DM_VK_ZSHARE`,
     `DM_VK_TBUF_STATIC`, `DM_VK_PSO_ASYNC`, waits on unfenced syncs. A frame capture would show more.
   - Its newest kit asks for `movies.eos-last-time` (Peanuts #1311), which comes with 0.3.0.
+- **Large letters on a phone held upright** (rc31, test pictures): on the settings card "Mods and cheats" the line below the name is cut. The card is the kit's; it is on the guide chat's list for the next kit.
 - **Large letters on a square screen** (rc16, seen only in test pictures): a few words still end in "…": lines of the game page's rows and the small cards beside Continue. Paul leaves that as it is for now.
 - **The dark moment at a start from Hearth** (rc12 only covers a start from Roost): the picture goes dark to about 75 % for less than a tenth of a second.
   - Paul's "hold" by `makeCustomAnimation` stays out: the game's screen lives in a task of its own, and between two tasks Android 14 and 15 leave out an app's
@@ -55,6 +56,12 @@ It starts when Paul says "start". Nothing stands on it yet.
 
 - **Every version (1 January):** compare every changed screen in 16:9, 4:3, square and on a phone, upright and sideways, also with large letters. Check all of them to the end first. If something is
   cut off, overlaps, or starts to scroll that didn't before, stop once and show Paul all of it together, with a proposal for each.
+- **The tour shows the library as Grid (rc31)**, whatever view the player has: in List and Showcase a card covered the game it marks, or marked nothing. The view itself is never changed or stored;
+  it is back with the tour's end, and after a tour that was closed in the middle.
+- **Join a room (rc31):** no "Back" button, in no shape (the arrow and B do it), and "Code" only once a room is chosen. The focus moves to what comes in its place.
+- **A row that Hearth sets (rc31):** A does nothing there, makes no sound and has no hint. Only a tap says "Hearth sets this. See Settings, Hearth".
+- **Button mapping (rc31):** no picture on 4:3, square and upright. On a square screen with a controller the eighth row needs a short scroll; that stays.
+- **News and its chime (rc31):** with an ember or a coal the chime in place of the press's sound; without one silent right after a press. Never over a game, never while Skewer isn't in front.
 - **Library:** A or a tap on a cover opens the game's page, X its options, Y makes it a favorite; Continue plays at once. Covers stay square. Views: Grid,
   List, Showcase, stored as 0, 1, 2: never change these numbers. Starts from Hearth or a shortcut count for Recent and Continue.
 - **Menus (rc15):** Start has Settings, View, Sort by (not on Recent), Look for new games, and held upright "Build all" last. X in the library has the few rows used most; on the
@@ -127,6 +134,8 @@ It starts when Paul says "start". Nothing stands on it yet.
 - A local name `app` in a test hides the package `app.hearth`. The page of the drivers shows live data from the internet in the walks.
 - The emulator's walk presses fixed buttons: after a change of a menu, look at its pictures too. It stops when Skewer is not in front (`here`), and starts Skewer anew
   before it counts pages in the settings (`fresh`). `wait.sh` finds no run when the newest commit has `[skip ci]`: read that run by its number.
+- In Robolectric a list scrolls on to its end at the first row below the edge (`STATE SIGHT` in the walks' log). On the emulator the row with the focus stays in sight (`emu-look-*`).
+- A chat's own workspace can compile Skewer (`compileReleaseUnitTestKotlin`); Maven may refuse the library that draws the pictures, then the tests only run on GitHub.
 - The emulator's job sometimes hangs before it starts: run only that job again.
 - `gh` works with `gh api` and `gh run`; other commands may be blocked. Releases: `repos/robsretroroom/skewer_native/releases/tags/v0.3.0-rcN`.
 - GitHub lists rc9 before rc10; the app compares the versions itself.
