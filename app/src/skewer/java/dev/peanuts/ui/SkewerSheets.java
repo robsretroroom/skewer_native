@@ -56,11 +56,11 @@ final class SkewerSheets {
         return true;
     }
 
-    static void made(Context c, AlertDialog d, TextView title, TextView message, View content) {
+    static void made(Context c, AlertDialog d, TextView title, TextView message, View content, boolean closes) {
         android.app.Activity a = activity(c);
         Window w = d.getWindow();
         if (a == null || w == null) return;
-        if (!Popups.hosts(a)) { SkewerWindow.dress(a, d, title, message); return; }
+        if (!Popups.hosts(a)) { SkewerWindow.dress(a, d, title, message, content, closes); return; }
         w.addFlags(NEVER);
         w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND | WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
         w.setWindowAnimations(0);
@@ -73,15 +73,22 @@ final class SkewerSheets {
         Popup p = new Popup(a, () -> read(d, title, content, rows, count, kits), () -> cancel(d));
         p.setRaw(d::dispatchKeyEvent);
         p.setMoves(d::dispatchGenericMotionEvent);
-        p.setWaits(() -> { String t = title == null ? "" : String.valueOf(title.getText()); return t.equals("Press a button") || t.equals("Button mapping") && waits(content); });
+        p.setWaits(() -> waits(title, content));
         w.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { v.post(() -> { w.addFlags(NEVER); if (d.isShowing()) Popups.open(p); }); }   // after what the caller still sets on it: some ask for the focus back, and an unseen window that has it swallows every button
             @Override public void onViewDetachedFromWindow(View v) { Popups.closed(p); }
         });
     }
 
+    /** A window that waits for a press on the controller: no button means anything else there */
+    static boolean waits(TextView title, View content) {
+        String t = title == null ? "" : String.valueOf(title.getText());
+        return t.equals("Press a button") || t.equals("Button mapping") && waits(content);
+    }
+
     /** The button mapping waits for the button to put there */
     private static boolean waits(View v) {
+        if (v == null) return false;
         if (v instanceof TextView) return String.valueOf(((TextView) v).getText()).startsWith("Press the button for ");
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (waits(((ViewGroup) v).getChildAt(i))) return true;
         return false;

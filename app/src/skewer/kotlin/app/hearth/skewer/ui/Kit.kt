@@ -457,3 +457,14 @@ internal fun Modifier.wider(by: Dp) = layout { m, room ->
     val p = m.measure(room.copy(minWidth = 0, minHeight = 0, maxWidth = room.maxWidth + 2 * e, maxHeight = if (room.hasBoundedHeight) room.maxHeight + 2 * e else room.maxHeight))
     layout(p.width - 2 * e, (p.height - 2 * e).coerceAtLeast(0)) { p.place(-e, -e) }
 }
+
+/** One line in the longest of these [words] that stands there whole; the last one is for where none does. */
+@Composable
+internal fun OneThatFits(words: List<String>, style: androidx.compose.ui.text.TextStyle) {
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val room = constraints.maxWidth
+        val said = remember(words, room, style) { words.firstOrNull { measure.measure(it, style, softWrap = false, maxLines = 1).size.width <= room } ?: words.last() }
+        BasicText(said, style = style, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}

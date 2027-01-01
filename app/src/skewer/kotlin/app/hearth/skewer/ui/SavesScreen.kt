@@ -163,7 +163,7 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
                     if (upright() || !hinted()) Press(back, sound = null, focus = if (saves.isEmpty()) none else null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }
                     Column(Modifier.weight(1f)) {
                         BasicText("Go back to a save", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        BasicText(if (saves.isEmpty()) "Of this game" else "The newest ones, and the ones you keep", style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        OneThatFits(if (saves.isEmpty()) listOf("Of this game") else listOf("The newest ones, and the ones you keep", "The newest and the kept ones", "Newest and kept"), fireText(FireType.SMALL, pal.sub))
                     }
                     if (!upright()) {   // there both stand in the strip
                         val c = clock()

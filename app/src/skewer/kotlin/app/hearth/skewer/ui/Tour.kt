@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -41,15 +42,19 @@ import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireTourCard
 import app.hearth.skewer.firelight.FireTourSpec
 import app.hearth.skewer.firelight.FireTourVeil
+import app.hearth.skewer.firelight.FireTouchSpec
 import dev.peanuts.ingame.Pop
 
 /** One card: what it says, the item it explains ([target], a name from [tourSpot]; null: none), and its buttons' own words. */
 class TourStep(val title: String, val text: String, val target: String? = null, val corner: Dp = 16.dp, val next: String = "Next", val done: (() -> Unit)? = null,
-    /** A row of a list: the hole leaves the next row alone. */ val row: Boolean = false)
+    /** A row of a list: the hole leaves the next row alone. */ val row: Boolean = false,
+    /** On a square screen: the card at the top, over the header, and the library gives way until the whole item stands clear under it ([tourPush]). */ val clear: Boolean = false)
 
 /** Where the items a tour shows really are on this screen, however it is held. */
 internal val tourSpots = mutableStateMapOf<String, Rect>()
 internal fun Modifier.tourSpot(name: String): Modifier = this.onGloballyPositioned { tourSpots[name] = it.boundsInRoot() }
+/** How far the library moves down for a card with [TourStep.clear]. */
+internal var tourPush by mutableStateOf(0.dp)
 /** Where the card stands, for the tests. */
 internal var tourCard = Rect.Zero
 /** One of several items that a card explains together, by its number: the hole goes round them all. */
@@ -77,21 +82,38 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
     BoxWithConstraints(Modifier.fillMaxSize()) {
         LaunchedEffect(at) { first.take() }
         FireTourVeil(pal, target, s.corner, hole = if (s.row) FireTourSpec.HOLE_ROW else FireTourSpec.HOLE)
-        val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp)
-        var high by remember { mutableStateOf(230.dp) }
         val room = maxHeight - FireSpec.BAR - 12.dp
         val gap = 12.dp + FireTourSpec.HOLE
+        val strip = stripHigh()
         val spot = if (target == null) null else with(d) { androidx.compose.ui.unit.DpRect(target.left.toDp(), target.top.toDp(), target.right.toDp(), target.bottom.toDp()) }
+        // it never covers what it marks: where it has no room over the item, under it or beside it, it gets narrower and stands beside it
+        var slim by remember(at) { mutableStateOf(false) }
+        var high by remember { mutableStateOf(230.dp) }
+        val floor = maxHeight - (if (hinted()) FireSpec.BAR else FireTouchSpec.HEIGHT)
+        val (before, behind) = if (spot == null) 0.dp to 0.dp else spot.left - gap - 8.dp to maxWidth - 8.dp - spot.right - gap
+        val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp, if (slim) maxOf(before, behind) else maxWidth)
+        val over = 4.dp; val apart = 14.dp   // the same closer, where every dp counts
+        SideEffect {
+            val to = if (!s.clear || slim || spot == null) 0.dp else (tourPush + over + high + apart - spot.top).coerceAtLeast(0.dp)
+            if (to - tourPush > 0.5.dp || tourPush - to > 0.5.dp) tourPush = to
+        }
+        DisposableEffect(Unit) { onDispose { tourPush = 0.dp } }
         // beside the item where there is room: right of it, left of it, under it, over it
         val (x, y) = when {
+            slim && spot != null -> (if (behind >= before) spot.right + gap else spot.left - gap - w) to (spot.top + (spot.bottom - spot.top - high) / 2).coerceAtMost(floor - 8.dp - high)
+            s.clear && spot != null -> spot.left to over
             spot == null -> (maxWidth - w) / 2 to ((room - high) / 2)
             spot.right + gap + w <= maxWidth - 8.dp && spot.bottom - spot.top > 60.dp -> spot.right + gap to (if (spot.bottom - spot.top > 60.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
             spot.left - gap - w >= 4.dp && spot.left > maxWidth / 2 && spot.top > 60.dp || spot.left - gap - w >= 4.dp && spot.bottom - spot.top > 200.dp -> spot.left - gap - w to (if (spot.bottom - spot.top > 200.dp) spot.top + (spot.bottom - spot.top - high) / 2 else spot.top)
             spot.bottom + gap + high <= room -> (if (spot.right > maxWidth * 0.7f) spot.right - w else spot.left) to spot.bottom + gap
-            // a small item at the left edge: the card begins where it does. A square screen has no room for it over a game: it then lies over the cover's upper part (Paul's choice)
+            // a small item at the left edge: the card begins where it does
             else -> (if (spot.left < maxWidth / 4 && spot.right - spot.left < w / 2) spot.left else spot.left + (spot.right - spot.left - w) / 2) to spot.top - gap - high
         }
-        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(stripHigh() + 8.dp, (room - high).coerceAtLeast(stripHigh() + 8.dp))).onGloballyPositioned { high = with(d) { it.size.height.toDp() }; tourCard = it.boundsInRoot() }) {
+        Box(Modifier.offset(x.coerceIn(8.dp, (maxWidth - w - 8.dp).coerceAtLeast(8.dp)), y.coerceIn(if (s.clear) over else strip + 8.dp, (room - high).coerceAtLeast(if (s.clear) over else strip + 8.dp))).onGloballyPositioned {
+            high = with(d) { it.size.height.toDp() }; tourCard = it.boundsInRoot()
+            if (!slim && spot != null && maxOf(before, behind) >= 280.dp) slim = if (s.clear) over + high + apart + (spot.bottom - spot.top) > floor
+                else tourCard.overlaps(target!!) && spot.top - gap - high < strip + 8.dp && spot.bottom + gap + high > room
+        }) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
                 TourButtons(Modifier.weight(1f)) {
                     if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
@@ -132,11 +154,12 @@ object SkewerTour {
     @JvmStatic fun due(a: Activity) { SkewerLook.prefs(a).edit().putBoolean("tour_due", true).commit(); MenuTour.seen(a, false) }
     fun start(a: android.content.Context) { if (SkewerLook.prefs(a).getBoolean("tour_due", false)) { SkewerLook.prefs(a).edit().putBoolean("tour_due", false).apply(); at = 0; on = true } }
 
-    /** [phone]: Builds, Search and Menu stand in a row at the bottom, and no hints. */
-    internal fun steps(games: Boolean, touch: Boolean, phone: Boolean, choose: () -> Unit): List<TourStep> = listOfNotNull(
+    /** [phone]: Builds, Search and Menu stand in a row at the bottom, and no hints. [square]: a square screen, where the card of a game is short so that the whole game stands clear (Paul, 1 January 2027); [moves]: the library there can give way (the grid). */
+    internal fun steps(games: Boolean, touch: Boolean, phone: Boolean, square: Boolean = false, moves: Boolean = true, choose: () -> Unit): List<TourStep> = listOfNotNull(
         TourStep("Welcome to Skewer", "A few short cards show the buttons that matter. You can see this tour again in Settings, System."),
         TourStep("Your games", (if (touch) "The tabs" else "L1 and R1 switch the tabs") + (if (touch) " show " else ": ") + "all games, your favorites, the ones you played last, the ones ready to play and the ones still to build.", "tabs", 23.dp),
-        if (!games) null else TourStep("One game", if (touch) "Tap it to open its page, where you play or build it. Hold it for its options." else SkewerPages.letter() + " opens its page, where you play or build it. X opens its options. Y makes it a favorite. L2 and R2 jump to the next letter.", "game", 14.dp),
+        if (!games) null else if (square) TourStep("One game", if (touch) "Tap it for its page, hold it for its options." else SkewerPages.letter() + " opens its page, X its options, Y makes it a favorite.", "game", 14.dp, clear = moves)
+        else TourStep("One game", if (touch) "Tap it to open its page, where you play or build it. Hold it for its options." else SkewerPages.letter() + " opens its page, where you play or build it. X opens its options. Y makes it a favorite. L2 and R2 jump to the next letter.", "game", 14.dp),
         TourStep("Each game is built once", "That takes a few minutes, and you can play other games meanwhile. Builds shows what is being built and what waits.", "builds", if (phone) 28.dp else 22.dp),
         TourStep("Search and menu", "Search finds a game by its name. " + (if (phone) "The button beside it" else "After the tour, Start") + " opens the menu, with Settings, the view of your games, sorting and looking for new ones.", "buttons", 22.dp),
         if (games) TourStep("You\u2019re set", "If a game doesn\u2019t start, its page has Help with the log. In a game, the quick menu has everything else. It has a tour of its own.", next = "Start playing")

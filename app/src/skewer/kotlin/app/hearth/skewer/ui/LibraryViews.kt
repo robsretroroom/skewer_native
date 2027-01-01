@@ -193,7 +193,7 @@ internal fun ColumnScope.CoverGrid(list: List<HomeGame>, grid: LazyGridState, he
                     } while (e.changes.any { it.pressed })
                 }
             },
-            grid, contentPadding = PaddingValues(start = side(), end = side(), top = FireSpec.EDGE, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
+            grid, contentPadding = PaddingValues(start = side(), end = side(), top = FireSpec.EDGE + tourPush, bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             if (header != null) item(key = "@cards", span = { GridItemSpan(maxLineSpan) }) { header() }
             items(list, key = { it.id }) { g ->

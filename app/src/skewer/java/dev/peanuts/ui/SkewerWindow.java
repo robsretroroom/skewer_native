@@ -28,7 +28,8 @@ import app.hearth.skewer.SkewerMenuLook;
 final class SkewerWindow {
     private SkewerWindow() {}
 
-    static void dress(Activity a, AlertDialog d, TextView title, TextView message) {
+    /** closes: B closes it */
+    static void dress(Activity a, AlertDialog d, TextView title, TextView message, View content, boolean closes) {
         Window w = d.getWindow();
         if (w == null) return;
         SkewerMenuLook.load(a);
@@ -74,6 +75,7 @@ final class SkewerWindow {
         }
         alone(a, d);
         tall(d);
+        dev.peanuts.ingame.SkewerHints.under(a, d, () -> SkewerSheets.waits(title, content), closes);
     }
 
     /** Whether b is the only button that shows */

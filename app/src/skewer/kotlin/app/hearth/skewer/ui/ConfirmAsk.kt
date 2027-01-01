@@ -23,12 +23,15 @@ object ConfirmAsk {
         var p: Popup? = null
         val close = { p?.let { Popups.closed(it) }; Unit }
         val cancel = Runnable { FireSounds.play(FireSound.Back); close() }
+        var start = false
         val facts = PopupFacts("Press the button you use to confirm", listOf(PageItem(PageItem.TEXT, "Then choose the letter on it.", "", a.window.decorView)), listOf(PopupButton("Cancel", false, true, false, cancel)), -1)
         p = Popup(a, { facts }, cancel).also {
             it.setWaits { true }
             it.plain = true
             it.setRaw { e ->
-                if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) when (e.keyCode) {
+                // Start cancels once it comes up again: the page behind sees nothing of that press
+                if (e.keyCode == KeyEvent.KEYCODE_BUTTON_START) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) start = true else if (e.action == KeyEvent.ACTION_UP && start) cancel.run() }
+                else if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) when (e.keyCode) {
                     KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B -> { FireSounds.play(FireSound.Select); close(); if (setup) SetupMarks.choose(a, SetupMarks.CONFIRM, SetupMarks.LAYOUT); SkewerLook.put(a, "confirm_b", e.keyCode == KeyEvent.KEYCODE_BUTTON_B); letter(a) }
                     KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> cancel.run()
                     else -> FireSounds.play(FireSound.Edge)

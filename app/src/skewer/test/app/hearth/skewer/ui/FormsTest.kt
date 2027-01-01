@@ -39,6 +39,8 @@ abstract class Forms(private val form: String, private val w: Int, private val h
                 for (t in whole) assertTrue("$what: \"$t\" shows: $said", said.any { it == t })
                 assertEquals("$what: cut", emptyList<String>(), whole.filter { it in cut })
                 assertEquals("$what: squashed", emptyList<String>(), Room.squashed(v))
+                // the names of games may end in dots, no other word with the usual letters
+                if (letters == 1f && form in listOf("43", "square")) assertEquals("$what: words cut", emptyList<String>(), cut.filter { c -> Model.games.none { it.name == c } && c !in listOf("Lanternfall", "Saltmarsh") })
                 val bar = v.height - 56 * 1.5f * SkewerScale.of(activity) + 1
                 assertTrue("$what: a window ends in the bar", Room.ends(v).all { it <= bar })
                 for (t in whole) Room.box(v, t)?.let { b -> assertTrue("$what: \"$t\" at $b of $w x $h", b.left >= -1 && b.right <= w + 1 && b.top >= -1 && b.bottom <= h + 1) }

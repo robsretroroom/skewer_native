@@ -93,7 +93,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
         },
         right = { Press({ b.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOfNotNull(if (on != "main") FireHint("A", "Select") else main?.let { m -> FireHint("A", m.first, onClick = { m.second.run() }) } ?: if (!runs && can > 0) FireHint("A", "Build all", onClick = { b.buildAll.run() }) else if (!runs) FireHint("A", "Select") else null, b.stop?.let { s -> FireHint("X", "Stop", onClick = { s.run() }) }, if (runs && !upright()) FireHint("Y", "Add a game", onClick = add) else null, FireHint("B", "Back", onClick = back)),
-        barLeft = { if (barSwitches() || !runs && !upright()) Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) },
+        barLeft = { if (barSwitches(runs)) Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) },
         bar = if (hinted() || !runs) null else ({
             WideBar(over = if (upright()) null else ({ Over { Switches(b.charging, b.overnight, b.setCharging, b.setOvernight) } })) { WideAct("Add a game", sound = null, run = add) }
         }),
@@ -164,7 +164,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
                 // 4:3 and square: no room for three beside each other, the queue stands under the steps
                 if (wide < 240.dp) Column(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(one).verticalScroll(one).padding(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     steps(Modifier.fillMaxWidth()); queue(Modifier.fillMaxWidth())
-                    if (!barSwitches() && hinted()) { Press({ b.setCharging.run() }, onFocus = { on = "" }) { f -> Switchy("While charging", b.charging, f) }; Press({ b.setOvernight.run() }, onFocus = { on = "" }) { f -> Switchy("Overnight", b.overnight, f) } }
+                    if (!barSwitches(true) && hinted()) { Press({ b.setCharging.run() }, onFocus = { on = "" }) { f -> Switchy("While charging", b.charging, f) }; Press({ b.setOvernight.run() }, onFocus = { on = "" }) { f -> Switchy("Overnight", b.overnight, f) } }
                 } else {
                     steps(Modifier.weight(1.1f).fillMaxHeight().wider(12.dp).fireListFade(one).verticalScroll(one).padding(12.dp))
                     queue(Modifier.weight(1f).fillMaxHeight().wider(12.dp).fireListFade(two).verticalScroll(two).padding(12.dp).padding(bottom = 12.dp))
@@ -177,9 +177,9 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
 /** How wide the skewer and its flame stand beside the rest: smaller on a 4:3 and a square screen. */
 @Composable
 private fun logoWide() = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.let { if (upright() || it >= 700) 240.dp else if (it >= 600) 180.dp else 130.dp }
-/** Whether the bar has room for the two switches beside the hints: not on a square screen. */
+/** Whether the bar has room for the two switches beside the hints: not on a square screen while a build runs, which has four hints, and there never with large letters. */
 @Composable
-private fun barSwitches() = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+private fun barSwitches(runs: Boolean) = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale >= (if (runs) 490 else 450)
 
 /** One step of the build beside the piece of the skewer it stands for. */
 @Composable
@@ -262,6 +262,7 @@ private fun NothingOn(b: BuildFacts, can: Int, first: FocusRequester, choose: ()
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (can > 0) Press({ b.buildAll.run() }, onFocus = { on("main") }, focus = first) { f -> FireButton("Build all", pal, f, style = FireButtonStyle.Primary, icon = FireIcons.play, animate = anim) }
             Press(choose, onFocus = { on(if (can > 0) "" else "main") }, focus = if (can > 0) null else first, sound = null) { f -> FireButton("Choose games\u2026", pal, f, animate = anim) }
+            if (!barSwitches(false) && !upright()) Switches(b.charging, b.overnight, b.setCharging, b.setOvernight)
         }
     }, listOf(Triple("Your copy", "Read from your game file", null), Triple("Code", "Rewritten for this chip", null), Triple("Shaders", "Made for this device", null)))
 }
@@ -293,7 +294,7 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
         },
         right = { Press({ s.history.run() }) { f -> if (upright()) FireIconButton(SkewerIcons.clock, "History", pal, f, animate = anim) else FireButton("History", pal, f, icon = SkewerIcons.clock, animate = anim) } },
         hints = listOf(FireHint("A", "Select"), FireHint("X", "Dismiss", onClick = drop), FireHint("B", "Back", onClick = back)),
-        barLeft = { if (!upright() && s.setCharging != null && s.setOvernight != null) Switches(s.charging, s.overnight, s.setCharging, s.setOvernight) },
+        barLeft = { if (barSwitches(false) && s.setCharging != null && s.setOvernight != null) Switches(s.charging, s.overnight, s.setCharging, s.setOvernight) },
         bar = if (hinted()) null else ({
             WideBar(over = if (s.setCharging == null || s.setOvernight == null) null else ({ Over { Switches(s.charging, s.overnight, s.setCharging, s.setOvernight) } })) { WideAct("Dismiss", sound = null, run = drop) }
         }),
@@ -302,6 +303,7 @@ fun StoppedScreen(s: StoppedFacts, setKeys: (Keys) -> Unit) {
         Beside(false, "Build stopped", s.name, s.why, {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 s.buttons.forEachIndexed { i, (n, run) -> Press({ run.run() }, focus = if (i == 0) first else null) { f -> FireButton(n, pal, f, icon = if (n.startsWith("Add the update")) FireIcons.plus else null, style = if (i == 0) FireButtonStyle.Primary else FireButtonStyle.Glass, animate = anim) } }
+                if (!barSwitches(false) && !upright() && s.setCharging != null && s.setOvernight != null) Switches(s.charging, s.overnight, s.setCharging, s.setOvernight)
             }
         }, names.mapIndexed { i, n -> if (s.update) Triple(n, if (i == 0) "Read, without the update" else "Waits", if (i == 0) false else null) else Triple(n, if (s.stage < 0) "Not finished" else if (i < s.stage) "Done" else if (i == s.stage) "It stopped here" else "Waits", if (i == s.stage) false else if (i < s.stage) true else null) })
     }

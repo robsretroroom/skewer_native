@@ -163,7 +163,7 @@ class TourFormsTest : Shots() {
                 if (!games) Model.home(emptyList(), false, true, listOf("/storage/games"), false, null)
                 tourSpots.clear(); tourParts.clear()
                 val what = "$form, ${if (pad) "controller" else "touch"}, games $games, letters $large, card ${i + 1}"
-                shot("tour-$form-${i + 1}" + if (pad) "" else "-touch", w = w, h = h, keep = (i == 4 || i == 2 && form == "square") && games && large == 1f && form != "wide", before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
+                shot((if (large > 1f) "dev-letters-" else "") + "tour-$form-${i + 1}" + if (pad) "" else "-touch", w = w, h = h, keep = (i == 4 || i == 2 && form == "square") && games && (large == 1f || i == 2) && form != "wide", before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
                     val steps = SkewerTour.steps(games, false, false) {}; val last = i == steps.lastIndex; val ends = last && games
                     val said = Room.labels(v); val one = 1.5f * app.hearth.skewer.SkewerScale.of(activity); val bar = v.height - 56 * one
                     val hint = "Start, Skip tour" in said; val button = Room.box(v, "Skip tour", bar)
@@ -173,10 +173,14 @@ class TourFormsTest : Shots() {
                     val count = Room.box(v, "${i + 1} OF ${steps.size}")!!; val next = Room.box(v, steps[i].next, bar)!!
                     val card = android.graphics.RectF(count.left - 22 * one, count.top - 22 * one, next.right + 22 * one, next.bottom + 22 * one)
                     assertTrue("$what: on the screen, $card of $w x $h", card.left >= 0 && card.top >= 0 && card.right <= w + 1 && card.bottom <= h)
-                    tourSpots[steps[i].target]?.let { t -> if (form == "square" && steps[i].target == "game") {
-                        assertEquals("$what: as wide as every card", minOf(400f * one, w - 32 * one), card.width(), 2f)
-                        assertTrue("$what: the game's name stays in sight, the card ends at ${card.bottom}, the game at ${t.bottom}", card.bottom < t.top + (t.bottom - t.top) * 0.72f)
-                    } else assertFalse("$what: the card $card covers $t", card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1) }
+                    tourSpots[steps[i].target]?.let { t ->
+                        // no card covers what it marks, and what it marks shows whole. A game on a square screen: the card keeps its full width with the usual letters
+                        if (form == "square" && steps[i].target == "game") {
+                            if (large == 1f) assertEquals("$what: as wide as every card", minOf(400f * one, w - 32 * one), card.width(), 2f)
+                            assertTrue("$what: the whole game, $t", t.top >= 0 && t.bottom <= v.height - (if (pad) 56 else 82) * one + 1)
+                            assertTrue("$what: short words: ${Room.texts(v)}", Room.texts(v).any { it == if (v.isInTouchMode) "Tap it for its page, hold it for its options." else "A opens its page, X its options, Y makes it a favorite." })
+                        }
+                        assertFalse("$what: the card $card covers $t", card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1) }
                     assertEquals("$what: nothing is cut", emptyList<String>(), listOf(steps[i].title, steps[i].next, "Back", "Skip tour").filter { it in Room.cut(v) })
                     if (i > 0) { keys.b!!.invoke(); settle(300); assertEquals(what, i - 1, SkewerTour.at) }
                     keys.start!!.invoke(); settle(300); assertFalse("$what: Start ends it, also after going back a card", SkewerTour.on); assertFalse("$what: and opens nothing", HomeState.start)

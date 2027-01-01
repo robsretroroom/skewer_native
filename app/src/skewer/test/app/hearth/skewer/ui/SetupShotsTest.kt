@@ -117,6 +117,11 @@ class SetupShotsTest : Shots() {
         val page: @androidx.compose.runtime.Composable () -> Unit = { androidx.compose.foundation.layout.Box { Covered(activity) { SetupScreen(some(access = true), {}, 0) }; PopupHost(activity) {} } }
         shot("setup-confirm-row", look = { v -> assertTrue("${Room.texts(v)}", "Press here, then press the button you use to confirm" in Room.texts(v)) }, content = page)
         for (l in listOf("B", "A")) { app.hearth.skewer.SkewerLook.setPrinted(activity, l); shot("setup-confirm-learned", keep = l == "A", look = { v -> assertTrue("${Room.texts(v)}", "$l confirms. Press to change" in Room.texts(v)) }, content = page) }; prefs { clear() }
+        // Start cancels once it comes up again, in the setup and in the settings, and changes nothing
+        for (setup in listOf(true, false)) { ConfirmAsk.learn(activity, setup = setup); val p = Popups.open.last(); val was = app.hearth.skewer.SkewerLook.prefs(activity).all.toString()
+            p.rawKey!!.test(android.view.KeyEvent(1, 108)); assertTrue("a Start from before does nothing", Popups.open.last() === p)
+            p.rawKey!!.test(android.view.KeyEvent(0, 108)); assertTrue("while it is down the window stays", Popups.open.last() === p)
+            p.rawKey!!.test(android.view.KeyEvent(1, 108)); assertTrue("then it is gone", Popups.open.none { it === p }); org.junit.Assert.assertEquals(was, app.hearth.skewer.SkewerLook.prefs(activity).all.toString()) }
         ConfirmAsk.learn(activity); shot("setup-confirm-press", look = { v -> noHints(v); for (w in listOf("Press the button you use to confirm", "Then choose the letter on it.", "Cancel")) assertTrue("$w in ${Room.texts(v)}", w in Room.texts(v)) }, content = page)
         Popups.open.clear()
         ConfirmAsk.letter(activity); shot("setup-confirm-letter", look = noHints, content = page)

@@ -56,7 +56,7 @@ public class Sheet extends AlertDialog.Builder {
     private CharSequence title, message;
     private View view, content;
     private TextView[] laid;   // the title and the message as laid out, once create() ran
-    private boolean list, buttons, closes;
+    private boolean list, buttons, closes, cancels = true;   // cancels: Back and B close it
     private Drawable icon;
     private View foot;   // stays under what scrolls (foot)
     private View head;   // the title's line: the title alone, or with its icon and the close button
@@ -111,7 +111,7 @@ public class Sheet extends AlertDialog.Builder {
     @Override public Sheet setMultiChoiceItems(Cursor c, String checked, String label, DialogInterface.OnMultiChoiceClickListener l) { list = true; super.setMultiChoiceItems(c, checked, label, l); return this; }
 
     // the rest returns this builder too, so a chain keeps going as a Sheet
-    @Override public Sheet setCancelable(boolean on) { super.setCancelable(on); return this; }
+    @Override public Sheet setCancelable(boolean on) { super.setCancelable(cancels = on); return this; }
     @Override public Sheet setOnCancelListener(DialogInterface.OnCancelListener l) { super.setOnCancelListener(l); return this; }
     @Override public Sheet setOnDismissListener(DialogInterface.OnDismissListener l) { super.setOnDismissListener(l); return this; }
 
@@ -170,7 +170,7 @@ public class Sheet extends AlertDialog.Builder {
         }
         ListView l = d.getListView();
         if (l != null) l.setSelector(dev.peanuts.app.PadFocus.frame(d.getContext()));
-        SkewerSheets.made(c, d, laid[0], laid[1], content);   // Skewer draws it over its own screens
+        SkewerSheets.made(c, d, laid[0], laid[1], content, cancels);   // Skewer draws it over its own screens
         return d;
     }
 

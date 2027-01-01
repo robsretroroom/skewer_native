@@ -124,7 +124,7 @@ final class SessionCard {
         host.picture(1280, b -> { game[0] = b; draw.run(); });
         host.cover(b -> { cover[0] = b; draw.run(); });
         android.util.DisplayMetrics m = a.getResources().getDisplayMetrics();
-        int w = Math.min(Math.round(m.widthPixels * 0.84f), (m.heightPixels - Look.dp(a, 104)) * W / H);   // the buttons and the room to lean
+        int w = Math.min(Math.round(m.widthPixels * 0.84f), (m.heightPixels - Look.dp(a, 104 + (SkewerHints.used.test(a) ? SkewerHints.LINE : 0))) * W / H);   // the buttons and the room to lean; Skewer: and the hints
         LinearLayout all = new LinearLayout(a);
         all.setOrientation(LinearLayout.VERTICAL);
         all.setGravity(Gravity.CENTER);
@@ -171,6 +171,7 @@ final class SessionCard {
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT);
         fl.topMargin = Look.dp(a, 18);
         all.addView(foot, fl);
+        if (SkewerHints.used.test(a)) all.addView(SkewerHints.line(a), new LinearLayout.LayoutParams(w, Look.dp(a, SkewerHints.LINE)));
         save.setOnClickListener(x -> {
             MenuFeel.select(x);
             save.setText("Saving");

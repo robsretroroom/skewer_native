@@ -303,7 +303,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     // on a phone without a controller the row at the bottom has Builds, Search and Menu, and the header neither of the two
     val touchRow = !hinted()
     var barOn by remember { mutableStateOf(-1) }
-    val tour = SkewerTour.steps(games.isNotEmpty(), androidx.compose.ui.platform.LocalView.current.isInTouchMode, touchRow) { actions.addGames() }
+    val tour = SkewerTour.steps(games.isNotEmpty(), androidx.compose.ui.platform.LocalView.current.isInTouchMode, touchRow, square = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600, moves = view == 0) { actions.addGames() }
     val building = games.firstOrNull { it.kind == 2 && it.percent >= 0 }
     val work = building?.let { if (it.failed) FireWork.Failed else FireWork.Working }
     val progress = building?.takeIf { !it.failed }?.let { it.percent / 100f }
@@ -372,11 +372,12 @@ private fun TopCards(goOn: HomeGame?, update: HomeGame?, queue: HomeQueue?, at: 
     val anim = LocalAnim.current
     // a 4:3 screen: the cards share the row so that the name of the game has room
     val narrow = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 700
-    val high = 96.dp * (1 + (androidx.compose.ui.platform.LocalDensity.current.fontScale - 1).coerceIn(0f, 1f) * 0.6f)   // large letters: the third line stays whole
+    val high = (if (roomy()) 96.dp else 104.dp) * (1 + (androidx.compose.ui.platform.LocalDensity.current.fontScale - 1).coerceIn(0f, 1f) * 0.6f)   // large letters: the third line stays whole
     val small = @Composable { m: Modifier ->
-        if (update != null) Press({ update.actions.start() }, m.fillMaxHeight(), onFocus = { at("update") }, focus = spot("update")) { f -> Note("Update found", update.name, update.found ?: "", f) }
+        if (update != null) Press({ update.actions.start() }, m.fillMaxHeight(), onFocus = { at("update") }, focus = spot("update")) { f -> if (roomy()) Note("Update found", update.name, update.found ?: "", f) else Note("Update", update.name, update.found?.removeSuffix(" found") ?: "", f) }
         if (queue != null) Press({ queue.open.run() }, m.fillMaxHeight(), onFocus = { at("queue") }, focus = spot("queue")) { f ->
-            Note("Next on the fire", if (queue.count == 1) (if (narrow) "1 game" else "1 game waiting") else "${queue.count} games" + (if (narrow) "" else " waiting"), if (queue.minutes > 0) "About ${queue.minutes} min in all" else "In the queue", f)
+            if (!roomy()) Note("Next", if (queue.count == 1) "1 game" else "${queue.count} games", if (queue.minutes > 0) "${queue.minutes} min in all" else "In the queue", f)
+            else Note("Next on the fire", if (queue.count == 1) (if (narrow) "1 game" else "1 game waiting") else "${queue.count} games" + (if (narrow) "" else " waiting"), if (queue.minutes > 0) "About ${queue.minutes} min in all" else "In the queue", f)
         }
     }
     val big = @Composable { m: Modifier ->
@@ -455,12 +456,13 @@ private fun Note(caps: String, title: String, sub: String, focused: Boolean) {
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.TILE_RADIUS)
     Column(
-        Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = if (roomy()) 16.dp else 12.dp, vertical = 13.dp),
+        Modifier.fillMaxSize().fireFocus(focused, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, anim).clip(shape).fireFocusFill(focused, pal, shape, anim, Modifier.fireGlass(pal, shape)).padding(horizontal = if (roomy()) 16.dp else 12.dp, vertical = if (roomy()) 13.dp else 11.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         BasicText(caps.uppercase(), style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.sub, anim)), maxLines = 1)
         Column {
-            BasicText(title, style = fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (roomy()) BasicText(title, style = fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else WholeWords(title, fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium).copy(lineHeight = 20.sp))
             BasicText(sub, style = fireText(FireType.SMALL, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

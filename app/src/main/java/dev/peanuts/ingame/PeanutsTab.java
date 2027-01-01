@@ -230,28 +230,31 @@ public final class PeanutsTab extends LinearLayout {
     private void noteRow(Activity a, Cards k, Host h) {
         Row[] r = new Row[1];
         java.util.function.Supplier<String> says = () -> h.note().isEmpty() ? "Write a note for next time" : h.note();
-        r[0] = k.open(ID + 7, "edit", says.get(), "Your note for this game. You see it when you come back.", "", () -> {
-            android.widget.EditText e = new android.widget.EditText(a);
-            e.setText(h.note());
-            e.setHint("Where do you want to go next?");
-            e.setTextColor(Look.TEXT);
-            e.setHintTextColor(Look.QUIET);
-            e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            e.setMinLines(2);
-            e.setMaxLines(3);
-            e.setGravity(Gravity.TOP);
-            e.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(120)});
-            e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-            e.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);   // held sideways, the game's screen stays in view
-            e.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.c(0xFF1B1C1F), Look.dp(a, 12)));
-            e.setPadding(Look.dp(a, 13), Look.dp(a, 11), Look.dp(a, 13), Look.dp(a, 11));
-            e.setSelection(e.length());
-            dev.peanuts.ui.Sheet.Body b = new dev.peanuts.ui.Sheet.Body(a);
-            b.group(e);
-            dev.peanuts.ui.Sheet s = Pop.sheet(a, "edit", "Your note").closes().setView(b);
-            s.setPositiveButton("Save", (x, w) -> { h.note(e.getText().toString().trim().replace('\n', ' ')); r[0].name(says.get()); }).setNegativeButton("Cancel", null);
-            Pop.show(a, s, 440, e);
-        });
+        r[0] = k.open(ID + 7, "edit", says.get(), "Your note for this game. You see it when you come back.", "", () -> write(a, h, () -> r[0].name(says.get())));
+    }
+
+    /** The window for it; done: it was saved */
+    static void write(Activity a, Host h, Runnable done) {
+        android.widget.EditText e = new android.widget.EditText(a);
+        e.setText(h.note());
+        e.setHint("Where do you want to go next?");
+        e.setTextColor(Look.TEXT);
+        e.setHintTextColor(Look.QUIET);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        e.setMinLines(2);
+        e.setMaxLines(3);
+        e.setGravity(Gravity.TOP);
+        e.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(120)});
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        e.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);   // held sideways, the game's screen stays in view
+        e.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.c(0xFF1B1C1F), Look.dp(a, 12)));
+        e.setPadding(Look.dp(a, 13), Look.dp(a, 11), Look.dp(a, 13), Look.dp(a, 11));
+        e.setSelection(e.length());
+        dev.peanuts.ui.Sheet.Body b = new dev.peanuts.ui.Sheet.Body(a);
+        b.group(e);
+        dev.peanuts.ui.Sheet s = Pop.sheet(a, "edit", "Your note").closes().setView(b);
+        s.setPositiveButton("Save", (x, w) -> { h.note(e.getText().toString().trim().replace('\n', ' ')); done.run(); }).setNegativeButton("Cancel", null);
+        Pop.show(a, s, 440, e);
     }
 
     /** The newest four saves' pictures under the row, a tap opens the timeline as the row does */

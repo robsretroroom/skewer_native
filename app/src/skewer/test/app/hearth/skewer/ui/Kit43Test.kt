@@ -70,7 +70,15 @@ class Kit43Test : Shots() {
         fill(); BackupAsk.inSetup(activity, File("skewer-backup-20261226-180400.json"), 0)
         shot("ask-restore", look = { v -> assertEquals("Cancel", Popups.top(activity)!!.at); assertTrue("Restore" in Room.texts(v)) }) { Box { PopupHost(activity) {} } }
         Popups.open.clear()
-        shot("ask-clear", look = { assertTrue("the focus is somewhere", Focused.who != null) }) { HomeScreen(home) {}; Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", {}) {} }
+        var emptied = 0; var keys: Keys? = null
+        val done = listOf("Lanternfall", "Glasswing").map { Finished(it, "Today", it, "Ready to play", "18 min", true, {}, { emptied++ }) }
+        shot("ask-clear", keep = false, look = { v ->
+            assertTrue(Room.press(v, "Clear all")); settle(600); v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888))); settle(600)
+            print("ask-clear", v, 1245, 700)
+            assertEquals("one row of hints", listOf("A, Select", "B, Back"), hints(v).filter { it.startsWith("A,") || it.startsWith("B,") || it.startsWith("X,") })
+            val b = Focused.bounds!!; val no = Room.box(v, "Cancel")!!; assertTrue("the focus is on Cancel: $b, $no", no.centerX() in b.left..b.right && no.centerY() in b.top..b.bottom)
+            keys!!.b!!.invoke(); settle(400); assertTrue("B only closes it", "Clear the list?" !in Room.texts(v)); assertEquals(0, emptied)
+        }) { HistoryScreen(HistoryFacts(done) {}) { keys = it } }
     }
 
     /** One button: one hint, "A" and its word; a button that can't be pressed has none. */

@@ -255,6 +255,9 @@ internal fun StarButton(on: Boolean, focused: Boolean, size: androidx.compose.ui
     }
 }
 
+/** What is set there, short: the companion is on the "second screen", as everywhere. */
+internal fun tileLine(s: String): String = say(s).replace(", on the second screen", ", second screen")
+
 /** An area of the game: its icon, its name and what is set in it. */
 @Composable
 private fun AreaTile(t: GameTile, focused: Boolean, notice: Boolean = false) {
@@ -269,7 +272,7 @@ private fun AreaTile(t: GameTile, focused: Boolean, notice: Boolean = false) {
         FireIcon(areaIcon(t.key), fireInk(focused, pal.onFocusAccent, pal.text, anim), size = 18.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText(t.label, style = fireText(FireType.ROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!t.line.isNullOrBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (t.lit) FireEmberDot(true, pal, size = 7.dp); BasicText(t.line, style = fireText(FireType.SMALL, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            if (!t.line.isNullOrBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (t.lit) FireEmberDot(true, pal, size = 7.dp); BasicText(tileLine(t.line), style = fireText(FireType.SMALL, fireInk(focused, pal.onFocusSub, pal.sub, anim)), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
