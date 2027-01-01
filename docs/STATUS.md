@@ -19,8 +19,10 @@ It starts when Paul says "start".
 - **"Button mapping", the handheld has A and B in the wrong places** (Paul, 1 January, 22:41, on his Retroid: A is at the right there, and he set it so). A mockup is shown, his answer is open.
   - Cause: for the built-in controls Peanuts takes Android's places (`PadSetup.parts`: BUTTON_A at the bottom, BUTTON_B at the right); only the AYN Thor is known to be otherwise (`defaultParts`). "Button layout" and
     "Letter on the button" are not asked. The old controller picture had the same places.
-  - Proposal: A right, B bottom, X top, Y left on a device like his, and the letters on the drawn buttons, over a game and in the settings; also on the controller's own pages. What a button does doesn't change.
-  - First to know: does his right button act as A in a game? Yes: it sends BUTTON_A, and only the places are wrong. No: it sends BUTTON_B, and the letters and the default mapping are wrong for it.
+  - Paul's answers (22:44): his right button acts as A in games, so it sends BUTTON_A and only the places in the picture are wrong. **No letters on the drawn buttons.** What a button does doesn't change.
+  - Android says which button was pressed, never where it sits. Proposal, his answer is open: the place counts in this order: what the controller's own set-up found (`PadPrefs.parts`, it asks for each place), then
+    one more question in "Learn the confirm button", in the settings and in the setup: "Where is it?", "Right" or "Bottom", each with the handheld and that button lit; from it X and Y follow. Without an answer as today.
+    Never by the model alone: some handhelds can switch what their buttons send. A mockup of the question before it is built.
 
 ## Open faults
 
