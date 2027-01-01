@@ -43,7 +43,7 @@ public final class Icons {
         int d = id(c, "pi_" + name.replace('-', '_'), "drawable");
         if (d == 0) return null;
         int mode = c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        String look = Themes.current(c);
+        String look = Themes.current(c) + app.hearth.skewer.SkewerLook.styleName(c);   // Skewer: its own Light, Dark and accent too, which are one theme to Peanuts
         if (mode != night || !look.equals(theme)) { THEMES.clear(); night = mode; theme = look; }   // dark mode or the app's theme changed: the colours resolve again
         Resources.Theme t = THEMES.get(ink);
         if (t == null) {

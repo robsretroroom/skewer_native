@@ -128,13 +128,17 @@ open class OverGameTest : Shots() {
                 whole("")
                 val rows = buttons.map { at(it).top }.distinct().size; val one = at(switch).top == at(buttons[0]).top
                 println("STATE session $what: ${if (one) "one row" else "$rows below the switch"}, card ${at(card)}")
-                if (form == "wide" || form == "low") assertTrue("$what: one row, as before", one || letters > 1f)
+                // with the hints the card of a low screen is narrower than the longest words need: then the switch has a line of its own
+                if (form == "wide" || form == "low" && !pad) assertTrue("$what: one row, as before", one || letters > 1f)
                 if (one) assertEquals("$what: as large as before", minOf(Math.round(w * 0.84f), (h - Look.dp(activity, if (pad) 148f else 104f)) * 1310 / 688), card.width)
                 // the focus starts on "Share", and the arrows reach everything
                 if (pad) {
+                    val finder = android.view.FocusFinder::class.java.declaredMethods.first { it.name == "findNextFocus" && it.parameterCount == 5 }.apply { isAccessible = true }   // as with a controller, whatever mode the test's window is in
+                    val stops = all(v).filter { it.isFocusable && up(it) && it !is ViewGroup || it === switch }
+                    fun next(x: View, to: Int) = finder.invoke(android.view.FocusFinder.getInstance(), v, x, null, to, ArrayList(stops)) as View?
                     val seen = HashSet<View>(); val todo = ArrayDeque(listOf<View>(buttons[2]))
-                    while (todo.isNotEmpty()) { val x = todo.removeFirst(); if (!seen.add(x)) continue; for (to in listOf(View.FOCUS_UP, View.FOCUS_DOWN, View.FOCUS_LEFT, View.FOCUS_RIGHT)) android.view.FocusFinder.getInstance().findNextFocus(v as ViewGroup, x, to)?.let { todo += it } }
-                    assertTrue("$what: everything is reached: $seen", seen.containsAll(buttons + switch))
+                    while (todo.isNotEmpty()) { val x = todo.removeFirst(); if (!seen.add(x)) continue; for (to in listOf(View.FOCUS_UP, View.FOCUS_DOWN, View.FOCUS_LEFT, View.FOCUS_RIGHT)) next(x, to)?.let { todo += it } }
+                    assertTrue("$what: everything is reached: ${seen.map { (it as? TextView)?.text ?: it }} of ${stops.map { (it as? TextView)?.text ?: it }}", seen.containsAll(buttons + switch))
                     assertTrue("$what: the focus starts on Share: ${d.currentFocus}", d.currentFocus === buttons[2])
                 }
                 print((if (letters > 1f) "letters-" else if (!pad) "dev-none-" else "") + "over-$form-session", v, w, h)

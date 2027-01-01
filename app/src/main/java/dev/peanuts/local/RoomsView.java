@@ -266,7 +266,7 @@ public final class RoomsView {
             t.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(t);
             TextView s = PUi.small(a, sub);
-            s.setSingleLine(true);
+            s.setMaxLines(2);   // Skewer: the game and its players are never cut
             s.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(s);
             r.addView(col, PUi.weight());

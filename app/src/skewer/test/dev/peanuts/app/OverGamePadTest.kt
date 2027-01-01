@@ -82,7 +82,9 @@ open class OverGamePadTest : Shots() {
                     }
                     d.dismiss(); settle(100)
                 }
-                if (scrolls[0] == 0) assertEquals("$form, $letters: the mapping begins to scroll", 0, scrolls[1])
+                // a square screen with a controller has a line for the hints too: there it scrolls by less than a row (rc16: by more than five)
+                if (scrolls[0] == 0 && form == "square") assertTrue("$form, $letters: ${scrolls[1]}", scrolls[1] <= Look.dp(a, 35f))
+                else if (scrolls[0] == 0) assertEquals("$form, $letters: the mapping begins to scroll", 0, scrolls[1])
             } finally { RuntimeEnvironment.setFontScale(1f) }
         }
     }

@@ -49,7 +49,7 @@ class FlareShotsTest : Shots() {
             assertEquals("$m $n", n == "Flare", pal.neutral)
             if (n != "Flare") { assertEquals(pal.tint(Color(0xFFE0702E)), pal.lightNear); assertEquals(pal.tint(Color(0xFF8A3A1A)), pal.lightFar); continue }
             val a = activity.obtainStyledAttributes(id, intArrayOf(dev.peanuts.app.R.attr.pnBg, dev.peanuts.app.R.attr.pnText, dev.peanuts.app.R.attr.pnAccent))
-            assertEquals(listOf(pal.bg, pal.text, pal.accent).map { it.toArgb() }, (0..2).map { a.getColor(it, 0) }); a.recycle()
+            assertEquals(listOf(pal.bg, pal.text, pal.accentText).map { it.toArgb() }, (0..2).map { a.getColor(it, 0) }); a.recycle()
         }
         p.edit().clear().commit(); assertTrue(SkewerLook.accentName(activity) == "Amber")
     }

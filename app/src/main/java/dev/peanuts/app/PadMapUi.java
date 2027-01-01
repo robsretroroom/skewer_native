@@ -238,6 +238,12 @@ final class PadMapUi {
         }
 
         /** One Switch button: its sign, what it is, and the controller button that presses it, yellow-edged when it is not the default */
+        /** A phone held upright with large letters: "Stick press" has no room beside its key */
+        private boolean narrow(Context c) {
+            android.content.res.Configuration f = c.getResources().getConfiguration();
+            return f.fontScale > 1.1f && f.screenWidthDp < f.screenHeightDp && f.screenWidthDp < 480;
+        }
+
         private final class Cell extends LinearLayout {
             private final int sw;
             private final TextView from, to;
@@ -259,7 +265,7 @@ final class PadMapUi {
                 from.setBackground(edge(0xFF4A4B50, stick ? 0xFF8E9196 : 0));
                 addView(from, new LayoutParams(LayoutParams.WRAP_CONTENT, Look.dp(c, 24)));
                 TextView what = new TextView(c);
-                what.setText(stick ? "Stick press" : letter ? "" : "D-pad");
+                what.setText(stick ? narrow(c) ? "Stick" : "Stick press" : letter ? "" : "D-pad");
                 what.setTextSize(12);
                 what.setSingleLine(true);
                 what.setTextColor(Look.QUIET);

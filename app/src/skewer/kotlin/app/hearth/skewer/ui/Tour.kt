@@ -89,6 +89,8 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
         // it never covers what it marks: where it has no room over the item, under it or beside it, it gets narrower and stands beside it
         var slim by remember(at) { mutableStateOf(false) }
         var high by remember { mutableStateOf(230.dp) }
+        // and where large letters alone take the last room, its letters are the usual ones, as in "About this setting"
+        var usual by remember(at) { mutableStateOf(false) }
         val floor = maxHeight - (if (hinted()) FireSpec.BAR else FireTouchSpec.HEIGHT)
         val (before, behind) = if (spot == null) 0.dp to 0.dp else spot.left - gap - 8.dp to maxWidth - 8.dp - spot.right - gap
         val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp, if (slim) maxOf(before, behind) else maxWidth)
@@ -115,7 +117,8 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
             high = with(d) { it.size.height.toDp() }; tourCard = it.boundsInRoot()
             if (!slim && spot != null && maxOf(before, behind) >= 280.dp) slim = if (s.clear) over + high + apart + (spot.bottom - spot.top) > floor
                 else tourCard.overlaps(target!!) && spot.top - gap - high < strip + 8.dp && spot.bottom + gap + high > room
-        }) {
+            else if (!usual && !slim && !s.clear && spot != null && d.fontScale > 1f && tourCard.overlaps(target!!) && spot.top - gap - high < strip + 8.dp && spot.bottom + gap + high > room) usual = true
+        }) { androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides if (usual) androidx.compose.ui.unit.Density(d.density, 1f) else d) {
             FireTourCard(s.title, s.text, at, steps.size, pal, Modifier.widthIn(max = w)) {
                 TourButtons(Modifier.weight(1f)) {
                     if (back != null) Press(back, sound = null) { f -> FireButton("Back", pal, f, style = FireButtonStyle.Quiet, animate = anim) }
@@ -123,7 +126,7 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
                     Press(next, focus = first) { f -> FireButton(s.next, pal, f, style = FireButtonStyle.Primary, animate = anim) }
                 }
             }
-        }
+        } }
         // the lit item stands in the bar itself (Builds): its room stays free, and the kit's bar drops "B Back" first, which the card's own button says too
         val inBar = if (spot != null && spot.top >= maxHeight - FireSpec.BAR - 1.dp) (spot.right - side()).coerceAtLeast(0.dp) else 0.dp
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {

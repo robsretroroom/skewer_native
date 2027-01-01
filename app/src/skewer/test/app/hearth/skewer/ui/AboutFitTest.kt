@@ -63,26 +63,31 @@ class LongNameTest : Shots() {
     @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun upright() = see("up", 540, 1170)
 }
 
-/** The tour over Showcase on a square screen: the card is on the screen, and what it marks is not under it. */
+/** The tour over List and Showcase, as [TourFormsTest] has it over Grid: the card is on the screen, marks the game and doesn't cover it. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w480dp-h480dp-notlong-port-hdpi")
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class TourShowcaseTest : Shots() {
-    @Test fun card() {
-        keysOnly(); app.hearth.skewer.SkewerLook.controller(activity, app.hearth.skewer.firelight.FireControllerMode.On.ordinal); FireUsed.set(true)
-        val over = ArrayList<String>()
-        for (view in listOf(1, 2)) for (letters in listOf(1f, 1.3f)) { RuntimeEnvironment.setFontScale(letters); try {
+    private fun see(form: String, w: Int, h: Int) {
+        keysOnly(); val over = ArrayList<String>()
+        for (pad in listOf(true, false)) for (view in listOf(1, 2)) for (letters in listOf(1f, 1.3f)) { RuntimeEnvironment.setFontScale(letters); try {
+            app.hearth.skewer.SkewerLook.controller(activity, (if (pad) app.hearth.skewer.firelight.FireControllerMode.On else app.hearth.skewer.firelight.FireControllerMode.Off).ordinal); FireUsed.set(pad)
             app.hearth.skewer.SkewerLook.view(activity, view); fill(); tourSpots.clear(); tourParts.clear()
-            shot((if (letters > 1f) "letters-" else "") + "tour-square-view$view", w = 720, h = 720, before = { SkewerTour.at = 2; SkewerTour.on = true }, look = { v ->
-                val one = 1.5f * app.hearth.skewer.SkewerScale.of(activity); val count = Room.texts(v).first { it.startsWith("3 OF ") }; val a = Room.box(v, count)!!; val b = Room.box(v, "Next", v.height - 56 * one)!!
-                val card = android.graphics.RectF(a.left - 22 * one, a.top - 22 * one, b.right + 22 * one, b.bottom + 22 * one)
-                assertTrue("view $view, letters $letters: $card", card.left >= 0 && card.top >= 0 && card.right <= 721 && card.bottom <= 720)
-                val t = tourSpots["game"]; println("STATE tour view $view letters $letters card $card marks $t")
-                if (t != null && card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1) over += "view $view, letters $letters: $card over $t"
-                assertEquals(emptyList<String>(), listOf("One game", "Next", "Back").filter { it in Room.cut(v) })
+            val what = "$form, ${if (pad) "controller" else "touch"}, view $view, letters $letters"
+            shot((if (letters > 1f) "letters-" else "") + "tour-$form-view$view", w = w, h = h, keep = pad, before = { SkewerTour.at = 2; SkewerTour.on = true }, look = { v ->
+                val card = tourCard; val t = tourSpots["game"]; println("STATE tour $what card $card marks $t")
+                if (t == null) over += "$what: nothing is marked"
+                else if (card.left < 0 || card.top < 0 || card.right > w + 1 || card.bottom > h) over += "$what: $card of $w x $h"
+                else if (card.left < t.right - 1 && card.right > t.left + 1 && card.top < t.bottom - 1 && card.bottom > t.top + 1) over += "$what: $card over $t"
+                assertEquals(what, emptyList<String>(), listOf("One game", "Next", "Back", "Skip tour").filter { it in Room.cut(v) })
             }) { HomeScreen(home) {} }
         } finally { SkewerTour.on = false; RuntimeEnvironment.setFontScale(1f) } }
         FireUsed.set(false); app.hearth.skewer.SkewerLook.prefs(activity).edit().clear().commit()
         assertEquals(emptyList<String>(), over)
     }
+    @Test fun wide() = see("wide", 1245, 700)
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun classic() = see("43", 960, 720)
+    @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun square() = see("square", 720, 720)
+    @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun sideways() = see("low", 1170, 540)
+    @Test @Config(qualifiers = "w360dp-h780dp-port-hdpi") fun upright() = see("up", 540, 1170)
 }

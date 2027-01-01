@@ -282,6 +282,7 @@ public final class PlayTogether {
             details.startButton = p.button(p.keys, "A", LocalText.START_AND_JOIN, PUi.Kind.PRIMARY, Feel.heavy(v -> details.pick()));
             y[0] = p.button(p.keys, "Y", LocalText.CODE_SHORT, PUi.Kind.TONAL, Feel.button(v -> details.code(!details.coding)));
             details.code = code;
+            details.codeButton = y[0];
             details.tip = tip;
             details.list = list[0];
             details.code(true);
@@ -310,7 +311,7 @@ public final class PlayTogether {
         final Game g;
         final LinearLayout box;
         View code, tip, list;
-        PUi.Action startButton;
+        PUi.Action startButton, codeButton;
         boolean coding;
         RoomsView.Room shown;
 
@@ -322,6 +323,7 @@ public final class PlayTogether {
             code.setVisibility(coding ? View.VISIBLE : View.GONE);
             tip.setVisibility(coding ? View.VISIBLE : View.GONE);
             startButton.setVisibility(coding ? View.GONE : View.VISIBLE);
+            if (codeButton != null) codeButton.setVisibility(shown == null ? View.GONE : View.VISIBLE);   // Skewer: without a room the code is all there is, and the button would do nothing
         }
 
         void show(RoomsView.Room r) {

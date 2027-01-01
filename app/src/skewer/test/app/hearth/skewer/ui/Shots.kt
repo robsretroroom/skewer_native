@@ -44,7 +44,7 @@ abstract class Shots {
     @org.junit.Before fun solid() { FireStill.test = FireTestStill(null) }
     private var screen: org.robolectric.android.controller.ActivityController<Activity>? = null
     /** The screen a test opened is closed again: what it still runs makes the next test slower. */
-    @org.junit.After fun shut() { FireStill.test = null; screen?.let { c -> runCatching { c.pause().stop().destroy() } }; screen = null }
+    @org.junit.After fun shut() { FireStill.test = null; app.hearth.skewer.firelight.FireAboutFit.cut = null; screen?.let { c -> runCatching { c.pause().stop().destroy() } }; screen = null }
     internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().also { screen = it }.get().also { android.provider.Settings.System.putString(it.contentResolver, android.provider.Settings.System.TIME_12_24, "24") } }
 
     protected fun print(name: String, v: View, w: Int, h: Int) {
@@ -67,6 +67,10 @@ abstract class Shots {
 
     protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, keep: Boolean = true, look: (View) -> Unit = {}, content: @Composable () -> Unit) {
         keysOnly()
+        // no text of "About this setting" is cut in any picture; a test of its own may listen instead
+        val cut = LinkedHashSet<String>(); val fits = app.hearth.skewer.firelight.FireAboutFit
+        val mine = if (fits.cut == null) { title: String, text: String -> cut += "$title: $text" } else null
+        if (mine != null) fits.cut = mine
         val o = SplashOwner()
         val v = ComposeView(activity)
         v.setViewTreeLifecycleOwner(o)
@@ -87,6 +91,7 @@ abstract class Shots {
         look(v)   // [keep]: false where a test only looks at what was drawn
         org.junit.Assert.assertEquals("every hint takes a finger", emptySet<String>(), mute.toSet().also { mute.clear() })
         running.cancel(); recomposer.cancel()
+        if (mine != null) { fits.cut = null; org.junit.Assert.assertEquals("$name: cut in About this setting", emptySet<String>(), cut) }
         activity.setContentView(View(activity))
         o.end()
     }

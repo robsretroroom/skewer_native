@@ -85,7 +85,7 @@ class KitAlphaTest : Shots() {
         for (m in listOf(FireMode.Dark, FireMode.Light, FireMode.Amoled)) for (t in FireTheme.entries) {
             jumpTo = t.word
             shot("theme-${m.name.lowercase()}-${t.name.lowercase()}", m, look = { v ->
-                val said = Room.texts(v)
+                val said = Room.texts(v); println("STATE theme $m ${t.word}: ${RowsState.where()}")
                 assertEquals("$m, ${t.word}", t.word, RowsState.focused)
                 assertTrue("$m, ${t.word}: $said", "PREVIEW \u00B7 ${t.word.uppercase()}" in said && t.about in said && "ABOUT THIS SETTING" !in said)
                 assertTrue("$m: ${t.sub} in $said", t.sub in said)   // the list scrolls: only the row with the focus is surely there
@@ -102,6 +102,19 @@ class KitAlphaTest : Shots() {
         // Hearth sets it: one locked row, and the panel says so
         SkewerLook.prefs(activity).edit().putBoolean("follow_hearth", true).putString("hearth_mode", "dark").putString("hearth_accent", "Blue").commit(); jumpTo = "Look"
         shot("theme-hearth", keep = false, look = { v -> val said = Room.texts(v); assertTrue("$said", "ABOUT THIS SETTING" in said && "Set in Hearth" in said && said.none { it.startsWith("PREVIEW") }) }) { RowsPage(r.page("look", r.matched)) {} }
+    }
+
+    /** The way a player gets there: down from the first row, and back up. Every row stays in sight, and the panel follows. */
+    @Test fun down() {
+        val r = Rows(activity); jumpTo = "Light"
+        shot("theme-down", keep = false, look = { v ->
+            fun press(code: Int) { v.dispatchKeyEvent(android.view.KeyEvent(0, code)); v.dispatchKeyEvent(android.view.KeyEvent(1, code)); settle(300); repeat(2) { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888))); settle(100) } }
+            fun here(t: FireTheme) { println("STATE down ${t.word}: ${RowsState.where()}"); val said = Room.texts(v); assertEquals(t.word, RowsState.focused); assertTrue("${t.word}: $said", t.sub in said && "PREVIEW \u00B7 ${t.word.uppercase()}" in said && t.about in said) }
+            val all = r.look.mapNotNull { x -> FireTheme.entries.firstOrNull { it.word == x.title } }
+            here(all[0]); for (t in all.drop(1)) { press(20); here(t) }
+            press(20); assertTrue("the next row: ${Room.texts(v)}", "ABOUT THIS SETTING" in Room.texts(v) && Room.texts(v).none { it.startsWith("PREVIEW") })
+            press(19); here(all.last())
+        }) { RowsPage(r.page("look", r.look)) {} }
     }
 
     // ---- The lines of the settings that several apps have ----

@@ -248,7 +248,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
     "look" to listOf(
         G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }), *FireTheme.entries.map { x -> R(x.word, sub = t(x.sub)) }.toTypedArray(),
             R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."),
-            R(BLUR_ROW, sub = t("Behind Showcase and the game's page"), value = { it.line.removePrefix("As in Hearth. ") }, about = "How soft the cover behind Showcase and behind a game's page held upright is. At 0 it is sharp.")),
+            R(BLUR_ROW, sub = t("Behind Showcase and game pages"), value = { it.line.removePrefix("As in Hearth. ") }, about = "How soft the cover behind Showcase and behind a game's page held upright is. At 0 it is sharp.")),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
         G("Sound and feel", R(FireSettingWords.SOUNDS, sub = t(FireSettingWords.SOUNDS_SUB), about = "Small sounds for the controller, and the splash's."), R(FireSettingWords.VOLUME, value = { it.line.removePrefix("As in Hearth. ") }, sub = t(FireSettingWords.VOLUME_SUB)), R("Haptics", FireSettingWords.VIBRATION, t(FireSettingWords.VIBRATION_SUB_GAMES), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":").substringBefore(". ") }),
             R(FireSettingWords.ANIMATIONS, sub = t(FireSettingWords.ANIMATIONS_SUB))),
@@ -305,7 +305,7 @@ internal val AREAS: Map<String, List<G>> = mapOf(
         G("Your save", R("Back up saves", "Back up the save", { it.line }), R("Restore saves", "Bring one back", t("The save of now is backed up first")), R("Import save", "Import a save", t("From a folder or a zip")), R("Copy to another user", "Copy to another player", t(null)), R("Delete save data", "Delete the save\u2026", t("Backed up first"))),
     ),
     "build" to listOf(
-        G(NOW, R("*found"), R("Building"), R("Queued*"), R("The last build*"), R("The companion did not*"), R("Keys *", "Keys and firmware first", { it.line }), R("Firmware *", "Firmware first", { it.line })),
+        G(NOW, R("*found"), R("Building"), R("Queued*"), R("The last build*"), R("The companion did not*"), R("Keys *", "Keys and firmware first", { it.line }, about = "They never leave this device."), R("Firmware *", "Firmware first", { it.line })),
         G("Goes into the build",
             R("Update", sub = { it.parts().drop(1).joinToString(" \u00B7 ").replace("The newest found", "The newest one found").ifEmpty { if (it.parts().firstOrNull() == "None found") "Or pick a file" else null } }, value = { it.parts().firstOrNull() }, about = "The newest one found goes in by itself. Choose another one, or none. In a built game it changes when you build again."),
             R("DLC", sub = { it.parts().drop(1).joinToString(" \u00B7 ").ifEmpty { if (it.parts().firstOrNull() == "None found") "Or pick a file" else null } }, value = { it.parts().firstOrNull() }, about = "Which of the DLC found go in. In a built game they change when you build again."),
