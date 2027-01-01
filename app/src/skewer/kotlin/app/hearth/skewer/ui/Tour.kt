@@ -94,7 +94,9 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
         val w = minOf(FireTourSpec.CARD_WIDTH, maxWidth - 32.dp, if (slim) maxOf(before, behind) else maxWidth)
         val over = 4.dp; val apart = 14.dp   // the same closer, where every dp counts
         SideEffect {
-            val to = if (!s.clear || slim || spot == null) 0.dp else (tourPush + over + high + apart - spot.top).coerceAtLeast(0.dp)
+            val to = if (!s.clear || spot == null) 0.dp
+            else if (slim) (floor - 2.dp - (spot.bottom - tourPush)).coerceIn(-FireSpec.EDGE, 0.dp)   // beside it: only up, as far as its lower edge needs
+            else (tourPush + over + high + apart - spot.top).coerceAtLeast(0.dp)
             if (to - tourPush > 0.5.dp || tourPush - to > 0.5.dp) tourPush = to
         }
         DisposableEffect(Unit) { onDispose { tourPush = 0.dp } }

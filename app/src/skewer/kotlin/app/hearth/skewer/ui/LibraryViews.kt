@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -171,6 +172,7 @@ private val WIDTHS = listOf(96, 112, 128, 156, 190, 230)
 @Composable
 internal fun ColumnScope.CoverGrid(list: List<HomeGame>, grid: LazyGridState, header: (@Composable () -> Unit)?, spot: (String) -> FocusRequester, on: (HomeGame) -> Unit, tap: (HomeGame) -> Unit, options: (HomeGame) -> Unit) {
     val c = LocalContext.current
+    val square = !upright() && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600   // there the tour needs to know the whole cover, also what the lower edge hides
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val gap = if (upright()) 16.dp else FireSpec.GAP
         val small = maxWidth < 420.dp
@@ -198,7 +200,7 @@ internal fun ColumnScope.CoverGrid(list: List<HomeGame>, grid: LazyGridState, he
             if (header != null) item(key = "@cards", span = { GridItemSpan(maxLineSpan) }) { header() }
             items(list, key = { it.id }) { g ->
                 Press(
-                    { tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot(); if (g === list.first()) tourSpots["game"] = it.boundsInRoot() },
+                    { tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot(); if (g === list.first()) tourSpots["game"] = if (square) androidx.compose.ui.geometry.Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) else it.boundsInRoot() },
                     onHold = { options(g) }, onFocus = { on(g) }, focus = spot(g.id),
                 ) { f -> Cover(g, f) }
             }
