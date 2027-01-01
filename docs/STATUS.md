@@ -22,6 +22,9 @@ Nothing yet.
   - He is almost unlit on the loading screens, handheld and docked. Ruled out: his lamp's shadow map, missing textures, skipped draws, `DM_VK_ZSHARE`,
     `DM_VK_TBUF_STATIC`, `DM_VK_PSO_ASYNC`, waits on unfenced syncs. A frame capture would show more.
   - Its newest kit asks for `movies.eos-last-time` (Peanuts #1311), which comes with 0.3.0.
+- **Large letters on a square screen** (rc16, seen only in test pictures): a few words still end in "…": lines of the game page's rows, the small cards beside Continue, and
+  "Overnight" in the bar of Builds.
+- **Windows over a game** that Skewer draws with Android's views (`SkewerWindow`) show no hints, also not with one button (rc16).
 - **The dark moment at a start from Hearth** (rc12 only covers a start from Roost): the picture goes dark to about 75 % for less than a tenth of a second.
   - Paul's "hold" by `makeCustomAnimation` stays out: the game's screen lives in a task of its own, and between two tasks Android 14 and 15 leave out an app's
     own animations (`DefaultTransitionHandler.loadAnimation`: `ANIM_CUSTOM` only when it is no task) and play their slide. That would break his condition.
