@@ -29,10 +29,9 @@ After the big check of all seven apps (Paul, 1 January). Words and pictures stan
 The words in the pictures are meant exactly, the sizes come from the kit.
 
 - **1, "Starting"** (waits for kit 44): a name in two lines is centered, with 24 free at each side. Skewer does the same in its own `HandWords` (`Starting.kt`).
-- **2, the accent on Light** (waits for kit 44): the kit gets one function that darkens an app's own accent; Skewer calls it once in place of its 22 % (`SkewerLook.palOf`). An accent that comes from
-  Hearth is darkened already and is used as it is, with Match Hearth and at a start from Hearth or Roost. Look out: with Match Hearth, Skewer keeps only the accent's name (`hearth_accent`) and takes
-  the color from its own list, where it isn't darkened. Suggested, Paul is asked: keep Hearth's color itself (`accentBase`)
-  beside Hearth's other answers, not in the backup. Otherwise the accent gets too bright there.
+- **2, the accent on Light** (waits for kit 44): the kit gets one function that darkens an accent, in place of Skewer's 22 % (`SkewerLook.palOf`). A color from Skewer's own list always goes through it,
+  once, also with Match Hearth, where Hearth's accent is taken by its name. A color that comes along itself, at a start from Hearth or Roost, is used as it is, never darkened.
+  Hearth's color isn't stored. A test for both, and one that all twelve accents on Light are the same as Hearth's.
 - **12, questions over a game:** 10 between buttons that stand below each other. The order and the focus stay.
 - **12b, "Button mapping":** the handheld drawn as in Ember (`HandheldPicture`), also over a game and with a separate controller. On 4:3, square and upright no picture, so the eight rows have room (`PadMapUi.java`).
 - **19, second lines of shared settings** (waits for kit 44): one line for each, from the kit, also "Animations" ("The splash and everything that moves"), "Button layout" and "Letter on the button".
