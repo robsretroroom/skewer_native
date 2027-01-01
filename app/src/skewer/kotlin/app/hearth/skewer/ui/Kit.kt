@@ -465,6 +465,6 @@ internal fun OneThatFits(words: List<String>, style: androidx.compose.ui.text.Te
     androidx.compose.foundation.layout.BoxWithConstraints {
         val room = constraints.maxWidth
         val said = remember(words, room, style) { words.firstOrNull { measure.measure(it, style, softWrap = false, maxLines = 1).size.width <= room } ?: words.last() }
-        BasicText(said, style = style, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        androidx.compose.foundation.text.BasicText(said, style = style, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
