@@ -1,19 +1,19 @@
-- **Menus:** Start and X are short now, and every row has an icon. All else is on the game's page or in Settings.
-- **Brightness:** a slider in the quick menu, under Display. It counts only while the game runs.
-- **Settings** open on the page you used last, and "Players and saves" is now called "Saves".
+- **Values** open a small window of their own. You see or hear each step at once, and Cancel brings the old value back.
+- **Background blur** is new in Look and sound. While Match Hearth is on, Hearth sets it.
+- **Access** is new in System: files, alarms and notifications, and whether Android allows them.
 
-A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit 42. Expect rough edges. It installs over 0.3.0-rc14 and keeps your games, builds, saves and settings.
+A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit 43. Expect rough edges. It installs over 0.3.0-rc15 and keeps your games, builds, saves and settings.
 
 ## Changed
-- On a game's page, X shows only what has no button there. Held upright it shows everything.
-- "Look for new games" is the one name for it, no longer "Rescan".
-- In the quick menu, "Screenshot" and "Go back to a save" are only on the first tab.
-- Closing: "Press B again to close Skewer" after B, "Go back again to close Skewer" after Android's back. Any other press takes the message away.
-- Tours: Start only skips the tour.
-- Setup: clearer words for "Confirm button", and even spaces between the cards.
-- L1 and R1, and L2 and R2, can each be tapped in the hints at the bottom.
-- The search has more room on a square screen.
-- "Check this device": the list no longer moves by itself when the results come in.
+- Without access to your files, the library says so and brings you to Android's page. Every empty page has a picture and a sentence now.
+- Messages all look alike, say what to do, and no longer show raw errors. The one before a restart comes after it.
+- Updates: a press while one loads only says how far it is. After you allow "Install apps", it goes on by itself.
+- Your settings are backed up before every update, also with "Weekly backup" off. Without a Hearth folder, Skewer asks first.
+- By finger: the quick menu can be pulled shut by its handle, and "Go back to a save" has a back arrow.
+- L1, R1 and the tabs lead to the first row of a page.
+- The star and "Last played" stand on every cover.
+- The setup's first step has Hearth's rows in one box. "Only while charging" is only in Settings now.
+- 4:3 and square screens: Builds, a game's page, the search and "Go back to a save" have more room.
 
 ## Known
 - From Hearth the picture can still go dark for a moment when a game starts.

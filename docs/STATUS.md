@@ -1,16 +1,17 @@
 # Skewer: where things stand
 
-31 December 2026. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
+1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc15**, a pre-release, tag `v0.3.0-rc15`, kit 42 (`cbb11ad`). Before it: rc14, commit `4b7bc608b`, kit 41 (`d5612c8`). Based on Peanuts Native 0.2.3.
+**Newest test version: 0.3.0-rc15**, a pre-release, tag `v0.3.0-rc15`, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
+**0.3.0-rc16 with kit 43** (`e81ab4d`) is built and tested on `skewer-trial`, not released: it touches the backup before an update, so it waits for Paul's word.
+It is his answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: the guide chat checks rc16 against it.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
 
 It starts when Paul says "start".
 
-- **The last two windows with buttons that aren't quiet** (Paul said yes to the mockup, 31 December): "Clear the list?" in the finished builds, both buttons (`Ask` in
-  `BuildScreen.kt`), and "Close" in "About Skewer" (`AboutScreen.kt`), seen only by touch. `FireButtonStyle.Quiet`, nothing else changes. All other windows have it already.
+Nothing yet.
 
 ## Open faults
 
@@ -29,6 +30,10 @@ It starts when Paul says "start".
 
 ## Only Paul can try
 
+- The quick menu's handle in a real game: pull it or flick it, and it closes (rc16).
+- "Background blur" with Hearth on the device: Hearth's value counts while Match Hearth is on (rc16).
+- An update from rc16 on: "Install apps" turned off first, then allowed in Android, and it goes on by itself; no Hearth folder, and Skewer asks (rc16).
+- Access in System: files, alarms and notifications after a "no" in Android (rc16).
 - Brightness in the quick menu, tab Display, in a real game: it changes at once, also on a second screen that matches it, and Android's own is back after the game (rc15).
 - Closing with B and with Android's back, also while a build runs: the build goes on. "Go back to a save" on the quick menu's first tab, in a real game (rc15).
 - The tour and the setup with the G2's controller: no "Skip tour" on the cards, Start skips it, "Confirm button" is a card (rc14).
@@ -50,6 +55,12 @@ It starts when Paul says "start".
   game's page sideways only what has no button there, held upright everything. An action leaves a menu only if it has another place in every form (`ReachTest`).
 - **Settings** open on the card of the page open last, after a new start on the first one. Nothing of it is saved.
 - **Closing** never stops a build, a copy or a game. The words follow the press itself: B, or Android's back.
+- **Questions (rc16):** the button that deletes, clears or restores has the accent, the focus is on Cancel. A lone "OK" or "Close" is quiet. Only "Stop" is red.
+- **Values (rc16):** every slider opens the window for a value; only Touch controls and the Mii editor keep theirs in the row.
+- **Background blur (rc16):** 0 to 30, 12 at first, Hearth's while Match Hearth is on. It is in the backup, as every setting; an older backup without it gives 12.
+- **Backup before an update (rc16):** also with "Weekly backup" off; without a Hearth folder Skewer asks, with the focus on "Not now".
+- **Corners of a cover (rc16):** 14 on Continue, 8 in Builds.
+- **The rows of a game's page** stay 50 high: six rows of 54 don't fit in 16:9 without scrolling.
 - **Brightness** is only the game's window: no permission, nothing saved, gone with the game.
 - **Tour on a square screen:** the card "One game" is as wide as every card, with its whole text, and lies over the cover's upper part. The game's name stays in sight.
 - **In a game** only Android's Back opens the quick menu; Select stays the game's minus and only closes it. The player can set a button of his own.
@@ -70,6 +81,7 @@ It starts when Paul says "start".
 - **Saves folder:** Hearth/Saves/Skewer is only suggested; nothing is set or made before a yes, and nothing beside it is touched.
 - **Second screen:** its settings are in Settings, not on that screen. Online play by account isn't built, and there is no row for it.
 - **Words:** American, except "Accent colour". The questions and answers in `skewer_answers.txt` are ours; Paul read them.
+- **Setup (rc16):** "Only while charging" is only in Settings. The tour's first card says "Next".
 - **Setup:** windows over it show no hints, and its buttons stay dimmed behind them. The last step's button always has the accent, "Skip" never.
 - **"What changed"** stays a page with the list of versions, with the hints of a page.
 - The splash sounds are final. The setup can be passed at every step.
