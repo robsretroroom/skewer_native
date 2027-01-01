@@ -88,7 +88,7 @@ class KitAlphaTest : Shots() {
                 val said = Room.texts(v)
                 assertEquals("$m, ${t.word}", t.word, RowsState.focused)
                 assertTrue("$m, ${t.word}: $said", "PREVIEW \u00B7 ${t.word.uppercase()}" in said && t.about in said && "ABOUT THIS SETTING" !in said)
-                for (x in FireTheme.entries) assertTrue("$m: ${x.sub} in $said", x.sub in said)
+                assertTrue("$m: ${t.sub} in $said", t.sub in said)   // the list scrolls: only the row with the focus is surely there
                 assertEquals("$m, ${t.word}: cut", emptyList<String>(), Room.cut(v))
             }) { RowsPage(r.page("look", r.look)) {} }
         }

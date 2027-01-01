@@ -195,6 +195,7 @@ final class SessionCard {
         int[] most = new int[buttons.length];
         int row = 0;
         for (int i = 0; i < buttons.length; i++) {
+            buttons[i].setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, tall));   // a measured text that changes asks for them
             for (String s : WORDS[i]) { buttons[i].setText(s); buttons[i].measure(any, any); most[i] = Math.max(most[i], buttons[i].getMeasuredWidth()); }
             buttons[i].setText(WORDS[i][0]);
             row += most[i] + (i > 0 ? gap : 0);

@@ -46,12 +46,12 @@ class JoinRoomTest : Shots() {
                 field(rooms, "names").set(rooms, mapOf(ours to "Lanternfall", other to "Copper Tides")); field(rooms, "built").set(rooms, setOf(ours))
                 val found = listOf(RoomBrowser.Found("a", "192.0.2.10", txt(ours, "Mara", 2, 4, "1.2.1"), 0, 0), RoomBrowser.Found("b", "192.0.2.11", txt(ours, "Jonathan from upstairs", 1, 4, "1.1.0"), 0, 0), RoomBrowser.Found("c", "192.0.2.12", txt(other, "Ida", 1, 2, "2.0"), 0, 0))
                 field(rooms, "rooms").set(rooms, found); render.invoke(rooms); val scrolls = lay()
+                if (letters == 1f || !light) print((if (letters > 1f) "letters-" else "") + "join-$form" + if (light) "-light" else "", v, w, h)
                 fun words() = all(v).filterIsInstance<TextView>().filter { up(it) && it.text.isNotEmpty() }
                 fun whole() { for (t in words()) { val l = t.layout ?: continue; val cut = (0 until l.lineCount).any { l.getEllipsisCount(it) > 0 }; assertTrue("$what: \"${t.text}\" is cut", !cut || "upstairs" in t.text) ; if (t !is android.widget.EditText) assertTrue("$what: \"${t.text}\" has no room, ${t.height} for ${l.height}", l.height + t.paddingTop + t.paddingBottom <= t.height + 1) } }
                 assertTrue("$what: ${words().map { it.text }}", words().any { it.text.toString() == LocalText.LOOKING }); whole()
                 assertEquals("$what: a spinner", emptyList<View>(), all(list).filter { it is ProgressBar })
                 val before = words().map { it.text.toString() }
-                if (letters == 1f || !light) print((if (letters > 1f) "letters-" else "") + "join-$form" + if (light) "-light" else "", v, w, h)
                 val room = rooms.javaClass.getDeclaredMethod("find", String::class.java, Int::class.javaPrimitiveType).apply { isAccessible = true }.invoke(rooms, "192.0.2.10", 47600) as RoomsView.Room
                 RoomsView.checking(list, room); val after = lay(); whole()
                 assertEquals("$what: one row says so", 1, words().count { it.text.toString() == LocalText.CHECKING }); assertTrue("$what: it begins to scroll, $scrolls then $after", after <= scrolls)

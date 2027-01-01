@@ -135,7 +135,7 @@ final class PadMapUi {
                 list.addView(col, l);
             }
             LinearLayout.LayoutParams ll = side ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (side) ll.leftMargin = Look.dp(a, 16); else ll.topMargin = Look.dp(a, 12);
+            if (side) ll.leftMargin = Look.dp(a, 16); else ll.topMargin = Look.dp(a, 8);
             both.addView(list, ll);
             refresh();
             say(null, false);
@@ -154,7 +154,7 @@ final class PadMapUi {
         private int rowHigh(android.util.DisplayMetrics dm) {
             float one = Look.dp(a, 100) / 100f, text = a.getResources().getConfiguration().fontScale;
             float rest = dm.heightPixels / one - 32 - (50 + 27 * text) - (12 + 20 * text) - 7 * 4 - 8 - 62 - 32;   // the window's edge, its title, the line below it, between the rows, the buttons and the hints
-            return Math.max(33, Math.min(40, (int) (rest / 8)));
+            return Math.max(31, Math.min(40, (int) (rest / 8)));
         }
 
         /** Every key while the editor shows: the drawing lights it, and while a press is awaited it is the answer */

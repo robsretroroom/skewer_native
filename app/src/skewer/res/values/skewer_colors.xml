@@ -436,10 +436,10 @@
         <item name="pnOnPrimary">#FFF5F4F2</item>
         <item name="pnText">#FF1F1F1F</item>
         <item name="pnText2">#FF5E5D5A</item>
-        <item name="pnAccent">#FFB4510A</item>
+        <item name="pnAccent">#FFAA4C09</item>
         <item name="pnLeaf">#FFB4510A</item>
         <item name="pnOnLeaf">#FFFFFFFF</item>
-        <item name="pnDanger">#FFB4510A</item>
+        <item name="pnDanger">#FFAA4C09</item>
         <item name="pnDangerTint">#FFE0DED7</item>
         <item name="pnWarnTint">#FFE0DED7</item>
     </style>

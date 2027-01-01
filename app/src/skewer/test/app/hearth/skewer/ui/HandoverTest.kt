@@ -16,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class HandoverTest {
-    @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
+    // without QuickClock: with it the second test here waits for ever for what the first one's threads still have to bring, and four tests are quick anyway
     /** In place of Peanuts', which looks for a real game first. */
     class FrontendLaunch : android.app.Activity()
     private val hearth get() = Intent().putExtra("title", "Moonlit Harbor").putExtra("hearthMode", "dark").putExtra("hearthAccentBase", "#FFFFB454").putExtra("hearthVolume", "60")
