@@ -2,7 +2,7 @@
 
 1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc16**, a pre-release, tag `v0.3.0-rc16`, kit 43 (`e81ab4d`). Before it: rc15, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
+**Newest test version: 0.3.0-rc16**, a pre-release, tag `v0.3.0-rc16`, commit `e6dda7dd8`, version code 299916, kit 43 (`e81ab4d`). Before it: rc15, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
 It is Paul's answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: the guide chat checks rc16 against it.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
@@ -10,7 +10,13 @@ It is Paul's answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: th
 
 It starts when Paul says "start".
 
-Nothing yet.
+- **With kit 44** (planned, not built; wait for Paul's message): the Start menu and the menu on X get the same blurred glass, 82 % solid. Fully solid on AMOLED and over a game.
+  Paul sees it in Light before any app gets it. The details stand in `docs/STATUS.md` of `firelight_kit`.
+
+Found by the guide chat when it checked rc16. Paul hasn't decided yet whether they come into the next version:
+
+- "This session's" card over a game: its buttons fit on a square screen and on a phone held upright (the fault is below).
+- A test that the tour's cards don't cover what they mark while the library stands in Showcase, on a square screen. Today's tour tests don't cover that.
 
 ## Open faults
 
@@ -22,7 +28,7 @@ Nothing yet.
     `DM_VK_TBUF_STATIC`, `DM_VK_PSO_ASYNC`, waits on unfenced syncs. A frame capture would show more.
   - Its newest kit asks for `movies.eos-last-time` (Peanuts #1311), which comes with 0.3.0.
 - **Large letters on a square screen** (rc16, seen only in test pictures): a few words still end in "…": lines of the game page's rows and the small cards beside Continue. Paul leaves that as it is for now.
-- **"This session's" card over a game** on a square screen and a phone held upright: its buttons are wider than the screen, as in Peanuts.
+- **"This session's" card over a game** on a square screen and a phone held upright: its buttons are wider than the screen, as in Peanuts (`ingame/SessionCard.java`).
 - **The dark moment at a start from Hearth** (rc12 only covers a start from Roost): the picture goes dark to about 75 % for less than a tenth of a second.
   - Paul's "hold" by `makeCustomAnimation` stays out: the game's screen lives in a task of its own, and between two tasks Android 14 and 15 leave out an app's
     own animations (`DefaultTransitionHandler.loadAnimation`: `ANIM_CUSTOM` only when it is no task) and play their slide. That would break his condition.
