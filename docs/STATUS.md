@@ -3,7 +3,7 @@
 1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
 **Newest test version: 0.3.0-rc16**, a pre-release, tag `v0.3.0-rc16`, commit `e6dda7dd8`, version code 299916, kit 43 (`e81ab4d`). Before it: rc15, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
-It is Paul's answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: the guide chat checks rc16 against it.
+The guide chat has checked rc16 and found nothing to correct. [GUIDE-CHECK.md](GUIDE-CHECK.md) is the report on rc15, which rc16 answers; it stays until the guide chat's big check of all seven apps is done.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
@@ -11,7 +11,7 @@ It is Paul's answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: th
 It starts when Paul says "start".
 
 - **With kit 44** (planned, not built; wait for Paul's message): the Start menu and the menu on X get the same blurred glass, 82 % solid. Fully solid on AMOLED and over a game.
-  Paul sees it in Light before any app gets it. The details stand in `docs/STATUS.md` of `firelight_kit`.
+  Paul sees it in Light before any app gets it. And a tap on a row that Hearth locks says "Hearth sets this". The details stand in `docs/STATUS.md` of `firelight_kit`.
 - **The session card over a game** ("This session", `SessionCard.open`): on a square screen and a phone held upright its buttons are wider than the screen. To be fixed, also if Peanuts has it too.
   1. The switch "Show my device" and "Close", "Save picture" and "Share" stand in one row, only as wide as the card. Where they fit in one row, everything stays exactly as it is.
   2. Where they don't fit: the switch gets a line of its own under the card, the three buttons one row below it, in the same order. If even those don't fit, they stand under each other.
@@ -23,8 +23,7 @@ It starts when Paul says "start".
      with large letters and with the longest words. The test has to fail with the code of rc16.
   7. New pictures of the card: 16:9, 4:3, square, a phone upright and sideways; with large letters on square and upright.
 - **The tour over Showcase on a square screen** has no test and no picture yet: add both, and tell Paul if something is covered or cut.
-- **For both:** compare every changed screen in 16:9, 4:3, square and on a phone, upright and sideways, also with large letters. Check all of them to the end first. If something is cut off,
-  overlaps, or starts to scroll that didn't before, stop once and show Paul all of it together, with a proposal for each.
+  Read in the code: only Grid gives way for the card (`tourPush` in `LibraryViews.kt`), and Showcase reports only the part of the cover that is on the screen (`boundsInRoot`).
 
 ## Open faults
 
@@ -64,6 +63,8 @@ It starts when Paul says "start".
 
 ## Paul's decisions that stand nowhere else
 
+- **Every version (1 January):** compare every changed screen in 16:9, 4:3, square and on a phone, upright and sideways, also with large letters. Check all of them to the end first. If something is
+  cut off, overlaps, or starts to scroll that didn't before, stop once and show Paul all of it together, with a proposal for each.
 - **Library:** A or a tap on a cover opens the game's page, X its options, Y makes it a favorite; Continue plays at once. Covers stay square. Views: Grid,
   List, Showcase, stored as 0, 1, 2: never change these numbers. Starts from Hearth or a shortcut count for Recent and Continue.
 - **Menus (rc15):** Start has Settings, View, Sort by (not on Recent), Look for new games, and held upright "Build all" last. X in the library has the few rows used most; on the
@@ -71,7 +72,7 @@ It starts when Paul says "start".
 - **Settings** open on the card of the page open last, after a new start on the first one. Nothing of it is saved.
 - **Closing** never stops a build, a copy or a game. The words follow the press itself: B, or Android's back.
 - **Questions (rc16):** the button that deletes, clears or restores has the accent, the focus is on Cancel. A lone "OK" or "Close" is quiet. Only "Stop" is red.
-- **Values (rc16):** every slider opens the window for a value; only Touch controls and the Mii editor keep theirs in the row.
+- **Values (rc16):** every slider opens the window for a value; only Touch controls, the Mii editor and the quick menu over a game keep theirs in the row; in the quick menu they are locked at first.
 - **Background blur (rc16):** 0 to 30, 12 at first, Hearth's while Match Hearth is on. It is in the backup, as every setting; an older backup without it gives 12.
 - **Backup before an update (rc16):** also with "Weekly backup" off; without a Hearth folder Skewer asks, with the focus on "Not now".
 - **Corners of a cover (rc16):** 14 on Continue, 8 in Builds.
@@ -123,7 +124,7 @@ It starts when Paul says "start".
 - The full 0.3.0 doesn't wait for Spyro: its release notes name it as a known fault.
 - The full 0.3.0: the guide's 17 questions first, then `main` on Paul's word. Afterwards `skewer-trial` becomes `next`.
   The apps' order: Ember, Wildfire and Woodpile first, then Cauldron and Skewer, then Hearth, and Roost last. Each one only when Paul says so.
-- Google's check of developers from 2027 on concerns all seven apps. The guide chat takes care of it; there is nothing to do here.
+- Google's check of developers from 2027 on concerns all seven apps. Paul decides about it before the full versions.
 
 ## Learned the hard way
 
