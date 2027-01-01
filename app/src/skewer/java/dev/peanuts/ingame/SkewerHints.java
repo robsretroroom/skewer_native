@@ -27,6 +27,7 @@ public final class SkewerHints {
 
     /** Whether a controller drives the window (the tests have none attached) */
     public static volatile java.util.function.Predicate<Activity> used = Pop::padUsed;
+    public static volatile BooleanSupplier attached = Pop::padAttached;
 
     /** The hints under what stands alone over the game (the session card), and how high they are (dp); a finger hides them, and nothing moves */
     static final int LINE = 44;
@@ -71,7 +72,7 @@ public final class SkewerHints {
             hints.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             hints.setPadding(air, Look.dp(a, 10), air, Look.dp(a, 12));
             addView(hints);
-            Look.touchListener(this, on -> { finger = on; now(); });
+            Look.touchListener(this, on -> { finger = on || !attached.getAsBoolean(); now(); });
             now();
         }
 

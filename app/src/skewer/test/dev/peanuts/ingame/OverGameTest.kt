@@ -28,6 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 open class OverGameTest : Shots() {
+    @get:org.junit.Rule val hang = app.hearth.skewer.ui.Hang()
     protected open val form = "wide"; protected open val w = 1245; protected open val h = 700
     private fun all(v: View): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } } ?: emptyList())
     private fun up(v: View): Boolean { var x: Any? = v; while (x is View) { if (x.visibility != View.VISIBLE) return false; x = x.parent }; return true }
@@ -39,7 +40,8 @@ open class OverGameTest : Shots() {
 
     private fun touch(d: Dialog, on: Boolean) { android.view.ViewTreeObserver::class.java.getDeclaredMethod("dispatchOnTouchModeChanged", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(d.window!!.decorView.viewTreeObserver, on) }
     private fun start() { keysOnly(); activity.setTheme(dev.peanuts.app.R.style.Theme_Skewer_Game); Themes.apply(activity); SkewerMenuLook.load(activity) }
-    @After fun clean() { SkewerHints.used = java.util.function.Predicate { Pop.padUsed(it) }; SkewerLook.prefs(activity).edit().clear().commit() }
+    private fun pad(on: Boolean) { SkewerHints.used = java.util.function.Predicate { on }; SkewerHints.attached = java.util.function.BooleanSupplier { on } }
+    @After fun clean() { SkewerHints.attached = java.util.function.BooleanSupplier { Pop.padAttached() }; SkewerHints.used = java.util.function.Predicate { Pop.padUsed(it) }; SkewerLook.prefs(activity).edit().clear().commit() }
 
     /** As Android lays the window out on this screen: as wide as Pop says, as high as it needs, at most the whole screen. How far its content scrolls. */
     private fun lay(d: Dialog, wide: Int): Int {
@@ -55,9 +57,9 @@ open class OverGameTest : Shots() {
             RuntimeEnvironment.setFontScale(letters)
             try {
                 val what = "$form, $name, letters $letters"
-                SkewerHints.used = java.util.function.Predicate { false }
+                pad(false)
                 open(); settle(); val bare = latest(); assertEquals("$what: no controller", emptyList<String>(), hints(bare)); val before = lay(bare, wide); val low = bare.window!!.decorView.measuredHeight; bare.dismiss(); settle(100)
-                SkewerHints.used = java.util.function.Predicate { true }
+                pad(true)
                 open(); settle(); val d = latest(); val focus = d.currentFocus
                 assertEquals(what, want, hints(d))
                 val scrolls = lay(d, wide); val v = d.window!!.decorView
@@ -96,7 +98,7 @@ open class OverGameTest : Shots() {
         start()
         fun facts() = SessionCard.Facts().apply { game = "Lanternfall"; played = "42 min"; average = "59.8"; device = "Retroid"; how = "Turnip, 60 fps"; numbers = arrayOf(arrayOf("59.8", "fps"), arrayOf("42", "min")); line = FloatArray(20) { 55f + it % 5 } }
         for (pad in listOf(false, true)) {
-            SkewerHints.used = java.util.function.Predicate { pad }
+            pad(pad)
             SessionCard.open(activity, facts(), host()); settle(); val d = latest(); val v = d.window!!.decorView
             assertEquals(if (pad) two else emptyList<String>(), hints(d))
             v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)
@@ -108,7 +110,7 @@ open class OverGameTest : Shots() {
 
     /** One button: its word, and nothing for B, which does the same; one that can't be closed, or whose button can't be pressed, says only what works. And a window that waits for a press has none. */
     @Test fun words() {
-        start(); SkewerHints.used = java.util.function.Predicate { true }
+        start(); pad(true)
         fun sheet(t: String) = Sheet(activity, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game).setTitle(t)
         fun said(s: Sheet): List<String> { val d = s.show(); settle(); return hints(d).also { d.dismiss(); settle(100) } }
         assertEquals(listOf("A OK"), said(sheet("Lanternfall is running").setMessage("Stop it first.").setPositiveButton("OK", null)))

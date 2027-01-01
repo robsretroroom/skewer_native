@@ -38,10 +38,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 open class OverGameMapTest : Shots() {
+    @get:org.junit.Rule val hang = app.hearth.skewer.ui.Hang()
     protected open val form = "wide"; protected open val w = 1245; protected open val h = 700
     private fun all(v: View): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } } ?: emptyList())
     private fun up(v: View): Boolean { var x: Any? = v; while (x is View) { if (x.visibility != View.VISIBLE) return false; x = x.parent }; return true }
-    @After fun clean() { SkewerHints.used = java.util.function.Predicate { Pop.padAttached() && !Pop.finger.test(it) }; tourSpots.clear() }
+    @After fun clean() { SkewerHints.attached = java.util.function.BooleanSupplier { Pop.padAttached() }; SkewerHints.used = java.util.function.Predicate { Pop.padAttached() && !Pop.finger.test(it) }; tourSpots.clear() }
 
     @Test fun mapping() {
         keysOnly(); val a = activity; a.setTheme(R.style.Theme_Skewer_Game); dev.peanuts.ui.Themes.apply(a); SkewerMenuLook.load(a)
@@ -50,7 +51,7 @@ open class OverGameMapTest : Shots() {
             try {
                 val scrolls = ArrayList<Int>()
                 for (pad in listOf(false, true)) {
-                    SkewerHints.used = java.util.function.Predicate { pad }
+                    SkewerHints.used = java.util.function.Predicate { pad }; SkewerHints.attached = java.util.function.BooleanSupplier { pad }
                     PadMapUi.forGame(a, Game("0100000000010000", "Lanternfall", "/none", "/none")) { }; settle()
                     val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val v = d.window!!.decorView
                     fun said(): List<String> { v.viewTreeObserver.dispatchOnPreDraw(); return all(v).filterIsInstance<TextView>().filter { up(it) && (it.tag == "does_a" || it.tag == "does_b") }.map { it.text.toString() } }
