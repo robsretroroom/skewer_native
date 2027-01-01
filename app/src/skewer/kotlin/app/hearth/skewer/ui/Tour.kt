@@ -99,9 +99,9 @@ fun Tour(steps: List<TourStep>, at: Int, go: (Int) -> Unit, end: () -> Unit, set
                 }
             }
         }
+        // the lit item stands in the bar itself (Builds): on a narrow screen the hints that the card's own buttons say too make room for it
+        val free = if (spot == null || spot.top < maxHeight - FireSpec.BAR - 1.dp) maxWidth else (maxWidth - spot.right - side() - 12.dp) / d.fontScale.coerceAtLeast(1f)
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {
-            // the lit item stands in the bar itself (Builds): on a narrow screen the hints that the card's own buttons say too make room for it
-            val free = if (spot == null || spot.top < maxHeight - FireSpec.BAR - 1.dp) maxWidth else (maxWidth - spot.right - side() - 12.dp) / d.fontScale.coerceAtLeast(1f)
             SkewerBar(pal, listOfNotNull(if (free < 250.dp && !ends) null else FireHint("A", if (at == steps.lastIndex) s.next else "Next", onClick = next), back?.takeIf { free >= 350.dp }?.let { FireHint("B", "Back", onClick = it) }, if (ends) null else FireHint("Start", "Skip tour", onClick = skip)), side = side())
         }
     }
