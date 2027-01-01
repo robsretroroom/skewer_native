@@ -12,11 +12,19 @@ It starts when Paul says "start".
 
 - **With kit 44** (planned, not built; wait for Paul's message): the Start menu and the menu on X get the same blurred glass, 82 % solid. Fully solid on AMOLED and over a game.
   Paul sees it in Light before any app gets it. The details stand in `docs/STATUS.md` of `firelight_kit`.
-
-Found by the guide chat when it checked rc16. Paul hasn't decided yet whether they come into the next version:
-
-- "This session's" card over a game: its buttons fit on a square screen and on a phone held upright (the fault is below).
-- A test that the tour's cards don't cover what they mark while the library stands in Showcase, on a square screen. Today's tour tests don't cover that.
+- **The session card over a game** ("This session", `SessionCard.open`): on a square screen and a phone held upright its buttons are wider than the screen. To be fixed, also if Peanuts has it too.
+  1. The switch "Show my device" and "Close", "Save picture" and "Share" stand in one row, only as wide as the card. Where they fit in one row, everything stays exactly as it is.
+  2. Where they don't fit: the switch gets a line of its own under the card, the three buttons one row below it, in the same order. If even those don't fit, they stand under each other.
+     No word is cut and no button gets smaller.
+  3. Measure what fits, never guess from the screen's shape. Count the longest words the buttons can show ("Saving", "Not saved", "Not shared"), so nothing moves or is cut after a press, and large letters.
+  4. The card gives way in height, so that card, switch, buttons and the controller's hints are all on the screen. Today 104 is reserved for the one row; more lines need more.
+  5. The focus starts on "Share" as today. Up, down, left and right reach the switch and every button, B closes, touch works as before. What the buttons do stays the same.
+  6. Test: `OverGameTest.card()` lets the card's own buttons be too wide on narrow screens (`w < 900 && ...`). That exception goes. Check them all in every shape, by touch and with a controller,
+     with large letters and with the longest words. The test has to fail with the code of rc16.
+  7. New pictures of the card: 16:9, 4:3, square, a phone upright and sideways; with large letters on square and upright.
+- **The tour over Showcase on a square screen** has no test and no picture yet: add both, and tell Paul if something is covered or cut.
+- **For both:** compare every changed screen in 16:9, 4:3, square and on a phone, upright and sideways, also with large letters. Check all of them to the end first. If something is cut off,
+  overlaps, or starts to scroll that didn't before, stop once and show Paul all of it together, with a proposal for each.
 
 ## Open faults
 
@@ -28,7 +36,6 @@ Found by the guide chat when it checked rc16. Paul hasn't decided yet whether th
     `DM_VK_TBUF_STATIC`, `DM_VK_PSO_ASYNC`, waits on unfenced syncs. A frame capture would show more.
   - Its newest kit asks for `movies.eos-last-time` (Peanuts #1311), which comes with 0.3.0.
 - **Large letters on a square screen** (rc16, seen only in test pictures): a few words still end in "…": lines of the game page's rows and the small cards beside Continue. Paul leaves that as it is for now.
-- **"This session's" card over a game** on a square screen and a phone held upright: its buttons are wider than the screen, as in Peanuts (`ingame/SessionCard.java`).
 - **The dark moment at a start from Hearth** (rc12 only covers a start from Roost): the picture goes dark to about 75 % for less than a tenth of a second.
   - Paul's "hold" by `makeCustomAnimation` stays out: the game's screen lives in a task of its own, and between two tasks Android 14 and 15 leave out an app's
     own animations (`DefaultTransitionHandler.loadAnimation`: `ANIM_CUSTOM` only when it is no task) and play their slide. That would break his condition.
