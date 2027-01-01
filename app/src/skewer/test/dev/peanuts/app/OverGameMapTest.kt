@@ -99,7 +99,7 @@ open class OverGameMapTest : Shots() {
                 for (pad in listOf(true, false)) for (i in 1..2) {
                     SkewerLook.controller(a, (if (pad) app.hearth.skewer.firelight.FireControllerMode.On else app.hearth.skewer.firelight.FireControllerMode.Off).ordinal)
                     for ((n, r) in spots) tourSpots[n] = Rect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat())
-                    shot((if (letters > 1f) "dev-letters-" else "") + "menutour-$form-${i + 1}" + (if (pad) "" else "-touch"), w = w, h = h, look = {
+                    shot((if (letters > 1f) "dev-letters-" else "dev-") + "menutour-$form-${i + 1}" + (if (pad) "" else "-touch"), w = w, h = h, look = {
                         val c = tourCard; val t = spots[steps[i].target]!!
                         assertTrue("$form, letters $letters, pad $pad, card ${i + 1}: $c on the screen", c.left >= 0 && c.top >= 0 && c.right <= w + 1 && c.bottom <= h)
                         assertFalse("$form, letters $letters, pad $pad, card ${i + 1}: $c covers $t", c.left < t.right - 1 && c.right > t.left + 1 && c.top < t.bottom - 1 && c.bottom > t.top + 1)

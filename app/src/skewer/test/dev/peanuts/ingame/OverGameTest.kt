@@ -103,7 +103,7 @@ open class OverGameTest : Shots() {
             SessionCard.open(activity, facts(), host()); settle(); val d = latest(); val v = d.window!!.decorView
             assertEquals(if (pad) two else emptyList<String>(), hints(d))
             v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)
-            for (t in all(v).filterIsInstance<TextView>().filter { up(it) }) { val r = android.graphics.Rect(0, 0, t.width, t.height); (v as ViewGroup).offsetDescendantRectToMyCoords(t, r); assertTrue("$form, \"${t.text}\" at $r", r.top >= 0 && r.bottom <= h && (r.left >= 0 && r.right <= w || w < 900 && t.tag != Pop.DOES_A && t.tag != Pop.DOES_B))   // on a narrow screen its own buttons were always too wide (docs/STATUS.md) }
+            for (t in all(v).filterIsInstance<TextView>().filter { up(it) }) { val r = android.graphics.Rect(0, 0, t.width, t.height); (v as ViewGroup).offsetDescendantRectToMyCoords(t, r); assertTrue("$form, \"${t.text}\" at $r", r.top >= 0 && r.bottom <= h && (r.left >= 0 && r.right <= w || w < 900 && t.tag != Pop.DOES_A && t.tag != Pop.DOES_B)) /* on a narrow screen its own buttons were always too wide (docs/STATUS.md) */ }
             if (pad) print("dev-over-$form-session", v, w, h)
             d.dismiss(); settle(100)
         }
