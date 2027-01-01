@@ -80,21 +80,28 @@ class KitAlphaTest : Shots() {
 
     // ---- The preview of a theme ----
 
+    private fun order(r: Rows) = r.look.mapNotNull { x -> FireTheme.entries.firstOrNull { it.word == x.title } }
+    /** A button, and then frame after frame with its layout, as on a device: a list that follows the focus without one scrolls on and on. */
+    private fun press(code: Int) {
+        val v = activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0); v.dispatchKeyEvent(android.view.KeyEvent(0, code)); v.dispatchKeyEvent(android.view.KeyEvent(1, code))
+        val b = android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888); repeat(25) { v.draw(android.graphics.Canvas(b)); settle(16) }
+    }
+
     @Test fun themes() {
         val r = Rows(activity)
-        for (m in listOf(FireMode.Dark, FireMode.Light, FireMode.Amoled)) for (t in FireTheme.entries) {
-            jumpTo = t.word
-            shot("theme-${m.name.lowercase()}-${t.name.lowercase()}", m, look = { v ->
+        for (m in listOf(FireMode.Dark, FireMode.Light, FireMode.Amoled)) for ((i, t) in order(r).withIndex()) {
+            jumpTo = "Light"
+            shot("theme-${m.name.lowercase()}-${t.name.lowercase()}", m, before = { repeat(i) { press(20) } }, look = { v ->
                 val said = Room.texts(v); println("STATE theme $m ${t.word}: ${RowsState.where()}")
                 assertEquals("$m, ${t.word}", t.word, RowsState.focused)
                 assertTrue("$m, ${t.word}: $said", "PREVIEW \u00B7 ${t.word.uppercase()}" in said && t.about in said && "ABOUT THIS SETTING" !in said)
-                assertTrue("$m: ${t.sub} in $said", t.sub in said)   // the list scrolls: only the row with the focus is surely there
+                assertTrue("$m: ${t.sub} in $said", t.sub in said)
                 assertEquals("$m, ${t.word}: cut", emptyList<String>(), Room.cut(v))
             }) { RowsPage(r.page("look", r.look)) {} }
         }
         // with large letters its heading takes a second line, and nothing is cut
         org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
-        try { for (t in FireTheme.entries) { jumpTo = t.word; shot("letters-theme-${t.name.lowercase()}", look = { v -> assertTrue("PREVIEW \u00B7 ${t.word.uppercase()}" in Room.texts(v)); assertEquals("${t.word}, large letters: cut", emptyList<String>(), Room.cut(v).filter { it.startsWith("PREVIEW") || it == t.about }) }) { RowsPage(r.page("look", r.look)) {} } } }
+        try { for ((i, t) in order(r).withIndex()) { jumpTo = "Light"; shot("letters-theme-${t.name.lowercase()}", before = { repeat(i) { press(20) } }, look = { v -> assertTrue("PREVIEW \u00B7 ${t.word.uppercase()}" in Room.texts(v)); assertEquals("${t.word}, large letters: cut", emptyList<String>(), Room.cut(v).filter { it.startsWith("PREVIEW") || it == t.about }) }) { RowsPage(r.page("look", r.look)) {} } } }
         finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) }
         // the focus goes on to another row: the usual panel again
         jumpTo = "Animations"
@@ -108,9 +115,8 @@ class KitAlphaTest : Shots() {
     @Test fun down() {
         val r = Rows(activity); jumpTo = "Light"
         shot("theme-down", keep = false, look = { v ->
-            fun press(code: Int) { v.dispatchKeyEvent(android.view.KeyEvent(0, code)); v.dispatchKeyEvent(android.view.KeyEvent(1, code)); settle(300); repeat(2) { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1245, 700, android.graphics.Bitmap.Config.ARGB_8888))); settle(100) } }
             fun here(t: FireTheme) { println("STATE down ${t.word}: ${RowsState.where()}"); val said = Room.texts(v); assertEquals(t.word, RowsState.focused); assertTrue("${t.word}: $said", t.sub in said && "PREVIEW \u00B7 ${t.word.uppercase()}" in said && t.about in said) }
-            val all = r.look.mapNotNull { x -> FireTheme.entries.firstOrNull { it.word == x.title } }
+            val all = order(r)
             here(all[0]); for (t in all.drop(1)) { press(20); here(t) }
             press(20); assertTrue("the next row: ${Room.texts(v)}", "ABOUT THIS SETTING" in Room.texts(v) && Room.texts(v).none { it.startsWith("PREVIEW") })
             press(19); here(all.last())

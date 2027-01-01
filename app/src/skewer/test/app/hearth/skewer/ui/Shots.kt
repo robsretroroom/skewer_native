@@ -67,10 +67,6 @@ abstract class Shots {
 
     protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, keep: Boolean = true, look: (View) -> Unit = {}, content: @Composable () -> Unit) {
         keysOnly()
-        // no text of "About this setting" is cut in any picture; a test of its own may listen instead
-        val cut = LinkedHashSet<String>(); val fits = app.hearth.skewer.firelight.FireAboutFit
-        val mine = if (fits.cut == null) { title: String, text: String -> cut += "$title: $text" } else null
-        if (mine != null) fits.cut = mine
         val o = SplashOwner()
         val v = ComposeView(activity)
         v.setViewTreeLifecycleOwner(o)
@@ -88,10 +84,10 @@ abstract class Shots {
         settle(700)
         println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} got=${Focused.who === Focused.wanted}")
         if (keep) print(name, v, w, h)
+        org.junit.Assert.assertNull("$name: beside the rows", Room.about(v))
         look(v)   // [keep]: false where a test only looks at what was drawn
         org.junit.Assert.assertEquals("every hint takes a finger", emptySet<String>(), mute.toSet().also { mute.clear() })
         running.cancel(); recomposer.cancel()
-        if (mine != null) { fits.cut = null; org.junit.Assert.assertEquals("$name: cut in About this setting", emptySet<String>(), cut) }
         activity.setContentView(View(activity))
         o.end()
     }

@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class JoinRoomTest : Shots() {
-    private val ours = "0100000000010000"; private val other = "0100000000020000"
+    private val ours = "01FF000000010000"; private val other = "01FF000000020000"
     private fun all(v: View): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } } ?: emptyList())
     private fun up(v: View): Boolean { var x: Any? = v; while (x is View) { if (x.visibility != View.VISIBLE) return false; x = x.parent }; return true }
     private fun txt(title: String, name: String, count: Int, max: Int, display: String): RoomTxt = RoomTxt::class.java.declaredConstructors.first { it.parameterCount == 9 }.apply { isAccessible = true }
@@ -39,6 +39,7 @@ class JoinRoomTest : Shots() {
                 PlayTogether::class.java.declaredMethods.first { it.name == "join" && it.parameterCount == 2 }.apply { isAccessible = true }.invoke(null, activity, game)
                 settle(); val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val v = d.window!!.decorView
                 val list = all(v).first { it.tag?.javaClass?.name == "dev.peanuts.local.RoomsView\$Rooms" }; val rooms = list.tag
+                Thread.sleep(300); settle()   // the page's own look at the library is over
                 val render = rooms.javaClass.getDeclaredMethod("render").apply { isAccessible = true }
                 fun lay(): Int { repeat(2) { v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h); settle(50) }
                     return all(v).filterIsInstance<android.widget.ScrollView>().filter { up(it) && it.childCount > 0 }.sumOf { (it.getChildAt(0).height + it.paddingTop + it.paddingBottom - it.height).coerceAtLeast(0) } }

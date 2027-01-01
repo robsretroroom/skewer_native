@@ -191,7 +191,8 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val games = Model.games
     val look = SkewerLook.version
     val sort = remember(look) { SkewerLook.sort(c) }
-    val view = remember(look) { SkewerLook.view(c) }
+    // the tour shows the library as Grid: only there every card has room beside the game it marks. The player's own view comes back with its end
+    val view = if (SkewerTour.on) 0 else remember(look) { SkewerLook.view(c) }
     val showcase = view == 2
     val list = remember(games, HomeState.tab, sort, Model.favorites.toList()) { shownIn(HomeState.tab, games, Model.favorites, sort) }
     val scope = rememberCoroutineScope()
@@ -276,6 +277,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         if (Model.scanned && !app.hearth.skewer.SkewerSplash.shows) { kotlinx.coroutines.delay(300); SkewerTour.start(c); if (SkewerTour.on) { HomeState.tab = "all"; grid.scrollToItem(0) } }
     }
     LaunchedEffect(view) {
+        if (SkewerTour.on) { grid.scrollToItem(0); return@LaunchedEffect }   // its card has the focus
         repeat(3) { androidx.compose.runtime.withFrameNanos { } }
         val at = HomeState.at.let { if (it == "continue" && view != 0) last?.id else it }
         val i = shown.indexOfFirst { it.id == at }

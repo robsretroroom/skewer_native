@@ -38,6 +38,7 @@ final class SessionCard {
         String game, played, average, device, how;   // how: the driver and the limit
         String[][] numbers;   // {value, name}
         float[] line;
+        LocalDate day = LocalDate.now();
     }
 
     private static final int W = 1310, H = 688, RADIUS = 44;   // 2 px for each of the design's units
@@ -76,7 +77,7 @@ final class SessionCard {
         s.setTextAlign(Paint.Align.LEFT);
         float room = right - Math.max(big.measureText(f.average), s.measureText("fps on average")) - 40 - x;
         c.drawText(TextUtils.ellipsize(f.game, t, room, TextUtils.TruncateAt.END).toString(), x, 100, t);
-        c.drawText(TextUtils.ellipsize(f.played + ", " + LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)), s, room, TextUtils.TruncateAt.END).toString(), x, 146, s);
+        c.drawText(TextUtils.ellipsize(f.played + ", " + f.day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)), s, room, TextUtils.TruncateAt.END).toString(), x, 146, s);
         FpsLine.draw(c, f.line, 52, 268, right - 50, 436, 2, 1.1f, 0x33FFFFFF, 0xFFF4EBD8);
         TextPaint n = words(40, 0xFFFFFFFF, true), l = words(24, 0xFFD8CBAE, false);
         float each = (right - 52) / (float) Math.max(1, f.numbers.length);

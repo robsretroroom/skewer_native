@@ -103,13 +103,16 @@ open class OverGameTest : Shots() {
     @Test fun card() {
         org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))   // the card floats for ever
         start()
-        fun facts() = SessionCard.Facts().apply { game = "Lanternfall"; played = "42 min"; average = "59.8"; device = "Retroid"; how = "Turnip, 60 fps"; numbers = arrayOf(arrayOf("59.8", "fps"), arrayOf("42", "min")); line = FloatArray(20) { 55f + it % 5 } }
+        fun facts() = SessionCard.Facts().apply { day = java.time.LocalDate.of(2027, 1, 1); game = "Lanternfall"; played = "42 min"; average = "59.8"; device = "Retroid"; how = "Turnip, 60 fps"; numbers = arrayOf(arrayOf("59.8", "fps"), arrayOf("42", "min")); line = FloatArray(20) { 55f + it % 5 } }
         for (letters in listOf(1f, 1.3f)) for (pad in listOf(false, true)) {
             RuntimeEnvironment.setFontScale(letters)
             try {
                 val what = "$form, letters $letters, pad $pad"
                 pad(pad)
-                SessionCard.open(activity, facts(), host()); settle(); val d = latest(); val v = d.window!!.decorView
+                SessionCard.open(activity, facts(), host())
+                // as with a controller: the window isn't in touch mode, where no button takes the focus
+                View::class.java.getDeclaredField("mAttachInfo").apply { isAccessible = true }.get(latest().window!!.decorView)?.let { x -> x.javaClass.getDeclaredField("mInTouchMode").apply { isAccessible = true }.setBoolean(x, !pad) }
+                settle(); val d = latest(); val v = d.window!!.decorView
                 fun lay() { v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h) }
                 fun at(x: View) = android.graphics.Rect(0, 0, x.width, x.height).also { (v as ViewGroup).offsetDescendantRectToMyCoords(x, it) }
                 fun says(t: String) = all(v).filterIsInstance<TextView>().first { up(it) && it.text.toString() == t }

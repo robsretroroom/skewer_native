@@ -231,7 +231,7 @@ internal fun ColumnScope.GameList(list: List<HomeGame>, chosen: () -> HomeGame?,
     Row(Modifier.weight(1f).fillMaxWidth().padding(start = side(), end = side(), top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight().fireGlass(pal, shape).padding(8.dp).fireListFade(state).clip(RoundedCornerShape(16.dp)), state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             itemsIndexed(list, key = { _, g -> g.id }) { i, g ->
-                Press({ tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot(); if (i == 0) tourSpots["game"] = it.boundsInRoot() }, onHold = { options(g) }, onFocus = { on(g) }, focus = spot(g.id)) { f ->
+                Press({ tap(g) }, Modifier.onGloballyPositioned { HomeState.bounds[g.id] = it.boundsInRoot() }, onHold = { options(g) }, onFocus = { on(g) }, focus = spot(g.id)) { f ->
                     app.hearth.skewer.firelight.FireScrollEnds(f, i == 0, i == list.lastIndex, state, anim)
                     GameRow(g, f, phone)
                 }
