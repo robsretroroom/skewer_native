@@ -154,11 +154,17 @@ public final class SkewerHints {
             int w = panel.getMeasuredWidth(), h = panel.getMeasuredHeight();
             if (hints.getVisibility() != GONE) {
                 int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), hair = Math.max(1, Look.dp(a, 1));
+                hints.setPadding(air, Look.dp(a, 10), air, Look.dp(a, 12));
                 hints.measure(any, any);
                 int wants = hints.getMeasuredWidth(), high = hints.getMeasuredHeight() + hair, most = MeasureSpec.getMode(hs) == MeasureSpec.UNSPECIFIED ? Integer.MAX_VALUE : MeasureSpec.getSize(hs);
                 if (h + high > most) {
                     beside = free(w) >= wants;
-                    if (!beside) { panel.measure(ws, MeasureSpec.makeMeasureSpec(Math.max(0, most - high), MeasureSpec.AT_MOST)); h = panel.getMeasuredHeight(); }
+                    if (!beside) {   // closer, before anything has to scroll
+                        hints.setPadding(air, Look.dp(a, 2), air, Look.dp(a, 4));
+                        hints.measure(any, any);
+                        high = hints.getMeasuredHeight() + hair;
+                    }
+                    if (!beside && h + high > most) { panel.measure(ws, MeasureSpec.makeMeasureSpec(Math.max(0, most - high), MeasureSpec.AT_MOST)); h = panel.getMeasuredHeight(); }
                 }
                 if (!beside) { hints.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), any); line.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(hair, MeasureSpec.EXACTLY)); h += high; }
             }

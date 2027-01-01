@@ -12,8 +12,11 @@ A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit 43. Ex
 - By finger: the quick menu can be pulled shut by its handle, and "Go back to a save" has a back arrow.
 - L1, R1 and the tabs lead to the first row of a page.
 - The star and "Last played" stand on every cover.
+- Windows over a game show what A and B do, while you use a controller.
+- Learning the confirm button: Start cancels.
+- Settings, System, About: "The people behind Peanuts Native" and "Games Skewer can build" are gone. Peanuts Native stands in "About Skewer" and under "Licences".
 - The setup's first step has Hearth's rows in one box. "Only while charging" is only in Settings now.
-- 4:3 and square screens: Builds, a game's page, the search and "Go back to a save" have more room.
+- 4:3 and square screens: Builds, a game's page, the search and "Go back to a save" have more room, and the tour no longer covers the game it shows.
 
 ## Known
 - From Hearth the picture can still go dark for a moment when a game starts.

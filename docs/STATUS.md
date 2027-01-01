@@ -3,8 +3,7 @@
 1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
 **Newest test version: 0.3.0-rc15**, a pre-release, tag `v0.3.0-rc15`, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
-**0.3.0-rc16 with kit 43** (`e81ab4d`) is built and tested on `skewer-trial`, not released: it touches the backup before an update, so it waits for Paul's word.
-It is his answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: the guide chat checks rc16 against it.
+**0.3.0-rc16 with kit 43** (`e81ab4d`) comes next, on `skewer-trial`; Paul and the guide chat have checked its backup before an update. It is his answer to [GUIDE-CHECK.md](GUIDE-CHECK.md), which stays for now: the guide chat checks rc16 against it.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
@@ -22,9 +21,8 @@ Nothing yet.
   - He is almost unlit on the loading screens, handheld and docked. Ruled out: his lamp's shadow map, missing textures, skipped draws, `DM_VK_ZSHARE`,
     `DM_VK_TBUF_STATIC`, `DM_VK_PSO_ASYNC`, waits on unfenced syncs. A frame capture would show more.
   - Its newest kit asks for `movies.eos-last-time` (Peanuts #1311), which comes with 0.3.0.
-- **Large letters on a square screen** (rc16, seen only in test pictures): a few words still end in "…": lines of the game page's rows, the small cards beside Continue, and
-  "Overnight" in the bar of Builds.
-- **Windows over a game** that Skewer draws with Android's views (`SkewerWindow`) show no hints, also not with one button (rc16).
+- **Large letters on a square screen** (rc16, seen only in test pictures): a few words still end in "…": lines of the game page's rows and the small cards beside Continue. Paul leaves that as it is for now.
+- **"This session's" card over a game** on a square screen and a phone held upright: its buttons are wider than the screen, as in Peanuts.
 - **The dark moment at a start from Hearth** (rc12 only covers a start from Roost): the picture goes dark to about 75 % for less than a tenth of a second.
   - Paul's "hold" by `makeCustomAnimation` stays out: the game's screen lives in a task of its own, and between two tasks Android 14 and 15 leave out an app's
     own animations (`DefaultTransitionHandler.loadAnimation`: `ANIM_CUSTOM` only when it is no task) and play their slide. That would break his condition.
@@ -65,7 +63,13 @@ Nothing yet.
 - **Corners of a cover (rc16):** 14 on Continue, 8 in Builds.
 - **The rows of a game's page** stay 50 high: six rows of 54 don't fit in 16:9 without scrolling.
 - **Brightness** is only the game's window: no permission, nothing saved, gone with the game.
-- **Tour on a square screen:** the card "One game" is as wide as every card, with its whole text, and lies over the cover's upper part. The game's name stays in sight.
+- **Tour (rc16):** no card covers what it marks, and a test says so for every card in every shape, also in the quick menu's tour. Card 3 on a square screen has short words, keeps its
+  full width, and the library gives way until the whole game stands clear (this replaced his choice of 31 December, there only). With large letters it is narrower and stands beside the game.
+- **Windows over a game (rc16)** have hints as Peanuts' lists there: one button "A" and its word, else "A Select" and "B Back", only what works, only with a controller. None while a press is
+  awaited or the keyboard is open (`SkewerHints`). Where they have no room, they stand in the buttons' row.
+- **Narrow words (rc16):** "Update", "Next" and "55 min in all" on the small cards, "Map, second screen", "Leftovers". Words get shorter, never the letters smaller.
+- **"Press the button you use to confirm" (rc16):** Start cancels, and nothing has the focus there.
+- **About (rc16):** only "About Skewer", "Source code" and "Licences". "Games Skewer can build" opened nothing; Peanuts' list of games was never taken over.
 - **In a game** only Android's Back opens the quick menu; Select stays the game's minus and only closes it. The player can set a button of his own.
 - **Button layout** is one value for all of Skewer's own menus, also over a game. The game keeps its own.
 - **Quick menu, tab Game:** the card "This session" stays above Resume. The menu opens on Resume; up goes to the two buttons at the bottom (his order), and

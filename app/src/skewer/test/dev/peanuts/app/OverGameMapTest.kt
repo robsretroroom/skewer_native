@@ -72,7 +72,7 @@ open class OverGameMapTest : Shots() {
                     }
                     d.dismiss(); settle(100)
                 }
-                if (letters == 1f && form == "wide") assertTrue("$form: the mapping begins to scroll: $scrolls", scrolls[1] <= scrolls[0])
+                if (scrolls[0] == 0) assertEquals("$form, $letters: the mapping begins to scroll", 0, scrolls[1])
             } finally { RuntimeEnvironment.setFontScale(1f) }
         }
     }
