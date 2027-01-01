@@ -92,7 +92,7 @@ object Room {
     /** Words that end in the middle or are cut. */
     fun cut(v: View): List<String> = nodes(v).mapNotNull { n ->
         val r = ArrayList<TextLayoutResult>(); n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(r)
-        if (r.any { t -> (0 until t.lineCount).any { t.isLineEllipsized(it) || t.getLineRight(it) > t.size.width + 1.5f } }) n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } else null
+        if (r.any { t -> (0 until t.lineCount).any { t.isLineEllipsized(it) || t.getLineRight(it) - t.getLineLeft(it) > t.size.width + 1.5f } }) n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } else null
     }
 
     /** What does not fit in "About this setting": that panel does not scroll. Null without the panel or when all fits. */

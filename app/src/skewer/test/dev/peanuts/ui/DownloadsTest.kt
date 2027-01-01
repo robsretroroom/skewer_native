@@ -75,8 +75,9 @@ class DownloadsTest : Shots() {
         try {
             Updates.before = java.util.function.Predicate { asked += "install"; false }
             set(Updates.Phase.FAILED, 62_000_000); put("failedIn", Updates.Phase.INSTALLING); put("problem", dev.peanuts.update.Problem(dev.peanuts.update.Problem.Why.NOT_ALLOWED, ""))
+            val went = Updates::class.java.getDeclaredField("askedPermission").apply { isAccessible = true }; went.set(null, true)
             may.setCanRequestPackageInstalls(false); front.onActivityResumed(activity); assertEquals("not allowed yet", emptyList<String>(), asked)
-            may.setCanRequestPackageInstalls(true); front.onActivityResumed(activity); assertEquals("allowed: it goes on", listOf("install"), asked)
+            may.setCanRequestPackageInstalls(true); went.set(null, true); front.onActivityResumed(activity); assertEquals("allowed: it goes on", listOf("install"), asked)
             // after Android ended the app: the start looks again, also when it looked today, and what is downloaded is installed
             asked.clear(); p.edit().clear().putLong("update_looked", System.currentTimeMillis()).commit(); set(Updates.Phase.NONE, 0)
             org.junit.Assert.assertFalse("nothing waits", SkewerUpdate.start(activity)); Updates.before = java.util.function.Predicate { asked += "install"; false }

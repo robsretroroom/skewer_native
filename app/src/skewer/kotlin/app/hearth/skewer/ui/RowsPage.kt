@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -664,7 +665,9 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
     val lit = l.tabs.indexOfFirst { it.item.lit }.coerceAtLeast(0)
     val step: ((Int) -> Unit)? = if (l.tabs.size < 2) null else ({ by -> FireSounds.play(FireSound.Tab); l.tabs[(lit + by + l.tabs.size) % l.tabs.size].item.press(); s.again() })
     var backOn by remember { mutableStateOf(false) }
-    val onBack = Modifier.pressed({ back() }, sound = null) { backOn = it }
+    // an empty page without a button: the focus is on the way back
+    val alone = l.bare != null && l.bare.help == null && l.bar.isEmpty()
+    val onBack = Modifier.pressed({ back() }, focus = if (alone) s.start else null, sound = null) { backOn = it }
     val state = rememberScrollState()
     val wide = !upright() && LocalConfiguration.current.screenWidthDp >= 700
     val n = s.now
@@ -779,4 +782,7 @@ private fun SideRow(l: Line, s: RowsState, focus: FocusRequester?) {
 }
 
 /** Taps for a finger; the controller never stops here. */
-internal fun Modifier.tapOnly(run: () -> Unit): Modifier = this.pointerInput(run) { detectTapGestures { run() } }
+internal fun Modifier.tapOnly(run: () -> Unit): Modifier = composed {
+    val go by androidx.compose.runtime.rememberUpdatedState(run)   // the same gesture all along: a tap is not lost when the page is drawn anew under the finger
+    Modifier.pointerInput(Unit) { detectTapGestures { go() } }
+}

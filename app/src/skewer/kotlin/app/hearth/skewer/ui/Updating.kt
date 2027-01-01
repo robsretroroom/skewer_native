@@ -93,6 +93,7 @@ object SkewerUpdate {
     /** The library or Settings are in front again: the check of a new day, and a message that had to wait. */
     internal fun resumed(a: Activity) {
         if (!listens) return
+        if (Updates.phase() == Phase.FAILED && Updates.problem()?.why == dev.peanuts.update.Problem.Why.NOT_ALLOWED && ready(a)) return   // allowed meanwhile
         if (android.os.SystemClock.uptimeMillis() - started > 60_000 && automatic(a) && due(a) && (Updates.phase() == Phase.NONE || Updates.phase() == Phase.FOUND)) SkewerBridge.lookQuietly(a)
         note()
     }

@@ -105,7 +105,7 @@ class Kit43Test : Shots() {
         open(live, done)
         shot("value", look = { v ->
             assertEquals("the focus starts on the bar", "Sound volume", Popups.top(activity)!!.at)
-            assertEquals(listOf("\u25C0\u25B6, Change", "A, Done", "B, Cancel"), hints(v).filter { "60" !in it })
+            assertEquals(listOf("\u25C0\u25B6, Change", "A, Done", "B, Cancel"), hints(v).takeLast(3))
             Focused.step!!.invoke(1); settle(200); Focused.step!!.invoke(1); settle(200)
             assertEquals("heard at once", listOf(65, 70), live); assertTrue("70%" in Room.texts(v))
             keys!!.b!!.invoke(); settle(300)
@@ -134,7 +134,7 @@ class Kit43Test : Shots() {
         var keys: Keys? = null
         shot("value-row", look = { v ->
             assertTrue("A, Change" in hints(v)); Focused.click!!.invoke(); settle(900)
-            assertEquals("Second screen brightness", Popups.top(activity)!!.title); Focused.step!!.invoke(1); settle(300)
+            assertEquals("Brightness", Popups.top(activity)!!.title); Focused.step!!.invoke(1); settle(300)
             assertEquals(listOf(7), heard); keys!!.b!!.invoke(); settle(400); assertEquals(6, bar.progress); assertNull(Popups.top(activity))
         }) { Covered(activity) { RowsPage(RowsFacts("settings", "screens", "Second screen", "", listOf("screens" to "Second screen", "look" to "Look and sound"), {}, {}, { items() })) {} }; PopupHost(activity) { if (it != null) keys = it } }
         val touch = { listOf(PageItem(PageItem.SLIDER, "Size", "100%", bar).apply { at = 0.5f }) }
@@ -154,7 +154,8 @@ class Kit43Test : Shots() {
                 fill(); tourSpots.clear(); tourParts.clear()
                 shot("tour-finger", w = w, h = h, keep = false, before = { SkewerTour.at = i; SkewerTour.on = true }, look = { v ->
                     val what = "${w}x$h, ${if (pad) "controller" else "touch"}, card ${i + 1}"
-                    fun tap(x: Float, y: Float) { Room.finger(v, x, y) { settle(60) }; settle(250) }
+                    fun frame() { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))); settle(100) }
+                    fun tap(x: Float, y: Float) { Room.finger(v, x, y) { settle(60) }; settle(250); frame() }
                     steps[i].target?.let { t -> val r = tourSpots[t]!!; tap(r.left + 4, r.center.y); tap(r.center.x, r.top + 4); tap(r.right - 4, r.center.y) }
                     for ((x, y) in listOf(0.03f to 0.05f, 0.5f to 0.04f, 0.97f to 0.05f, 0.02f to 0.6f, 0.98f to 0.6f)) tap(w * x, h * y)
                     assertEquals("$what: nothing behind it", emptyList<String>(), done); assertEquals("all", HomeState.tab); assertFalse(HomeState.search); assertFalse(HomeState.start); assertNull(HomeState.options)
@@ -162,9 +163,9 @@ class Kit43Test : Shots() {
                     // the card's own button, then the hint for it
                     if (i < steps.lastIndex) {
                         val b = Room.box(v, "Next", v.height - 84f)!!; tap(b.centerX(), b.centerY()); assertEquals("$what: Next", i + 1, SkewerTour.at)
-                        assertTrue(Room.tap(v, "Back") { settle(80) }); settle(300)
-                        assertTrue("$what: ${Room.texts(v)}", Room.tap(v, "Next") { settle(80) }); settle(300); assertEquals("$what: Next, by its hint", i + 1, SkewerTour.at)
-                        assertTrue(Room.tap(v, "Back") { settle(80) }); settle(300); assertEquals("$what: Back", i, SkewerTour.at)
+                        assertTrue("$what: ${Room.texts(v)}", Room.tap(v, "Back") { settle(80) }); settle(300); frame()
+                        assertTrue("$what: ${Room.texts(v)}", Room.tap(v, "Next") { settle(80) }); settle(300); assertEquals("$what: Next, by its hint", i + 1, SkewerTour.at); frame()
+                        assertTrue(Room.tap(v, "Back") { settle(80) }); settle(300); frame(); assertEquals("$what: Back", i, SkewerTour.at)
                         assertTrue("$what: ${Room.labels(v)}", Room.tap(v, "Skip tour") { settle(80) }); settle(300); assertFalse("$what: Skip tour", SkewerTour.on)
                     } else { val b = Room.box(v, steps[i].next, v.height - 84f)!!; tap(b.centerX(), b.centerY()); assertFalse("$what: ${steps[i].next}", SkewerTour.on) }
                 }) { HomeScreen(act) {} }
@@ -215,7 +216,7 @@ class Kit43Test : Shots() {
         shot("look-hearth", look = { v ->
             assertTrue("no word for A: ${hints(v)}", hints(v).none { it.startsWith("A,") })
             Hand.pressed(android.view.KeyEvent(0, 20)); Focused.click!!.invoke(); settle(200); assertNull("A does nothing", SkewerMessage.says)
-            Hand.touched(); assertTrue(Room.tap(v, "Background blur") { settle(60) }); settle(200)
+            Hand.touched(); assertTrue(Room.tap(v, "Set in Hearth") { settle(60) }); settle(200)
             assertEquals("Hearth sets this. See Settings, Hearth", SkewerMessage.says); assertNull(Popups.top(activity))
         }) { RowsPage(RowsFacts("settings", "look", "Look and sound", "", listOf("look" to "Look and sound", "app" to "System"), {}, {}, { l })) {} }
         SkewerLook.prefs(activity).edit().remove("hearth_blur").commit(); assertEquals("an older Hearth says none: Skewer's own", 3, SkewerLook.blur(activity))

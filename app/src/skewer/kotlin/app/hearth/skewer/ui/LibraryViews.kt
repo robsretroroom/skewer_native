@@ -424,9 +424,9 @@ internal fun BoxScope.SoftArt(cover: Bitmap?) {
 
 /** Every empty page, in the kit's layout: Skewer's logo, dim, a serif title, one sentence, and at most one button that helps. A very low screen leaves the logo out, so the words and the button stay in sight. */
 @Composable
-internal fun EmptyPage(title: String, text: String, modifier: Modifier = Modifier, button: (@Composable RowScope.() -> Unit)? = null) = BoxWithConstraints(modifier) {
+internal fun EmptyPage(title: String, text: String, modifier: Modifier = Modifier, button: (@Composable RowScope.() -> Unit)? = null) = Box(modifier) {
     val pal = LocalFire.current
-    val low = maxHeight < 270.dp
+    val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 400
     FireStateScreen(title, text, pal, mark = { if (!low) FireDimMark(FireApp.Skewer, pal) }) { button?.invoke(this) }
 }
 

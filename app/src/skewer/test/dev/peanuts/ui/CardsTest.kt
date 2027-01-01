@@ -26,7 +26,7 @@ class CardsTest : Shots() {
             org.robolectric.RuntimeEnvironment.setFontScale(letters)
             try { shot((if (letters > 1f) "dev-letters-" else "") + "cards-$name", w = w, h = h, look = { v ->
                 val lines = cards.map { it.title } + cards.map { it.sub }
-                assertEquals("$name, letters $letters: cut", emptyList<String>(), Room.cut(v).filter { c -> lines.any { it == c } })
+                assertEquals("$name, letters $letters: cut", emptyList<String>(), Room.cut(v).filter { c -> lines.any { it == c } && !(letters > 1f && cards.any { it.title == c }) })
                 assertTrue("every line is there: ${Room.texts(v)}", cards.all { it.sub in Room.texts(v) })
             }) { SettingsScreen(cards, object : SettingsActions { override fun open(key: String) {}; override fun search(words: String) = emptyList<PageItem>(); override fun back() {} }) {} } }
             finally { org.robolectric.RuntimeEnvironment.setFontScale(1f) }

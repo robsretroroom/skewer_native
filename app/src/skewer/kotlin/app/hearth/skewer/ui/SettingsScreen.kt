@@ -100,7 +100,7 @@ fun SettingsScreen(cards: List<SettingsCard>, actions: SettingsActions, setKeys:
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 800) 3 else 2
     FireScrollEnds(on in 0 until columns, true, false, state, anim)
     FireScrollEnds(on >= (cards.size - 1) / columns * columns && on >= 0, false, true, state, anim)
-    val specs = cards.map(::specOf).let { l -> if (!upright()) l else l.map { it.copy(sub = it.sub.split(", ").let { w -> if (w.size > 2) w.take(2).joinToString(", ") else it.sub }) } }
+    val specs = cards.map(::specOf)
     Ground {
         FireSettingsHome(
             FireApp.Skewer, "Skewer", specs.dropLast(3), pal, on, animate = anim, headerRight = { Status() }, shared = specs.takeLast(3), gridState = state,

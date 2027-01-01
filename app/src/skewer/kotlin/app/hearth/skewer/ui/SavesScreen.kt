@@ -158,11 +158,11 @@ fun SavesScreen(saves: List<SaveFacts>, keep: (SaveFacts) -> Unit, go: (SaveFact
             }
             Column(Modifier.width(panel).fillMaxHeight().sheet(pal).clickable(remember { MutableInteractionSource() }, null) {}) {
                 Strip(pal)
-                Row(Modifier.padding(start = if (upright()) 16.dp else 22.dp, end = 22.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(if (upright()) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = if (upright()) 16.dp else 22.dp, end = 22.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     // the sheet fills the whole width there: nothing beside it to tap
-                    if (upright()) Press(back, sound = null, focus = if (saves.isEmpty()) none else null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }
+                    if (upright() || !hinted()) Press(back, sound = null, focus = if (saves.isEmpty()) none else null) { f -> app.hearth.skewer.firelight.FireIconButton(app.hearth.skewer.firelight.FireIcons.back, "Back", pal, f, animate = anim) }
                     Column(Modifier.weight(1f)) {
-                        BasicText("Go back to a save", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText("Go back to a save", style = fireTitle(FireType.CARD_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         BasicText(if (saves.isEmpty()) "Of this game" else "The newest ones, and the ones you keep", style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (!upright()) {   // there both stand in the strip
