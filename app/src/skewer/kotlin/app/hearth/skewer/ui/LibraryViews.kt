@@ -337,7 +337,7 @@ private fun WideCover(g: HomeGame, f: Boolean) {
         }
         Column(Modifier.weight(1f).fillMaxHeight().fireFocusFill(f, pal, RectangleShape, anim).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
             val sub = fireInk(f, pal.onFocusSub, pal.sub, anim)
-            BasicText("CONTINUE", style = fireCaps(fireInk(f, pal.onFocusAccent, pal.accent, anim)))
+            BasicText("CONTINUE", style = fireCaps(fireInk(f, pal.onFocusAccent, pal.accentText, anim)))
             BasicText(g.name, style = fireTitle(FireType.CARD_TITLE, fireInk(f, pal.onFocus, pal.text, anim)), maxLines = 3, overflow = TextOverflow.Ellipsis)
             BasicText(ago(g.used) + (hours(g.playedMs)?.let { " \u00B7 $it in all" } ?: ""), style = fireText(FireType.SMALL, sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
             val mods = Model.details[g.id]?.mods ?: 0

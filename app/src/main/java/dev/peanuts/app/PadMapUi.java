@@ -85,7 +85,8 @@ final class PadMapUi {
 
         void show() {
             android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-            boolean side = dm.widthPixels > dm.heightPixels && dm.widthPixels >= Look.dp(a, 640);
+            // Skewer: the handheld stands beside the rows on a wide screen only; on 4:3, square and upright the rows have its room
+            boolean side = app.hearth.skewer.ui.SkewerPadKt.padBeside(dm.widthPixels, dm.heightPixels) && dm.widthPixels >= Look.dp(a, 640);
             LinearLayout both = new LinearLayout(a) {
                 @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
                     if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK && e.getAction() == MotionEvent.ACTION_MOVE) {
@@ -99,16 +100,24 @@ final class PadMapUi {
             LinearLayout left = new LinearLayout(a);
             left.setOrientation(LinearLayout.VERTICAL);
             left.setGravity(Gravity.CENTER);
-            left.setBackground(Look.round(0xFF232427, Look.dp(a, 18)));
-            left.setPadding(Look.dp(a, 10), Look.dp(a, 8), Look.dp(a, 10), Look.dp(a, 8));
-            left.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, side ? 0 : Look.dp(a, 170), side ? 1 : 0));
+            if (side) {
+                left.setBackground(Look.round(app.hearth.skewer.SkewerMenuLook.c(0xFF2D2E31), Look.dp(a, 18)));
+                left.setPadding(Look.dp(a, 10), Look.dp(a, 8), Look.dp(a, 10), Look.dp(a, 8));
+                android.widget.FrameLayout picture = new android.widget.FrameLayout(a);
+                view.setAlpha(0);   // Peanuts' own drawing only knows what is pressed (and tells Skewer's page in Settings); the handheld is seen
+                picture.addView(view, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                picture.addView(app.hearth.skewer.ui.SkewerPadKt.padView(a, view), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                left.addView(picture, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+            }
             says.setTextSize(14);
             says.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             says.setGravity(Gravity.CENTER);
-            says.setMinHeight(Look.dp(a, 32));
+            if (side) says.setMinHeight(Look.dp(a, 32));
+            else says.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);   // below the title, where no picture is
             says.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             left.addView(says, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             both.addView(left, side ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            int row = side ? 33 : rowHigh(dm);
             LinearLayout list = new LinearLayout(a);
             list.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 2; c++) {
@@ -117,7 +126,7 @@ final class PadMapUi {
                 for (int i = 0; i < 8; i++) {
                     int sw = PadMap.EDIT_ORDER[c * 8 + i];
                     cells[sw] = new Cell(a, sw);
-                    LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Look.dp(a, side ? 33 : 40));
+                    LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Look.dp(a, row));
                     if (i > 0) l.topMargin = Look.dp(a, 4);
                     col.addView(cells[sw], l);
                 }
@@ -139,6 +148,13 @@ final class PadMapUi {
             // Skewer: Reset asks first, and the page stays until the yes
             android.widget.Button back = d.getButton(AlertDialog.BUTTON_NEUTRAL);
             if (back != null) back.setOnClickListener(v -> dev.peanuts.ingame.SkewerAsk.resetButtons(a, where.equals("This game only"), () -> { reset.run(); d.dismiss(); }));
+        }
+
+        /** Without a picture: as high as the eight rows can be without scrolling, 40 where there is room, never lower than beside one */
+        private int rowHigh(android.util.DisplayMetrics dm) {
+            float one = Look.dp(a, 100) / 100f, text = a.getResources().getConfiguration().fontScale;
+            float rest = dm.heightPixels / one - 32 - (50 + 27 * text) - (12 + 20 * text) - 7 * 4 - 8 - 62 - 32;   // the window's edge, its title, the line below it, between the rows, the buttons and the hints
+            return Math.max(33, Math.min(40, (int) (rest / 8)));
         }
 
         /** Every key while the editor shows: the drawing lights it, and while a press is awaited it is the answer */
@@ -196,7 +212,7 @@ final class PadMapUi {
         private void say(String s, boolean now) {
             int n = m.moved(base);
             says.setText(s != null ? s : n == 0 ? where + ", from the next start" : n + (n == 1 ? " button changed" : " buttons changed"));
-            says.setTextColor(now ? Look.YELLOW : s != null ? 0xFFFFF1D2 : Look.QUIET);
+            says.setTextColor(now ? app.hearth.skewer.SkewerMenuLook.accentText : s != null ? Look.TEXT : Look.QUIET);
         }
 
         private void refresh() { for (Cell c : cells) c.set(); }

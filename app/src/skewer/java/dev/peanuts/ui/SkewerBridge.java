@@ -726,8 +726,8 @@ public final class SkewerBridge {
         int at = 0;
         for (int i = 0; i < names.length; i++) { names[i] = SkewerLook.INSTANCE.getACCENTS().get(i).getFirst(); if (names[i].equals(accent)) at = i; }
         c.addView(new PUi.Setting(a, "", "Accent", v -> choose(a, "Accent", names, java.util.Arrays.asList(names).indexOf(accent), i -> SkewerLook.choose(a, "accent", names[i]))).chevron(a).value(asHearth + names[at]).view);
-        c.addView(new PUi.Setting(a, "", "Animations", null).value("Screens and focus move softly, and the splash plays").toggle(a, app.hearth.skewer.SkewerFeel.on(a, "animations"), (b, on) -> SkewerLook.put(a, "animations", on)).view);
-        c.addView(new PUi.Setting(a, "", "Interface sounds", null).value("Small sounds for the controller, and the splash's").toggle(a, SkewerLook.sounds(a), (b, on) -> SkewerLook.put(a, "sounds", on)).view);
+        c.addView(new PUi.Setting(a, "", "Animations", null).value(app.hearth.skewer.firelight.FireSettingWords.ANIMATIONS_SUB).toggle(a, app.hearth.skewer.SkewerFeel.on(a, "animations"), (b, on) -> SkewerLook.put(a, "animations", on)).view);
+        c.addView(new PUi.Setting(a, "", "Interface sounds", null).value(app.hearth.skewer.firelight.FireSettingWords.SOUNDS_SUB).toggle(a, SkewerLook.sounds(a), (b, on) -> SkewerLook.put(a, "sounds", on)).view);
         PUi.Setting vol = new PUi.Setting(a, "", "Sound volume", null).chevron(a).value(asHearth + volumeWord(SkewerLook.volume(a)));
         vol.view.setOnClickListener(v -> volume(a, vol));
         c.addView(vol.view);
@@ -768,7 +768,7 @@ public final class SkewerBridge {
         }
         if (dev.peanuts.companion.Companion.hasSecondDisplay(a)) second(a, c);
         c.addView(new PUi.Setting(a, "", "Tour of Skewer", v -> { app.hearth.skewer.ui.SkewerTour.due(a); SettingsPage.homeBuilt(); a.getWindow().getDecorView().post(() -> { SkewerPages.back(a); dev.peanuts.app.SkewerPort.home(a); }); }).chevron(a).value("The cards from the first start").view);
-        c.addView(new PUi.Setting(a, "", "Setup again", v -> setupAgain(a)).chevron(a).value("Nothing gets lost").view);
+        c.addView(new PUi.Setting(a, "", "Setup again", v -> setupAgain(a)).chevron(a).value(app.hearth.skewer.firelight.FireSettingWords.SETUP_SUB).view);
         // the group About, the same first three rows in every app (the guide), then Skewer's own
         String source = app.hearth.skewer.ui.AboutScreenKt.SOURCE;
         c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.ABOUT_ROW, v -> app.hearth.skewer.ui.AboutWindow.open(a)).chevron(a).value(app.hearth.skewer.firelight.FireAboutWords.INSTANCE.version(app.hearth.skewer.ui.AboutScreenKt.version())).view);

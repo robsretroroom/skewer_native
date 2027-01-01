@@ -49,6 +49,9 @@ object SkewerUpdate {
         private set
     /** Asked for on another page (a kit that needs a newer Skewer): the answer comes as a dialog or a message. */
     private var asked = false
+    /** The player pressed "Check for updates": its answer is news, also where only the row says it. */
+    private var looks = false
+    private var was: Phase? = null
     private var started = 0L
     private var listens = false
 
@@ -101,10 +104,14 @@ object SkewerUpdate {
     private fun heard(c: Context) {
         turn++
         val p = Updates.phase()
+        val before = was; was = p
         val o = Updates.offer()
         if (p == Phase.NONE || p == Phase.FOUND) SkewerLook.prefs(c).edit().putLong("update_looked", System.currentTimeMillis()).putString("update_known", o?.version).apply()
         if (p == Phase.CHECKING || p == Phase.RUNNING) return
         if (p == Phase.INSTALLING) SkewerLook.prefs(c).edit().remove("update_waits").apply()
+        // one chime: for the answer to "Check for updates", for a download that is done, and for one that didn't work
+        if (looks || p == Phase.READY && before == Phase.RUNNING || p == Phase.FAILED && Updates.failedIn() != Phase.CHECKING) SkewerLook.news()
+        looks = false
         val a = SkewerPages.activity() ?: return
         if (p == Phase.READY && ready(a)) return
         if (p == Phase.FAILED && Updates.failedIn() != Phase.CHECKING) { SkewerBridge.updateFailed(a, Updates.problem()); return }
@@ -131,16 +138,18 @@ object SkewerUpdate {
     /** A press on the row. */
     @JvmStatic fun press(a: Activity) {
         when (Updates.phase()) {
-            Phase.NONE -> SkewerBridge.look(a)
+            Phase.NONE -> look(a)
             Phase.CHECKING -> {}
             Phase.FOUND -> dialog(a)
             Phase.RUNNING -> SkewerMessage.tell(fireStillDownloading(if (Updates.total() > 0) Updates.done() / Updates.total().toFloat() else null))
             Phase.PAUSED -> { Updates.onPage(true); Updates.download(a, false) }
             Phase.READY, Phase.INSTALLING -> Updates.install(a)
-            Phase.FAILED -> if (Updates.failedIn() == Phase.CHECKING) SkewerBridge.look(a) else SkewerBridge.updateFailed(a, Updates.problem())
+            Phase.FAILED -> if (Updates.failedIn() == Phase.CHECKING) look(a) else SkewerBridge.updateFailed(a, Updates.problem())
             null -> {}
         }
     }
+
+    private fun look(a: Activity) { looks = true; SkewerBridge.look(a) }
 
     /** From another page: a look first where nothing newer is known. */
     @JvmStatic fun open(a: Activity) { if (Updates.phase() == Phase.NONE || Updates.phase() == Phase.FAILED && Updates.failedIn() == Phase.CHECKING) asked = true; press(a) }

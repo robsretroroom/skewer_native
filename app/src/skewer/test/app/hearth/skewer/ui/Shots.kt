@@ -12,12 +12,14 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.hearth.skewer.SplashOwner
 import app.hearth.skewer.firelight.FireMode
+import app.hearth.skewer.firelight.FireStill
+import app.hearth.skewer.firelight.FireTestStill
+import app.hearth.skewer.firelight.fireAccent
 import app.hearth.skewer.firelight.firePal
 import java.io.ByteArrayOutputStream
 import java.time.Duration
@@ -30,14 +32,20 @@ import org.robolectric.Shadows.shadowOf
 
 /** The colours the app has on its own, without Hearth: its first accent. */
 internal var shotAccent = Color(0xFFFFB454)
-internal fun amber(mode: FireMode) = shotAccent.let { firePal(mode, if (mode == FireMode.Light) lerp(it, Color.Black, 0.22f) else it) }
+internal fun amber(mode: FireMode) = firePal(mode, fireAccent(mode, shotAccent))
 
 /** The same time in every picture of a real screen. */
 internal fun setStill() { stillClock = Clock("16:48", 82) }
 
 /** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
 abstract class Shots {
-    internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get().also { android.provider.Settings.System.putString(it.contentResolver, android.provider.Settings.System.TIME_12_24, "24") } }
+    @get:org.junit.Rule(order = -1) val quick = QuickClock()
+    /** An open menu is solid in every picture; only [glass] gives it a still of the page behind. */
+    @org.junit.Before fun solid() { FireStill.test = FireTestStill(null) }
+    private var screen: org.robolectric.android.controller.ActivityController<Activity>? = null
+    /** The screen a test opened is closed again: what it still runs makes the next test slower. */
+    @org.junit.After fun shut() { FireStill.test = null; screen?.let { c -> runCatching { c.pause().stop().destroy() } }; screen = null }
+    internal val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().also { screen = it }.get().also { android.provider.Settings.System.putString(it.contentResolver, android.provider.Settings.System.TIME_12_24, "24") } }
 
     protected fun print(name: String, v: View, w: Int, h: Int) {
         v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
@@ -51,6 +59,9 @@ abstract class Shots {
 
     /** As after a press on the controller: the focus shows */
     internal fun keysOnly() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
+
+    /** The page as it stands now is what a menu that opens next has behind its glass. */
+    protected fun glass() { val v = activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0); val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); repeat(2) { v.draw(Canvas(b)); settle(16) }; FireStill.test = FireTestStill(b) }
 
     protected fun settle(ms: Long = 400) { repeat(8) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 8)) } }
 

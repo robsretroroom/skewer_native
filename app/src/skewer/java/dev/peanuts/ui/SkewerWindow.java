@@ -74,8 +74,24 @@ final class SkewerWindow {
             }
         }
         alone(a, d);
+        apart(a, d);
         tall(d);
         dev.peanuts.ingame.SkewerHints.under(a, d, () -> SkewerSheets.waits(title, content), closes);
+    }
+
+    /** Long words: Android then puts the buttons below each other, without any room. 10 between them; beside each other they keep their own */
+    private static void apart(Activity a, AlertDialog d) {
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            Button b = d.getButton(which);
+            if (b == null || !(b.getParent() instanceof LinearLayout)) continue;
+            GradientDrawable gap = new GradientDrawable();
+            gap.setColor(0);
+            gap.setSize(0, PUi.dp(a, 10));   // a divider counts with its height in a column and with its width, none, in a row
+            LinearLayout bar = (LinearLayout) b.getParent();
+            bar.setDividerDrawable(gap);
+            bar.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+            return;
+        }
     }
 
     /** Whether b is the only button that shows */

@@ -30,6 +30,8 @@ object SkewerMenuLook {
     /** A warm colour of Skewer's own drawing: [warm] as it is on a dark look; with Flare, whose surfaces are grey, and on Light, where light words could not be read, [grey] from the palette. */
     @JvmStatic fun own(warm: Int, grey: Int): Int = if (neutral) grey else warm
     @JvmField var text = 0; @JvmField var coal = 0
+    /** The accent for small words. */
+    @JvmField var accentText = 0
 
     /** Peanuts' colour in the look; one it does not know stays (a picture's, a game's). */
     @JvmStatic fun c(old: Int): Int = map[old] ?: old
@@ -42,7 +44,7 @@ object SkewerMenuLook {
         val text = p.text.toArgb(); val sub = p.sub.toArgb(); val accent = p.accent.toArgb()
         SkewerLook.hudPal(c).let { h -> FireHud.SOLID = h.solid.copy(alpha = 1f).toArgb(); FireHud.LINE = h.line.toArgb(); FireHud.TEXT = h.text.toArgb(); FireHud.SUB = h.sub.toArgb(); FireHud.EMBER = h.accent.toArgb(); FireHud.COAL = h.coal.toArgb() }
         map.clear()
-        neutral = p.neutral || p.mode == FireMode.Light; this.text = text; coal = p.coal.toArgb()
+        neutral = p.neutral || p.mode == FireMode.Light; this.text = text; accentText = p.accentText.toArgb(); coal = p.coal.toArgb()
         fun put(to: Int, vararg from: Long) = from.forEach { map[it.toInt()] = to }
         put(sheet, 0xF5202124, 0xF0202124)
         put(base.toArgb(), 0xFF202124, 0xFF151618, 0xFF17181A, 0xFF1A1B1E)

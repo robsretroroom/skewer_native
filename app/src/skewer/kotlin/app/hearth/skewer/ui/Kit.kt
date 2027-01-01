@@ -125,8 +125,8 @@ internal fun Modifier.pressed(
     var on by remember { mutableStateOf(false) }
     val own = remember { FocusRequester() }
     val spot = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
-    val press = { Focused.answers++; if (sound != null) { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(sound) }; onClick() }
-    val hold: (() -> Unit)? = onHold?.let { h -> { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(FireSound.Select); h() } }
+    val press = { Focused.answers++; Hand.used(); if (sound != null) { Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(sound) }; onClick() }
+    val hold: (() -> Unit)? = onHold?.let { h -> { Hand.used(); Focused.pressed = android.os.SystemClock.uptimeMillis(); FireSounds.play(FireSound.Select); h() } }
     val covered = LocalCovered.current
     SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep; Focused.covered = covered } }
     // the same button on the next page of a setup or a tour: it keeps the focus, but under a new requester. Without this [take] would ask for it on and on, and pull it back from where the player went
@@ -285,7 +285,7 @@ internal class TouchMenu(val title: String, val entries: List<Pair<String, () ->
         val room = maxHeight - maxOf(app.hearth.skewer.firelight.FireSpec.BAR, wideHigh) - stripHigh() - 24.dp
         val top = if (below + high <= maxHeight - maxOf(app.hearth.skewer.firelight.FireSpec.BAR, wideHigh)) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(stripHigh() + 12.dp)
         Box(Modifier.offset(left, top).width(w).heightIn(max = room).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
-            app.hearth.skewer.firelight.FirePopupMenu(pal) {
+            app.hearth.skewer.firelight.FirePopupMenu(pal, animate = anim) {
                 androidx.compose.foundation.text.BasicText(m.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), style = app.hearth.skewer.firelight.fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 FireMenuRows(m.entries.size) { i -> val (name, run) = m.entries[i]; Press({ close(); run() }) { f -> app.hearth.skewer.firelight.FireRow(name, pal, f, animate = anim) } }
             }

@@ -417,7 +417,7 @@ private fun ContinueNarrow(g: HomeGame, focused: Boolean) {
     ) {
         if (roomy()) Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp))) { Art(g) }   // else the name needs the room
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            BasicText("CONTINUE", style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.accent, anim)), maxLines = 1)
+            BasicText("CONTINUE", style = fireCaps(fireInk(focused, pal.onFocusAccent, pal.accentText, anim)), maxLines = 1)
             WholeWords(g.name, fireTitle(FireType.CARD_TITLE_NARROW, fireInk(focused, pal.onFocus, pal.text, anim), FontWeight.Medium).copy(lineHeight = 21.sp))
         }
         FireIcon(FireIcons.play, fireInk(focused, pal.onFocusAccent, pal.text, anim), size = 14.dp, filled = true)
@@ -534,7 +534,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
         var high by remember { mutableStateOf(330.dp) }
         val top = if (r == null) 40.dp else with(d) { r.top.toDp() }.coerceAtMost(maxHeight - high - 12.dp).coerceAtLeast(strip + 12.dp)
         Box(Modifier.offset(left, top).heightIn(max = maxHeight - strip - 24.dp).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
-            FirePopupMenu(pal) {
+            FirePopupMenu(pal, animate = anim) {
                 val state = rememberScrollState()
                     BasicText(g.name, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp), style = fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(if (g.kind == 0 && g.used > 0) "Ready \u00B7 Played " + ago(g.used) else g.state, Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp), style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -571,7 +571,7 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
     val button = if (touchRow) tourParts["buttons"]?.get(2) else null
     FireMenuScrim(pal, button ?: opener, button ?: opener?.let { Rect(it.left, it.top, it.left + wide, it.bottom) }, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() })
     Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).underTop().padding(end = side() - 12.dp, bottom = if (touchRow) FireTouchSpec.HEIGHT - 10.dp else FireSpec.BAR)) {
-        FireMenuPanel("Menu", pal) {
+        FireMenuPanel("Menu", pal, animate = anim) {
             val state = rememberScrollState()
             val rows = listOfNotNull(
                 StartRow("Settings", FireIcons.settings) { actions.settings() },

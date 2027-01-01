@@ -50,12 +50,17 @@ internal fun Modifier.notFocusable(): Modifier = this.focusProperties { canFocus
 internal object Hand {
     var touch = false
         private set
-    fun touched() { touch = true }
-    fun pressed(e: android.view.KeyEvent) { if (e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) || e.keyCode in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_CENTER) touch = false }
+    /** When the player last touched the screen or pressed a button. */
+    private var at = 0L
+    /** Whether that was only a moment ago: what comes now answers it. */
+    fun just() = android.os.SystemClock.uptimeMillis() - at <= 300
+    fun used() { at = android.os.SystemClock.uptimeMillis() }
+    fun touched() { touch = true; used() }
+    fun pressed(e: android.view.KeyEvent) { used(); if (e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD) || e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) || e.keyCode in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_CENTER) touch = false }
 
     /** The window's callback with an ear on it: nothing is used up. */
     class Ear(private val was: android.view.Window.Callback, private val a: android.app.Activity) : android.view.Window.Callback by was {
-        override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) touched() else if (e.actionMasked == android.view.MotionEvent.ACTION_UP) Closing.tapped(); return was.dispatchTouchEvent(e) }
+        override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) touched() else if (e.actionMasked == android.view.MotionEvent.ACTION_UP) { used(); Closing.tapped() }; return was.dispatchTouchEvent(e) }
         override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean { if (e.action == android.view.KeyEvent.ACTION_DOWN) { pressed(e); app.hearth.skewer.firelight.FireController.onKey(e) }; return was.dispatchKeyEvent(if (plain()) SkewerLook.own(a, e) else e) }
         /** One of Peanuts' screens that Skewer does not draw: it knows only A for yes and B for back. The game takes its own. */
         private fun plain() = Layers.of(a) == null && a.javaClass.simpleName.let { it != "GameActivity" }

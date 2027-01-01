@@ -131,9 +131,10 @@ private fun SettingsSearchScreen(actions: SettingsActions, setKeys: (Keys) -> Un
         androidx.compose.foundation.lazy.LazyColumn(Modifier.wider(8.dp).fillMaxSize().fireListFade(list), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = if (searchLow()) 2.dp else 8.dp)) {
             items(rows.size) { i ->
                 val x = rows[i]
+                val same = shared(x)
                 Press({ open(x) }, onFocus = { spot.at = "$i" }, focus = spot.spot("$i", i)) { f ->
                     FireScrollEnds(f, i == 0, i == rows.lastIndex, list, anim)
-                    app.hearth.skewer.firelight.FireSettingRow(named(x.title), pal, f, sub = (if (x.title == SAVES_ROW) place(x.line).ifBlank { "In Skewer\u2019s own storage" } else say(x.line)).ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue("", pal, f, opens = true, animate = anim) }
+                    app.hearth.skewer.firelight.FireSettingRow(named(x.title), pal, f, sub = same?.sub ?: (if (x.title == SAVES_ROW) place(x.line).ifBlank { "In Skewer\u2019s own storage" } else say(x.line)).ifBlank { null }, animate = anim) { app.hearth.skewer.firelight.FireSettingValue(same?.value.orEmpty(), pal, f, opens = true, animate = anim) }
                 }
             }
         }

@@ -14,6 +14,7 @@ import android.graphics.drawable.Drawable;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -124,17 +125,15 @@ final class SessionCard {
         host.picture(1280, b -> { game[0] = b; draw.run(); });
         host.cover(b -> { cover[0] = b; draw.run(); });
         android.util.DisplayMetrics m = a.getResources().getDisplayMetrics();
-        int w = Math.min(Math.round(m.widthPixels * 0.84f), (m.heightPixels - Look.dp(a, 104 + (SkewerHints.used.test(a) ? SkewerHints.LINE : 0))) * W / H);   // the buttons and the room to lean; Skewer: and the hints
+        boolean hints = SkewerHints.used.test(a);
+        int line = Look.dp(a, 104 + (hints ? SkewerHints.LINE : 0));   // the buttons and the room to lean; Skewer: and the hints
         LinearLayout all = new LinearLayout(a);
         all.setOrientation(LinearLayout.VERTICAL);
         all.setGravity(Gravity.CENTER);
         all.setClipChildren(false);
-        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(w, w * H / W);
-        all.addView(v, vl);
         v.setContentDescription("The session card: " + f.played + " in " + f.game + ", " + f.average + " fps on average");
-        // Under it, as wide as the card: whether it names the device at the left, what to do with it at the right
-        LinearLayout foot = new LinearLayout(a), who = new LinearLayout(a);
-        foot.setGravity(Gravity.CENTER_VERTICAL);
+        // Under it: whether it names the device, and what to do with it (feet)
+        LinearLayout who = new LinearLayout(a);
         who.setGravity(Gravity.CENTER_VERTICAL);
         who.setPadding(Look.dp(a, 10), 0, Look.dp(a, 12), 0);
         Bars.Toggle on = new Bars.Toggle(a, true);
@@ -153,8 +152,6 @@ final class SessionCard {
             }
         });
         who.setOnClickListener(x -> { MenuFeel.select(x); device[0] = !device[0]; on.set(device[0]); draw.run(); });
-        foot.addView(who, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(a, 42)));
-        foot.addView(new android.widget.Space(a), new LinearLayout.LayoutParams(0, 1, 1));
         TextView close = pill(a, "Close", false), save = pill(a, "Save picture", false), share = pill(a, "Share", true);
         Drawable icon = Look.line(a, "share");
         if (icon != null) {
@@ -163,19 +160,12 @@ final class SessionCard {
             share.setCompoundDrawablesRelative(icon, null, null, null);
             share.setCompoundDrawablePadding(Look.dp(a, 7));
         }
-        for (TextView b : new TextView[] {close, save, share}) {
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(a, 42));
-            l.leftMargin = Look.dp(a, 9);
-            foot.addView(b, l);
-        }
-        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT);
-        fl.topMargin = Look.dp(a, 18);
-        all.addView(foot, fl);
-        if (SkewerHints.used.test(a)) all.addView(SkewerHints.line(a), new LinearLayout.LayoutParams(w, Look.dp(a, SkewerHints.LINE)));
+        feet(a, all, v, who, new TextView[] {close, save, share}, m.widthPixels, m.heightPixels, line);
+        if (hints) all.addView(SkewerHints.line(a), new LinearLayout.LayoutParams(v.getLayoutParams().width, Look.dp(a, SkewerHints.LINE)));
         save.setOnClickListener(x -> {
             MenuFeel.select(x);
-            save.setText("Saving");
-            host.savePicture(card[0], "Skewer session " + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new java.util.Date()), ok -> save.setText(ok ? "Saved" : "Not saved"));
+            say(save, "Saving");
+            host.savePicture(card[0], "Skewer session " + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new java.util.Date()), ok -> say(save, ok ? "Saved" : "Not saved"));
         });
         share.setOnClickListener(x -> {
             MenuFeel.select(x);
@@ -185,11 +175,73 @@ final class SessionCard {
                 boolean ok;
                 try (FileOutputStream o = new FileOutputStream(to)) { ok = b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (IOException e) { ok = false; }
                 boolean done = ok;
-                x.post(() -> { if (done) PeanutsTab.send(a, to, "image/png", "Share the session card"); else share.setText("Not shared"); });
+                x.post(() -> { if (done) PeanutsTab.send(a, to, "image/png", "Share the session card"); else say(share, "Not shared"); });
             }, "peanuts-session-card").start();
         });
         android.app.Dialog d = Pop.bare(a, all, share);
         close.setOnClickListener(x -> { MenuFeel.back(x); d.dismiss(); });
+    }
+
+    /** Every word each button can show, the longest counts */
+    private static final String[][] WORDS = {{"Close"}, {"Save picture", "Saving", "Saved", "Not saved"}, {"Share", "Not shared"}};
+
+    /**
+     * Skewer: the card and what stands under it, by what fits. In one row, as wide as the card, as Peanuts has it: the switch at the left, the buttons at the right. Else the switch has a
+     * line of its own and the buttons stand in a row below it; where even they don't fit, they stand under each other. The card gives way in height (line: what one row takes), so that
+     * everything is on the screen
+     */
+    private static void feet(Activity a, LinearLayout all, View card, View who, TextView[] buttons, int wide, int high, int line) {
+        int gap = Look.dp(a, 9), tall = Look.dp(a, 42), between = Look.dp(a, 10), edge = Look.dp(a, 16), any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        int[] most = new int[buttons.length];
+        int row = 0;
+        for (int i = 0; i < buttons.length; i++) {
+            for (String s : WORDS[i]) { buttons[i].setText(s); buttons[i].measure(any, any); most[i] = Math.max(most[i], buttons[i].getMeasuredWidth()); }
+            buttons[i].setText(WORDS[i][0]);
+            row += most[i] + (i > 0 ? gap : 0);
+        }
+        who.measure(any, any);
+        int w = Math.min(Math.round(wide * 0.84f), (high - line) * W / H);
+        boolean one = who.getMeasuredWidth() + gap + row <= w, two = !one && row <= wide - 2 * edge;
+        int lines = one ? 0 : two ? 1 : buttons.length;
+        w = Math.min(w, (high - line - lines * (tall + between)) * W / H);
+        all.addView(card, new LinearLayout.LayoutParams(w, w * H / W));
+        LinearLayout foot = new LinearLayout(a);
+        foot.setOrientation(one ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        foot.setGravity(one ? Gravity.CENTER_VERTICAL : Gravity.END);
+        foot.setClipChildren(false);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, tall);
+        if (!one) wl.gravity = Gravity.START;
+        foot.addView(who, wl);
+        if (one) foot.addView(new android.widget.Space(a), new LinearLayout.LayoutParams(0, 1, 1));
+        LinearLayout in = foot;
+        if (two) {
+            in = new LinearLayout(a);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            l.topMargin = between;
+            foot.addView(in, l);
+        }
+        for (int i = 0; i < buttons.length; i++) {
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(one ? ViewGroup.LayoutParams.WRAP_CONTENT : most[i], tall);
+            if (one || two && i > 0) l.leftMargin = gap;
+            if (!one && !two) l.topMargin = between;
+            in.addView(buttons[i], l);
+            if (!one) { buttons[i].setTag(R_WIDE, most[i]); say(buttons[i], WORDS[i][0]); }   // it is as wide as its longest word from the start, so nothing moves after a press
+        }
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(one ? w : Math.max(w, two ? row : 0), ViewGroup.LayoutParams.WRAP_CONTENT);
+        fl.topMargin = Look.dp(a, 18);
+        all.addView(foot, fl);
+    }
+
+    private static final int R_WIDE = dev.peanuts.app.R.id.skewer_wide;
+
+    /** A button's word; one of a fixed width keeps its icon right beside the word, both in its middle */
+    private static void say(TextView b, String s) {
+        b.setText(s);
+        if (!(b.getTag(R_WIDE) instanceof Integer)) return;
+        Drawable icon = b.getCompoundDrawablesRelative()[0];
+        float needs = Math.round(b.getPaint().measureText(s) + 0.5f) + (icon == null ? 0 : icon.getBounds().width() + b.getCompoundDrawablePadding());
+        int side = Math.max(0, (int) ((Integer) b.getTag(R_WIDE) - needs) / 2);
+        b.setPadding(side, 0, side, 0);
     }
 
     /** A button with round ends */

@@ -3,7 +3,7 @@
 1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
 **Newest test version: 0.3.0-rc16**, a pre-release, tag `v0.3.0-rc16`, commit `e6dda7dd8`, version code 299916, kit 43 (`e81ab4d`). Before it: rc15, kit 42 (`cbb11ad`). Based on Peanuts Native 0.2.3.
-The guide chat has checked rc16 and found nothing to correct. [GUIDE-CHECK.md](GUIDE-CHECK.md) is the report on rc15, which rc16 answers; it stays until the guide chat's big check of all seven apps is done.
+The guide chat has checked rc16 and found nothing to correct.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version

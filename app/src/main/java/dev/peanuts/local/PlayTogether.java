@@ -366,11 +366,13 @@ public final class PlayTogether {
                 return;
             }
             p.busy(true);
+            RoomsView.checking(list, r);
             new Thread(() -> {
                 boolean ok = RoomBrowser.reachable(r.host, r.port);
                 UI.post(() -> {
                     if (!p.d.isShowing()) return;
                     p.busy(false);
+                    RoomsView.checking(list, null);
                     RoomCode.Endpoint to = RoomCode.address(r.host + ":" + r.port);
                     if (ok && to != null) start(a, p, g, to, p::close);
                     else LocalPage.explain(a, LocalText.unreached(r.name), this::pick);

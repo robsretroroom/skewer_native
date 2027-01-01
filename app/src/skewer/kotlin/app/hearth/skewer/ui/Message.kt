@@ -33,9 +33,10 @@ object SkewerMessage {
     private var now by mutableStateOf<One?>(null)
     private val main = Handler(Looper.getMainLooper())
 
-    fun show(text: String, ms: Long = 3000, ok: Boolean? = true) { SkewerLook.chime(); now = One(text, ok, ms) }
-    /** One that only explains. */
-    @JvmStatic fun tell(text: String) = show(text, ok = null)
+    /** With an ember or a coal it is news and chimes. One without is silent right after a press, whose sound was there already, and chimes when it comes later. */
+    fun show(text: String, ms: Long = 3000, ok: Boolean? = true) { if (ok != null || !Hand.just()) SkewerLook.chime(); now = One(text, ok, ms) }
+    /** One that only says why a press does nothing more: always silent. */
+    @JvmStatic fun tell(text: String) { now = One(text, null, 3000) }
 
     /** For the pictures of the pages: the line of an earlier press is not part of the next one. */
     internal fun gone() { now = null }
@@ -78,7 +79,7 @@ object SkewerMessage {
         when {
             a == null || a.isFinishing || a.isDestroyed -> if (n.ok != null) later(c, n.text, n.ok)   // nothing of Skewer's is in front: when it is again
             Layers.of(a)?.shows == true -> show(n.text, ms, n.ok)
-            else -> { SkewerLook.chime(); over(a, n.text, n.ok, ms, 24.dp) }
+            else -> { if (n.ok != null || !Hand.just()) SkewerLook.chime(); over(a, n.text, n.ok, ms, 24.dp) }
         }
         return true
     }

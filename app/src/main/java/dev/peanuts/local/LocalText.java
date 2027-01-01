@@ -86,7 +86,7 @@ public final class LocalText {
 
     public static final String JOIN_SUB = "Rooms on this Wi-Fi";
     public static final String OTHER_GAMES = "Other games";
-    public static final String LOOKING = "Looking for more rooms";
+    public static final String LOOKING = "Looking for rooms\u2026", CHECKING = "Checking\u2026";   // Skewer: words, no round spinner
     public static final String CODE_FIELD = "Room code or address";
     public static final String CODE_HINT = "The host sees the code in the game's quick menu under Players, and under Host a room.";
     public static final String JOIN_BUTTON = "Join", CODE_BUTTON = "Join with code or address", CODE_SHORT = "Code";

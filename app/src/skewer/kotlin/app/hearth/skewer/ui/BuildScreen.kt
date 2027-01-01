@@ -102,7 +102,7 @@ fun BuildScreen(b: BuildFacts, setKeys: (Keys) -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = side() + (if (upright()) 0.dp else 8.dp)).padding(top = 2.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    BasicText((if (!runs) "Builds" else if (b.pause != null) "Building" else "Waiting").uppercase(), style = fireCaps(pal.accent))
+                    BasicText((if (!runs) "Builds" else if (b.pause != null) "Building" else "Waiting").uppercase(), style = fireCaps(pal.accentText))
                     BasicText(if (runs) b.name else "Nothing on the fire", style = fireTitle(if (b.name.length > 26) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (b.with != null) BasicText(b.with, style = fireText(FireType.HINT, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -196,7 +196,7 @@ private fun Step(name: String, text: String, done: Float, round: Boolean, runs: 
             BasicText(name, style = fireText(FireType.BODY, pal.text, FontWeight.SemiBold), maxLines = 1)
             BasicText(text, style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (runs) BasicText(if (done >= 1f) "Done" else if (now) "${(done * 100).toInt()}%" else "", style = fireText(FireType.HINT, if (now) pal.accent else pal.sub, FontWeight.SemiBold))
+        if (runs) BasicText(if (done >= 1f) "Done" else if (now) "${(done * 100).toInt()}%" else "", style = fireText(FireType.HINT, if (now) pal.accentText else pal.sub, FontWeight.SemiBold))
     }
 }
 
@@ -236,7 +236,7 @@ private fun Beside(lit: Boolean, label: String, title: String, line: String, but
     }
     val words = @Composable { m: Modifier ->
         Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(label.uppercase(), style = fireCaps(pal.accent))
+            BasicText(label.uppercase(), style = fireCaps(pal.accentText))
             BasicText(title, style = fireTitle(if (title.length > 26) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText(line, style = fireText(FireType.BODY, pal.sub), maxLines = 4, overflow = TextOverflow.Ellipsis)
             buttons()

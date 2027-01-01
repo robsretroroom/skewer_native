@@ -154,7 +154,7 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     fun press(l: Line) {
         if (l.item.pick) { SkewerPages.activity()?.let { a -> choose(a, l.name, l.acts.map { it.title to null }, l.acts.indexOfFirst { it.item.lit }) { i -> l.acts[i].item.press(); again() } }; return }
         when {
-            l.locked -> if (Hand.touch) SkewerMessage.tell(HEARTH_SETS)   // A does nothing there
+            l.locked -> {}   // A does nothing there; a tap says who sets it (ItemRow)
             l.item.idle -> {}
             door(p, l.item) && !inside -> enter(true)
             p.kind == "settings" && OwnPages.open(l.item) -> {}
@@ -356,9 +356,8 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
         if (x.title == "Check for updates") app.hearth.skewer.firelight.FireUpdateRow(SkewerUpdate.now(LocalContext.current), pal, f, animate = anim)
         else if (bar) BarRow(l.title, l.value.ifEmpty { "${(x.at * 100).toInt()}%" }, x.at, f, m)
         else if (l.icon != null) FireRow(l.title, pal, f, m, sub = l.sub, icon = l.icon, animate = anim)
-        else if (b == null) FireSettingRow(l.title, pal, f, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked || !x.enabled, lock = l.locked, download = x.loads?.let { d -> app.hearth.skewer.firelight.FireDownload(d.takeIf { it >= 0 }) }, right = end)
+        else if (b == null) FireSettingRow(l.title, pal, f, sub = l.sub, ember = l.ember, animate = anim, locked = l.locked || !x.enabled, lock = l.locked, onLockedTap = if (l.locked) ({ SkewerMessage.tell(HEARTH_SETS) }) else null, download = x.loads?.let { d -> app.hearth.skewer.firelight.FireDownload(d.takeIf { it >= 0 }) }, right = end)
         else FireRow(l.title, pal, f, m, sub = l.sub, ember = l.ember, animate = anim, leading = { Image(b.asImageBitmap(), null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop) }, trailing = end)
-        if (l.locked) Box(Modifier.matchParentSize().tapOnly(press))   // the kit's locked row keeps taps to itself: this one says who sets it
     }
 }
 
@@ -481,7 +480,10 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     val wide = !upright() && LocalConfiguration.current.screenWidthDp >= 700
     val about: (@Composable () -> Unit)? = if (!wide) null else ({
         val n = s.now
-        FireAboutPanel(n?.name ?: p.title, n?.about ?: p.line, pal, Modifier.width(244.dp), extra = if (!LocalInputModeManager.current.inputMode.let { it == androidx.compose.ui.input.InputMode.Touch } || s.laid.bar.isEmpty() && n?.acts.isNullOrEmpty()) null else ({   // for a finger: with a controller X opens the same, and the panel never has the focus
+        // on one of the four themes its small picture stands there; while Hearth sets the theme there is one locked row, with the usual words
+        val theme = if (p.key == "look" && n != null && !n.locked) app.hearth.skewer.firelight.FireTheme.entries.firstOrNull { it.word == n.item.title } else null
+        if (theme != null) app.hearth.skewer.firelight.FireThemePanel(FireApp.Skewer, theme, SkewerLook.accentColor(LocalContext.current), pal, width = 244.dp)
+        else FireAboutPanel(n?.name ?: p.title, n?.about ?: p.line, pal, Modifier.width(244.dp), extra = if (!LocalInputModeManager.current.inputMode.let { it == androidx.compose.ui.input.InputMode.Touch } || s.laid.bar.isEmpty() && n?.acts.isNullOrEmpty()) null else ({   // for a finger: with a controller X opens the same, and the panel never has the focus
             Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { (s.laid.bar + n?.acts.orEmpty()).forEach { b -> Loose(b, s, if (b === n) s.start else null) } }
         }))
     })

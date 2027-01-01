@@ -1,6 +1,7 @@
 package app.hearth.skewer.ui
 
 import app.hearth.skewer.firelight.FireGameCardSpec
+import app.hearth.skewer.firelight.FireSpec
 import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.graphics.Bitmap
@@ -305,7 +306,7 @@ private fun HandWords(s: Starting, time: State<Float>) {
                 FireMark(FireApp.Hearth, pal, 64.dp, Modifier.graphicsLayer { val gone = seg(time.value, 0.35f, 0.75f); alpha = 1 - gone; scaleX = 1 - 0.1f * gone; scaleY = scaleX }, flame = 0f, label = null)
             }
             BasicText("Starting", at(one, oneHigh).graphicsLayer { translationY = (end - one.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireText(FireType.STARTING, pal.sub))
-            BasicText(s.title, at(two, twoHigh).graphicsLayer { translationY = (end + oneHigh.floatValue + 4 * d - two.floatValue) * smooth(time.value, 0.3f, 0.85f) }, style = fireTitle(FireType.STARTING_NAME, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(s.title, at(two, twoHigh).graphicsLayer { translationY = (end + oneHigh.floatValue + 4 * d - two.floatValue) * smooth(time.value, 0.3f, 0.85f) }.padding(horizontal = FireSpec.GAP), style = fireTitle(FireType.STARTING_NAME, pal.text).copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(24.dp))
         }
         Box(Modifier.fillMaxWidth().graphicsLayer { translationY = end + oneHigh.floatValue + twoHigh.floatValue + 16 * d; alpha = smooth(time.value, 1.9f, 2.1f) }, contentAlignment = Alignment.TopCenter) { StartBar(s, 220.dp, 5.dp, 13) }

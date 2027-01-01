@@ -19,8 +19,9 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class CardsTest : Shots() {
+    companion object { internal fun cards() = SkewerSections.CARDS.map { c -> SettingsCard(c[0], SkewerSections.ALL.first { it.key == c[0] }.label, c[1]) } }
     private fun see(name: String, w: Int, h: Int) {
-        val cards = SkewerSections.CARDS.map { c -> SettingsCard(c[0], SkewerSections.ALL.first { it.key == c[0] }.label, c[1]) }
+        val cards = cards()
         assertTrue(cards.size == 10)
         for (letters in listOf(1f, 1.3f)) {
             org.robolectric.RuntimeEnvironment.setFontScale(letters)

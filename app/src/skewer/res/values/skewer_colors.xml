@@ -245,14 +245,14 @@
         <item name="pnCardStroke">#FFE9E0D1</item>
         <item name="pnTint">#FFE8E0CF</item>
         <item name="pnPrimary">#FF2A1A10</item>
-        <item name="pnPrimaryDeep">#FFC78C42</item>
+        <item name="pnPrimaryDeep">#FFB7803A</item>
         <item name="pnOnPrimary">#FFFFF6E2</item>
         <item name="pnText">#FF2A1E12</item>
         <item name="pnText2">#FF7A6248</item>
-        <item name="pnAccent">#FF9A5F1A</item>
-        <item name="pnLeaf">#FFC78C42</item>
+        <item name="pnAccent">#FF8B602A</item>
+        <item name="pnLeaf">#FFB7803A</item>
         <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF9A5F1A</item>
+        <item name="pnDanger">#FF8B602A</item>
         <item name="pnDangerTint">#FFE8E0CF</item>
         <item name="pnWarnTint">#FFE8E0CF</item>
     </style>
@@ -262,14 +262,14 @@
         <item name="pnCardStroke">#FFD1E9E3</item>
         <item name="pnTint">#FFCFE8E4</item>
         <item name="pnPrimary">#FF102A1E</item>
-        <item name="pnPrimaryDeep">#FF61AF98</item>
+        <item name="pnPrimaryDeep">#FF57A08B</item>
         <item name="pnOnPrimary">#FFE2FFFA</item>
         <item name="pnText">#FF122A22</item>
         <item name="pnText2">#FF487A6A</item>
-        <item name="pnAccent">#FF1A9A72</item>
-        <item name="pnLeaf">#FF61AF98</item>
+        <item name="pnAccent">#FF3C7262</item>
+        <item name="pnLeaf">#FF57A08B</item>
         <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF1A9A72</item>
+        <item name="pnDanger">#FF3C7262</item>
         <item name="pnDangerTint">#FFCFE8E4</item>
         <item name="pnWarnTint">#FFCFE8E4</item>
     </style>
@@ -279,14 +279,14 @@
         <item name="pnCardStroke">#FFD1D9E9</item>
         <item name="pnTint">#FFCFD6E8</item>
         <item name="pnPrimary">#FF101F2A</item>
-        <item name="pnPrimaryDeep">#FF5384C7</item>
+        <item name="pnPrimaryDeep">#FF4A78B7</item>
         <item name="pnOnPrimary">#FFE2EBFF</item>
         <item name="pnText">#FF121E2A</item>
         <item name="pnText2">#FF485F7A</item>
-        <item name="pnAccent">#FF1A539A</item>
-        <item name="pnLeaf">#FF5384C7</item>
-        <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF1A539A</item>
+        <item name="pnAccent">#FF3E659B</item>
+        <item name="pnLeaf">#FF4A78B7</item>
+        <item name="pnOnLeaf">#FFFFF3E6</item>
+        <item name="pnDanger">#FF3E659B</item>
         <item name="pnDangerTint">#FFCFD6E8</item>
         <item name="pnWarnTint">#FFCFD6E8</item>
     </style>
@@ -296,14 +296,14 @@
         <item name="pnCardStroke">#FFD7D1E9</item>
         <item name="pnTint">#FFD8CFE8</item>
         <item name="pnPrimary">#FF12102A</item>
-        <item name="pnPrimaryDeep">#FF816CC7</item>
+        <item name="pnPrimaryDeep">#FF7562B7</item>
         <item name="pnOnPrimary">#FFECE2FF</item>
         <item name="pnText">#FF16122A</item>
         <item name="pnText2">#FF51487A</item>
-        <item name="pnAccent">#FF341A9A</item>
-        <item name="pnLeaf">#FF816CC7</item>
-        <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF341A9A</item>
+        <item name="pnAccent">#FF6857A4</item>
+        <item name="pnLeaf">#FF7562B7</item>
+        <item name="pnOnLeaf">#FFFFF3E6</item>
+        <item name="pnDanger">#FF6857A4</item>
         <item name="pnDangerTint">#FFD8CFE8</item>
         <item name="pnWarnTint">#FFD8CFE8</item>
     </style>
@@ -313,14 +313,14 @@
         <item name="pnCardStroke">#FFE9D1DA</item>
         <item name="pnTint">#FFE8CFD7</item>
         <item name="pnPrimary">#FF2A1020</item>
-        <item name="pnPrimaryDeep">#FFC7628E</item>
+        <item name="pnPrimaryDeep">#FFB75982</item>
         <item name="pnOnPrimary">#FFFFE2EB</item>
         <item name="pnText">#FF2A121E</item>
         <item name="pnText2">#FF7A4860</item>
-        <item name="pnAccent">#FF9A1A54</item>
-        <item name="pnLeaf">#FFC7628E</item>
-        <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF9A1A54</item>
+        <item name="pnAccent">#FF9B4A6E</item>
+        <item name="pnLeaf">#FFB75982</item>
+        <item name="pnOnLeaf">#FFFFF3E6</item>
+        <item name="pnDanger">#FF9B4A6E</item>
         <item name="pnDangerTint">#FFE8CFD7</item>
         <item name="pnWarnTint">#FFE8CFD7</item>
     </style>
@@ -330,14 +330,14 @@
         <item name="pnCardStroke">#FFE9D2D1</item>
         <item name="pnTint">#FFE8D2CF</item>
         <item name="pnPrimary">#FF2A1014</item>
-        <item name="pnPrimaryDeep">#FFC75353</item>
+        <item name="pnPrimaryDeep">#FFB74B4B</item>
         <item name="pnOnPrimary">#FFFFE5E2</item>
         <item name="pnText">#FF2A1214</item>
         <item name="pnText2">#FF7A484A</item>
-        <item name="pnAccent">#FF9A1A1D</item>
-        <item name="pnLeaf">#FFC75353</item>
-        <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF9A1A1D</item>
+        <item name="pnAccent">#FFA44343</item>
+        <item name="pnLeaf">#FFB74B4B</item>
+        <item name="pnOnLeaf">#FFFFF3E6</item>
+        <item name="pnDanger">#FFA44343</item>
         <item name="pnDangerTint">#FFE8D2CF</item>
         <item name="pnWarnTint">#FFE8D2CF</item>
     </style>
@@ -347,14 +347,14 @@
         <item name="pnCardStroke">#FFE9DED1</item>
         <item name="pnTint">#FFE8DECF</item>
         <item name="pnPrimary">#FF2A1810</item>
-        <item name="pnPrimaryDeep">#FFC77E3C</item>
+        <item name="pnPrimaryDeep">#FFB77335</item>
         <item name="pnOnPrimary">#FFFFF3E2</item>
         <item name="pnText">#FF2A1C12</item>
         <item name="pnText2">#FF7A5E48</item>
-        <item name="pnAccent">#FF9A541A</item>
-        <item name="pnLeaf">#FFC77E3C</item>
+        <item name="pnAccent">#FF935B29</item>
+        <item name="pnLeaf">#FFB77335</item>
         <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF9A541A</item>
+        <item name="pnDanger">#FF935B29</item>
         <item name="pnDangerTint">#FFE8DECF</item>
         <item name="pnWarnTint">#FFE8DECF</item>
     </style>
@@ -364,14 +364,14 @@
         <item name="pnCardStroke">#FFE9E5D1</item>
         <item name="pnTint">#FFE8E6CF</item>
         <item name="pnPrimary">#FF2A2110</item>
-        <item name="pnPrimaryDeep">#FFBDA33A</item>
+        <item name="pnPrimaryDeep">#FFAE9533</item>
         <item name="pnOnPrimary">#FFFFFDE2</item>
         <item name="pnText">#FF2A2412</item>
         <item name="pnText2">#FF7A6E48</item>
-        <item name="pnAccent">#FF9A7E1A</item>
-        <item name="pnLeaf">#FFBDA33A</item>
+        <item name="pnAccent">#FF7D6A22</item>
+        <item name="pnLeaf">#FFAE9533</item>
         <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF9A7E1A</item>
+        <item name="pnDanger">#FF7D6A22</item>
         <item name="pnDangerTint">#FFE8E6CF</item>
         <item name="pnWarnTint">#FFE8E6CF</item>
     </style>
@@ -381,14 +381,14 @@
         <item name="pnCardStroke">#FFDDE9D1</item>
         <item name="pnTint">#FFDAE8CF</item>
         <item name="pnPrimary">#FF232A10</item>
-        <item name="pnPrimaryDeep">#FF81AF46</item>
+        <item name="pnPrimaryDeep">#FF76A03E</item>
         <item name="pnOnPrimary">#FFEFFFE2</item>
         <item name="pnText">#FF212A12</item>
         <item name="pnText2">#FF667A48</item>
-        <item name="pnAccent">#FF659A1A</item>
-        <item name="pnLeaf">#FF81AF46</item>
+        <item name="pnAccent">#FF53722A</item>
+        <item name="pnLeaf">#FF76A03E</item>
         <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF659A1A</item>
+        <item name="pnDanger">#FF53722A</item>
         <item name="pnDangerTint">#FFDAE8CF</item>
         <item name="pnWarnTint">#FFDAE8CF</item>
     </style>
@@ -398,14 +398,14 @@
         <item name="pnCardStroke">#FFD1E4E9</item>
         <item name="pnTint">#FFCFE2E8</item>
         <item name="pnPrimary">#FF102A29</item>
-        <item name="pnPrimaryDeep">#FF3CA7B5</item>
+        <item name="pnPrimaryDeep">#FF3599A6</item>
         <item name="pnOnPrimary">#FFE2F8FF</item>
         <item name="pnText">#FF12292A</item>
         <item name="pnText2">#FF48767A</item>
-        <item name="pnAccent">#FF1A8E9A</item>
-        <item name="pnLeaf">#FF3CA7B5</item>
+        <item name="pnAccent">#FF26737D</item>
+        <item name="pnLeaf">#FF3599A6</item>
         <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF1A8E9A</item>
+        <item name="pnDanger">#FF26737D</item>
         <item name="pnDangerTint">#FFCFE2E8</item>
         <item name="pnWarnTint">#FFCFE2E8</item>
     </style>
@@ -415,14 +415,14 @@
         <item name="pnCardStroke">#FFDADBDF</item>
         <item name="pnTint">#FFD9DADE</item>
         <item name="pnPrimary">#FF1A1D20</item>
-        <item name="pnPrimaryDeep">#FF9CA0A7</item>
+        <item name="pnPrimaryDeep">#FF8F9299</item>
         <item name="pnOnPrimary">#FFEDEFF4</item>
         <item name="pnText">#FF1B1E21</item>
         <item name="pnText2">#FF5B6067</item>
-        <item name="pnAccent">#FF4B5669</item>
-        <item name="pnLeaf">#FF9CA0A7</item>
+        <item name="pnAccent">#FF66686D</item>
+        <item name="pnLeaf">#FF8F9299</item>
         <item name="pnOnLeaf">#FF2A1208</item>
-        <item name="pnDanger">#FF4B5669</item>
+        <item name="pnDanger">#FF66686D</item>
         <item name="pnDangerTint">#FFD9DADE</item>
         <item name="pnWarnTint">#FFD9DADE</item>
     </style>

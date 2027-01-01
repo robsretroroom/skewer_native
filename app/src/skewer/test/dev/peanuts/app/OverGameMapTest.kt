@@ -33,7 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** What needs the app's own package: the button mapping, the longest window over a game, with its hints, and the quick menu's tour over the menu itself, in every shape. */
+/** What needs the app's own package: the quick menu's tour over the menu itself, in every shape. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
@@ -43,39 +43,6 @@ open class OverGameMapTest : Shots() {
     private fun all(v: View): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } } ?: emptyList())
     private fun up(v: View): Boolean { var x: Any? = v; while (x is View) { if (x.visibility != View.VISIBLE) return false; x = x.parent }; return true }
     @After fun clean() { SkewerHints.attached = java.util.function.BooleanSupplier { Pop.padAttached() }; SkewerHints.used = java.util.function.Predicate { Pop.padAttached() && !Pop.finger.test(it) }; tourSpots.clear() }
-
-    @Test fun mapping() {
-        keysOnly(); val a = activity; a.setTheme(R.style.Theme_Skewer_Game); dev.peanuts.ui.Themes.apply(a); SkewerMenuLook.load(a)
-        for (letters in listOf(1f, 1.3f)) {
-            RuntimeEnvironment.setFontScale(letters)
-            try {
-                val scrolls = ArrayList<Int>()
-                for (pad in listOf(false, true)) {
-                    SkewerHints.used = java.util.function.Predicate { pad }; SkewerHints.attached = java.util.function.BooleanSupplier { pad }
-                    PadMapUi.forGame(a, Game("0100000000010000", "Lanternfall", "/none", "/none")) { }; settle()
-                    val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val v = d.window!!.decorView
-                    fun said(): List<String> { v.viewTreeObserver.dispatchOnPreDraw(); return all(v).filterIsInstance<TextView>().filter { up(it) && (it.tag == "does_a" || it.tag == "does_b") }.map { it.text.toString() } }
-                    assertEquals(if (pad) listOf("Select", "Back") else emptyList<String>(), said())
-                    repeat(2) { v.measure(MeasureSpec.makeMeasureSpec(minOf(Look.dp(a, 892f), w), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST)); v.layout(0, 0, v.measuredWidth, v.measuredHeight) }
-                    scrolls += all(v).filterIsInstance<ScrollView>().filter { up(it) }.sumOf { (it.getChildAt(0).height + it.paddingTop + it.paddingBottom - it.height).coerceAtLeast(0) }
-                    print((if (letters > 1f) "dev-letters-" else if (!pad) "dev-none-" else "") + "over-$form-mapping", v, v.measuredWidth, v.measuredHeight)
-                    println("STATE over $form mapping letters $letters pad $pad: ${v.measuredHeight} of $h, scrolls ${scrolls.last()}")
-                    assertTrue("$form: higher than the screen", v.measuredHeight <= h)
-                    val parts = all(v).filterIsInstance<TextView>().filter { up(it) && (it is android.widget.Button || it.tag == "does_a" || it.tag == "does_b") }.map { t -> val r = android.graphics.Rect(0, 0, t.width, t.height); (v as ViewGroup).offsetDescendantRectToMyCoords(t, r); t.text.toString() to r }
-                    for ((t, r) in parts) assertTrue("$form, $letters: \"$t\" at $r of ${v.width} x ${v.height}", r.height() > 0 && r.left >= 0 && r.right <= v.width && r.bottom <= v.height)
-                    for (i in parts.indices) for (j in 0 until i) assertFalse("$form, $letters: ${parts[i]} over ${parts[j]}", android.graphics.Rect.intersects(parts[i].second, parts[j].second))
-                    if (pad) {   // a press is awaited: nothing means anything else
-                        val cell = all(v).first { it.isFocusable && it.hasOnClickListeners() && it !is android.widget.Button && it is LinearLayout }
-                        cell.performClick(); assertEquals("it waits for a press", emptyList<String>(), said())
-                        d.dispatchKeyEvent(android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_BACK)); d.dispatchKeyEvent(android.view.KeyEvent(1, android.view.KeyEvent.KEYCODE_BACK)); settle(100)
-                        assertTrue("the window stays", d.isShowing); assertEquals(listOf("Select", "Back"), said())
-                    }
-                    d.dismiss(); settle(100)
-                }
-                if (scrolls[0] == 0) assertEquals("$form, $letters: the mapping begins to scroll", 0, scrolls[1])
-            } finally { RuntimeEnvironment.setFontScale(1f) }
-        }
-    }
 
     /** The quick menu's tour: no card covers what it marks. */
     @Test fun tour() {

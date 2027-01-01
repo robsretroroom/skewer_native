@@ -22,10 +22,15 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 abstract class WalkBase {
     companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
+    @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
+    @org.junit.After fun still() { app.hearth.skewer.firelight.FireStill.test = null; app.hearth.skewer.firelight.FireAboutFit.cut = null }
     protected val pictures = HashSet<String>()
     protected val wrong = ArrayList<String>()
     protected open val small = false
     protected fun ready() {
+        // every text of "About this setting" that the walk comes past has to fit its panel
+        app.hearth.skewer.firelight.FireAboutFit.cut = { title, text -> val x = "About: \"$title\", ${text.length} letters, doesn\u2019t fit: $text"; synchronized(wrong) { if (x !in wrong) wrong += x } }
+        app.hearth.skewer.firelight.FireStill.test = app.hearth.skewer.firelight.FireTestStill(null)
         org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         runCatching { shadowOf(app.getSystemService(android.app.AppOpsManager::class.java)).setMode(92, android.os.Process.myUid(), app.packageName, android.app.AppOpsManager.MODE_ALLOWED) }

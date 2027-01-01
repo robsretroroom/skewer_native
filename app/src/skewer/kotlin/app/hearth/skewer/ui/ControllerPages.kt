@@ -112,7 +112,7 @@ internal fun StepsScreen(f: StepFacts, done: Boolean, picture: PageItem?, drawn:
             }
             val words: @Composable (Modifier) -> Unit = { m ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-                    if (!done) BasicText("STEP ${f.at} OF ${f.of}", style = fireCaps(pal.accent))
+                    if (!done) BasicText("STEP ${f.at} OF ${f.of}", style = fireCaps(pal.accentText))
                     BasicText(f.prompt, style = fireTitle(FireType.SCREEN_TITLE, pal.text).copy(lineHeight = 34.sp))
                     BasicText(if (done) "Everything you press lights up." else if (f.note.startsWith("Hold B")) "The one that lights up." else say(f.note).replace("Peanuts knows", "Skewer knows").replace("Peanuts cannot", "Skewer cannot"), style = fireText(FireType.BODY, pal.sub).copy(lineHeight = 22.sp))
                     if (!done) FireBarTrack(((f.at - 1) / f.of.toFloat()).coerceIn(0f, 1f), pal, pal.text.copy(alpha = 0.14f), Modifier.padding(top = 6.dp, bottom = 8.dp).fillMaxWidth(), height = 4.dp)
@@ -185,10 +185,13 @@ internal fun MappingPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup?) {
     val line = if (waiting) say(says) else if (says.isEmpty() || says.contains("from the next start")) "Press " + SkewerLook.letter(androidx.compose.ui.platform.LocalContext.current, true) + " on a row, then the button you want for it" else say(says)
     val picture = l.firstOrNull { it.kind == PageItem.PICTURE }
     val wide = !upright()
+    val beside = androidx.compose.ui.platform.LocalConfiguration.current.run { padBeside(screenWidthDp, screenHeightDp) && screenWidthDp >= 640 }
     Ground {
         PageFrame(MAPPING, if (!wide) null else if (says.startsWith("This game")) "For this game" else "For every game", backOn, Modifier.pressed({ back() }, sound = null) { backOn = it }, listOfNotNull(FireHint("A", if (backOn) "Select" else "Change"), reset?.let { FireHint("X", "Reset to default", onClick = { it.press() }) }, FireHint("B", "Back", onClick = back)),
             barLeft = { if (reset != null) Press({ reset.press() }) { f -> FireButton("Reset to default", pal, f, animate = anim) } }) {
-            ListAndAside(state, if (!wide) null else ({ Aside(middle = true) { if (picture != null) Drawing(picture, Modifier.fillMaxWidth()); BasicText(line, style = fireText(FireType.HINT, if (waiting) pal.text else pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 20.sp)) } })) {
+            // without a picture what to do stands below the title
+            if (!beside) BasicText(line, Modifier.padding(start = side(), end = side(), bottom = 4.dp), style = fireText(FireType.HINT, if (waiting) pal.text else pal.sub))
+            ListAndAside(state, if (!beside) null else ({ Aside(middle = true) { if (picture != null) PadPicture(picture.view, Modifier.fillMaxWidth(), always = true) {}; BasicText(line, style = fireText(FireType.HINT, if (waiting) pal.text else pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 20.sp)) } })) {
                 FireSettingGroup("Button of the game \u00B7 on your controller", pal)
                 cells.forEachIndexed { i, x ->
                     val n = name(x)
@@ -197,7 +200,6 @@ internal fun MappingPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup?) {
                         FireSettingRow(n, pal, f, animate = anim) { FireHintKey(x.line.substringAfterLast(" \u00B7 ").removePrefix("D-pad").ifBlank { x.title }, if (f) pal.copy(hintKey = pal.onFocus, onHintKey = pal.focusFill) else pal, dim = x.line.endsWith("Press")) }
                     }
                 }
-                if (!wide) BasicText(line, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = fireText(FireType.HINT, pal.sub))
             }
         }
     }

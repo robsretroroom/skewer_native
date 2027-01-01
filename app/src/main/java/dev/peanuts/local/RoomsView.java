@@ -13,7 +13,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.io.File;
@@ -91,6 +90,14 @@ public final class RoomsView {
         return r instanceof Rooms && ((Rooms) r).looked && ((Rooms) r).rooms.isEmpty();
     }
 
+    /** Skewer: the page's own button asks this room whether it answers; null: none is asked */
+    static void checking(View list, Room r) {
+        Object o = list.getTag();
+        if (!(o instanceof Rooms)) return;
+        ((Rooms) o).checked = r;
+        ((Rooms) o).render();
+    }
+
     /** A call each time the list changes (the page's empty state) */
     static void onChange(View list, Runnable changed) {
         Object r = list.getTag();
@@ -112,8 +119,7 @@ public final class RoomsView {
         Consumer<Room> onFocus;
         Runnable changed;
         final LinearLayout root, list, empty, more;
-        final TextView emptyText, lookingText;
-        final ProgressBar looking;
+        final TextView emptyText;
         final RoomBrowser browser;
         final Map<String, Bitmap> covers = new HashMap<>();   // by title ID; a title without a cover file maps to null
         final Map<String, String> known = new HashMap<>();    // this APK's names of games not in the library, by title ID ("" none)
@@ -122,6 +128,7 @@ public final class RoomsView {
         RoomCompat.Local here;                                 // null until read
         List<RoomBrowser.Found> rooms = new ArrayList<>();
         boolean probing;
+        Room checked;   // Skewer: the room that is asked whether it answers; its row says so, also when the list is built again meanwhile
         boolean looked;   // EMPTY_AFTER_MS passed since the view opened
         final Runnable showEmpty = () -> { looked = true; render(); };
 
@@ -151,15 +158,8 @@ public final class RoomsView {
             PUi.add(empty, emptyText, 6);
             empty.setVisibility(View.GONE);
             root.addView(empty, PUi.fill());
-            more = PUi.row(a);   // P3: "Looking for more rooms" under the list, while it browses
-            looking = new ProgressBar(a, null, android.R.attr.progressBarStyleSmall);
-            looking.setIndeterminate(true);
-            looking.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            more.addView(looking, new LinearLayout.LayoutParams(PUi.dp(a, 18), PUi.dp(a, 18)));
-            lookingText = PUi.small(a, LocalText.LOOKING);
-            lookingText.setPadding(PUi.dp(a, 10), 0, 0, 0);
-            lookingText.setVisibility(View.GONE);   // "more" only once a room shows
-            more.addView(lookingText, PUi.wrap());
+            more = PUi.row(a);   // P3: "Looking for rooms" under the list, while it browses; Skewer: the words alone, without a spinner
+            more.addView(PUi.small(a, LocalText.LOOKING), PUi.wrap());
             more.setContentDescription(LocalText.LOOKING);
             PUi.add(root, more, 14);
             browser = new RoomBrowser(a, now -> { rooms = now; render(); });
@@ -221,7 +221,7 @@ public final class RoomsView {
             View had = list.findFocus();
             Object focus = had == null ? null : had.getTag();   // a controller's focus stays on its room when the list is built again
             list.removeAllViews();
-            if (here == null) { more.setVisibility(View.GONE); return; }
+            if (here == null) return;
             List<RoomBrowser.Found> mine = new ArrayList<>(), other = new ArrayList<>();
             for (RoomBrowser.Found f : rooms) (titleId.equals(f.txt.titleId) ? mine : other).add(f);
             if (!mine.isEmpty()) {
@@ -233,8 +233,7 @@ public final class RoomsView {
                 for (RoomBrowser.Found f : other) PUi.add(list, row(f), 10);
             }
             empty.setVisibility(rooms.isEmpty() && looked ? View.VISIBLE : View.GONE);
-            more.setVisibility(rooms.isEmpty() && looked ? View.GONE : View.VISIBLE);   // before the first look the spinner alone, after it P4's empty state
-            lookingText.setVisibility(rooms.isEmpty() ? View.GONE : View.VISIBLE);
+            more.setVisibility(rooms.isEmpty() && looked ? View.GONE : View.VISIBLE);   // after the first look P4's empty state
             View again = focus == null ? null : list.findViewWithTag(focus);
             if (again != null) again.requestFocus();
             if (changed != null) changed.run();
@@ -274,9 +273,10 @@ public final class RoomsView {
             FrameLayout end = new FrameLayout(a);
             View mark = mark(state, room.compat == RoomCompat.OTHER_VERSION || room.compat == RoomCompat.OTHER_MODS);
             end.addView(mark, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-            ProgressBar wait = new ProgressBar(a, null, android.R.attr.progressBarStyleSmall);
-            wait.setVisibility(View.GONE);
-            end.addView(wait, new FrameLayout.LayoutParams(PUi.dp(a, 24), PUi.dp(a, 24), Gravity.CENTER));
+            TextView wait = PUi.text(a, LocalText.CHECKING, 12.5f, R.color.pn_text_2, 600);
+            wait.setSingleLine(true);
+            end.addView(wait, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.END));
+            checks(mark, wait, checked != null && checked.host.equals(room.host) && checked.port == room.port);
             r.addView(end);
             r.setContentDescription(title + ", " + sub + ", " + (state == null ? "can join" : state));
             if (grey) r.setAlpha(0.62f);
@@ -292,6 +292,12 @@ public final class RoomsView {
             }));
             if (onFocus != null) r.setOnFocusChangeListener((v, has) -> { if (has) onFocus.accept(room); });
             return r;
+        }
+
+        /** "Checking" in place of the mark at the end of a row */
+        static void checks(View mark, View wait, boolean on) {
+            mark.setVisibility(on ? View.GONE : View.VISIBLE);
+            wait.setVisibility(on ? View.VISIBLE : View.GONE);
         }
 
         /** What stands in the way of joining, in player words; null when nothing does */
@@ -333,18 +339,19 @@ public final class RoomsView {
          * A tap: an open room must answer on its port first (the beacon may be stale), then onPick; else P6's card, with Try again. A room not open yet
          * goes to onPick at once: nothing answers there before the host's game opens it, and the joining game keeps dialling until it does
          */
-        void pick(Room room, View mark, ProgressBar wait) {
+        void pick(Room room, View mark, View wait) {
             if (!room.open()) { onPick.accept(room); return; }
             if (probing) return;
             probing = true;
-            mark.setVisibility(View.INVISIBLE);
-            wait.setVisibility(View.VISIBLE);
+            checked = room;
+            checks(mark, wait, true);
             new Thread(() -> {
                 boolean ok = RoomBrowser.reachable(room.host, room.port);
                 root.post(() -> {
                     probing = false;
-                    mark.setVisibility(View.VISIBLE);
-                    wait.setVisibility(View.GONE);
+                    checked = null;
+                    checks(mark, wait, false);
+                    render();   // the row may be another one by now
                     if (a.isFinishing() || a.isDestroyed() || !root.isAttachedToWindow()) return;
                     if (ok) onPick.accept(room);
                     else LocalPage.explain(a, LocalText.unreached(room.name), () -> pick(room, mark, wait));

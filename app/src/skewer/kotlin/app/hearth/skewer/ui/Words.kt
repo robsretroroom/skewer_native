@@ -1,6 +1,8 @@
 package app.hearth.skewer.ui
 
 import app.hearth.skewer.firelight.FireIcons
+import app.hearth.skewer.firelight.FireSettingWords
+import app.hearth.skewer.firelight.FireTheme
 
 /**
  * Skewer's words and order over Peanuts' rows (Paul's boards). Peanuts' hidden pages stay the ones that know every setting; this says what each of their rows is
@@ -244,19 +246,19 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
             R("Frontend folder", "Show built games in Hearth", { if (it.line.startsWith("/")) place(it.line) else "Each built game gets a small file that starts it" }, t(""), "Each game that is ready gets a small file in a folder Hearth can read. Pressed there, it starts the game here."), R("Open Hearth")),
     ),
     "look" to listOf(
-        G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }, "Dark, Light and AMOLED, or as Android has it now."), R("Light", sub = t("Light background")), R("Dark", sub = t("The default")), R("AMOLED", sub = t("True black")), R("Follow system", sub = t("Switches with Android")),
+        G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }), *FireTheme.entries.map { x -> R(x.word, sub = t(x.sub)) }.toTypedArray(),
             R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."),
             R(BLUR_ROW, sub = t("Behind Showcase and the game's page"), value = { it.line.removePrefix("As in Hearth. ") }, about = "How soft the cover behind Showcase and behind a game's page held upright is. At 0 it is sharp.")),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
-        G("Sound and feel", R("Interface sounds", sub = t(null), about = "Small sounds for the controller, and the splash's."), R("Sound volume", value = { it.line.removePrefix("As in Hearth. ") }, sub = t(null)), R("Haptics", "Vibration", t("In the menus, not in games"), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":").substringBefore(". ") }),
-            R("Animations", sub = t("The splash and moving focus"))),
+        G("Sound and feel", R(FireSettingWords.SOUNDS, sub = t(FireSettingWords.SOUNDS_SUB), about = "Small sounds for the controller, and the splash's."), R(FireSettingWords.VOLUME, value = { it.line.removePrefix("As in Hearth. ") }, sub = t(FireSettingWords.VOLUME_SUB)), R("Haptics", FireSettingWords.VIBRATION, t(FireSettingWords.VIBRATION_SUB_GAMES), { if (it.line.startsWith("System")) "As Android" else it.line.substringBefore(":").substringBefore(". ") }),
+            R(FireSettingWords.ANIMATIONS, sub = t(FireSettingWords.ANIMATIONS_SUB))),
     ),
     "controls" to listOf(
         G("Buttons",
             R("Controller", sub = t("Shows button hints or touch buttons"), value = plain, about = "Shows button hints or touch buttons on a narrow screen. On a wide screen the hints always stay."),
-            R("Button layout", sub = t("Which button confirms in Skewer\u2019s menus"), value = plain, about = "For all of Skewer\u2019s own menus, also over a running game. Which button a game gets is set for each controller, under Connected controllers."),
+            R(FireSettingWords.LAYOUT, sub = t(FireSettingWords.LAYOUT_SUB), value = plain, about = "For all of Skewer\u2019s own menus, also over a running game. Which button a game gets is set for each controller, under Connected controllers."),
             R(LEARN_ROW, sub = t("Press it once, and Skewer knows it"), value = { if (it.enabled) "Start" else "" }, about = "Press the button you use to confirm. Skewer then asks once which letter is on it, so the hints match your controller."),
-            R(LETTER_ROW, sub = t("As printed on the button you confirm with"), value = plain, about = "Some controllers have other letters than Android reports. With the right one here, every hint shows what you see on your buttons.")),
+            R(LETTER_ROW, sub = t(FireSettingWords.LETTER_SUB), value = plain, about = "Some controllers have other letters than Android reports. With the right one here, every hint shows what you see on your buttons.")),
         G("Controllers",
             R("Controllers", "Connected controllers", sub = { if (it.line.startsWith("No controller")) "None connected" else it.line.substringAfter("connected: ", it.line) }, value = { if (it.line.startsWith("1 connected")) "Player 1" else "" }, about = "Buttons, sticks and rumble for each controller. Skewer remembers them for every kind."),
             R("Button mapping", value = plain, sub = t(null), about = "Which button of your controller presses which button of a game, for every game. A game can have its own, and so can a controller.")),
@@ -266,7 +268,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
     "app" to listOf(
         G("Updates",
             R("Check for updates"), R("Check automatically", sub = t("At most once a day"), about = "Looks for a newer version once a day, when Skewer starts or comes back to the front. Nothing is downloaded or installed without asking."),
-            R("Beta updates", "Include pre-releases", t("Test versions count too"), about = "A pre-release comes out before a version is done and may still have faults."), R("Changelog", "What changed", { it.line.replace("What is new in ", "Skewer ") }, t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub.")),
+            R("Beta updates", "Include pre-releases", t("Test versions count too"), about = "A pre-release comes out before a version is done and may still have faults."), R("Changelog", FireSettingWords.CHANGED, t(FireSettingWords.CHANGED_SUB), t(""), "Every version of Skewer and what it brought. The notes come from its releases on GitHub.")),
         G("Backup",
             R("Back up now", sub = { it.line }, value = t(""), about = "Every setting, your players, Miis, amiibo and the pictures you chose. Not in it: games, saves, builds, keys, firmware, sign-ins, mods, cheat files and imported amiibo files."),
             R("Weekly backup", sub = t("Keeps the newest ten"), about = "Once a week, when Skewer starts and something changed. Without a Hearth folder there is none. Before an update a backup is always made."),
@@ -278,7 +280,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
                 Access.Kind.Notifications -> "They show how far a build is, and say when it is done while you do something else."
             }, k.row, { it.line.endsWith(" Allowed") }) }.toTypedArray()),
         G("Help",
-            R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", "Run the setup again", t("Nothing gets lost"), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
+            R("Tour of Skewer", "Show the tour", t("The cards from the first start"), t("")), R("Setup again", FireSettingWords.SETUP, t(FireSettingWords.SETUP_SUB), t("")), R("Readiness check", "Check this device", t("Can it run your games?"), t("")),
             R("Answers", "Questions and answers", { it.line }, t("")), R("Questions and answers", "Peanuts' answers online", t("Opens the browser")), R("Share log", "Share the log", t("Of the newest run"), t(""))),
         G("For finding faults", R("Graphics self-test", sub = t("About 10 seconds"), value = t("Start")), R("Tester settings", sub = t("More rows in a game's settings")), R("Developer view", sub = t("Messages for testers over the game")), R("ADB control (debug)", "Control over USB", t("For tools on a computer")), R("Advanced", sub = t("Every switch, with a search"), value = { if ("set" in it.line) it.line else "" })),
         G("About", R(ABOUT_ROW, sub = { it.line }, value = t("")), R("Source code", sub = { it.line }, value = t("")), R("Licences", sub = { it.line }, value = t(""))),
@@ -534,7 +536,7 @@ const val SAVES_ROW = "Saves place"
 internal const val HEARTH_SETS = "Hearth sets this. See Settings, Hearth"
 /** The rows of the group About, as they are called here and in the bridge. */
 const val ABOUT_ROW = "About Skewer"
-internal val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
+internal val THEMES = FireTheme.entries.map { it.word }
 /** Locked while Skewer uses Hearth's button layout; the letter only once Hearth sends it. */
 private val BY_BUTTONS = setOf("Button layout", LEARN_ROW, LETTER_ROW)
 internal val MODES = mapOf("Light" to "light", "Dark" to "dark", "AMOLED" to "amoled", "Follow system" to "system")
@@ -565,6 +567,9 @@ private fun own(p: RowsFacts, items: List<PageItem>, follows: Boolean): List<Pag
 
 /** What a row of Settings is called here. */
 internal fun named(title: String): String = SETTINGS.values.firstNotNullOfOrNull { g -> g.firstNotNullOfOrNull { x -> x.rows.firstOrNull { it.from == title && it.title != null }?.title } } ?: say(title)
+/** The settings that every Firelight app has, by Peanuts' names of their rows: the search shows the same line under them as their page, and the value at the right. */
+private val SHARED = setOf(FireSettingWords.SOUNDS, FireSettingWords.VOLUME, "Haptics", FireSettingWords.ANIMATIONS, FireSettingWords.LAYOUT, LETTER_ROW, "Changelog", "Setup again")
+internal fun shared(x: PageItem): Line? = if (x.title !in SHARED) null else SETTINGS.values.firstNotNullOfOrNull { g -> g.firstNotNullOfOrNull { l -> l.rows.firstOrNull { it.from == x.title } } }?.let { line(it, x) }
 /** Peanuts' names of the rows whose own name here has these words. */
 internal fun namedBy(words: String): List<String> = SETTINGS.values.flatMap { g -> g.flatMap { it.rows.toList() } }.filter { it.title?.contains(words.trim(), true) == true }.map { it.from.removeSuffix("*") }.distinct()
 

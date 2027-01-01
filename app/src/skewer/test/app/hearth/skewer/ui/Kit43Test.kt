@@ -227,7 +227,7 @@ class Kit43Test : Shots() {
             assertTrue("no word for A: ${hints(v)}", hints(v).none { it.startsWith("A,") })
             Hand.pressed(android.view.KeyEvent(0, 20)); Focused.click!!.invoke(); settle(200); assertNull("A does nothing", SkewerMessage.says)
             Hand.touched(); assertTrue(Room.tap(v, "Set in Hearth") { settle(60) }); settle(200)
-            assertEquals("Hearth sets this. See Settings, Hearth", SkewerMessage.says); assertNull(Popups.top(activity))
+            assertEquals("Hearth sets this. See Settings, Hearth", SkewerMessage.says); assertNull(Popups.top(activity)); SkewerMessage.gone()
         }) { RowsPage(RowsFacts("settings", "look", "Look and sound", "", listOf("look" to "Look and sound", "app" to "System"), {}, {}, { l })) {} }
         SkewerLook.prefs(activity).edit().remove("hearth_blur").commit(); assertEquals("an older Hearth says none: Skewer's own", 3, SkewerLook.blur(activity))
         SkewerLook.prefs(activity).edit().clear().commit(); assertEquals(12, SkewerLook.blur(activity))

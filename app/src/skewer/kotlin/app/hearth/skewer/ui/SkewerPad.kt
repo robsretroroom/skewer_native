@@ -8,12 +8,16 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -26,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.fireSkewerMark
 import dev.peanuts.controllers.SkewerPads
@@ -144,11 +149,18 @@ internal fun HandheldPicture(modifier: Modifier, lit: Set<String> = emptySet(), 
     }
 }
 
-/** The controller of Peanuts' hidden [v] as it is now: the built-in or an unknown one as the handheld, the others as Peanuts draws them. */
+/** Whether the handheld stands beside the sixteen buttons of "Button mapping": not on 4:3, on a square screen or on a phone held upright, where the rows have its room. */
+fun padBeside(wide: Int, high: Int): Boolean = wide >= high * 1.4f
+/** The handheld in "Button mapping" over a game, whatever controller is used: lit as Peanuts' own [v] would be, which nobody sees. */
+fun padView(a: android.app.Activity, v: View): View = skewerView(a) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(horizontal = 10.dp), contentAlignment = Alignment.Center) { PadPicture(v, Modifier.fillMaxWidth(), always = true) {} }
+}.also { it.isFocusable = false; (it as? android.view.ViewGroup)?.descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS }
+
+/** The controller of Peanuts' hidden [v] as it is now: the built-in or an unknown one as the handheld, the others as Peanuts draws them, but for a page that [always] shows the handheld. */
 @Composable
-internal fun PadPicture(v: View, modifier: Modifier, fallback: @Composable () -> Unit) {
+internal fun PadPicture(v: View, modifier: Modifier, always: Boolean = false, fallback: @Composable () -> Unit) {
     var l by remember(v) { mutableStateOf(SkewerPads.look(v)) }
     LaunchedEffect(v) { while (true) { delay(33); val n = SkewerPads.look(v); if (n.lit != l.lit || n.pulse != l.pulse || n.own != l.own || n.shoulders != l.shoulders || n.lx != l.lx || n.ly != l.ly || n.rx != l.rx || n.ry != l.ry) l = n } }
-    if (!l.own) fallback()
+    if (!l.own && !always) fallback()
     else HandheldPicture(modifier, l.lit, l.pulse, if (l.shoulders) PAD_SHOULDERS else PAD_LEAN, floatArrayOf(l.lx, l.ly, l.rx, l.ry))
 }

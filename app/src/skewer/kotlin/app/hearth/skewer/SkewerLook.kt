@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import app.hearth.skewer.firelight.FireFlare
 import app.hearth.skewer.firelight.FireLetters
@@ -26,6 +25,7 @@ import app.hearth.skewer.firelight.FireMode
 import app.hearth.skewer.firelight.FirePal
 import app.hearth.skewer.firelight.FirePictureSpec
 import app.hearth.skewer.firelight.FireSounds
+import app.hearth.skewer.firelight.fireAccent
 import app.hearth.skewer.firelight.fireModeOf
 import app.hearth.skewer.firelight.firePal
 import app.hearth.skewer.firelight.HearthFolder
@@ -66,6 +66,8 @@ object SkewerLook {
     @JvmStatic fun accentName(c: Context): String = prefs(c).run { if (follows(c)) getString("hearth_accent", null) else getString("accent", null) }.let { if (it == "Fire") "Orange" else it } ?: "Amber"   // Skewer's own orange was in the list up to 0.3.0-rc1
     fun mode(c: Context): FireMode = fireModeOf(modeName(c), if (follows(c)) prefs(c).getBoolean("hearth_dark", true) else nightNow(c))
     private fun accentIndex(c: Context): Int = ACCENTS.indexOfFirst { it.first == accentName(c) }.coerceAtLeast(0)
+    /** The chosen accent as the list has it: not yet darker for Light. */
+    fun accentColor(c: Context): Color = ACCENTS[accentIndex(c)].second
 
     @JvmStatic fun volume(c: Context): Int = prefs(c).run { if (follows(c)) getInt("hearth_volume", 60) else getInt("sound_volume", 60) }
     @JvmStatic fun sounds(c: Context): Boolean = SkewerFeel.on(c, SkewerFeel.SOUNDS)
@@ -133,8 +135,8 @@ object SkewerLook {
 
     @JvmStatic fun palOf(c: Context): FirePal {
         val m = mode(c)
-        val a = ACCENTS[accentIndex(c)].second
-        return firePal(m, if (m == FireMode.Light) lerp(a, Color.Black, 0.22f) else a)
+        // from Skewer's own list, also when only its name came from Hearth: darkened here, once. A colour that comes along with a start never is (FromHearth)
+        return firePal(m, fireAccent(m, accentColor(c)))
     }
 
     /** The second screen's page in a game on pure black, whatever the look is. */
@@ -182,12 +184,21 @@ object SkewerLook {
     @JvmStatic fun blur(c: Context): Int = prefs(c).run { if (hearthBlurs(c)) getInt("hearth_blur", FirePictureSpec.BLUR) else getInt("background_blur", FirePictureSpec.BLUR) }.coerceIn(0, FirePictureSpec.BLUR_MAX)
     @JvmStatic fun blur(c: Context, v: Int) = set(c) { putInt("background_blur", v.coerceIn(0, FirePictureSpec.BLUR_MAX)) }
     @JvmStatic fun hearthBlurs(c: Context): Boolean = follows(c) && prefs(c).contains("hearth_blur")
-    /** The chime of a message: only while one of Skewer's own screens is in front, never over a running game (its process is named :game) or another app. */
+    /**
+     * The chime, in place of the sound of the press that led to it, never both: only while one of Skewer's own screens is in front, never over a running game (its process
+     * is named :game) or another app.
+     */
     @JvmStatic fun chime() {
         if (android.app.Application.getProcessName().endsWith(":game")) return
         val now = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }
-        if (now.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) FireSounds.play(app.hearth.skewer.firelight.FireSound.Notify)
+        if (now.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
+            for (s in PRESSES) FireSounds.stop(s)
+            FireSounds.play(app.hearth.skewer.firelight.FireSound.Notify)
+        }
     }
+    private val PRESSES = listOf(app.hearth.skewer.firelight.FireSound.Select, app.hearth.skewer.firelight.FireSound.Back, app.hearth.skewer.firelight.FireSound.Open, app.hearth.skewer.firelight.FireSound.Close, app.hearth.skewer.firelight.FireSound.ToggleOn, app.hearth.skewer.firelight.FireSound.ToggleOff)
+    /** Something was found, is finished or didn't work: the chime, also where a window opens with it, which then has no sound of its own. */
+    fun news() { chime(); app.hearth.skewer.ui.Focused.pressed = android.os.SystemClock.uptimeMillis() }
     /** One of Peanuts' feedback words (UiTones) in Firelight's sounds; it skips the same sound in quick succession. */
     @JvmStatic fun word(name: String) {
         val s = when (name) {

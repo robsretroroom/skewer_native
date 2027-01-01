@@ -71,6 +71,9 @@ open class OverGameTest : Shots() {
                 val parts = all(v).filterIsInstance<TextView>().filter { up(it) && (it is android.widget.Button || it.tag == Pop.DOES_A || it.tag == Pop.DOES_B) && it.text.isNotEmpty() }.map { t -> val r = android.graphics.Rect(0, 0, t.width, t.height); (v as ViewGroup).offsetDescendantRectToMyCoords(t, r); t.text.toString() to r }
                 for ((t, r) in parts) assertTrue("$what: \"$t\" at $r of ${v.width} x ${v.height}", r.height() > 0 && r.left >= 0 && r.right <= v.width && r.top >= 0 && r.bottom <= v.height)
                 for (i in parts.indices) for (j in 0 until i) assertFalse("$what: ${parts[i]} over ${parts[j]}", android.graphics.Rect.intersects(parts[i].second, parts[j].second))
+                // below each other there are 10 between two buttons
+                val own = all(v).filterIsInstance<android.widget.Button>().filter { up(it) && it.text.isNotEmpty() }.map { b -> android.graphics.Rect(0, 0, b.width, b.height).also { (v as ViewGroup).offsetDescendantRectToMyCoords(b, it) } }.sortedBy { it.top }
+                for ((x, y) in own.zipWithNext()) if (y.top >= x.bottom) { stacked++; assertEquals("$what: between $x and $y", dev.peanuts.ui.PUi.dp(activity, 10f), y.top - x.bottom) }
                 for (t in all(v).filterIsInstance<TextView>().filter { up(it) && it !is android.widget.EditText && it.layout != null }) assertTrue("$what: \"${t.text}\" is cut", (0 until t.layout.lineCount).none { t.layout.getEllipsisCount(it) > 0 } && t.layout.height <= t.height)
                 touch(d, true); settle(100); assertEquals("$what: a finger", emptyList<String>(), hints(d))
                 touch(d, false); settle(100); assertEquals("$what: a button again", want, hints(d)); assertTrue("$what: the focus stays", d.currentFocus === focus)
@@ -79,6 +82,7 @@ open class OverGameTest : Shots() {
         }
     }
     private val two = listOf("A Select", "B Back")
+    private var stacked = 0
     @Suppress("UNCHECKED_CAST")
     private fun host() = java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PeanutsTab.Host::class.java)) { _, m, _ -> when (m.returnType) { String::class.java -> "To the lighthouse, then the cave behind it"; Boolean::class.javaPrimitiveType -> false; Int::class.javaPrimitiveType -> 0; Long::class.javaPrimitiveType -> 0L; Float::class.javaPrimitiveType -> 1f; else -> null } } as PeanutsTab.Host
 
@@ -92,20 +96,55 @@ open class OverGameTest : Shots() {
             val g = GameRows(activity, 78); g.items(listOf("play" to "Resume").map { (i, t) -> GameMenu.Item(i, t, false) {} }, GameMenu.Item("stop", "Stop the game", false) {})
             all(g.footer()).first { it.contentDescription == "Stop the game" }.performClick()
         }
+        if (form == "up") assertTrue("held upright some stand below each other: $stacked", stacked > 0)
     }
     @Test fun note() { start(); see("note", 440, two) { PeanutsTab.write(activity, host()) {} } }
+    /** "This session": the card, the switch, the buttons and the hints are all whole on the screen, in every shape, with large letters, with the longest words, by touch and with a controller. */
     @Test fun card() {
         org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))   // the card floats for ever
         start()
         fun facts() = SessionCard.Facts().apply { game = "Lanternfall"; played = "42 min"; average = "59.8"; device = "Retroid"; how = "Turnip, 60 fps"; numbers = arrayOf(arrayOf("59.8", "fps"), arrayOf("42", "min")); line = FloatArray(20) { 55f + it % 5 } }
-        for (pad in listOf(false, true)) {
-            pad(pad)
-            SessionCard.open(activity, facts(), host()); settle(); val d = latest(); val v = d.window!!.decorView
-            assertEquals(if (pad) two else emptyList<String>(), hints(d))
-            v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)
-            for (t in all(v).filterIsInstance<TextView>().filter { up(it) }) { val r = android.graphics.Rect(0, 0, t.width, t.height); (v as ViewGroup).offsetDescendantRectToMyCoords(t, r); assertTrue("$form, \"${t.text}\" at $r", r.top >= 0 && r.bottom <= h && (r.left >= 0 && r.right <= w || w < 900 && t.tag != Pop.DOES_A && t.tag != Pop.DOES_B)) /* on a narrow screen its own buttons were always too wide (docs/STATUS.md) */ }
-            if (pad) print("dev-over-$form-session", v, w, h)
-            d.dismiss(); settle(100)
+        for (letters in listOf(1f, 1.3f)) for (pad in listOf(false, true)) {
+            RuntimeEnvironment.setFontScale(letters)
+            try {
+                val what = "$form, letters $letters, pad $pad"
+                pad(pad)
+                SessionCard.open(activity, facts(), host()); settle(); val d = latest(); val v = d.window!!.decorView
+                fun lay() { v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h) }
+                fun at(x: View) = android.graphics.Rect(0, 0, x.width, x.height).also { (v as ViewGroup).offsetDescendantRectToMyCoords(x, it) }
+                fun says(t: String) = all(v).filterIsInstance<TextView>().first { up(it) && it.text.toString() == t }
+                assertEquals(what, if (pad) two else emptyList<String>(), hints(d))
+                lay()
+                val card = all(v).first { it is FloatingCard }; val switch = says("Show my device").parent as View
+                val buttons = listOf("Close", "Save picture", "Share").map { says(it) }
+                fun whole(more: String) {
+                    lay()
+                    val parts = listOf("card" to at(card), "switch" to at(switch)) + buttons.map { it.text.toString() to at(it) } + all(v).filterIsInstance<TextView>().filter { up(it) && (it.tag == Pop.DOES_A || it.tag == Pop.DOES_B) }.map { it.text.toString() to at(it) }
+                    for ((t, r) in parts) assertTrue("$what$more: \"$t\" at $r of $w x $h", r.width() > 0 && r.height() > 0 && r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h)
+                    for (i in parts.indices) for (j in 0 until i) assertFalse("$what$more: ${parts[i]} over ${parts[j]}", android.graphics.Rect.intersects(parts[i].second, parts[j].second))
+                    for (b in buttons + says("Show my device")) { assertTrue("$what$more: \"${b.text}\" in one line", b.layout.lineCount == 1); assertTrue("$what$more: \"${b.text}\" is whole", b.layout.getLineWidth(0) <= b.width - b.compoundPaddingLeft - b.compoundPaddingRight + 1) }
+                    for (b in buttons) assertEquals("$what$more: no button gets smaller", Look.dp(activity, 42f), b.height)
+                }
+                whole("")
+                val rows = buttons.map { at(it).top }.distinct().size; val one = at(switch).top == at(buttons[0]).top
+                println("STATE session $what: ${if (one) "one row" else "$rows below the switch"}, card ${at(card)}")
+                if (form == "wide" || form == "low") assertTrue("$what: one row, as before", one || letters > 1f)
+                if (one) assertEquals("$what: as large as before", minOf(Math.round(w * 0.84f), (h - Look.dp(activity, if (pad) 148f else 104f)) * 1310 / 688), card.width)
+                // the focus starts on "Share", and the arrows reach everything
+                if (pad) {
+                    val seen = HashSet<View>(); val todo = ArrayDeque(listOf<View>(buttons[2]))
+                    while (todo.isNotEmpty()) { val x = todo.removeFirst(); if (!seen.add(x)) continue; for (to in listOf(View.FOCUS_UP, View.FOCUS_DOWN, View.FOCUS_LEFT, View.FOCUS_RIGHT)) android.view.FocusFinder.getInstance().findNextFocus(v as ViewGroup, x, to)?.let { todo += it } }
+                    assertTrue("$what: everything is reached: $seen", seen.containsAll(buttons + switch))
+                    assertTrue("$what: the focus starts on Share: ${d.currentFocus}", d.currentFocus === buttons[2])
+                }
+                print((if (letters > 1f) "letters-" else if (!pad) "dev-none-" else "") + "over-$form-session", v, w, h)
+                // after a press: the longest words
+                val before = (listOf(card, switch) + buttons).map { at(it) }
+                SessionCard::class.java.getDeclaredMethod("say", TextView::class.java, String::class.java).apply { isAccessible = true }.let { say -> say.invoke(null, buttons[1], "Not saved"); say.invoke(null, buttons[2], "Not shared") }
+                whole(", after a press")
+                if (!one) assertEquals("$what: nothing moves", before, (listOf(card, switch) + buttons).map { at(it) })
+                d.dismiss(); settle(100)
+            } finally { RuntimeEnvironment.setFontScale(1f) }
         }
     }
 
