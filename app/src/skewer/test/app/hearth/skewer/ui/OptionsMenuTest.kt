@@ -30,6 +30,7 @@ class OptionsMenuTest : Shots() {
     @After fun clean() { RuntimeEnvironment.setFontScale(1f); HomeState.options = null; HomeState.start = false; HomeState.search = false; HomeState.words = ""; SkewerLook.prefs(activity).edit().clear().commit() }
     private fun hints(v: View) = Room.labels(v).filter { Regex("(A|B|X|Y|Start|Select|L1|R1|L1 or R1|L2 or R2), .*|Builds.*").matches(it) }.distinct()   // the Start menu draws its own hint a second time, unseen, to know where it stands
     private fun frames(v: View) = repeat(4) { settle(150); v.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))) }
+    private fun drawn() = repeat(3) { activity.findViewById<View>(android.R.id.content).draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))); settle(200) }
     private val one get() = 1.5f * app.hearth.skewer.SkewerScale.of(activity)
 
     private fun all(form: String, w: Int, h: Int, large: Boolean) {
@@ -38,7 +39,7 @@ class OptionsMenuTest : Shots() {
         // the library: with the longest menu and with the shortest one
         for ((id, short) in listOf("Copper Tides" to false, "Wren\u2019s Hollow" to true)) {
             fill(); SkewerLook.prefs(activity).edit().putBoolean("game_page_first", false).commit(); HomeState.at = id
-            shot("xmenu-library-$name-${if (short) "short" else "long"}", w = w, h = h, before = { keys.x!!.invoke() }, look = { v ->
+            shot("xmenu-library-$name-${if (short) "short" else "long"}", w = w, h = h, before = { drawn(); keys.x!!.invoke() }, look = { v ->
                 val open = hints(v); val ends = HomeState.menuEnds; assertNotNull(ends)
                 assertEquals("$name: its lower edge", 60f, (v.height - ends!!) / one, 1f); assertFalse("no hints of its own", "A, Select" in open && "B, Back" in open)
                 assertTrue("X Options is lit where the bar shows it", OptionsHint.at != null == open.any { it == "X, Options" })
@@ -51,7 +52,7 @@ class OptionsMenuTest : Shots() {
         }
         // the search
         fill(); HomeState.words = "e"; HomeState.search = true
-        shot("xmenu-search-$name", w = w, h = h, before = { keys.r1!!.invoke(); settle(600); repeat(3) { activity.findViewById<View>(android.R.id.content).draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))); settle(200) }; keys.x!!.invoke() }, look = { v ->
+        shot("xmenu-search-$name", w = w, h = h, before = { keys.r1!!.invoke(); settle(600); drawn(); keys.x!!.invoke() }, look = { v ->
             val open = hints(v); assertEquals("$name, search", 60f, (v.height - HomeState.menuEnds!!) / one, 1f); assertTrue("$open", open.any { it.startsWith("A, ") && it != "A, Select" })
             keys.x!!.invoke(); frames(v); assertEquals("the same hints", hints(v), open); assertTrue("the search is still there", HomeState.search)
         }) { HomeScreen(home) { keys = it } }

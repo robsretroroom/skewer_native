@@ -524,7 +524,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val d = LocalDensity.current
-    val r = HomeState.bounds[at]
+    val r = HomeState.bounds[at]?.takeIf { it.width > 0f && it.right <= androidx.compose.ui.platform.LocalView.current.width }   // not where it stood before the screen was turned
     val first = remember { FocusRequester() }
     LaunchedEffect(g.id) { first.take() }
     DisposableEffect(Unit) { OptionsHint.byKey = false; onDispose { HomeState.menuEnds = null } }
