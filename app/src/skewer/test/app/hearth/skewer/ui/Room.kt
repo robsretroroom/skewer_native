@@ -92,10 +92,14 @@ object Room {
     /** Whether [text] stands on the screen from its first line to its last. */
     fun whole(v: View, text: String): Boolean = nodes(v).any { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true && n.layoutInfo.isPlaced && n.boundsInRoot.height >= n.size.height - 1 }
 
+    /** Whether the list looked at last goes on below the edge. */
+    var goesOn = false; private set
     /** What is wrong with a list that goes on below the edge and doesn't show it: null when a part of a line stands right at the edge, or when nothing lies below. */
     fun goesOn(v: View): String? {
         val all = nodes(v)
+        goesOn = false
         val list = all.filter { n -> n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.value() == 0f && it.maxValue() > 0f } == true }.minByOrNull { it.positionInRoot.x } ?: return null
+        goesOn = true
         val k = list.layoutInfo.density.run { density }; val end = list.boundsInRoot.bottom
         val lines = all.filter { n -> n.ups().any { it.id == list.id } && SemanticsProperties.Text in n.config }.flatMap { n ->
             val r = ArrayList<TextLayoutResult>(); n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(r)

@@ -33,7 +33,7 @@ import org.robolectric.shadows.ShadowDialog
 /** The sounds over a game: loaded in the game's own process, and each press of the quick menu and of a small window makes one. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi", shadows = [NoHost::class])
 class MenuSoundsTest : Shots() {
     @Suppress("UNCHECKED_CAST") private fun kept(name: String) = FireSounds::class.java.getDeclaredField(name).apply { isAccessible = true }.get(FireSounds) as ConcurrentHashMap<FireSound, Any>
     private val none = emptySet<FireSound>()
@@ -124,5 +124,14 @@ class MenuSoundsTest : Shots() {
         fun key(k: Int) { for (act in 0..1) SkewerPaused.key(KeyEvent(act, k), KeyEvent.KEYCODE_BUTTON_A) }
         assertEquals(setOf(FireSound.Move), heard { key(KeyEvent.KEYCODE_DPAD_RIGHT) }); assertEquals(setOf(FireSound.Edge), heard { key(KeyEvent.KEYCODE_DPAD_RIGHT) })
         assertEquals("the menu it opens has no second one", setOf(FireSound.Select), heard { key(KeyEvent.KEYCODE_BUTTON_A) })
+    }
+}
+
+/** The game's own side, which no test has: it says as little as it can, everything else of it does nothing. */
+@org.robolectric.annotation.Implements(Native::class)
+class NoHost {
+    companion object {
+        @JvmStatic @org.robolectric.annotation.Implementation fun fpsCapStatus(): String = "0 0 0 0"
+        @JvmStatic @org.robolectric.annotation.Implementation fun frameGenStatus(): String = "0 0 0 0"
     }
 }

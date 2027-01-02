@@ -435,9 +435,10 @@ private fun Peek(view: State<Int>, rows: @Composable () -> Unit) {
             var y = 0
             for (i in h.indices) {
                 if (y + h[i] + g > view.value) {
-                    val there = view.value - y
-                    val first = if (h[i] in row - 8.dp.roundToPx()..row) (h[i] - line) / 2 else if (all[i].layoutId == HEAD) top else pad   // where its first line begins
-                    return there >= first + line && there <= h[i] - first.coerceAtMost(pad)
+                    val there = view.value - y; val head = all[i].layoutId == HEAD
+                    val first = if (h[i] in row - 8.dp.roundToPx()..row) (h[i] - line) / 2 else if (head) top else pad   // where its first line begins
+                    // a group's name right at the edge says it too, its rows are still to come
+                    return there >= first + line && (head || there <= h[i] - first.coerceAtMost(pad)) || there < pad && i > 0 && all[i - 1].layoutId == HEAD
                 }
                 y += h[i] + g
             }

@@ -121,7 +121,8 @@ public final class MenuSounds {
         if (w == 0) return true;   // the chime: never over a game
         if (kind != NONE) { got |= w; return true; }
         // by itself: a window that opens after a press has the press's sound already
-        if (SystemClock.uptimeMillis() - last < (w == S_MOVE ? SAME / 2 : SAME)) return true;
+        long since = SystemClock.uptimeMillis() - last;
+        if (since >= 0 && since < (w == S_MOVE ? SAME / 2 : SAME)) return true;
         if (w != S_MOVE) heard();
         SkewerLook.sound(w == S_TAB ? FireSound.Tab : w == S_BACK ? FireSound.Back : w == S_MOVE ? FireSound.Move : w == S_EDGE ? FireSound.Edge : FireSound.Select);
         return true;
