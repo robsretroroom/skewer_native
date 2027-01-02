@@ -20,7 +20,7 @@ class RoomsWalkTest : WalkBase() {
         ready()
         val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get(); Walk.idle(900)
         val l = Layers.of(a)!!; Walk.view = l.view
-        fun key(c: Int) { l.key(KeyEvent(0, c)); Walk.idle(20); l.key(KeyEvent(1, c)); Walk.idle(500) }
+        fun key(c: Int) { println("STATE key $c at ${Popups.top(a)?.at} ${l.view.findFocus()}"); l.key(KeyEvent(0, c)); Walk.idle(20); l.key(KeyEvent(1, c)); Walk.idle(500) }
         fun page(title: String, back: (Popup) -> Unit, draw: @androidx.compose.runtime.Composable (Popup, (app.hearth.skewer.ui.Keys?) -> Unit) -> Unit) = PopupFacts(title, emptyList(), emptyList(), -1).let { f -> var p: Popup? = null; Popup(a, { f }) { back(p!!) }.also { p = it; it.page = draw } }
         val id = "01FF000000010000"; val game = SkewerRooms.Game(a, id, "Lanternfall", File("/x"), File("/x"), {}, {})
         fun txt(name: String) = RoomTxt::class.java.declaredConstructors.first { it.parameterCount == 9 }.apply { isAccessible = true }.newInstance(RoomTxt.VERSION, id, "00112233aabbccdd", RoomTxt.NO_MODS, name, 1, 4, 47600, "1.2.1") as RoomTxt
@@ -41,7 +41,7 @@ class RoomsWalkTest : WalkBase() {
         key(KeyEvent.KEYCODE_BUTTON_B); Walk.idle(600); assertTrue("back to the rooms", Popups.top(a) === j.p); assertTrue("the focus is there: ${j.p.at}", l.view.hasFocus())
         key(KeyEvent.KEYCODE_BUTTON_B); assertTrue("and out", Popups.top(a) == null)
         val h = SkewerRooms.Host(game, RoomCode.decode(RoomCode.encode(0xC0A80114.toInt(), RoomCode.PORT))!!); h.p = page(LocalText.HOST, { h.close() }) { p, k -> HostPage(h, p, k) }; Popups.open(h.p); Walk.idle(1200)
-        l.view.viewTreeObserver.addOnGlobalFocusChangeListener { o, n -> println("STATE lost $o to $n\n" + Throwable().stackTrace.take(45).joinToString("\n") { "STATE   $it" }) }
+        l.view.viewTreeObserver.addOnGlobalFocusChangeListener { o, n -> println("STATE lost $o to $n\n" + Throwable().stackTrace.filter { "robo" !in it.methodName }.take(90).joinToString("\n") { "STATE   $it" }) }
         at("Start game", "start"); key(KeyEvent.KEYCODE_DPAD_LEFT); val seen = HashSet<String?>(); repeat(8) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_UP) }; repeat(10) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_DOWN) }
         assertTrue("every row: $seen", seen.containsAll(listOf(LocalText.ROOM_CODE, LocalText.YOUR_NAME, LocalText.PLAYERS, LocalText.SAME_NEEDED))); key(KeyEvent.KEYCODE_BUTTON_B); assertTrue(Popups.top(a) == null)
     }
