@@ -85,7 +85,7 @@ class ProcessesTest {
     @Test fun twoCopiesLoseASetting() {
         enter(":game"); raw().getBoolean("sounds", true)
         enter(""); raw().edit().putBoolean("sounds", false).commit(); assertEquals(false, disk()["sounds"])
-        enter(":game"); assertTrue("its copy is the old one", raw().getBoolean("sounds", true)); raw().edit().putString("hearth_accent", "Teal").commit()
+        enter(":game"); assertTrue("its copy is the old one", raw().getBoolean("sounds", true)); raw().edit().putString("hearth_accent", "Mint").commit()
         assertEquals("the whole old copy went over it", true, disk()["sounds"])
     }
 
@@ -95,20 +95,20 @@ class ProcessesTest {
         // in the app something is changed
         enter(""); SkewerLook.prefs(c).edit().putBoolean("sounds", false).putString("pop_place", "top").commit()
         // then something in Hearth, and the game's process hears of it
-        Hearth.accent = "Teal"; Hearth.volume = 70; Hearth.sees = 1
+        Hearth.accent = "Mint"; Hearth.volume = 70; Hearth.sees = 1
         enter(process); val was = disk(); hearthSays()
-        assertEquals("the game uses Hearth's answer", "Teal", SkewerLook.accentName(c)); assertEquals(70, SkewerLook.volume(c)); assertTrue(SkewerLook.seeThrough(c))
+        assertEquals("the game uses Hearth's answer", "Mint", SkewerLook.accentName(c)); assertEquals(70, SkewerLook.volume(c)); assertTrue(SkewerLook.seeThrough(c))
         assertEquals("and wrote nothing", was, disk())
         // what else such a process notes, and how it takes something away: none of it reaches the file
         SkewerLook.followsHearth(c); SkewerLook.settleButtons(c); SkewerLook.buttonsNote(c); app.hearth.skewer.ui.SkewerMessage.later(c, "A note", true); SkewerLook.prefs(c).edit().remove("sounds").clear().apply()
         assertEquals("nothing at all", was, disk())
         // the app hears of it too
         enter(""); hearthSays()
-        assertFalse("still there", SkewerLook.prefs(c).getBoolean("sounds", true)); assertEquals("top", SkewerLook.prefs(c).getString("pop_place", null)); assertEquals("Teal", SkewerLook.accentName(c)); assertEquals(70, SkewerLook.volume(c))
+        assertFalse("still there", SkewerLook.prefs(c).getBoolean("sounds", true)); assertEquals("top", SkewerLook.prefs(c).getString("pop_place", null)); assertEquals("Mint", SkewerLook.accentName(c)); assertEquals(70, SkewerLook.volume(c))
         // both end and start again
         ended(process); ended("")
-        assertFalse("after a new start", SkewerLook.prefs(c).getBoolean("sounds", true)); assertEquals("top", SkewerLook.prefs(c).getString("pop_place", null)); assertEquals("Teal", SkewerLook.accentName(c))
-        enter(process); assertFalse("the next game has it", SkewerLook.prefs(c).getBoolean("sounds", true)); assertEquals("Teal", SkewerLook.accentName(c)); assertTrue(SkewerLook.seeThrough(c))
+        assertFalse("after a new start", SkewerLook.prefs(c).getBoolean("sounds", true)); assertEquals("top", SkewerLook.prefs(c).getString("pop_place", null)); assertEquals("Mint", SkewerLook.accentName(c))
+        enter(process); assertFalse("the next game has it", SkewerLook.prefs(c).getBoolean("sounds", true)); assertEquals("Mint", SkewerLook.accentName(c)); assertTrue(SkewerLook.seeThrough(c))
     }
     @Test fun theGame() = aGameRuns(":game")
     @Test fun theReadinessCheck() = aGameRuns(":readiness")

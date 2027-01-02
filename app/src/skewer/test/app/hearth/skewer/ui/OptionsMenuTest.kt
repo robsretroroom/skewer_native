@@ -28,7 +28,7 @@ class OptionsMenuTest : Shots() {
     private var w = 1245; private var h = 700
     @Before fun pad() { keysOnly(); SkewerLook.controller(activity, FireControllerMode.On.ordinal) }
     @After fun clean() { RuntimeEnvironment.setFontScale(1f); HomeState.options = null; HomeState.start = false; HomeState.search = false; HomeState.words = ""; SkewerLook.prefs(activity).edit().clear().commit() }
-    private fun hints(v: View) = Room.labels(v).filter { ", " in it }
+    private fun hints(v: View) = Room.labels(v).filter { Regex("(A|B|X|Y|Start|Select|L1|R1|L1 or R1|L2 or R2), .*|Builds.*").matches(it) }
     private fun frames(v: View) = repeat(4) { settle(150); v.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))) }
     private val one get() = 1.5f * app.hearth.skewer.SkewerScale.of(activity)
 
@@ -73,6 +73,17 @@ class OptionsMenuTest : Shots() {
     @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun upright() = all("up", 616, 1245, false)
     @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun uprightLarge() = all("up", 616, 1245, true)
 
+    /** A phone by touch: on a game's page it ends right above Play and the round buttons, as the library's menus do above theirs. */
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun aboveTheButtons() {
+        w = 616; h = 1245; SkewerLook.controller(activity, FireControllerMode.Off.ordinal)
+        for (large in listOf(false, true)) {
+            RuntimeEnvironment.setFontScale(if (large) 1.3f else 1f); fill()
+            shot("xmenu-page-touch${if (large) "-large" else ""}", w = w, h = h, before = { keys.x!!.invoke() }, look = { v ->
+                val top = Room.called(v, "Options")!!.top; assertEquals("12 above the buttons", 12f, (top - HomeState.menuEnds!!) / one, 1f)
+            }) { GameScreen(GameShotsTest.facts("Lanternfall")) { keys = it } }
+        }
+    }
+
     /** It stands in its place from the first picture on. */
     @Test fun firstPicture() {
         fill(); HomeState.at = "Copper Tides"
@@ -87,9 +98,9 @@ class OptionsMenuTest : Shots() {
     @Test fun byFinger() {
         fill(); HomeState.at = "Lanternfall"
         shot("xmenu-finger", keep = false, look = { v ->
-            for (word in listOf("X", "Favorite", "Options")) {
+            for (word in listOf("X", "Y", "Options")) {
                 keys.x!!.invoke(); frames(v); assertNotNull(HomeState.options); val was = Model.favorites.toList()
-                val at = if (word == "X") OptionsHint.at!!.center.let { it.x to it.y } else Room.box(v, word)?.let { it.centerX() to it.centerY() } ?: OptionsHint.at!!.let { it.right - 8 to it.center.y }
+                val at = if (word == "X") OptionsHint.at!!.center.let { it.x to it.y } else Room.called(v, word)?.let { it.centerX() to it.centerY() } ?: OptionsHint.at!!.let { it.right - 8 to it.center.y }
                 Room.finger(v, at.first, at.second) { settle(60) }; frames(v)
                 assertNull("$word closes it", HomeState.options); assertEquals("and does nothing else", was, Model.favorites.toList())
             }

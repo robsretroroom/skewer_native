@@ -397,12 +397,12 @@ internal fun ThumbRow(word: String?, fav: Boolean, run: () -> Unit, favorite: ()
 }
 
 @Composable
-internal fun RowScope.ThumbButtons(word: String?, fav: Boolean, run: () -> Unit, favorite: () -> Unit, options: () -> Unit, focus: FocusRequester? = null) {
+internal fun RowScope.ThumbButtons(word: String?, fav: Boolean, run: () -> Unit, favorite: () -> Unit, options: () -> Unit, focus: FocusRequester? = null, last: Modifier = Modifier) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     if (word != null) Press(run, Modifier.weight(1f), focus = focus, sound = null) { f -> FireButton(word, pal, f, Modifier.fillMaxWidth(), style = FireButtonStyle.Primary, icon = if (word == "Play") FireIcons.play else null, iconFilled = true, animate = anim, height = 56.dp) }
     Press(favorite, sound = null, focus = if (word == null) focus else null) { f -> StarButton(fav, f, 56.dp) }
-    Press(options) { f -> FireIconButton(FireIcons.more, "Options", pal, f, Modifier.size(56.dp), animate = anim) }
+    Press(options, last) { f -> FireIconButton(FireIcons.more, "Options", pal, f, Modifier.size(56.dp), animate = anim) }
 }
 
 /** The cover of a game as the ground of a screen: blurred as Hearth does it, by the setting "Background blur" (Hearth's while Skewer matches it), under the family's veil so words read on it. */

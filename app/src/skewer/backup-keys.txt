@@ -282,6 +282,7 @@ SkewerLook.kt	"sort"	skewer	backup
 SkewerLook.kt	"sound_volume"	skewer	backup
 SkewerLook.kt	"view"	skewer	backup
 SkewerLook.kt	key	skewer	backup
+SkewerPrefs.kt	k: String	-	no setting
 SkewerSplash.kt	FULL_SEEN	skewer	device
 SmallerApp.java	"answered"	peanuts_smaller_app	device
 SmallerApp.java	"asked"	peanuts_smaller_app	device

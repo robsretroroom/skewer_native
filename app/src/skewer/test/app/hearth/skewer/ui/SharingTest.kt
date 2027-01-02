@@ -47,10 +47,7 @@ class SharingTest : Shots() {
     private fun install(name: String, pack: String, open: Boolean = true, needs: String? = null, type: String = "text/plain", action: String = Intent.ACTION_SEND) {
         val at = ComponentName(pack, "$pack.Take")
         val pm = shadowOf((activity as Context).packageManager)
-        pm.installPackage(android.content.pm.PackageInfo().apply {
-            packageName = pack; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = pack; this.name = name; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED }
-            activities = arrayOf(android.content.pm.ActivityInfo().apply { packageName = pack; this.name = at.className; exported = open; permission = needs; nonLocalizedLabel = name; applicationInfo = this@apply.applicationInfo })
-        })
+        pm.addActivityIfNotPresent(at).apply { exported = open; permission = needs; nonLocalizedLabel = name }
         pm.addIntentFilterForActivity(at, IntentFilter(action, type).apply { addCategory(Intent.CATEGORY_DEFAULT) })
     }
     private fun labels(send: Intent = log) = SkewerShare.apps(activity, send).map { it.name }
@@ -102,7 +99,7 @@ class SharingTest : Shots() {
     private fun many(n: Int, first: String? = null) = (0 until n).map { i -> SkewerShare.App(if (i == 0 && first != null) first else names[i % names.size] + if (i >= names.size) " ${i / names.size + 1}" else "", ComponentName("com.example.x$i", "com.example.x$i.Take")) }
 
     private fun window(name: String, n: Int, w: Int, h: Int, mode: FireMode = FireMode.Dark, keep: Boolean = true, file: String = "run-2026-12-31-2314.log", first: String? = null, back: View.() -> Unit = {}) {
-        fill(); val s = sharing(many(n, first), file); s.apps.forEachIndexed { i, x -> s.tiles[i] = FireShareApp(x.name, icon(i).asImageBitmap()) }
+        fill(); at(); val s = sharing(many(n, first), file); s.apps.forEachIndexed { i, x -> s.tiles[i] = FireShareApp(x.name, icon(i).asImageBitmap()) }
         fun frames(v: View) = repeat(3) { settle(120); v.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))) }
         shot("share-$name", mode, w, h, keep = keep, before = { SkewerShare.show(s); settle(600) }, look = { v ->
             val p = Popups.top(activity)!!; val all = s.tiles.map { it.name }; assertEquals("$name: the first one has the focus", all[0], p.at)
@@ -123,13 +120,12 @@ class SharingTest : Shots() {
         }) { Box { Covered(activity) { HomeScreen(home) {} }; PopupHost(activity) {} } }
     }
     private fun shape(form: String, w: Int, h: Int) {
-        HomeState.at = null
-        for (n in listOf(0, 1, 12, 40)) { at(); window("$form-$n", n, w, h, keep = n == 12) }
-        at(); window("$form-long", 12, w, h, file = "run-of-a-game-with-a-very-long-name-that-nobody-reads-any-more-2026-12-31-231407.log", first = "An app whose name goes on and on and on")
-        RuntimeEnvironment.setFontScale(1.3f); at(); window("$form-large", 12, w, h)
+        for (n in listOf(0, 1, 12, 40)) { window("$form-$n", n, w, h, keep = n == 12) }
+        window("$form-long", 12, w, h, file = "run-of-a-game-with-a-very-long-name-that-nobody-reads-any-more-2026-12-31-231407.log", first = "An app whose name goes on and on and on")
+        RuntimeEnvironment.setFontScale(1.3f); window("$form-large", 12, w, h)
     }
     private fun at() { HomeState.at = "Copper Tides" }
-    @Test fun wide() { shape("wide", 1245, 700); RuntimeEnvironment.setFontScale(1f); at(); window("light", 12, 1245, 700, FireMode.Light); at(); window("amoled", 12, 1245, 700, FireMode.Amoled) }
+    @Test fun wide() { shape("wide", 1245, 700); RuntimeEnvironment.setFontScale(1f); window("light", 12, 1245, 700, FireMode.Light); window("amoled", 12, 1245, 700, FireMode.Amoled) }
     @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun classic() = shape("43", 960, 720)
     @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun square() = shape("square", 720, 720)
     @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun sideways() = shape("low", 1170, 540)

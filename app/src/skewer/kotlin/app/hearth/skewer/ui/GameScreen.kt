@@ -47,6 +47,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -137,6 +141,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     val home = Model.games.firstOrNull { it.id.equals(g.id, true) }
     var menu by remember { mutableStateOf(false) }
     val phone = upright()
+    var thumbs by remember { mutableStateOf(0f) }   // from the lower edge of the screen to the upper one of a phone's buttons
     // X and the three dots: held upright everything, sideways only what has neither a tile nor a button on this page
     val here = g.tiles.map { it.key }.toSet() + if (g.parts != null) setOf("build") else emptySet()
     val rows = if (home == null) emptyList() else pageRows(home, { favorite() }).let { l -> if (phone) l else l.filter { x -> x.lit == null && x.label != g.action && (x.area == null || x.area !in here) } }
@@ -223,7 +228,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             }
         }),
         over = {
-            if (menu && home != null) { androidx.compose.runtime.SideEffect { HomeState.bounds.remove("@page") }; OptionsMenu(home, "@page", 1, ::closeMenu, rows) }
+            if (menu && home != null) { androidx.compose.runtime.SideEffect { HomeState.bounds.remove("@page") }; OptionsMenu(home, "@page", 1, ::closeMenu, rows, if (phone && !hinted()) with(androidx.compose.ui.platform.LocalDensity.current) { (thumbs - WindowInsets.navigationBars.getBottom(this)).toDp() } + FireSpec.EDGE else menuLine(false)) }   // without hints above its row of buttons, as in the library
         },
     ) {
         val said = @Composable { (note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(FireType.BODY, pal.sub), maxLines = 3, overflow = TextOverflow.Ellipsis) } ?: Unit }
@@ -232,7 +237,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             g.name, facts, note ?: g.publisher?.let { "By $it" }, listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" \u00B7 "), pal, Modifier.weight(1f), lit = g.lit, bottom = 10.dp, aspect = 1f,
             cover = cover?.let { b -> { m -> Image(b.asImageBitmap(), null, m.clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) } },
             logoBox = { w, h -> FireLogoBox(g.name, pal, w, h, center = true) },
-            buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first) },
+            buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first, Modifier.onGloballyPositioned { thumbs = it.findRootCoordinates().size.height - it.boundsInRoot().top }) },
         )
         else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(if (tight < 600) 16.dp else 28.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
