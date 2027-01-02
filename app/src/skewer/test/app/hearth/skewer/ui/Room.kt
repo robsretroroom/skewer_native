@@ -89,6 +89,9 @@ object Room {
         val b = (sequenceOf(n) + n.ups()).firstOrNull { SemanticsActions.OnClick in it.config } ?: n
         return b.positionInRoot.let { android.graphics.RectF(it.x, it.y, it.x + b.size.width, it.y + b.size.height) }
     }
+    /** Whether [text] stands on the screen from its first line to its last. */
+    fun whole(v: View, text: String): Boolean = nodes(v).any { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true && n.layoutInfo.isPlaced && n.boundsInRoot.height >= n.size.height - 1 }
+
     /** Words that end in the middle or are cut. */
     fun cut(v: View): List<String> = nodes(v).mapNotNull { n ->
         val r = ArrayList<TextLayoutResult>(); n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(r)

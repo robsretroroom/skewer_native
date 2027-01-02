@@ -154,6 +154,8 @@ open class JoinRoomTest : Shots() {
                 val what = "$name $big$form"; has(v, what, x.title, LocalText.REACHED, LocalText.JUST_NOW, LocalText.HERE, LocalText.START); if (x.r != null) has(v, what, LocalText.SAME_GAME, LocalText.SAME_VERSION, LocalText.SAME_MODS) else has(v, what, LocalText.CHECKED_AT_JOIN)
                 assertEquals("start", p.at); assertEquals(listOf("Start game", "Back"), hints(v)); whole(v, what)
                 press(v, if (beside) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_UP); assertEquals("$what: A has no word on what is only read", listOf("Back"), hints(v))
+                val rows = down(v, p); println("STATE room $what: $rows")
+                for (t in if (x.r != null) listOf(LocalText.SAME_GAME, LocalText.SAME_VERSION, LocalText.SAME_MODS, LocalText.REACHED) else listOf(LocalText.REACHED)) assertTrue("$what: \"$t\" stands whole beside the list or is a row of it: $rows", t in rows || Room.whole(v, t))
             }
         }
     }

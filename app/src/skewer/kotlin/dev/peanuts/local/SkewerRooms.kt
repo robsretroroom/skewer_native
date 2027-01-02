@@ -326,7 +326,7 @@ object SkewerRooms {
 }
 
 /** A part of the panel beside the list. What doesn't fit there any more stands at the end of the list; what [stays] always fits before anything else. */
-internal class Part(val stays: Boolean, val title: String?, val text: String, /** How it is drawn in the panel, null for the words as they are. */ val draw: (@Composable () -> Unit)? = null, /** What a press on it opens. */ val open: (() -> Unit)? = null)
+internal class Part(val stays: Boolean, val title: String?, val text: String, /** How it is drawn in the panel, null for the words as they are. */ val draw: (@Composable () -> Unit)? = null, /** What a press on it opens. */ val open: (() -> Unit)? = null, /** Something that holds: its value, for its row in the list. */ val value: String? = null)
 
 /** The parts below each other as long as the next one fits into the room there is ([high]) as well; [left] hears how many of them stand there. */
 @Composable
@@ -443,8 +443,12 @@ private fun Stops.Rest(head: String, parts: List<Part>, fit: Int) {
     val rest = parts.filter { !it.stays }.drop(fit)
     if (rest.isEmpty()) return
     FireSettingGroup(head, LocalFire.current)
-    rest.forEach { x -> if (x.open != null) Tip(x) else Row(x.title ?: x.text) { on -> Read(on, x.title, x.text) } }
+    rest.forEach { x -> if (x.open != null) Tip(x) else if (x.value != null) Held(x.text, x.value) else Row(x.title ?: x.text) { on -> Read(on, x.title, x.text) } }
 }
+
+/** Something that holds, as a row: an ember that is lit, and its value. */
+@Composable
+private fun Stops.Held(what: String, value: String) { val pal = LocalFire.current; val anim = LocalAnim.current; Row(what) { on -> FireSettingRow(what, pal, on, ember = true, animate = anim) { FireSettingValue(value, pal, on, opens = false, animate = anim) } } }
 
 /** A text that opens a page: a row with an arrow. */
 @Composable
@@ -653,7 +657,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
 
 // parts that are only there at times are made outside of the pages' own code, so that nothing in the page moves when they come and go
 private fun wrong(e: String) = Part(true, null, e, { BasicText(e, style = fireText(FireType.SMALL, LocalFire.current.danger)) })
-private fun holding(what: String, value: String) = Part(true, null, what, { Holds(what, value) })
+private fun holding(what: String, value: String) = Part(false, null, what, { Holds(what, value) }, value = value)
 
 /** What is known of a room, or why it can't be joined. */
 @Composable
@@ -780,7 +784,7 @@ internal fun RoomPage(x: SkewerRooms.Picked, p: Popup, setKeys: (Keys?) -> Unit)
     ) else listOf(LocalText.REACHED to LocalText.JUST_NOW)
     val why = if (r != null && !r.joinable()) j.why(r) else null
     val texts = if (r != null && r.joinable()) (if (x.reached) emptyList() else listOf(null to LocalText.notOpen(g.words, r.name))) else listOfNotNull(why?.let { it.title to it.text }, null to LocalText.CHECKED_AT_JOIN)
-    val parts = listOf(Part(true, null, sub, { BasicText(sub, style = fireText(FireType.HINT, pal.sub)) })) + holds.map { (a, b) -> Part(true, null, a, { Holds(a, b) }) } + texts.map { (a, b) -> Part(false, a?.let(::say), say(b)) }
+    val parts = listOf(Part(true, null, sub, { BasicText(sub, style = fireText(FireType.HINT, pal.sub)) })) + holds.map { (a, b) -> holding(a, b) } + texts.map { (a, b) -> Part(false, a?.let(::say), say(b)) }
     var fit by remember { mutableStateOf(9) }
     val able = !x.busy
     val play = { x.start() }   // as on the page of a host: never made inside a condition
@@ -792,7 +796,7 @@ internal fun RoomPage(x: SkewerRooms.Picked, p: Popup, setKeys: (Keys?) -> Unit)
     ) {
         if (!beside) {
             FireSettingGroup(sub, pal)
-            holds.forEach { (a, b) -> stops.Row(a) { on -> FireSettingRow(a, pal, on, ember = true, animate = anim) { FireSettingValue(b, pal, on, opens = false, animate = anim) } } }
+            holds.forEach { (a, b) -> stops.Held(a, b) }
             texts.forEach { (a, b) -> stops.Row(a ?: b) { on -> Read(on, a?.let(::say), say(b)) } }
         }
         FireSettingGroup("How to join", pal)
