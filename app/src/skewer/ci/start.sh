@@ -67,8 +67,12 @@ key BUTTON_Y DPAD_RIGHT DPAD_RIGHT; shot emu-touch-tools; key BUTTON_B BUTTON_ST
 key BUTTON_B; sleep 1; key BUTTON_B BUTTON_B BUTTON_B; shot emu-touch-back; here touch
 # bringing saves over: nothing to find here, so its empty page
 fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-bring-row; key BUTTON_A; sleep 2; shot emu-bring; here bring; key BUTTON_B BUTTON_B BUTTON_B
+# See-through menus: switched on, the Start menu over the library and a list over the settings, and switched off again
+glass="BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN BUTTON_A"
+fresh; key $glass; sleep 1; shot emu-glass-on; key BUTTON_B BUTTON_B; sleep 1; key BUTTON_START; sleep 1; shot emu-glass-start; key DPAD_DOWN BUTTON_A; sleep 1; shot emu-glass-view; here glass
+fresh; key $glass; sleep 1; shot emu-glass-off
 # a long page row by row: the row with the focus stays in sight, also back from a page of its own
-fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot emu-accent; key BUTTON_A; sleep 3; shot emu-accent-blue; key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT BUTTON_A; sleep 3; shot emu-accent-back; key DPAD_UP
+fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 BUTTON_L1; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot emu-accent; key BUTTON_A; sleep 3; shot emu-accent-blue; key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT BUTTON_A; sleep 3; shot emu-accent-back; key DPAD_UP
 for i in 1 2 3 4 5 6 7 8; do key DPAD_DOWN; [ $((i % 2)) = 0 ] && shot "emu-look-$i"; done; here look
 # System down to its end: the group About, its window, the licences and back
 key BUTTON_R1 BUTTON_R1; for i in $(seq 1 24); do key DPAD_DOWN; done; key DPAD_UP DPAD_UP; shot emu-system; key BUTTON_A; sleep 1; shot emu-about; key BUTTON_B; sleep 1; shot emu-system-back
