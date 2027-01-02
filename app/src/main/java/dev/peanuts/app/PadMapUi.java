@@ -62,6 +62,7 @@ final class PadMapUi {
         private final String drawing;
         private final int layout;
         private final Map<String, String> parts;   // key name (BUTTON_A) to the drawing's part (south)
+        private final Map<String, String> seated;   // Skewer: the same where the buttons really sit; only the picture has it
         private final PadView view;
         private final TextView says;
         private final Cell[] cells = new Cell[PadMap.SWITCH.length];
@@ -76,9 +77,10 @@ final class PadMapUi {
             drawing = pad == null ? PadView.kind(dev.peanuts.controllers.PadKind.HANDHELD) : PadView.kind(PadPrefs.kind(pad));
             layout = pad == null ? PadSetup.layoutOf(dev.peanuts.controllers.PadKind.HANDHELD, "thor".equals(drawing)) : PadPrefs.get(a, pad).layout;
             parts = pad == null ? PadSetup.parts(drawing, "") : PadSetup.parts(drawing, pad.getVendorId(), pad.getProductId(), PadPrefs.parts(a, pad));
+            seated = dev.peanuts.controllers.SkewerPads.seated(a, drawing, pad, pad == null ? "" : PadPrefs.parts(a, pad));
             view = new PadView(Pop.dark(a)).kind(drawing).layout(layout).tilt(PadView.TEST_TILT).shoulderTilt(true);
             Map<Integer, String> keys = new HashMap<>();
-            for (Map.Entry<String, String> e : parts.entrySet()) { int k = KeyEvent.keyCodeFromString("KEYCODE_" + e.getKey()); if (k > 0) keys.put(k, e.getValue()); }
+            for (Map.Entry<String, String> e : seated.entrySet()) { int k = KeyEvent.keyCodeFromString("KEYCODE_" + e.getKey()); if (k > 0) keys.put(k, e.getValue()); }
             view.parts(keys);
             says = new TextView(a);
         }
@@ -258,7 +260,7 @@ final class PadMapUi {
                 setFocusable(true);
                 setClickable(true);
                 setOnClickListener(v -> pick(sw));
-                setOnFocusChangeListener((v, on) -> { if (waiting < 0) { int s = source(sw); view.pulse(on && s >= 0 ? parts.get(PadMap.SOURCES[s]) : null); } });
+                setOnFocusChangeListener((v, on) -> { if (waiting < 0) { int s = source(sw); view.pulse(on && s >= 0 ? seated.get(PadMap.SOURCES[s]) : null); } });
                 String sign = PadMap.SWITCH[sw];
                 boolean stick = sign.equals("LS") || sign.equals("RS"), letter = PadMap.SWITCH_NAMES[sw].length() <= 2;
                 from = chip(c, letter ? PadMap.SWITCH_NAMES[sw] : stick ? sign.substring(0, 1) : sign.equals("UP") ? "↑" : sign.equals("DOWN") ? "↓" : sign.equals("LEFT") ? "←" : "→");

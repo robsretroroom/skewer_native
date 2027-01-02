@@ -141,6 +141,7 @@ public final class PlayTogether {
     // ---- P2 and T4: Host a room ----
 
     private static void host(Activity a, Game g) {
+        if (SkewerRooms.host(a, g.titleId, g.name, g.gameDir, g.packDir, g.play, () -> sheet(a, g))) return;   // Skewer: its own pages, in the frame of the others
         RoomCode.Endpoint at = LocalStart.hostAddress(a);
         LocalPage p = new LocalPage(a, LocalText.HOST, g.name, true).onBack(() -> sheet(a, g));
         UsersPort.User me = user(a);
@@ -227,6 +228,7 @@ public final class PlayTogether {
     // ---- P3, P4 and T3: Join a room ----
 
     private static void join(Activity a, Game g) {
+        if (SkewerRooms.join(a, g.titleId, g.name, g.gameDir, g.packDir, g.play, () -> sheet(a, g))) return;
         LocalPage p = new LocalPage(a, LocalText.JOIN, LocalText.JOIN_SUB, true).onBack(() -> sheet(a, g));
         View[] list = new View[1];
         Details details = p.wide ? new Details(a, p, g) : null;
@@ -447,6 +449,7 @@ public final class PlayTogether {
 
     /** The hotspot guide, opened from the hotspot sentence */
     static void hotspot(Activity a) {
+        if (SkewerRooms.hotspot(a)) return;
         LocalPage p = new LocalPage(a, LocalText.NO_WIFI_TITLE, null, false);
         p.main.addView(PUi.small(a, LocalText.NO_WIFI_INTRO));
         for (int i = 0; i < LocalText.NO_WIFI_STEPS.length; i++)

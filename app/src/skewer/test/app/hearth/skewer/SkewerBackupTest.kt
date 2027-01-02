@@ -265,8 +265,8 @@ class SkewerBackupTest {
 
     /** The letters printed on the controller belong to this device; a backup from before that has them is not listened to. */
     @Test fun printedLetter() {
-        prefs("skewer").edit().putBoolean("print_swapped", true).putString("accent", "Teal").commit()
-        val w = SkewerBackup.write(c, hearth)!!; assertFalse("print_swapped" in w.file.readText())
+        prefs("skewer").edit().putBoolean("print_swapped", true).putBoolean("a_right", true).putBoolean("see_through", true).putString("accent", "Teal").commit()
+        val w = SkewerBackup.write(c, hearth)!!; assertFalse("print_swapped" in w.file.readText()); assertFalse("where a button sits is this device's too", "a_right" in w.file.readText()); assertTrue("see_through" in w.file.readText())
         val o = JSONObject(w.file.readText()); o.getJSONObject("settings").getJSONObject("skewer").put("print_swapped", org.json.JSONArray().put("b").put(false))
         val older = File(hearth, "Backups/skewer-backup-20260101-000000.json").put(o.toString())
         SkewerBackup.restore(c, older); assertTrue(prefs("skewer").getBoolean("print_swapped", false))

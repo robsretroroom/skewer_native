@@ -34,7 +34,15 @@ class ClosingTest : WalkBase() {
         touch(android.view.MotionEvent.ACTION_DOWN); touch(android.view.MotionEvent.ACTION_CANCEL); assertTrue("the start of a back gesture leaves it", Closing.asked != 0L)
         touch(android.view.MotionEvent.ACTION_DOWN); touch(android.view.MotionEvent.ACTION_UP); assertEquals("a tap takes it away", 0L, Closing.asked)
         key(back); Walk.idle(3200); assertEquals("after 3 seconds it is gone", 0L, Closing.asked); key(back); assertFalse("a late press asks again", a.isFinishing)
-        key(b); assertTrue("either of them is the second one", a.isFinishing)
+        fun send(what: Int, code: Int, flags: Int = 0) { val t = android.os.SystemClock.uptimeMillis(); a.dispatchKeyEvent(KeyEvent(t, t, what, code, 0, 0, 0, 0, flags)); Walk.idle(60) }
+        send(KeyEvent.ACTION_DOWN, b); assertFalse("the second one, while it is down", a.isFinishing)
+        send(KeyEvent.ACTION_UP, b, KeyEvent.FLAG_CANCELED); assertFalse("Android took it away", a.isFinishing)
+        // down here, up in another app; and the other way round, for B and for A
+        key(b); send(KeyEvent.ACTION_DOWN, b); val l = app.hearth.skewer.ui.Layers.of(a)!!
+        Closing.forget(); l.forget(); send(KeyEvent.ACTION_UP, b); assertFalse("another app was in front by then", a.isFinishing)
+        Closing.asked = 0L; send(KeyEvent.ACTION_UP, b); assertEquals("a B from elsewhere does nothing", 0L, Closing.asked); assertFalse(a.isFinishing)
+        var pressed = 0; app.hearth.skewer.ui.Focused.click = { pressed++ }; send(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_A); assertEquals("nor does an A", 0, pressed)
+        key(back); key(b); assertTrue("either of them is the second one", a.isFinishing)
         assertNull("no build and no copy was told to stop", shadowOf(RuntimeEnvironment.getApplication()).nextStoppedService)
     }
 }

@@ -57,6 +57,7 @@ import app.hearth.skewer.firelight.FireScrollEnds
 import app.hearth.skewer.firelight.FireSettingGroup
 import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireSounds
+import app.hearth.skewer.firelight.FireStillKeep
 import app.hearth.skewer.firelight.fireFocus
 import app.hearth.skewer.firelight.fireListFade
 import app.hearth.skewer.firelight.fireText
@@ -91,19 +92,25 @@ class Popup(@JvmField val owner: Activity, @JvmField val read: java.util.functio
     fun setMoves(p: java.util.function.Predicate<android.view.MotionEvent>) { rawMove = p }
     private var asks: java.util.function.BooleanSupplier? = null
     fun setWaits(p: java.util.function.BooleanSupplier) { asks = p }
+    internal val buttoned get() = runCatching { read.get().buttons.isNotEmpty() }.getOrDefault(false)
     internal val waits get() = asks?.asBoolean == true
     /** Its button is for a finger alone, so it never looks as if the controller had it ([ConfirmAsk]). */
     internal var plain = false
+    internal val showing get() = this in Popups.open
     internal var opener: FocusRequester? = null
     internal var screen: String = ""
     /** Where its focus belongs at first, and where it is: the walk test reads both. */
     internal var first: String? = null
     internal var at: String? = null
     internal var title: String = ""
+    /** Solid also with "See-through menus": everything about backups, saves, restoring, deleting and moving, and what asks for the confirm button. A window is glass only where it is nothing but a list to choose one thing from. */
+    @JvmField var solid = false
+    /** A page of Skewer's own in place of a card. */
+    internal var page: (@Composable (Popup, (Keys?) -> Unit) -> Unit)? = null
     /** A card that draws itself (the update). */
     internal var draw: (@Composable (Popup, (Keys?) -> Unit) -> Unit)? = null
     /** Drawn as a whole page, not as a card. */
-    internal val whole by lazy { isPage(read.get().title) }
+    internal val whole by lazy { page != null || isPage(read.get().title) }
 }
 
 /** The one host of Skewer's popups, with Hearth's focus rules: a popup takes the focus until it has it, keeps it inside, and gives it back to what opened it. */
@@ -112,6 +119,8 @@ object Popups {
     /** Lets the focus out of a popup that is closing; without it the way back would be refused. */
     internal var letsGo = false
     private val main = Handler(Looper.getMainLooper())
+    /** When a window with buttons was there last: a list that opens from one is solid, as it is. */
+    private var buttons = 0L
 
     /** Whether popups of this activity are drawn here: one of Skewer's screens covers it. */
     @JvmStatic fun hosts(a: Activity): Boolean { if (a.javaClass.simpleName == "ClearDataPage") Layers.cover(a); return Layers.of(a)?.let { it.shows || it.a.javaClass.simpleName == "ClearDataPage" } == true }   // that screen is only its question
@@ -123,6 +132,7 @@ object Popups {
         p.opener = Focused.last
         p.screen = Layers.of(p.owner)?.place().orEmpty()
         if (android.os.SystemClock.uptimeMillis() - Focused.pressed > 300) FireSounds.play(FireSound.Open)
+        if (open.any { it.owner === p.owner && !it.whole && it.buttoned } || android.os.SystemClock.uptimeMillis() - buttons < 300) p.solid = true
         open += p
     }
 
@@ -133,6 +143,7 @@ object Popups {
         val back = p.opener
         val same = { open.none { it.owner === p.owner } && Layers.of(p.owner)?.place().orEmpty() == p.screen }
         if (top && android.os.SystemClock.uptimeMillis() - Focused.pressed > 300) FireSounds.play(FireSound.Close)
+        if (p.buttoned) buttons = android.os.SystemClock.uptimeMillis()
         letsGo = true
         if (back != null && top) runCatching { back.requestFocus() }
         open -= p
@@ -150,6 +161,8 @@ internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
     if (p == null) { LaunchedEffect(Unit) { setKeys(null) }; return }
     // a card that a page opened lies over that page, which stays as it was and has its buttons again when the card is gone
     val page = Popups.open.lastOrNull { it.owner === a && it.whole }
+    // one still of the page for all windows that follow each other over it, solid ones too
+    if (p !== page) key(page) { FireStillKeep(LocalFire.current) }
     if (page != null) androidx.compose.runtime.CompositionLocalProvider(LocalCovered provides (p !== page)) { key(page) {
         val held = remember { arrayOfNulls<Keys>(1) }
         val set: (Keys?) -> Unit = remember { { k -> held[0] = k; if (Popups.top(a) === page) setKeys(k) } }
@@ -166,7 +179,8 @@ private fun PopupPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val title = remember(p) { p.read.get().title }
     val facts = remember(p) { RowsFacts("popup", title, title, "", emptyList(), {}, { p.cancel.run() }) { p.read.get().let { f -> f.items + f.buttons.filter { it.label != "Cancel" && it.label != "Close" }.map { b -> PageItem(PageItem.BUTTON, b.label, "", p.owner.window.decorView).also { it.act = b.run; it.enabled = b.enabled } } } } }
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.focusProperties { exit = { if (Popups.letsGo || Popups.top(p.owner) !== p) FocusRequester.Default else FocusRequester.Cancel } }.focusGroup()) {
-        if (title == BRING) BringPage(p) { setKeys(it) } else if (title == CHANGES) ChangesPage(p, { setKeys(it) }) else if (title == MAPPING) MappingPage(facts, { setKeys(it) }, p) else DeepPage(facts, { setKeys(it) }, p)
+        val own = p.page
+        if (own != null) own(p) { setKeys(it) } else if (title == BRING) BringPage(p) { setKeys(it) } else if (title == CHANGES) ChangesPage(p, { setKeys(it) }) else if (title == MAPPING) MappingPage(facts, { setKeys(it) }, p) else DeepPage(facts, { setKeys(it) }, p)
     }
 }
 
@@ -218,7 +232,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val grey = (if (shut != null) shut else f.buttons.firstOrNull { it.label == on })?.enabled == false
     val view = androidx.compose.ui.platform.LocalView.current
     val hints = if (p.waits || p.plain) emptyList() else if (shut != null) (if (grey) emptyList() else listOf(FireHint("A", shut.label, onClick = { shut.run.run() }))) else listOfNotNull(
-        if (grey || f.buttons.isEmpty() && body.none { it.stops }) null else FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = cancel),
+        if (grey || f.buttons.isEmpty() && body.none { it.stops }) null else FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", if (f.several) "Cancel" else "Back", onClick = cancel),   // what was ticked is taken back
         f.buttons.lastOrNull { it.main && it.enabled }?.takeIf { f.several }?.let { b -> FireHint("Start", b.label, onClick = { FireSounds.play(FireSound.Select); b.run.run() }) },
     )
     WindowPlace(cancel, hints) {
@@ -226,7 +240,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
             say.title, pal,
             Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures { } }
                 .focusProperties { exit = { if (Popups.letsGo) FocusRequester.Default else FocusRequester.Cancel } }.onFocusChanged { has = it.hasFocus }.focusGroup(),
-            text = head, maxWidth = if (long || f.several || body.any { (it.sub?.length ?: 0) > 40 || it.title.length > 34 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
+            text = head, glass = glassy(p, f, body, head), animate = anim, maxWidth = if (long || f.several || body.any { (it.sub?.length ?: 0) > 40 || it.title.length > 34 }) FireDialogSpec.WIDE else FireDialogSpec.MAX_WIDTH,
             content = if (body.isEmpty()) null else ({
                 val state = rememberScrollState()
                 // the buttons keep their height and the rows get what is left (the kit's window)
@@ -259,6 +273,12 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
         )
     }
 }
+
+/** Whether a window only offers a list to choose one thing from: then it is glass with "See-through menus". */
+private fun glassy(p: Popup, f: PopupFacts, body: List<Line>, head: String?) =
+    !p.solid && !p.waits && !f.several && head == null && f.buttons.isEmpty() && body.any { it.stops } && body.all { it.kind == PageItem.ROW || it.kind == PageItem.HEAD } && !SOLID.containsMatchIn(f.title)
+/** The lists of Peanuts' about saves and backups, and the one that resets a game's layout: solid, by their titles. */
+private val SOLID = Regex("(?i)\\b(saves?|backups?|restore|import which|games with their own layout|firmware|add a folder|delete|remove|replace|move)\\b")
 
 /** A page and the windows over it. */
 @Composable
@@ -335,13 +355,13 @@ internal fun activityOf(c: android.content.Context): Activity? {
 }
 
 /** A choice of Skewer's own in the popup host: the names with their lines, the current one lit and under the focus. Choosing closes it, so it has no buttons. */
-internal fun choose(c: android.content.Context, title: String, options: List<Pair<String, String?>>, now: Int, pick: (Int) -> Unit) {
+internal fun choose(c: android.content.Context, title: String, options: List<Pair<String, String?>>, now: Int, solid: Boolean = false, pick: (Int) -> Unit) {
     val a = activityOf(c) ?: return
     var p: Popup? = null
     val close = { p?.let { Popups.closed(it) }; Unit }
     val items = options.mapIndexed { i, (name, line) -> PageItem(PageItem.ROW, name, line.orEmpty(), a.window.decorView).also { it.picked = i == now; it.act = Runnable { close(); pick(i) } } }
     val facts = PopupFacts(title, items, emptyList(), now)
-    p = Popup(a, { facts }) { FireSounds.play(FireSound.Back); close() }
+    p = Popup(a, { facts }) { FireSounds.play(FireSound.Back); close() }.also { it.solid = solid }
     Popups.open(p)
 }
 

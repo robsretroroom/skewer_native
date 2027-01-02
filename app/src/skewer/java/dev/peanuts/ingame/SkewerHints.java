@@ -19,7 +19,7 @@ import java.util.function.BooleanSupplier;
 
 /**
  * The hints (Pop.hints) at the lower edge of a window over a game, under its buttons, for every window that brings none of its own: one button has "A" and the word on it, every
- * other window "A Select" and "B Back", and only what works there. They show while a controller is in use, go with a finger, and are away while the window waits for a press or
+ * other window "A Select" and "B Back" ("B Cancel" where something is changed or typed), and only what works there. They show while a controller is in use, go with a finger, and are away while the window waits for a press or
  * the keyboard is open. The window itself, its focus and its buttons stay as they are.
  */
 public final class SkewerHints {
@@ -107,6 +107,14 @@ public final class SkewerHints {
             return pressable(panel);
         }
 
+        /** A text that is typed, a list where several are chosen, or a value in a window that has a Cancel: B takes back what was done there */
+        private static boolean changes(View v, boolean values) {
+            if (v.getVisibility() != VISIBLE) return false;
+            if (v instanceof android.widget.EditText || values && v instanceof SeekBar || v instanceof android.widget.ListView && ((android.widget.ListView) v).getChoiceMode() == android.widget.ListView.CHOICE_MODE_MULTIPLE) return true;
+            if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (changes(((ViewGroup) v).getChildAt(i), values)) return true;
+            return false;
+        }
+
         /** What works now */
         private void now() {
             WindowInsets in = getRootWindowInsets();
@@ -119,6 +127,10 @@ public final class SkewerHints {
             String word = one != null ? String.valueOf(one.getText()) : "Select";
             TextView says = (TextView) hints.getChildAt(2);
             if (!word.contentEquals(says.getText())) says.setText(word);   // only what changed: this runs before every frame, and a text that is set asks for the next one
+            TextView leads = (TextView) hints.getChildAt(4);
+            Button no = button(AlertDialog.BUTTON_NEGATIVE);
+            String back = changes(panel, no != null && "Cancel".contentEquals(no.getText())) ? "Cancel" : "Back";
+            if (!back.contentEquals(leads.getText())) leads.setText(back);
             shows(0, slides); shows(1, presses); shows(2, presses); shows(3, b); shows(4, b);
             shows(hints, show); shows(line, show);
         }

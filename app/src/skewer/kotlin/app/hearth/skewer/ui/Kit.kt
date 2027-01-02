@@ -190,6 +190,7 @@ fun SkewerTheme(pal: FirePal = SkewerLook.pal, animate: Boolean = SkewerLook.ani
     val air = rememberAir(FireSpec.LIST_AIR.value * d.density * k)
     CompositionLocalProvider(
         androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides air, LocalConfiguration provides units, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale),
+        app.hearth.skewer.firelight.LocalFireSeeThrough provides run { SkewerLook.version; SkewerLook.seeThrough(LocalContext.current) },
         LocalFire provides pal, LocalAnim provides animate, LocalFireSerif provides SkewerFraunces, LocalFireBand provides false,
     ) { FireFontScale(content) }
 }
@@ -271,7 +272,7 @@ internal var wideHigh by mutableStateOf(0.dp)
 
 /** What a row or a tile can do, opened by its round button: a small menu beside it, the rest dimmed half. */
 internal class TouchMenu(val title: String, val entries: List<Pair<String, () -> Unit>>, val at: androidx.compose.ui.geometry.Rect)
-@Composable internal fun BoxScope.TouchMenuHost(m: TouchMenu?, close: () -> Unit) {
+@Composable internal fun BoxScope.TouchMenuHost(m: TouchMenu?, /** On a page about saves. */ solid: Boolean = false, close: () -> Unit) {
     if (m == null) return
     val pal = LocalFire.current
     val anim = LocalAnim.current
@@ -285,10 +286,10 @@ internal class TouchMenu(val title: String, val entries: List<Pair<String, () ->
         val room = maxHeight - maxOf(app.hearth.skewer.firelight.FireSpec.BAR, wideHigh) - stripHigh() - 24.dp
         val top = if (below + high <= maxHeight - maxOf(app.hearth.skewer.firelight.FireSpec.BAR, wideHigh)) below else (with(d) { m.at.top.toDp() } - high - 6.dp).coerceAtLeast(stripHigh() + 12.dp)
         Box(Modifier.offset(left, top).width(w).heightIn(max = room).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
-            app.hearth.skewer.firelight.FirePopupMenu(pal, animate = anim) {
+            CompositionLocalProvider(app.hearth.skewer.firelight.LocalFireSeeThrough provides (!solid && app.hearth.skewer.firelight.LocalFireSeeThrough.current)) { app.hearth.skewer.firelight.FirePopupMenu(pal, animate = anim) {
                 androidx.compose.foundation.text.BasicText(m.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), style = app.hearth.skewer.firelight.fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 FireMenuRows(m.entries.size) { i -> val (name, run) = m.entries[i]; Press({ close(); run() }) { f -> app.hearth.skewer.firelight.FireRow(name, pal, f, animate = anim) } }
-            }
+            } }
         }
     }
 }

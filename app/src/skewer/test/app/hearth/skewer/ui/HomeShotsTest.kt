@@ -18,13 +18,20 @@ class HomeShotsTest : Shots() {
     @Test fun build() { fill(); HomeState.tab = "build"; shot("home-build") { HomeScreen(home) {} }; fill(); HomeState.tab = "build"; view(2); shot("home-showcase-build") { HomeScreen(home) {} }; fill(); HomeState.tab = "build"; view(1); shot("home-list-build") { HomeScreen(home) {} } }
     /** B on the library asks for a second press; the second one closes, a late one asks again. */
     @Test fun close() {
-        fill(); shot("home-close", before = { Closing.pressed(android.view.KeyEvent.KEYCODE_BUTTON_B); Closing.back(activity) }) { HomeScreen(home) {} }
+        Closing.forget(); fill(); shot("home-close", before = { Closing.pressed(android.view.KeyEvent.KEYCODE_BUTTON_B); Closing.back(activity) }) { HomeScreen(home) {} }
         org.junit.Assert.assertFalse(activity.isFinishing)
         fill(); shot("home-close-touch", before = { Closing.pressed(android.view.KeyEvent.KEYCODE_BACK); Closing.back(activity) }) { HomeScreen(home) {} }
         Closing.asked = 0L
         Closing.back(activity); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(3500)); Closing.back(activity)
         org.junit.Assert.assertFalse(activity.isFinishing)
-        Closing.back(activity); org.junit.Assert.assertTrue(activity.isFinishing)
+        // the second B closes only once it is let go, and not when Android takes it away or another app is in front by then
+        for (gone in listOf({ Closing.released(true) }, { Closing.forget(); Closing.released(false) })) {
+            Closing.pressed(android.view.KeyEvent.KEYCODE_BUTTON_B); if (Closing.asked == 0L) { Closing.back(activity); Closing.released(false); Closing.pressed(android.view.KeyEvent.KEYCODE_BUTTON_B) }
+            Closing.back(activity); org.junit.Assert.assertFalse("while it is down", activity.isFinishing); gone(); org.junit.Assert.assertFalse(activity.isFinishing); Closing.asked = 0L
+        }
+        Closing.released(false); org.junit.Assert.assertFalse("a B that went down elsewhere", activity.isFinishing)
+        for (i in 0..1) { Closing.pressed(android.view.KeyEvent.KEYCODE_BUTTON_B); Closing.back(activity); org.junit.Assert.assertFalse(activity.isFinishing); Closing.released(false) }
+        org.junit.Assert.assertTrue(activity.isFinishing)
     }
     @Test fun showcase() { fill(); view(2); shot("home-showcase") { HomeScreen(home) {} } }
     @Test fun next() { fill(); view(2); HomeState.at = "Dustline Rally: Championship Edition"; shot("home-showcase-next") { HomeScreen(home) {} } }

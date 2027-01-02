@@ -37,6 +37,16 @@ public final class SkewerPads {
         return l;
     }
 
+    /**
+     * Where each button sits, for the picture alone (what a button is called stays PadSetup.parts): what the controller's own set-up found; else, on the handheld's own or an unknown
+     * controller, the player's answer to "Where is that button?" (SkewerLook.place); else as Peanuts has it. d: null for no controller
+     */
+    public static java.util.Map<String, String> seated(android.content.Context c, String kind, android.view.InputDevice d, String found) {
+        boolean own = kind.equals("generic") || kind.equals("thor"), known = found != null && found.matches("(?s).*BUTTON_[ABXY]=.*");
+        String places = own && !known ? app.hearth.skewer.SkewerLook.places(c) : "";
+        return PadSetup.parts(kind, d == null ? 0 : d.getVendorId(), d == null ? 0 : d.getProductId(), places.isEmpty() ? found : found == null || found.isEmpty() ? places : places + "," + found);
+    }
+
     // ---- The set-up ----
 
     public static final int PAGE = 0, BUTTONS = 1, STICKS = 2, WIZARD = 3, DONE = 4, TEST = 5;

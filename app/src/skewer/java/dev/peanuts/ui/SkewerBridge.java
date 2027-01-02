@@ -684,6 +684,7 @@ public final class SkewerBridge {
         LinearLayout c = PUi.listCard(a);
         PUi.add(content, c, 6);
         boolean there = SkewerLook.hearthThere(a), follows = SkewerLook.followsHearth(a);
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.GLASS_ROW, null).value(app.hearth.skewer.ui.WordsKt.glassLine(a)).toggle(a, SkewerLook.seeThrough(a), (b, on) -> SkewerLook.put(a, "see_through", on)).view);
         String mode = SkewerLook.modeName(a), accent = SkewerLook.accentName(a);
         c.addView(new PUi.Setting(a, "", "Match Hearth", null).value(there ? "Theme, accent colour and sound volume come from Hearth" : "Hearth is not installed. Skewer uses its own look")
                 .toggle(a, follows, (b, on) -> SkewerLook.put(a, "follow_hearth", on)).view);
@@ -706,6 +707,8 @@ public final class SkewerBridge {
         PUi.Setting print = new PUi.Setting(a, "", app.hearth.skewer.ui.ConfirmAskKt.LETTER_ROW, said ? null : v -> app.hearth.skewer.ui.ConfirmAsk.letter(a)).value(SkewerLook.letterKnown(a) ? SkewerLook.letter(a, true) : "Not set");
         if (said) print.view.setEnabled(false); else print.chevron(a);
         c.addView(print.view);
+        String place = SkewerLook.place(a);   // never locked: Hearth does not send it
+        c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.ConfirmAskKt.PLACE_ROW, v -> app.hearth.skewer.ui.ConfirmAsk.place(a)).chevron(a).value(place == null ? "Not set" : place.equals("right") ? "Right" : "Bottom").view);
         List<String> folder = dev.peanuts.folders.FolderKinds.SAVES.list(a);
         c.addView(new PUi.Setting(a, "", "Saves place", v -> savesPlace(a)).chevron(a).value(folder.isEmpty() ? "" : folder.get(0)).view);
         c.addView(new PUi.Setting(a, "", app.hearth.skewer.ui.WordsKt.BRING, v -> app.hearth.skewer.ui.Bring.open(a, null)).chevron(a).value("All games at once").view);

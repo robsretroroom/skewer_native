@@ -12,13 +12,14 @@ import android.graphics.drawable.Drawable;
 import dev.peanuts.ingame.Look;
 
 /**
- * The quick menu's ground, as Hearth's (quickPanel in Qam.kt): dark glass with round outer corners, the thin edge line round every side but the one at the
+ * The quick menu's ground, as Hearth's (quickPanel in Qam.kt): solid, or see-through with a still of the game behind it ({@link QuickGlass}), with round outer corners, the thin edge line round every side but the one at the
  * screen's edge, and the handle's faint line. upright: the menu comes from below.
  */
 public final class MenuSheet extends Drawable {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), grip = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float r, w, at, thin, lng;
     private final boolean upright;
+    private boolean glass;
 
     public MenuSheet(Context c, boolean upright) {
         this.upright = upright;
@@ -33,6 +34,9 @@ public final class MenuSheet extends Drawable {
 
     /** The handle while a finger holds it: 45 % in place of 20 */
     public void held(boolean on) { grip.setColor(Look.TEXT & 0x00FFFFFF | (on ? 0x73000000 : 0x33000000)); invalidateSelf(); }
+
+    /** What lies behind it is its ground now */
+    void glass(boolean on) { if (glass != on) { glass = on; invalidateSelf(); } }
 
     @Override public void draw(Canvas c) {
         float l = getBounds().left, t = getBounds().top, e = getBounds().right, b = getBounds().bottom, h = w / 2, d = 2 * (r - h);
@@ -52,7 +56,7 @@ public final class MenuSheet extends Drawable {
         }
         c.save();
         c.clipRect(getBounds());
-        c.drawPath(p, fill);
+        if (!glass) c.drawPath(p, fill);
         c.drawPath(k, line);
         float x = (l + e) / 2, y = (t + b) / 2;
         if (upright) c.drawRoundRect(x - lng / 2, t + at, x + lng / 2, t + at + thin, thin, thin, grip);

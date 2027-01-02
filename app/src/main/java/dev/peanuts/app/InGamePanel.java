@@ -714,6 +714,8 @@ public final class InGamePanel {
             return;
         }
         boolean up = Rail.upright(p.getContext());
+        GameActivity g = p.getContext() instanceof GameActivity ? (GameActivity) p.getContext() : null;
+        app.hearth.skewer.QuickGlass.open(p, sheet, up, g == null ? null : g::look, g == null ? null : g.lies());   // Skewer: see-through, when the player wants it
         sheet.setTranslationX(up ? 0 : sheet.getLayoutParams().width);
         sheet.setTranslationY(up ? sheet.getLayoutParams().height : 0);
         sheet.animate().translationX(0).translationY(0).setDuration(Look.OPEN_MS).setInterpolator(Look.OUT).withLayer().start();
@@ -733,7 +735,7 @@ public final class InGamePanel {
             return;
         }
         boolean up = Rail.upright(p.getContext());
-        sheet.animate().translationX(up ? 0 : sheet.getLayoutParams().width).translationY(up ? sheet.getLayoutParams().height : 0).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).withLayer().withEndAction(end).start();
+        sheet.animate().translationX(up ? 0 : sheet.getLayoutParams().width).translationY(up ? sheet.getLayoutParams().height : 0).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).withLayer().withEndAction(() -> { end.run(); if (!p.isOpen()) app.hearth.skewer.QuickGlass.gone(p); }).start();
         if (scrim != null && scrim != sheet) scrim.animate().alpha(0f).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).start();
     }
 

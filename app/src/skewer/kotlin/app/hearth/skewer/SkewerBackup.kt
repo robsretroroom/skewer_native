@@ -35,7 +35,7 @@ object SkewerBackup {
             "hearth_mode", "hearth_accent", "hearth_dark", "hearth_roms", "hearth_confirm", "hearth_letter", "hearth_volume", "hearth_blur", "hearth_folder",   // what Hearth answered here
             "asked_files", "asked_alarms", "asked_notifications", "update_waits", "message_later",   // what Android was asked here, and a message on its way
             "backup_folder", "last_backup", "update_looked", "update_known", "setup_runs", "splash_full_seen", "tour_due", "menu_tour_seen", "buttons_note",
-            "print_swapped",   // the letters printed on this device's controller
+            "print_swapped", "a_right",   // the letters printed on this device's controller, and where its button A sits
             "setup_chosen", "setup_restored", "setup_again",   // the setup that runs here
         ),
         "skewer_game" to emptyList(),

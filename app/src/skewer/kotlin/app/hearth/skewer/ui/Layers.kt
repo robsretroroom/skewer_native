@@ -67,6 +67,8 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
     private var fired = false
     private val hold = Runnable { Focused.hold?.let { fired = true; it() } }
     private var atEdge = false
+    /** Another screen or app is in front: what is let go here later was pressed there, or is over. */
+    fun forget() { held = 0; fired = false; main.removeCallbacks(hold) }
 
     /** The activity's dispatchKeyEvent: true when Skewer's page used the button. */
     fun key(e: KeyEvent): Boolean {
@@ -81,14 +83,14 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
     /** The press as the button layout means it. */
     private fun pressed(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
-        if (down && e.repeatCount == 0) Closing.pressed(e.keyCode)
+        if (down && e.repeatCount == 0) Closing.pressed(e.keyCode) else if (!down && e.keyCode == KeyEvent.KEYCODE_BUTTON_B) Closing.released(e.isCanceled)
         // the first A after a touch only shows where the focus is, as Android's own first D-pad press does
         if (down && e.repeatCount == 0 && e.keyCode == KeyEvent.KEYCODE_BUTTON_A && view.isInTouchMode) { view.requestFocusFromTouch(); return true }
         if (e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) GameKeys.enter?.let { if (down && (e.repeatCount == 0 || (popup ?: keys).held)) it(); return true }   // a real keyboard in a text of ours
         when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (down && e.repeatCount == 0) { held = e.keyCode; fired = false; main.postDelayed(hold, 500) }
-                else if (!down && held == e.keyCode) { held = 0; main.removeCallbacks(hold); if (!fired) Focused.click?.invoke() }
+                else if (!down && held == e.keyCode) { held = 0; main.removeCallbacks(hold); if (!fired && !e.isCanceled) Focused.click?.invoke() }
                 return true
             }
         }
@@ -151,7 +153,7 @@ object Layers {
             override fun onActivityCreated(a: Activity, s: Bundle?) {}
             override fun onActivityStarted(a: Activity) {}
             override fun onActivityResumed(a: Activity) { inFront = java.lang.ref.WeakReference(a); cover(a); Selftest.resumed(a); if (a.javaClass.simpleName == "MainActivity") SkewerUpdate.resumed(a); SkewerMessage.resumed(a) }
-            override fun onActivityPaused(a: Activity) { if (inFront?.get() === a) inFront = null }
+            override fun onActivityPaused(a: Activity) { Closing.forget(); all[a]?.forget(); if (inFront?.get() === a) inFront = null }
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}
             override fun onActivityDestroyed(a: Activity) { all.remove(a) }

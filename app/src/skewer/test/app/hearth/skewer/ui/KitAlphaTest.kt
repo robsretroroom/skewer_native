@@ -30,10 +30,10 @@ internal class Rows(private val a: android.app.Activity) {
     private fun switch(t: String, l: String = "", on: Boolean = true) = x(PageItem.ROW, t, l) { this.on = on }
     private val sounds get() = arrayOf(x(PageItem.HEAD, "Sound"),
         switch("Interface sounds", FireSettingWords.SOUNDS_SUB), row("Sound volume", "60%"), switch("Haptics", "On"), switch("Animations", FireSettingWords.ANIMATIONS_SUB))
-    val look get() = listOf(x(PageItem.HEAD, "Look"), *FireTheme.entries.map { t -> x(PageItem.ROW, t.word) { picked = t.word == "Dark" } }.toTypedArray(), row("Accent", "Amber"), row(BLUR_ROW, "12"), *sounds)
+    val look get() = listOf(x(PageItem.HEAD, "Look"), *FireTheme.entries.map { t -> x(PageItem.ROW, t.word) { picked = t.word == "Dark" } }.toTypedArray(), switch(GLASS_ROW, FireSettingWords.SEE_THROUGH_SUB, false), row("Accent", "Amber"), row(BLUR_ROW, "12"), *sounds)
     /** While Hearth sets the theme there is one row for it. */
-    val matched get() = listOf(x(PageItem.HEAD, "Look"), row("Look", "As in Hearth. Dark"), row("Accent", "As in Hearth. Blue"), row(BLUR_ROW, "As in Hearth. 12"), *sounds)
-    val controls get() = listOf(x(PageItem.HEAD, "Controllers"), row("Controller", "Auto"), row("Button layout", "A confirms"), row(LEARN_ROW), row(LETTER_ROW, "A"), row("Button mapping", "Default"), x(PageItem.HEAD, "Touch"), row("Touch controls"))
+    val matched get() = listOf(x(PageItem.HEAD, "Look"), row("Look", "As in Hearth. Dark"), switch(GLASS_ROW, FireSettingWords.SEE_THROUGH_SUB, false), row("Accent", "As in Hearth. Blue"), row(BLUR_ROW, "As in Hearth. 12"), *sounds)
+    val controls get() = listOf(x(PageItem.HEAD, "Controllers"), row("Controller", "Auto"), row("Button layout", "A confirms"), row(LEARN_ROW), row(LETTER_ROW, "A"), row(PLACE_ROW, "Right"), row("Button mapping", "Default"), x(PageItem.HEAD, "Touch"), row("Touch controls"))
     val system get() = listOf(x(PageItem.HEAD, "Updates"), row("Check for updates"), switch("Check automatically"), row("Changelog", "What is new in 0.3.0"), x(PageItem.HEAD, "Help"), row("Tour of Skewer"), row("Setup again", FireSettingWords.SETUP_SUB))
     private val tabs = listOf("library" to "Library", "look" to "Look and sound", "controls" to "Controls", "app" to "System")
     fun page(key: String, l: List<PageItem>) = RowsFacts("settings", key, tabs.first { it.first == key }.second, "", tabs, {}, {}, { l })
@@ -130,7 +130,7 @@ class KitAlphaTest : Shots() {
 
     private val lines = mapOf(
         "Interface sounds" to "When you move, select or go back", "Sound volume" to "Next to games and videos", "Haptics" to "In the menus, not in games", "Animations" to "The splash and everything that moves",
-        "Button layout" to "Which button confirms", LETTER_ROW to "The letter printed on the button", "Changelog" to "In the version you have", "Setup again" to "Your settings stay as they are",
+        "Button layout" to "Which button confirms", LETTER_ROW to "The letter printed on the button", LEARN_ROW to "Press here, then the button you use", GLASS_ROW to "The page shows through, blurred", "Changelog" to "In the version you have", "Setup again" to "Your settings stay as they are",
     )
     @Test fun lines() {
         val r = Rows(activity); val all = listOf("look" to r.look, "controls" to r.controls, "app" to r.system)
@@ -150,6 +150,7 @@ class KitAlphaTest : Shots() {
     // ---- The blurred glass of the menus ----
 
     @Test fun glasses() {
+        SkewerLook.prefs(activity).edit().putBoolean("see_through", true).commit()
         for (m in listOf(FireMode.Dark, FireMode.Light)) {
             fill(); shot("glass-start-${m.name.lowercase()}", m, before = { glass(); HomeState.start = true }) { HomeScreen(home) {} }; HomeState.start = false; solid()
             fill(); HomeState.at = "Copper Tides"; shot("glass-game-${m.name.lowercase()}", m, before = { glass(); HomeState.options = Model.games.first { it.id == "Copper Tides" } }) { HomeScreen(home) {} }; HomeState.options = null; solid()

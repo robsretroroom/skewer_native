@@ -35,6 +35,7 @@ open class WindowsTest : Shots() {
         see("clear") { Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", {}) {} }
         see("ask-long") { Ask("Delete 3 copies?", text(900).title, "Delete", {}) {} }
         ConfirmAsk.learn(activity); popup("learn"); ConfirmAsk.letter(activity); popup("letter")
+        ConfirmAsk.place(activity); popup("place")
         BackupAsk.inSetup(activity, java.io.File("skewer-backup-20261226-180400.json"), 0); popup("backup")
         choose(activity, "Backups of Lanternfall", List(14) { "Backup $it" to "Made by Peanuts, 12 files" }, 3) {}; assertTrue("choosing closes it: no buttons", Popups.top(activity)!!.read.get().buttons.isEmpty()); popup("choose")
         choose(activity, "Sort by", listOf("Last played" to "Most recent first", "A to Z" to null, "Recently added" to "Newest in the library first", "Play time" to "Most hours first"), 1) {}; popup("sort", keep = true)

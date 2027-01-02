@@ -247,6 +247,7 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
     ),
     "look" to listOf(
         G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }), *FireTheme.entries.map { x -> R(x.word, sub = t(x.sub)) }.toTypedArray(),
+            R(GLASS_ROW, sub = { it.line }, about = FireSettingWords.SEE_THROUGH_ABOUT),
             R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."),
             R(BLUR_ROW, sub = t("Behind Showcase and game pages"), value = { it.line.removePrefix("As in Hearth. ") }, about = "How soft the cover behind Showcase and behind a game's page held upright is. At 0 it is sharp.")),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
@@ -257,8 +258,9 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
         G("Buttons",
             R("Controller", sub = t("Shows button hints or touch buttons"), value = plain, about = "Shows button hints or touch buttons on a narrow screen. On a wide screen the hints always stay."),
             R(FireSettingWords.LAYOUT, sub = t(FireSettingWords.LAYOUT_SUB), value = plain, about = "For all of Skewer\u2019s own menus, also over a running game. Which button a game gets is set for each controller, under Connected controllers."),
-            R(LEARN_ROW, sub = t("Press it once, and Skewer knows it"), value = { if (it.enabled) "Start" else "" }, about = "Press the button you use to confirm. Skewer then asks once which letter is on it, so the hints match your controller."),
-            R(LETTER_ROW, sub = t(FireSettingWords.LETTER_SUB), value = plain, about = "Some controllers have other letters than Android reports. With the right one here, every hint shows what you see on your buttons.")),
+            R(LEARN_ROW, sub = t(FireSettingWords.LEARN_SUB), value = { if (it.enabled) "Start" else "" }, about = "Press the button you use to confirm. Skewer then asks which letter is on it and where it sits, so the hints and the handheld in Button mapping match your device."),
+            R(LETTER_ROW, sub = t(FireSettingWords.LETTER_SUB), value = plain, about = "Some controllers have other letters than Android reports. With the right one here, every hint shows what you see on your buttons."),
+            R(PLACE_ROW, sub = t("Where the button is on your device"), value = plain, about = "Android doesn\u2019t say where a button sits. With the right place here, the handheld in Button mapping lights the button you press. What the buttons do stays the same.")),
         G("Controllers",
             R("Controllers", "Connected controllers", sub = { if (it.line.startsWith("No controller")) "None connected" else it.line.substringAfter("connected: ", it.line) }, value = { if (it.line.startsWith("1 connected")) "Player 1" else "" }, about = "Buttons, sticks and rumble for each controller. Skewer remembers them for every kind."),
             R("Button mapping", value = plain, sub = t(null), about = "Which button of your controller presses which button of a game, for every game. A game can have its own, and so can a controller.")),
@@ -530,6 +532,9 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
 /** The softness of the picture behind Showcase and the upright game page. */
 const val BLUR_ROW = "Background blur"
+/** The kit's switch for the blurred glass of the menus: Skewer's own, in every theme right below it. */
+const val GLASS_ROW = FireSettingWords.SEE_THROUGH
+fun glassLine(c: android.content.Context): String = if (app.hearth.skewer.SkewerLook.mode(c) == app.hearth.skewer.firelight.FireMode.Amoled) FireSettingWords.SEE_THROUGH_AMOLED else FireSettingWords.SEE_THROUGH_SUB
 /** Skewer's own row for the saves folder: always there, also while the saves are in its own storage. */
 const val SAVES_ROW = "Saves place"
 /** What a tap on a row says that Hearth sets. */
@@ -568,7 +573,7 @@ private fun own(p: RowsFacts, items: List<PageItem>, follows: Boolean): List<Pag
 /** What a row of Settings is called here. */
 internal fun named(title: String): String = SETTINGS.values.firstNotNullOfOrNull { g -> g.firstNotNullOfOrNull { x -> x.rows.firstOrNull { it.from == title && it.title != null }?.title } } ?: say(title)
 /** The settings that every Firelight app has, by Peanuts' names of their rows: the search shows the same line under them as their page, and the value at the right. */
-private val SHARED = setOf(FireSettingWords.SOUNDS, FireSettingWords.VOLUME, "Haptics", FireSettingWords.ANIMATIONS, FireSettingWords.LAYOUT, LETTER_ROW, "Changelog", "Setup again")
+private val SHARED = setOf(FireSettingWords.SOUNDS, FireSettingWords.VOLUME, "Haptics", FireSettingWords.ANIMATIONS, FireSettingWords.LAYOUT, LEARN_ROW, LETTER_ROW, GLASS_ROW, "Changelog", "Setup again")
 internal fun shared(x: PageItem): Line? = if (x.title !in SHARED) null else SETTINGS.values.firstNotNullOfOrNull { g -> g.firstNotNullOfOrNull { l -> l.rows.firstOrNull { it.from == x.title } } }?.let { line(it, x) }
 /** Peanuts' names of the rows whose own name here has these words. */
 internal fun namedBy(words: String): List<String> = SETTINGS.values.flatMap { g -> g.flatMap { it.rows.toList() } }.filter { it.title?.contains(words.trim(), true) == true }.map { it.from.removeSuffix("*") }.distinct()

@@ -137,7 +137,7 @@ object BackupAsk {
         // a list where choosing closes it has no buttons
         val all = (if (rows.isEmpty()) listOf(PopupButton(no, false, true, false) { back() }) else emptyList()) + buttons.map { (name, run) -> PopupButton(name, true, true, true) { FireSounds.play(FireSound.Select); close(); run() } }
         val facts = PopupFacts(title, items, all, -1)
-        p = Popup(a, { facts }) { back() }
+        p = Popup(a, { facts }) { back() }.also { it.solid = true }
         Popups.open(p)
     }
 }

@@ -98,6 +98,14 @@ object SkewerLook {
     @JvmStatic fun letterKnown(c: Context): Boolean = hearthLetter(c) || prefs(c).contains("print_swapped")
     /** The player's answer: this letter is on the button that confirms. */
     fun setPrinted(c: Context, letter: String) = set(c) { putBoolean("print_swapped", FireLetters.from(confirmB(c), letter).swapped) }
+    /**
+     * Where the button that confirms sits on this device, "right" or "bottom", null before the answer. Kept for the key that confirmed then, so a later change of the button layout
+     * leaves every button where it is: what is kept is whether Android's A sits at the right.
+     */
+    @JvmStatic fun place(c: Context): String? = prefs(c).run { if (!contains("a_right")) null else if (getBoolean("a_right", false) != confirmB(c)) "right" else "bottom" }
+    fun setPlace(c: Context, place: String) = set(c) { putBoolean("a_right", (place == "right") != confirmB(c)) }
+    /** The places of the four buttons from that answer, as Peanuts writes them (PadSetup.defaultParts); "" without one. */
+    @JvmStatic fun places(c: Context): String = prefs(c).run { if (!contains("a_right")) "" else if (getBoolean("a_right", false)) "BUTTON_A=east,BUTTON_B=south,BUTTON_X=north,BUTTON_Y=west" else "BUTTON_A=south,BUTTON_B=east,BUTTON_X=west,BUTTON_Y=north" }
     /** A press as the menus take it: with "B confirms" A and B change places. */
     @JvmStatic fun own(c: Context, e: android.view.KeyEvent): android.view.KeyEvent {
         val to = when (e.keyCode) { android.view.KeyEvent.KEYCODE_BUTTON_A -> android.view.KeyEvent.KEYCODE_BUTTON_B; android.view.KeyEvent.KEYCODE_BUTTON_B -> android.view.KeyEvent.KEYCODE_BUTTON_A; else -> return e }
@@ -125,6 +133,11 @@ object SkewerLook {
     @JvmStatic fun view(c: Context, v: Int) = set(c) { putInt("view", v) }
     @JvmStatic fun sort(c: Context): Int = prefs(c).getInt("sort", 1).coerceIn(0, 3)
     @JvmStatic fun sort(c: Context, v: Int) = set(c) { putInt("sort", v) }
+
+    /** See-through menus (the kit's LocalFireSeeThrough): off at first. Skewer's own: "Match Hearth" leaves it alone. */
+    @JvmStatic fun seeThrough(c: Context): Boolean = prefs(c).getBoolean("see_through", false)
+    /** Over a game the quick menu alone is glass, and never on AMOLED ([SkewerMenuLook]). */
+    @JvmStatic fun quickGlass(c: Context): Boolean = seeThrough(c) && mode(c) != FireMode.Amoled
 
     /** What Skewer's own screens draw with: read again by [changed]. */
     var pal: FirePal by mutableStateOf(firePal(FireMode.Dark, Color(0xFFFFB454)))

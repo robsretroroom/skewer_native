@@ -23,7 +23,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Closing Skewer (the guide, "Closing an app"): B and Android's back go back one step everywhere; only on the library, or on the setup's first step, the first
- * one asks for a second within 3 seconds, by either of them. Any other press or tap takes the message away. It only leaves the app: builds, copies and a
+ * one asks for a second within 3 seconds, by either of them. B closes only when it is let go: whoever is in front then must not get that release. Any other press or tap takes the message away. It only leaves the app: builds, copies and a
  * running game carry on.
  */
 internal object Closing {
@@ -35,15 +35,23 @@ internal object Closing {
         private set
     /** Whether the press that comes now is Android's back ([Layer]). */
     private var by = false
+    /** B is down since a press that began here. */
+    private var down = false
+    /** What closes when that B comes up. */
+    private var leaving: java.lang.ref.WeakReference<Activity>? = null
     /** A button goes down: B and Android's back count, everything else takes the message away. */
-    fun pressed(code: Int) { by = code == android.view.KeyEvent.KEYCODE_BACK; if (!by && code != android.view.KeyEvent.KEYCODE_BUTTON_B) asked = 0L }
+    fun pressed(code: Int) { by = code == android.view.KeyEvent.KEYCODE_BACK; down = code == android.view.KeyEvent.KEYCODE_BUTTON_B; leaving = null; if (!by && code != android.view.KeyEvent.KEYCODE_BUTTON_B) asked = 0L }
+    /** B comes up. One that Android takes away ([cancelled]) closes nothing, and neither does one that went down in another app. */
+    fun released(cancelled: Boolean) { val a = leaving?.get(); forget(); if (!cancelled) a?.finishAndRemoveTask() }
+    /** Another app is in front: a press that began here is over. */
+    fun forget() { down = false; leaving = null }
     /** A finger tapped somewhere: only once it is up, as Android's back gesture begins like a tap and is then taken away. */
     fun tapped() { asked = 0L }
 
     fun back(a: Activity?) {
         val now = SystemClock.uptimeMillis()
         FireSounds.play(FireSound.Back)
-        if (asked != 0L && now - asked < WAITS) { asked = 0L; a?.finishAndRemoveTask(); return }
+        if (asked != 0L && now - asked < WAITS) { asked = 0L; if (down) leaving = a?.let { java.lang.ref.WeakReference(it) } else a?.finishAndRemoveTask(); return }
         system = by
         asked = now
     }

@@ -225,7 +225,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         order(a, all);
         PadView v = layered(new PadView(a));
         if (all.isEmpty()) { v.kind("generic").layout(PadSetup.UNKNOWN); }
-        else { InputDevice d = all.get(0); String kind = PadView.kind(PadPrefs.kind(d)); v.kind(kind).layout(PadPrefs.get(a, d).layout).parts(keys(PadSetup.parts(kind, d.getVendorId(), d.getProductId(), PadPrefs.parts(a, d)))); }
+        else { InputDevice d = all.get(0); String kind = PadView.kind(PadPrefs.kind(d)); v.kind(kind).layout(PadPrefs.get(a, d).layout).parts(keys(SkewerPads.seated(a, kind, d, PadPrefs.parts(a, d)))); }
         return v.tilt(PadView.PAGE_TILT);
     }
 
@@ -378,7 +378,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         if (c != this) { views.removeIf(o -> o.getContext() != this); hints.removeIf(o -> o.getContext() != this); }   // the second screen built again: its old half is gone
         if (d == null) { v.kind("generic").layout(PadSetup.UNKNOWN); return v; }
         String kind = PadView.kind(PadPrefs.kind(d));
-        v.kind(kind).layout(PadPrefs.get(this, d).layout).parts(keys(PadSetup.parts(kind, d.getVendorId(), d.getProductId(), PadPrefs.parts(this, d)))).tilt(PadView.PAGE_TILT).shoulderTilt(true);
+        v.kind(kind).layout(PadPrefs.get(this, d).layout).parts(keys(SkewerPads.seated(this, kind, d, PadPrefs.parts(this, d)))).tilt(PadView.PAGE_TILT).shoulderTilt(true);
         views.add(v);
         return v;
     }
@@ -775,7 +775,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         InputDevice d = shown();
         PadSetup s = PadPrefs.get(this, d);
         String kind = PadView.kind(PadPrefs.kind(d));
-        Map<String, String> parts = PadSetup.parts(kind, d.getVendorId(), d.getProductId(), PadPrefs.parts(this, d));
+        Map<String, String> named = PadSetup.parts(kind, d.getVendorId(), d.getProductId(), PadPrefs.parts(this, d)), parts = SkewerPads.seated(this, kind, d, PadPrefs.parts(this, d));   // Skewer: what a button is called, and where it sits
         Map<String, String> eff = PadSetup.effective(base(), s.map);
         boolean dual = bottom.dual(), land = land();
         LinearLayout acts = PUi.row(this);
@@ -806,7 +806,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         View first = null;
         for (int i = 0; i < PadSetup.SWITCH_ROWS.length; i++) {
             String sw = PadSetup.SWITCH_ROWS[i], src = PadSetup.sourceOf(eff, sw);
-            String own = src == null ? "None" : PadSetup.partName(parts.get(src), s.layout, kind);
+            String own = src == null ? "None" : PadSetup.partName(named.get(src), s.layout, kind);
             View r = item(PadSetup.switchName(sw) + (WHAT[i].isEmpty() ? "" : "   " + WHAT[i]), sw.equals(capture) ? "Press the button you want" : own, v -> { capture = sw.equals(capture) ? null : sw; render(); });
             r.setOnFocusChangeListener((v, has) -> { if (has) { focusedRow = sw; showRow(eff, parts, s.layout, kind); } });
             if (sw.equals(focusedRow) || first == null && focusedRow == null) first = r;
@@ -1164,7 +1164,7 @@ public final class ControllersActivity extends Activity implements InputManager.
             wizardNote.setText("Connect it again to go on where you were.");
             return;
         }
-        Map<Integer, String> parts = keys(PadSetup.parts(PadView.kind(PadPrefs.kind(d)), d.getVendorId(), d.getProductId(), wizard.parts()));   // the drawing's own places, then what the set-up found so far
+        Map<Integer, String> parts = keys(SkewerPads.seated(this, PadView.kind(PadPrefs.kind(d)), d, wizard.parts()));   // the drawing's own places, then what the set-up found so far
         boolean shoulders = wizard.at() >= SetupSteps.GROUP_START[2] && wizard.at() < SetupSteps.groupEnd(2);   // L, R, ZL, ZR: tipped until they show whole
         for (PadView v : views) {
             v.layout(wizard.at() > SetupSteps.LAYOUT_STEP ? wizard.layout() : PadSetup.UNKNOWN).parts(parts).tilt(shoulders ? SHOULDER_STEPS_TILT : PadView.PAGE_TILT);

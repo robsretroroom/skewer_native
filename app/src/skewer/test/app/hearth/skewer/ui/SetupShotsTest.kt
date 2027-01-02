@@ -126,6 +126,8 @@ class SetupShotsTest : Shots() {
         Popups.open.clear()
         ConfirmAsk.letter(activity); shot("setup-confirm-letter", look = noHints, content = page)
         Popups.open.clear()
+        ConfirmAsk.place(activity); shot("setup-confirm-place", look = noHints, content = page)
+        Popups.open.clear()
         prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom") }
         shot("setup-hearth-all") { SetupScreen(some(hearth = roms).also { it.hearthFound = 3 }, {}, 0) }
         prefs { putString("hearth_mode", "dark"); putString("hearth_confirm", "bottom") }; app.hearth.skewer.SkewerLook.setPrinted(activity, "A")

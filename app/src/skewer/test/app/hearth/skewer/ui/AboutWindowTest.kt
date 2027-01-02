@@ -111,10 +111,10 @@ class SettingsOrderTest : Shots() {
     }
 
     @Test fun order() {
-        assertEquals(listOf("Theme" to listOf("Theme", "Accent colour"), "Small messages" to listOf("Show them"), "Sound and feel" to listOf("Interface sounds", "Sound volume", "Vibration", "Animations")),
-            groups("look", "Look", "Accent", "Pop-ups", "Interface sounds", "Sound volume", "Haptics", "Animations"))
-        assertEquals(listOf("Buttons" to listOf("Controller", "Button layout", "Learn the confirm button", "Letter on the button"), "Controllers" to listOf("Connected controllers", "Button mapping"), "Touch" to listOf("Touch controls"), "In a game" to listOf("Button for the quick menu")),
-            groups("controls", "Controller", "Button layout", LEARN_ROW, LETTER_ROW, "Controllers", "Button mapping", "Touch controls", "Quick menu button"))
+        assertEquals(listOf("Theme" to listOf("Theme", "See-through menus", "Accent colour"), "Small messages" to listOf("Show them"), "Sound and feel" to listOf("Interface sounds", "Sound volume", "Vibration", "Animations")),
+            groups("look", "Look", GLASS_ROW, "Accent", "Pop-ups", "Interface sounds", "Sound volume", "Haptics", "Animations"))
+        assertEquals(listOf("Buttons" to listOf("Controller", "Button layout", "Learn the confirm button", "Letter on the button", "Place of the button"), "Controllers" to listOf("Connected controllers", "Button mapping"), "Touch" to listOf("Touch controls"), "In a game" to listOf("Button for the quick menu")),
+            groups("controls", "Controller", "Button layout", LEARN_ROW, LETTER_ROW, PLACE_ROW, "Controllers", "Button mapping", "Touch controls", "Quick menu button"))
         assertEquals(listOf("Hearth" to listOf("Match Hearth", "Use Hearth's button layout", "Hearth's game folder", "Show built games in Hearth", "Open Hearth")),
             groups("hearth", "Match Hearth", "Use Hearth's button layout", "Hearth's game folder", "Frontend folder", "Open Hearth"))
         val system = groups("app", "Check for updates", "Check automatically", "Beta updates", "Changelog", "Back up now", "Weekly backup", "Restore", "Tour of Skewer", "Setup again", "Readiness check", "Share log", "Graphics self-test", "Advanced", ABOUT_ROW, "Source code", "Licences")

@@ -15,7 +15,7 @@ Everything that is Skewer's and not Peanuts Native's lives here. Peanuts' files 
 | `ci/` | What GitHub runs: the walk on the emulator, the comparison of the pictures, `wait.sh` |
 | `backup-keys.txt` | Every setting, sorted into what a backup holds and what stays on the device |
 | `CHANGES.md` | The notes of the next release; its first three points stand in the update window |
-| `VERSION` | Skewer's own version (0.3.0-rc31). Build kits go by Peanuts' version, never by this one |
+| `VERSION` | Skewer's own version (0.3.0-rc32). Build kits go by Peanuts' version, never by this one |
 
 The Firelight kit is not in here: it is the Git submodule `firelight_kit` in the root of the repository. The build writes its files in with the package
 `app.hearth.skewer.firelight` (`app/build.gradle`). After cloning: `git submodule update --init firelight_kit`. Never change it here.

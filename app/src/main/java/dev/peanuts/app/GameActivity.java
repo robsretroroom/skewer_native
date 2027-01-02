@@ -1309,6 +1309,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
 
     /** The game's picture as it shows now, small, for the in-game menu's dialogs (dev.peanuts.ingame.Pop.picture); null when it cannot be read */
+    /** Skewer: where that picture lies on the screen; null while there is none */
+    android.graphics.Rect lies() { return gameSurface == null || controls == null ? null : controls.pictureRect(); }
     void look(int side, java.util.function.Consumer<android.graphics.Bitmap> to) { GameCapture.look(gameSurface, controls.pictureRect(), side, to); }
 
     /**

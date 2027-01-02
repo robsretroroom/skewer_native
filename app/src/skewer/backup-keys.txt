@@ -260,6 +260,7 @@ SkewerBridge.java	"second_black"	skewer	backup
 SkewerBridge.java	"setup_runs"	skewer	device
 SkewerFeel.kt	key	skewer	backup
 SkewerFeel.kt	key + AT	skewer	backup
+SkewerLook.kt	"a_right"	skewer	device
 SkewerLook.kt	"accent"	skewer	backup
 SkewerLook.kt	"background_blur"	skewer	backup
 SkewerLook.kt	"buttons_note"	skewer	device
@@ -276,6 +277,7 @@ SkewerLook.kt	"hearth_roms"	skewer	device
 SkewerLook.kt	"hearth_volume"	skewer	device
 SkewerLook.kt	"mode"	skewer	backup
 SkewerLook.kt	"print_swapped"	skewer	device
+SkewerLook.kt	"see_through"	skewer	backup
 SkewerLook.kt	"sort"	skewer	backup
 SkewerLook.kt	"sound_volume"	skewer	backup
 SkewerLook.kt	"view"	skewer	backup

@@ -141,6 +141,8 @@ internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
 
     /** Its values are changed right in their rows ([LocalBars]). */
     val bars get() = p.key == "TouchPage"
+    /** A page about saves or backups: its small menus are solid, as everything about them. */
+    val saves get() = p.kind != "settings" && Regex("(?i)save|backup").containsMatchIn(p.key + " " + p.title)
     val all get() = laid.lines + laid.bar + laid.sideRows + laid.dots
     /** Worked out once for every change, not for every row that asks. */
     val now: Line? by androidx.compose.runtime.derivedStateOf { all.firstOrNull { it.stops && id(it) == at } ?: laid.lines.firstOrNull { it.stops } ?: (if (p.key == FIGURE) laid.lines.firstOrNull { it.kind == PageItem.TEXT } else null) ?: laid.bar.firstOrNull() }
@@ -428,7 +430,7 @@ private fun byX(s: RowsState, rest: List<Line>): List<Line> = rest.ifEmpty { lis
 /** One button: it is pressed; several: they are listed, a switch with how it stands. */
 private fun options(c: android.content.Context, s: RowsState, l: Line?, acts: List<Line>) {
     if (acts.size == 1) { FireSounds.play(FireSound.Select); acts[0].item.press(); s.again() }
-    else choose(c, l?.takeIf { it.kind == PageItem.ROW }?.name ?: s.laid.title, acts.map { a -> a.title to (a.item.on?.let { if (it) "On" else "Off" } ?: a.value.ifEmpty { null }) }, -1) { acts[it].item.press(); s.again() }
+    else choose(c, l?.takeIf { it.kind == PageItem.ROW }?.name ?: s.laid.title, acts.map { a -> a.title to (a.item.on?.let { if (it) "On" else "Off" } ?: a.value.ifEmpty { null }) }, -1, solid = s.saves) { acts[it].item.press(); s.again() }
 }
 
 /** Y on a list of ticks: all of them, or none when all are on already. */
@@ -489,12 +491,12 @@ fun RowsPage(p: RowsFacts, setKeys: (Keys) -> Unit) {
     })
     val hints = hintsOf(LocalContext.current, s, back, turns)
     val rows: @Composable ColumnScope.() -> Unit = { RowList(s, if (wide) s.laid.lines else s.all, state, p.line) }
-    if (p.kind == "settings") Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
+    if (p.kind == "settings") Ground(over = { TouchMenuHost(s.menu, s.saves) { s.menu = null } }) {
         FireSettingsPage(
             FireApp.Hearth, "Skewer", p.title, tabs, active, pal, side = side(), animate = anim, headerRight = { Status() }, hints = shownHints(if (backOn) elsewhere(hints) else hints), keys = hinted(), tabModifier = tab,
             onBack = {}, backFocused = backOn, backModifier = onBack, listState = state, onL1 = { step(-1) }, onR1 = { step(1) }, about = about, rows = rows,
         )
-    } else Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
+    } else Ground(over = { TouchMenuHost(s.menu, s.saves) { s.menu = null } }) {
         val g = Model.game
         PageFrame(g?.name ?: "", if (upright()) null else p.title, backOn, onBack, hints, tabs = { FireTabs(tabs, active, pal, Modifier.padding(start = side(), end = side(), bottom = 6.dp), focused = false, keys = hinted(), animate = anim, tabModifier = tab, onL1 = { step(-1) }, onR1 = { step(1) }, scrolls = true) }) {
             ListAndAside(state, about, rows = rows)
@@ -685,7 +687,7 @@ internal fun DeepPage(p: RowsFacts, setKeys: (Keys) -> Unit, host: Popup? = null
     val finger = !hinted() && !told && l.dots.isEmpty()
     s.panel = if (l.bare != null) l.sideRows else if (!wide) emptyList() else if (l.dots.isNotEmpty()) l.bar else if (!beside) emptyList() else l.sideRows + (if (l.barBeside) l.bar else emptyList()) + listOfNotNull(n?.item?.beside?.let { Line(it, it.title) })
     rowKeys(s, setKeys, back, step)
-    androidx.compose.runtime.CompositionLocalProvider(LocalBars provides s.bars) { Ground(over = { TouchMenuHost(s.menu) { s.menu = null } }) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalBars provides s.bars) { Ground(over = { TouchMenuHost(s.menu, s.saves) { s.menu = null } }) {
         PageFrame(if (upright() || LocalConfiguration.current.screenWidthDp < 600) short(l.title) else l.title, if (upright()) null else l.sub, backOn, onBack, hintsOf(LocalContext.current, s, back, step), wide = touchRow(l, s, n, told), barLeft = { if ((wide || told) && !l.barBeside && l.dots.isEmpty()) l.bar.forEach { b -> if (told && !b.item.enabled) FireButton(b.title, pal, false, Modifier.alpha(GREYED), animate = anim) else Loose(b, s, if (b === n && l.bare?.help == null) s.start else null) } }, tabs = tabRow) {
             if (l.bare != null) {
                 val help = l.bare.help?.let { h -> (l.sideRows + l.bar + l.lines).firstOrNull { it.item.title == h } }
