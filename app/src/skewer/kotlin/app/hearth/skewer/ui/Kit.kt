@@ -131,11 +131,10 @@ internal fun Modifier.pressed(
     SideEffect { if (on) { Focused.click = press; Focused.hold = hold; Focused.step = onStep; Focused.covered = covered } }
     // the same button on the next page of a setup or a tour: it keeps the focus, but under a new requester. Without this [take] would ask for it on and on, and pull it back from where the player went
     SideEffect { if (on && focus != null && Focused.who !== focus && Focused.last === own) Focused.who = focus }
-    DisposableEffect(Unit) { onDispose { println("STATE gone ${System.identityHashCode(own)} on=$on"); if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; if (Focused.who === own || Focused.who === focus) Focused.who = null; RowsState.held = false; onFocus(false) } } }
+    DisposableEffect(Unit) { onDispose { if (on) { Focused.click = null; Focused.hold = null; Focused.step = null; if (Focused.who === own || Focused.who === focus) Focused.who = null; RowsState.held = false; onFocus(false) } } }
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own)
         .onGloballyPositioned { spot[0] = it; if (on) { Focused.bounds = it.boundsInRoot(); Focused.place = it } }
         .onFocusChanged {
-            println("STATE chg ${System.identityHashCode(own)} on=$on $it req=${focus != null}\n" + Throwable().stackTrace.filter { x -> "robo" !in x.methodName && ("focus" in x.toString().lowercase() || "skewer" in x.className || "peanuts" in x.className || "Layer" in x.className || "View" in x.className) }.take(40).joinToString("\n") { x -> "STATE   $x" })
             if (it.isFocused && !on) {
                 Focused.answers++
                 Focused.who = focus ?: own

@@ -503,15 +503,16 @@ internal fun HostPage(h: SkewerRooms.Host, p: Popup, setKeys: (Keys?) -> Unit) {
     )
     var fit by remember { mutableStateOf(9) }
     val rename = { FireSounds.play(FireSound.Select); h.rename() }
+    val play = { h.start() }   // made here and not inside the "when" below: Compose then loses its place as the focus moves, and builds the whole page anew
     val name = LocalText.YOUR_NAME
     val hints = listOfNotNull(
-        when (at) { START -> if (able) FireHint("A", LocalText.START, onClick = h::start) else null; name -> FireHint("A", LocalText.CHANGE); else -> null },
+        when (at) { START -> if (able) FireHint("A", LocalText.START, onClick = play) else null; name -> FireHint("A", LocalText.CHANGE); else -> null },
         FireHint("X", LocalText.RENAME, onClick = rename), FireHint("B", "Back", onClick = { Popups.back(p) }),
     )
     val stops = Stops(state, to, if (h.at == null) LocalStart.NO_WIFI else "", start)
     RoomFrame(
         LocalText.HOST, g.name, p, Keys(b = { Popups.back(p) }, x = rename), setKeys, hints, state,
-        panel = if (!beside) null else ({ RoomPanel(LocalText.READY_TO_HOST, parts, { fit = it }) { Foot(LocalText.START, able, if (h.at != null) start else null, { to(START) }, h::start) } }),
+        panel = if (!beside) null else ({ RoomPanel(LocalText.READY_TO_HOST, parts, { fit = it }) { Foot(LocalText.START, able, if (h.at != null) start else null, { to(START) }, play) } }),
         wide = if (beside) null else ({ WideAct(LocalText.START, main = true, able = able, focus = if (h.at != null) start else null, sound = if (able) FireSound.Select else null, onFocus = { to(START) }) { h.start() } }),
     ) {
         if (upright()) FireSettingGroup(g.name, pal)
@@ -570,7 +571,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
         if (j.at == FIELD || j.at == JOIN || j.at == TIP) field.take()
         else {
             if (rooms.isEmpty() && beside) field.take()
-            repeat(600) { if (Focused.keys != keys || view.isInTouchMode) return@LaunchedEffect; if (j.rooms().let { it.first.isNotEmpty() || it.second.isNotEmpty() }) { delay(60); start.take(); return@LaunchedEffect }; delay(100) }
+            repeat(600) { if (Focused.keys != keys || view.isInTouchMode) return@LaunchedEffect; if (j.rooms().let { it.first.isNotEmpty() || it.second.isNotEmpty() }) { delay(60); if (Focused.keys == keys) start.take(); return@LaunchedEffect }; delay(100) }
         }
     }
     // the code is all there is now, or the room with the focus went away
@@ -606,7 +607,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
     val tip = Part(false, null, LocalText.HOTSPOT, { Press(hotspot, onFocus = { to(TIP) }) { on -> TipRow(LocalText.HOTSPOT, on, 10.dp) } }, hotspot)
     val codeParts = listOfNotNull(
         Part(true, null, "", { CodeField(j, typing, { typing = it }, field, { to(FIELD) }, go) }),
-        j.error?.let { e -> Part(true, null, e, { BasicText(e, style = fireText(FireType.SMALL, pal.danger)) }) },
+        j.error?.let(::wrong),
         Part(false, null, say(LocalText.CODE_HINT)),
         Part(true, null, "", { Foot(LocalText.JOIN_BUTTON, !j.busy, null, { to(JOIN) }, go) }),
         tip,
@@ -648,6 +649,10 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
     }
 }
 
+// parts that are only there at times are made outside of the pages' own code, so that nothing in the page moves when they come and go
+private fun wrong(e: String) = Part(true, null, e, { BasicText(e, style = fireText(FireType.SMALL, LocalFire.current.danger)) })
+private fun holding(what: String, value: String) = Part(true, null, what, { Holds(what, value) })
+
 /** What is known of a room, or why it can't be joined. */
 @Composable
 private fun roomParts(j: SkewerRooms.Join, r: RoomsView.Room): List<Part> {
@@ -660,8 +665,8 @@ private fun roomParts(j: SkewerRooms.Join, r: RoomsView.Room): List<Part> {
     if (!r.joinable()) return listOfNotNull(head, j.why(r)?.let { Part(false, say(it.title), say(it.text)) })
     val version = r.display ?: r.here.display
     return listOfNotNull(
-        head, version?.let { Part(true, null, it, { Holds(LocalText.SAME_VERSION, it) }) }, Part(true, null, "", { Holds(LocalText.SAME_MODS, LocalText.modsOn(r.here.modsOn)) }),
-        if (r.open() && j.reached == SkewerRooms.id(r)) Part(true, null, "", { Holds(LocalText.REACHED, LocalText.JUST_NOW) }) else null,
+        head, version?.let { holding(LocalText.SAME_VERSION, it) }, holding(LocalText.SAME_MODS, LocalText.modsOn(r.here.modsOn)),
+        if (r.open() && j.reached == SkewerRooms.id(r)) holding(LocalText.REACHED, LocalText.JUST_NOW) else null,
         if (!r.open()) Part(false, null, say(LocalText.notOpen(g.words, r.name))) else null, Part(false, null, say(LocalText.joinNow(g.words, r.name))),
     )
 }
@@ -776,10 +781,11 @@ internal fun RoomPage(x: SkewerRooms.Picked, p: Popup, setKeys: (Keys?) -> Unit)
     val parts = listOf(Part(true, null, sub, { BasicText(sub, style = fireText(FireType.HINT, pal.sub)) })) + holds.map { (a, b) -> Part(true, null, a, { Holds(a, b) }) } + texts.map { (a, b) -> Part(false, a?.let(::say), say(b)) }
     var fit by remember { mutableStateOf(9) }
     val able = !x.busy
+    val play = { x.start() }   // as on the page of a host: never made inside a condition
     val stops = Stops(state, to, "", start)
     RoomFrame(
-        x.title, null, p, Keys(b = { Popups.back(p) }), setKeys, listOfNotNull(if (at == START && able) FireHint("A", LocalText.START, onClick = x::start) else null, FireHint("B", "Back", onClick = { Popups.back(p) })), state,
-        panel = if (!beside) null else ({ RoomPanel("This room", parts, { fit = it }) { Foot(LocalText.START, able, start, { to(START) }, x::start) } }),
+        x.title, null, p, Keys(b = { Popups.back(p) }), setKeys, listOfNotNull(if (at == START && able) FireHint("A", LocalText.START, onClick = play) else null, FireHint("B", "Back", onClick = { Popups.back(p) })), state,
+        panel = if (!beside) null else ({ RoomPanel("This room", parts, { fit = it }) { Foot(LocalText.START, able, start, { to(START) }, play) } }),
         wide = if (beside) null else ({ WideAct(LocalText.START, main = true, able = able, focus = start, onFocus = { to(START) }) { x.start() } }),
     ) {
         if (!beside) {
@@ -806,9 +812,11 @@ internal fun HotspotPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val start = remember { FocusRequester() }
     LaunchedEffect(Unit) { start.take() }
     val intro = LocalText.NO_WIFI_INTRO
+    // large letters on a square screen: the title beside the time and the battery
+    val title = if (!upright() && !besides() && LocalDensity.current.fontScale > 1.1f) "Without Wi-Fi" else LocalText.NO_WIFI_TITLE
     SideEffect { if (p.first == null) p.first = intro }
     val stops = Stops(state, { p.at = it }, intro, start)
-    RoomFrame(LocalText.NO_WIFI_TITLE, null, p, Keys(b = { Popups.back(p) }), setKeys, listOf(FireHint("B", "Back", onClick = { Popups.back(p) })), state) {
+    RoomFrame(title, null, p, Keys(b = { Popups.back(p) }), setKeys, listOf(FireHint("B", "Back", onClick = { Popups.back(p) })), state) {
         stops.Row(intro) { on -> Read(on, null, intro, size = FireType.BODY.value) }
         LocalText.NO_WIFI_STEPS.forEachIndexed { i, s -> stops.Row(s[0]) { on -> Read(on, s[0], s[1], lead = { Number(i + 1) }) } }
         stops.Row(LocalText.NO_WIFI_NOTE) { on -> Read(on, null, LocalText.NO_WIFI_NOTE, lead = { FireIcon(listOf("M3 8h15v9H3z", "M21 11v3", "M6 11v3M9 11v3"), pal.sub, size = 20.dp) }) }
