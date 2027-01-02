@@ -61,7 +61,7 @@ class OptionsMenuTest : Shots() {
         // a game's page
         fill(); shot("xmenu-page-$name", w = w, h = h, before = { keys.x!!.invoke() }, look = { v ->
             val open = hints(v); assertEquals("$name, page", 60f, (v.height - HomeState.menuEnds!!) / one, 1f); upper("$name, page", form == "up")
-            val last = Room.box(v, "Remove from list\u2026")!!; assertTrue("$name: every row is whole, none needs a scroll: $last", last.bottom < HomeState.menuEnds!! - 14 * one)
+            val last = Room.box(v, "Remove from list\u2026")!!; assertTrue("$name: every row is whole, none needs a scroll: $last", last.bottom <= HomeState.menuEnds!! - 7 * one)   // the menu's own 8 below its last row
             keys.x!!.invoke(); frames(v); assertEquals("the same hints", hints(v), open); assertFalse("closed", "Remove from list\u2026" in Room.texts(v))
             keys.x!!.invoke(); frames(v); assertTrue("open again", "Remove from list\u2026" in Room.texts(v)); keys.b!!.invoke(); frames(v); assertFalse("B closes only the menu", "Remove from list\u2026" in Room.texts(v)); assertEquals(open, hints(v))
         }) { GameScreen(GameShotsTest.facts("Lanternfall")) { keys = it } }
