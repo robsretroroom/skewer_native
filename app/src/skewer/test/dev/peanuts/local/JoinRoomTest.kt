@@ -109,7 +109,9 @@ open class JoinRoomTest : Shots() {
         see("join-code", big, before = { Focused.keys++; keys!!.y!!(); soon(page()) }) { v ->
             val what = "$big$form"; has(v, what, LocalText.CODE_FIELD.uppercase(), "C7K2M", LocalText.CODE_HINT, LocalText.JOIN_BUTTON, LocalText.HOTSPOT); whole(v, what)
             assertEquals("$what: the focus", "field", p.at); assertEquals(if (beside) listOf("Type", "Room", "Back") else listOf("Type", "Back"), hints(v))
+            val from = ArrayList<String>(); repeat(3) { from += p.at.orEmpty(); press(v, KeyEvent.KEYCODE_DPAD_DOWN) }; println("STATE field $what: $from"); assertEquals("$what: from the field down", listOf("field", "join"), from.take(2)); assertTrue("$what: and the hotspot: $from", from[2] == "tip" || from[2] == LocalText.HOTSPOT)
             val all = down(v, p); println("STATE code $what: $all")
+            if (beside) { assertTrue("a room with the focus stands beside the list: ${p.at}", ':' in p.at!!); keys!!.y!!(); soon(v); assertEquals("$what: the code again", "field", p.at) }
             press(v, KeyEvent.KEYCODE_DPAD_RIGHT); repeat(4) { press(v, KeyEvent.KEYCODE_DPAD_UP) }
             j.code = "?"; assertFalse("no code", j.byCode()); frames(v); has(v, what, RoomCode.joinError("?")!!); whole(v, "$what, wrong")
             if (beside) { keys!!.y!!(); soon(v); has(v, what, if (big.isEmpty()) LocalText.START_AND_JOIN else "Start and join"); assertTrue("$what: back to the rooms, ${p.at}", ':' in p.at!!) }
