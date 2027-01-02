@@ -28,7 +28,7 @@ class OptionsMenuTest : Shots() {
     private var w = 1245; private var h = 700
     @Before fun pad() { keysOnly(); SkewerLook.controller(activity, FireControllerMode.On.ordinal) }
     @After fun clean() { RuntimeEnvironment.setFontScale(1f); HomeState.options = null; HomeState.start = false; HomeState.search = false; HomeState.words = ""; SkewerLook.prefs(activity).edit().clear().commit() }
-    private fun hints(v: View) = Room.labels(v).filter { Regex("(A|B|X|Y|Start|Select|L1|R1|L1 or R1|L2 or R2), .*|Builds.*").matches(it) }
+    private fun hints(v: View) = Room.labels(v).filter { Regex("(A|B|X|Y|Start|Select|L1|R1|L1 or R1|L2 or R2), .*|Builds.*").matches(it) }.distinct()   // the Start menu draws its own hint a second time, unseen, to know where it stands
     private fun frames(v: View) = repeat(4) { settle(150); v.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))) }
     private val one get() = 1.5f * app.hearth.skewer.SkewerScale.of(activity)
 
@@ -79,7 +79,7 @@ class OptionsMenuTest : Shots() {
         for (large in listOf(false, true)) {
             RuntimeEnvironment.setFontScale(if (large) 1.3f else 1f); fill()
             shot("xmenu-page-touch${if (large) "-large" else ""}", w = w, h = h, before = { keys.x!!.invoke() }, look = { v ->
-                val top = Room.called(v, "Options")!!.top; assertEquals("12 above the buttons", 12f, (top - HomeState.menuEnds!!) / one, 1f)
+                val top = Room.called(v, "Options")!!.centerY() - 28 * one; assertEquals("12 above the buttons", 12f, (top - HomeState.menuEnds!!) / one, 1f)
             }) { GameScreen(GameShotsTest.facts("Lanternfall")) { keys = it } }
         }
     }
