@@ -40,13 +40,14 @@ class ProcessesTest {
         override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor {
             val row = linkedMapOf<String, Any?>("format" to 1, "mode" to mode, "accentName" to accent, "accentBase" to "#FFB454", "isDark" to 1, "soundVolume" to volume, "backgroundBlur" to 20)
             sees?.let { row["seeThrough"] = it }
+            pack?.let { row["iconPack"] = it }
             return MatrixCursor(row.keys.toTypedArray()).apply { addRow(row.values.toTypedArray()) }
         }
         override fun getType(u: Uri): String? = null
         override fun insert(u: Uri, v: ContentValues?): Uri? = null
         override fun delete(u: Uri, s: String?, a: Array<String>?) = 0
         override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
-        companion object { var mode = "dark"; var accent = "Amber"; var volume = 45; var sees: Int? = null }
+        companion object { var mode = "dark"; var accent = "Amber"; var volume = 45; var sees: Int? = null; var pack: String? = null }
     }
 
     // ---- processes ----
@@ -73,7 +74,7 @@ class ProcessesTest {
     }
 
     @Before fun start() {
-        Hearth.mode = "dark"; Hearth.accent = "Amber"; Hearth.volume = 45; Hearth.sees = 0
+        Hearth.mode = "dark"; Hearth.accent = "Amber"; Hearth.volume = 45; Hearth.sees = 0; Hearth.pack = null
         raw().edit().clear().commit(); SkewerLook.anew()
         Robolectric.buildContentProvider(Hearth::class.java).create("app.hearth.home.theme")
         raw().edit().putBoolean("follow_hearth", true).putBoolean("sounds", true).commit()
@@ -95,9 +96,9 @@ class ProcessesTest {
         // in the app something is changed
         enter(""); SkewerLook.prefs(c).edit().putBoolean("sounds", false).putString("pop_place", "top").commit()
         // then something in Hearth, and the game's process hears of it
-        Hearth.accent = "Mint"; Hearth.volume = 70; Hearth.sees = 1
+        Hearth.accent = "Mint"; Hearth.volume = 70; Hearth.sees = 1; Hearth.pack = "com.example.pack"
         enter(process); val was = disk(); hearthSays()
-        assertEquals("the game uses Hearth's answer", "Mint", SkewerLook.accentName(c)); assertEquals(70, SkewerLook.volume(c)); assertTrue(SkewerLook.seeThrough(c))
+        assertEquals("the game uses Hearth's answer", "Mint", SkewerLook.accentName(c)); assertEquals(70, SkewerLook.volume(c)); assertTrue(SkewerLook.seeThrough(c)); assertEquals("com.example.pack", SkewerLook.iconPack(c))
         assertEquals("and wrote nothing", was, disk())
         // what else such a process notes, and how it takes something away: none of it reaches the file
         SkewerLook.followsHearth(c); SkewerLook.settleButtons(c); SkewerLook.buttonsNote(c); app.hearth.skewer.ui.SkewerMessage.later(c, "A note", true); SkewerLook.prefs(c).edit().remove("sounds").clear().apply()
@@ -150,5 +151,12 @@ class ProcessesTest {
         SkewerLook.prefs(c).edit().putBoolean("follow_hearth", false).commit(); assertFalse("matching switched off", SkewerLook.seeThrough(c)); assertFalse(SkewerLook.hearthSees(c))
         SkewerLook.prefs(c).edit().putBoolean("follow_hearth", true).commit(); assertTrue(SkewerLook.seeThrough(c))
         Hearth.sees = null; hearthSays(); assertFalse("an older Hearth says none: Skewer's own", SkewerLook.hearthSees(c)); assertFalse(SkewerLook.seeThrough(c)); own(true); assertTrue(SkewerLook.seeThrough(c))
+    }
+
+    /** Hearth's icon pack: a column an older Hearth hasn't got, empty without a pack, and changed while the app is open. */
+    @Test fun iconPack() {
+        assertEquals("an older Hearth", "", SkewerLook.iconPack(c)); Hearth.pack = "com.example.pack"; hearthSays(); assertEquals("com.example.pack", SkewerLook.iconPack(c))
+        Hearth.pack = "com.example.other"; hearthSays(); assertEquals("changed", "com.example.other", SkewerLook.iconPack(c)); Hearth.pack = ""; hearthSays(); assertEquals("none in use", "", SkewerLook.iconPack(c))
+        Hearth.pack = "com.example.pack"; hearthSays(); SkewerLook.prefs(c).edit().putBoolean("follow_hearth", false).commit(); assertEquals("matching switched off", "", SkewerLook.iconPack(c))
     }
 }

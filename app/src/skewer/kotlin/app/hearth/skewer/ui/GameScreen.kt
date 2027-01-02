@@ -141,6 +141,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     val home = Model.games.firstOrNull { it.id.equals(g.id, true) }
     var menu by remember { mutableStateOf(false) }
     val phone = upright()
+    var more by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }   // the round button "Options"
     var thumbs by remember { mutableStateOf(0f) }   // from the lower edge of the screen to the upper one of a phone's buttons
     // X and the three dots: held upright everything, sideways only what has neither a tile nor a button on this page
     val here = g.tiles.map { it.key }.toSet() + if (g.parts != null) setOf("build") else emptySet()
@@ -174,7 +175,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (g.action != null) Press({ run() }, onFocus = { on = "main" }, focus = first, sound = null) { f -> FireButton(g.action, art, f, style = FireButtonStyle.Primary, icon = if (g.action == "Play") FireIcons.play else null, iconFilled = true, animate = anim, height = 48.dp) }
             Press({ favorite() }, sound = null, onFocus = { on = "" }, focus = if (g.action == null) first else null) { f -> StarButton(fav, f) }
-            if (options != null) Press({ options() }, onFocus = { on = "" }) { f -> FireIconButton(FireIcons.more, "Options", art, f, animate = anim) }
+            if (options != null) Press({ options() }, Modifier.onGloballyPositioned { more = it.boundsInRoot() }, onFocus = { on = "" }) { f -> FireIconButton(FireIcons.more, "Options", art, f, animate = anim) }
         }
     }
     val facts = listOfNotNull(
@@ -224,12 +225,12 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         hints = listOfNotNull(if (on == "row") FireHint("A", "Open") else if (on == "main" && g.action != null) FireHint("A", g.action, onClick = { run() }) else FireHint("A", "Select"), options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
         barLeft = { if (!phone) status() },
         background = if (phone) ({ SoftArt(cover) }) else if (picture == null && glow == null) null else ({
-            FireBanner(nameTop = { nameAt }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
+            Box(Modifier.fillMaxSize().stands()) { FireBanner(nameTop = { nameAt }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
                 picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = FireBannerSpec.ALIGN, filterQuality = FilterQuality.High) }
-            }
+            } }
         }),
         over = {
-            if (menu && home != null) { androidx.compose.runtime.SideEffect { HomeState.bounds.remove("@page") }; OptionsMenu(home, "@page", 1, ::closeMenu, rows, if (phone && !hinted()) with(androidx.compose.ui.platform.LocalDensity.current) { (thumbs - WindowInsets.navigationBars.getBottom(this)).toDp() } + FireSpec.EDGE else menuLine(false)) }   // without hints above its row of buttons, as in the library
+            app.hearth.skewer.firelight.FireOverlays(if (menu && home != null) "options" else null, anim, from = more) { if (menu && home != null) { androidx.compose.runtime.SideEffect { HomeState.bounds.remove("@page") }; OptionsMenu(home, "@page", 1, ::closeMenu, rows, if (phone && !hinted()) with(androidx.compose.ui.platform.LocalDensity.current) { (thumbs - WindowInsets.navigationBars.getBottom(this)).toDp() } + FireSpec.EDGE else menuLine(false)) } }   // without hints above its row of buttons, as in the library
         },
     ) {
         val said = @Composable { (note ?: g.publisher?.let { "By $it" })?.let { BasicText(it, Modifier.widthIn(max = 420.dp), style = fireText(FireType.BODY, pal.sub), maxLines = 3, overflow = TextOverflow.Ellipsis) } ?: Unit }
@@ -238,7 +239,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             g.name, facts, note ?: g.publisher?.let { "By $it" }, listOfNotNull(g.status, g.lastPlayed?.let { "Played $it" }).joinToString(" \u00B7 "), pal, Modifier.weight(1f), lit = g.lit, bottom = 10.dp, aspect = 1f,
             cover = cover?.let { b -> { m -> Image(b.asImageBitmap(), null, m.clip(RoundedCornerShape(FireSpec.TILE_RADIUS)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) } },
             logoBox = { w, h -> FireLogoBox(g.name, pal, w, h, center = true) },
-            buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first, Modifier.onGloballyPositioned { thumbs = it.findRootCoordinates().size.height - it.boundsInRoot().top }) },
+            buttons = { ThumbButtons(g.action, fav, { run() }, { favorite() }, { options?.invoke() }, first, Modifier.onGloballyPositioned { more = it.boundsInRoot(); thumbs = it.findRootCoordinates().size.height - it.boundsInRoot().top }) },
         )
         else Row(Modifier.fillMaxSize().padding(horizontal = side()), horizontalArrangement = Arrangement.spacedBy(if (tight < 600) 16.dp else 28.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {

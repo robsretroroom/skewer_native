@@ -39,6 +39,9 @@ public final class Pop {
     /** Skewer: the same as the game takes them (its A and B by this controller's layout), for the game's own keyboard */
     public static volatile IntFunction<int[]> gameKeys = device -> new int[] {KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B};
 
+    /** Skewer: the second screen while the menu is open there, else null */
+    public static volatile java.util.function.Supplier<android.view.Display> second = () -> null;
+
     /** A dialog with its icon (pi_<name>) and title; show it with {@link #show} */
     public static Sheet sheet(Activity a, String icon, CharSequence title) {
         Sheet s = new Sheet(a, dev.peanuts.app.R.style.Theme_Peanuts_Dialog_Game);

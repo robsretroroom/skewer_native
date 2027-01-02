@@ -353,8 +353,12 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         background = if (showcase && game != null) ({ SoftArt(Model.icons[game.id]) }) else null,
         over = {
             if (!menus) Closing.Note(this)
+            // what opened a menu by finger, where no hint stays lit for it: the game that was held
+            val held = if (focused == "continue") "continue" else HomeState.options?.id
+            app.hearth.skewer.firelight.FireOverlays(HomeState.options?.let { "options " + it.id } ?: if (HomeState.start) "start" else null, anim, from = HomeState.bounds[held]?.takeIf { HomeState.options != null }) {
             HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, menuRows(g, leads(g, if (focused == "continue") "continue" else g.id)) { favorite(g) }, menuLine(touchRow)) }
             if (HomeState.start) StartMenu(actions, { closeMenus() }, view, sort, chooseSort, touchRow)
+            }
             if (SkewerTour.on) {
                 Tour(tour, SkewerTour.at, { SkewerTour.at = it }, { SkewerTour.on = false; back(HomeState.at) }, setKeys)
             }
@@ -626,7 +630,7 @@ private fun SearchScreen(games: List<HomeGame>, setKeys: (Keys) -> Unit, open: (
         spot, { HomeState.words }, { HomeState.words = it }, "Type a title", if (hits.size == 1) "1 game" else "${hits.size} games", hits.isNotEmpty(),
         if (q.isBlank()) FireSearchEmpty("Search your games", pickLetters()) else if (hits.isEmpty()) FireSearchEmpty("Nothing found", "No game has \u201C${q.trim()}\u201D in its name.") else null,
         now?.let(word) ?: "Open", { now?.let(go) }, { now?.let { FireSounds.play(FireSound.Select); menu = it } }, setKeys, close, menu != null, { FireSounds.play(FireSound.Back); shut() },
-        over = { menu?.let { g -> OptionsMenu(g, g.id, 1, shut, menuRows(g, leads(g)) { favorite(g) }) } },
+        over = { app.hearth.skewer.firelight.FireOverlays(menu?.id, anim, from = menu?.let { HomeState.bounds[it.id] }) { menu?.let { g -> OptionsMenu(g, g.id, 1, shut, menuRows(g, leads(g)) { favorite(g) }) } } },
     ) {
         LazyColumn(Modifier.wider(8.dp).fillMaxSize().fireListFade(list), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = if (searchLow()) 2.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(if (searchLow()) 2.dp else 4.dp)) {
             itemsIndexed(hits, key = { _, g -> g.id }) { i, g ->

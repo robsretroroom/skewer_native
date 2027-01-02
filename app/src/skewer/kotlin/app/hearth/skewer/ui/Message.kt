@@ -48,11 +48,11 @@ object SkewerMessage {
     internal fun Host(scope: BoxScope) = with(scope) {
         val m = now
         LaunchedEffect(m) { if (m != null) { delay(m.ms); if (now === m) now = null } }
-        if (m != null) Pill(m.text, m.ok, maxOf(FireSpec.BAR, wideHigh) + 12.dp)
+        Pill(m, maxOf(FireSpec.BAR, wideHigh) + 12.dp)
     }
 
     @Composable
-    private fun BoxScope.Pill(text: String, ok: Boolean?, above: Dp) = FireMessage(text, LocalFire.current, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 12.dp, end = 12.dp, bottom = above), ok = ok)
+    private fun BoxScope.Pill(m: One?, above: Dp) = app.hearth.skewer.firelight.FireMessages(m, LocalAnim.current, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 12.dp, end = 12.dp, bottom = above)) { FireMessage(it.text, LocalFire.current, ok = it.ok) }
 
     /** Over a running game, for five seconds; without a sound, which would lie over the game's. */
     @JvmStatic fun overGame(a: Activity, text: String) = over(a, text, true, 5000, 24.dp)
@@ -60,10 +60,12 @@ object SkewerMessage {
     /** Over a screen that Skewer does not draw. */
     private fun over(a: Activity, text: String, ok: Boolean?, ms: Long, above: Dp) {
         val frame = a.findViewById<FrameLayout>(android.R.id.content) ?: return
-        val v = skewerView(a) { Box(Modifier.fillMaxSize()) { Pill(text, ok, above) } }
+        var said by mutableStateOf<One?>(One(text, ok, ms))
+        val v = skewerView(a) { Box(Modifier.fillMaxSize()) { Pill(said, above) } }
         v.isFocusable = false; v.isClickable = false
         frame.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        v.postDelayed({ frame.removeView(v) }, ms)
+        v.postDelayed({ said = null }, ms)
+        v.postDelayed({ frame.removeView(v) }, ms + app.hearth.skewer.firelight.FireMotionSpec.MESSAGE + 60)   // it fades first
     }
 
     // ---- Peanuts' notes (Toasts.show) ----

@@ -110,12 +110,15 @@ private fun id(l: Line) = l.kind.toString() + l.item.title + if (l.kind == PageI
 internal class RowsState(val p: RowsFacts, private val follows: () -> Boolean) {
     var items by mutableStateOf(p.read.get())
     /** On the page behind one of its rows ([Fold]). */
-    var inside by mutableStateOf(false)
+    var inside: Boolean get() = folded; set(v) { folded = v; Typed.inside = v }
+    private var folded by mutableStateOf(false)
     /** The player whose card had the focus last: Peanuts shows the buttons of one. */
     private var chosen: String? = null
     var laid by mutableStateOf(lay(p, items, follows()))
     var at by mutableStateOf(jumpTo?.let { t -> PageItem.ROW.toString() + t } ?: lastRow[key(p)])
-    var typing by mutableStateOf<PageItem?>(null)
+    private var types by mutableStateOf<PageItem?>(null)
+    /** The text of a row that is typed now, on a page of its own. */
+    var typing: PageItem? get() = types; set(v) { types = v; Typed.open = v != null }
     val start = FocusRequester()
     /** The row the page opens on: it is scrolled to once the list knows its height. */
     val near = androidx.compose.foundation.relocation.BringIntoViewRequester()
@@ -175,6 +178,7 @@ internal fun rememberRows(p: RowsFacts): RowsState {
     val c = LocalContext.current
     val s = remember(p) { RowsState(p) { SkewerLook.followsHearth(c) && SkewerLook.hearthThere(c) } }
     LaunchedEffect(s) { while (true) { delay(250L + s.items.size * 4); s.again() } }   // Peanuts' page writes its values when they are known, some a moment after a press
+    androidx.compose.runtime.DisposableEffect(s) { onDispose { if (s.typing != null) Typed.open = false; if (s.inside) Typed.inside = false } }
     val view = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(p, s.inside, s.laid.title, s.laid.tabs.firstOrNull { it.item.lit }?.title) {
         val first = s.at == null || s.bare || s.all.none { id(it) == s.at }

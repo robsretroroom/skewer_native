@@ -332,7 +332,7 @@ fun HistoryScreen(h: HistoryFacts, setKeys: (Keys) -> Unit) {
         barLeft = { if (h.list.size > 1 && !upright()) Press({ clear = true }) { f -> FireButton("Clear all", pal, f, animate = anim) } },
         bar = if (hinted() || h.list.size < 2) null else ({ WideBar { WideAct("Clear all") { clear = true } } }),
         over = {
-            if (clear) Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", { clear = false; h.list.forEach { it.remove.run() } }) { back() }
+            app.hearth.skewer.firelight.FireOverlays(if (clear) "clear" else null, anim) { if (clear) Ask("Clear the list?", "The builds themselves stay. Only this list of what ended is emptied.", "Clear all", { clear = false; h.list.forEach { it.remove.run() } }) { back() } }
         },
     ) {
         if (h.list.isEmpty()) EmptyPage("No finished builds yet", "Builds that end on this device show up here.", Modifier.fillMaxSize())

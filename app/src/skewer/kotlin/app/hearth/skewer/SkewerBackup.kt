@@ -32,7 +32,7 @@ object SkewerBackup {
     val STORES: Map<String, List<String>> = linkedMapOf(
         // Skewer's own
         "skewer" to listOf(
-            "hearth_mode", "hearth_accent", "hearth_dark", "hearth_roms", "hearth_confirm", "hearth_letter", "hearth_volume", "hearth_blur", "hearth_see_through", "hearth_folder",   // what Hearth answered here
+            "hearth_mode", "hearth_accent", "hearth_dark", "hearth_roms", "hearth_confirm", "hearth_letter", "hearth_volume", "hearth_blur", "hearth_see_through", "hearth_icon_pack", "hearth_folder",   // what Hearth answered here
             "asked_files", "asked_alarms", "asked_notifications", "update_waits", "message_later",   // what Android was asked here, and a message on its way
             "backup_folder", "last_backup", "update_looked", "update_known", "setup_runs", "splash_full_seen", "tour_due", "menu_tour_seen", "buttons_note",
             "print_swapped", "a_right",   // the letters printed on this device's controller, and where its button A sits

@@ -114,7 +114,7 @@ public final class BuildLogUi {
                 .putExtra(Intent.EXTRA_SUBJECT, "Peanuts Native build log: " + name).putExtra(Intent.EXTRA_TITLE, zip.getName());
         send.setClipData(ClipData.newRawUri(zip.getName(), uri));
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        // Skewer's own window; over a game Android's popup
+        // Skewer's own window, also over a game
         app.hearth.skewer.ui.SkewerShare.open(a, send, zip.getName(), "Build log \u00B7 " + app.hearth.skewer.ui.SkewerShare.size(a, zip), "Share the build log", () ->
             new Sheet(a).setMessage("No app on this phone can share a file. Save it to a folder instead.")
                     .setPositiveButton("Save to a folder", (x, w) -> saveTo(a, zip)).setNegativeButton("Cancel", null).show());

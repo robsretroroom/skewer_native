@@ -27,7 +27,14 @@
         <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="text/plain" /></intent>
         <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="application/zip" /></intent>
         <intent><action android:name="android.intent.action.SEND_MULTIPLE" /><data android:mimeType="text/plain" /></intent>
-        <intent><action android:name="android.intent.action.SEND_MULTIPLE" /><data android:mimeType="application/zip" /></intent></queries>   <!-- Skewer follows Hearth's look while it is installed (app.hearth.skewer.SkewerLook), and brings saves over from Peanuts (BringPage) -->
+        <intent><action android:name="android.intent.action.SEND_MULTIPLE" /><data android:mimeType="application/zip" /></intent>
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="application/json" /></intent>
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="image/png" /></intent>
+        <intent><action android:name="org.adw.launcher.THEMES" /></intent>
+        <intent><action android:name="com.novalauncher.THEME" /></intent>
+        <intent><action android:name="com.anddoes.launcher.THEME" /></intent>
+        <intent><action android:name="com.fede.launcher.THEME_ICONPACK" /></intent>
+        <intent><action android:name="android.printservice.PrintService" /></intent></queries>   <!-- Skewer follows Hearth's look while it is installed (app.hearth.skewer.SkewerLook), and brings saves over from Peanuts (BringPage) -->
 
     <application
         android:name=".NxApp"

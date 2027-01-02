@@ -271,6 +271,7 @@ SkewerLook.kt	"hearth_blur"	skewer	device
 SkewerLook.kt	"hearth_confirm"	skewer	device
 SkewerLook.kt	"hearth_dark"	skewer	device
 SkewerLook.kt	"hearth_folder"	skewer	device
+SkewerLook.kt	"hearth_icon_pack"	skewer	device
 SkewerLook.kt	"hearth_letter"	skewer	device
 SkewerLook.kt	"hearth_mode"	skewer	device
 SkewerLook.kt	"hearth_roms"	skewer	device

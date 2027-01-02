@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import app.hearth.skewer.firelight.FireIconPack
 import app.hearth.skewer.firelight.FireFlare
 import app.hearth.skewer.firelight.FireLetters
 import app.hearth.skewer.firelight.FireMode
@@ -148,6 +149,8 @@ object SkewerLook {
 
     /** See-through menus (the kit's LocalFireSeeThrough): off at first. Hearth's while Skewer matches it and it says so; Skewer's own choice stays and counts again afterwards. */
     @JvmStatic fun seeThrough(c: Context): Boolean = prefs(c).run { if (hearthSees(c)) getBoolean("hearth_see_through", false) else getBoolean("see_through", false) }
+    /** The package of the icon pack Hearth uses, while Skewer matches it; empty without one. Only the window for "Share" asks. */
+    fun iconPack(c: Context): String = if (follows(c)) prefs(c).getString("hearth_icon_pack", "").orEmpty() else ""
     @JvmStatic fun hearthSees(c: Context): Boolean = follows(c) && prefs(c).contains("hearth_see_through")
     /** Over a game the quick menu alone is glass, and never on AMOLED ([SkewerMenuLook]). */
     @JvmStatic fun quickGlass(c: Context): Boolean = seeThrough(c) && mode(c) != FireMode.Amoled
@@ -302,7 +305,7 @@ object SkewerLook {
                 app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
                     fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
                     if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
-                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(HearthFolder.COLUMN_FOLDER).orEmpty(), text("backgroundBlur").orEmpty(), text("seeThrough").orEmpty())
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(HearthFolder.COLUMN_FOLDER).orEmpty(), text("backgroundBlur").orEmpty(), text("seeThrough").orEmpty(), text(FireIconPack.COLUMN).orEmpty())
                 }
             }.getOrNull()
             main.removeCallbacks(stop)
@@ -318,6 +321,7 @@ object SkewerLook {
                         if (got[7] == "A" || got[7] == "B") putString("hearth_letter", got[7]) else remove("hearth_letter")
                         got[9].toIntOrNull().let { if (it == null) remove("hearth_blur") else putInt("hearth_blur", it.coerceIn(0, FirePictureSpec.BLUR_MAX)) }   // an older Hearth says none
                         when (got[10]) { "1" -> putBoolean("hearth_see_through", true); "0" -> putBoolean("hearth_see_through", false); else -> remove("hearth_see_through") }   // an older Hearth says none
+                        if (got[11].isBlank()) remove("hearth_icon_pack") else putString("hearth_icon_pack", got[11])   // none in use, or an older Hearth
                         putInt("hearth_volume", (got[3].toIntOrNull() ?: 60).coerceIn(0, 100))
                     }
                     if (observer == null) runCatching {
@@ -325,7 +329,7 @@ object SkewerLook {
                         app.contentResolver.registerContentObserver(uri, true, o)
                         observer = o
                     }
-                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_blur"); remove("hearth_see_through"); remove("hearth_confirm"); remove("hearth_letter") }
+                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_blur"); remove("hearth_see_through"); remove("hearth_icon_pack"); remove("hearth_confirm"); remove("hearth_letter") }
             }
         }
     }

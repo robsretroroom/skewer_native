@@ -417,7 +417,7 @@ public final class PeanutsTab extends LinearLayout {
         share.setOnClickListener(v -> {
             Session.save();
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Session.text()).putExtra(Intent.EXTRA_SUBJECT, "Peanuts session report");
-            start(a, Intent.createChooser(send, "Share the session report"));
+            app.hearth.skewer.ui.SkewerShare.open(a, send, "Session report", "Report \u00B7 " + android.text.format.Formatter.formatShortFileSize(a, Session.text().getBytes(java.nio.charset.StandardCharsets.UTF_8).length), "Share the session report", null);   // Skewer's own window
         });
         LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(0, Look.dp(a, 38), 1);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, Look.dp(a, 38), 1);
@@ -510,11 +510,7 @@ public final class PeanutsTab extends LinearLayout {
         android.net.Uri u = ReportProvider.uri(a, f);
         Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, "Peanuts session report").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(android.content.ClipData.newRawUri(f.getName(), u));
-        start(a, Intent.createChooser(send, title));
-    }
-
-    private static void start(Activity a, Intent i) {
-        try { a.startActivity(i); } catch (RuntimeException e) { dev.peanuts.ui.Toasts.makeText(a, "No app on this device takes it.", android.widget.Toast.LENGTH_LONG).show(); }
+        app.hearth.skewer.ui.SkewerShare.open(a, send, f.getName(), (type.startsWith("image/") ? "Picture \u00B7 " : "Report \u00B7 ") + app.hearth.skewer.ui.SkewerShare.size(a, f), title, null);   // Skewer's own window
     }
 
     // ---- Lines ----

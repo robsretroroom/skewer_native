@@ -603,8 +603,8 @@ android {
         filter {
             if (group == 'walks') { includeTestsMatching '*.Walk*'; includeTestsMatching '*.SetupStart*' }
             else if (group == 'small') includeTestsMatching '*.Small*'
-            else if (group == 'shapes') { includeTestsMatching '*.Looks*'; includeTestsMatching '*.Tour*'; includeTestsMatching '*.OverGame*'; includeTestsMatching '*.JoinRoom*'; includeTestsMatching '*.OptionsMenu*'; includeTestsMatching '*.Sharing*' }
-            else if (group == 'pictures') { for (x in ['*.Walk*', '*.SetupStart*', '*.Small*', '*.Looks*', '*.Tour*', '*.OverGame*', '*.JoinRoom*', '*.OptionsMenu*', '*.Sharing*']) excludeTestsMatching x }
+            else if (group == 'shapes') { includeTestsMatching '*.Looks*'; includeTestsMatching '*.Tour*'; includeTestsMatching '*.OverGame*'; includeTestsMatching '*.JoinRoom*'; includeTestsMatching '*.OptionsMenu*'; includeTestsMatching '*.Sharing*'; includeTestsMatching '*.Movement*'; includeTestsMatching '*.OverPeanuts*' }
+            else if (group == 'pictures') { for (x in ['*.Walk*', '*.SetupStart*', '*.Small*', '*.Looks*', '*.Tour*', '*.OverGame*', '*.JoinRoom*', '*.OptionsMenu*', '*.Sharing*', '*.Movement*', '*.OverPeanuts*']) excludeTestsMatching x }
             else if (group != null) throw new GradleException("skewerTests: $group is no group")
         }
     } } }

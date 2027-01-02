@@ -9,7 +9,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.net.Uri
 import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.asImageBitmap
 import app.hearth.skewer.SkewerBackup
 import app.hearth.skewer.SkewerLook
@@ -143,6 +145,50 @@ class SharingTest : Shots() {
         assertFalse("glass", seen(true, FireMode.Dark, false).sameAs(seen(false, FireMode.Dark, false)))
         assertTrue("solid from a window", seen(true, FireMode.Dark, true).sameAs(seen(false, FireMode.Dark, true))); assertTrue("solid on AMOLED", seen(true, FireMode.Amoled, false).sameAs(seen(false, FireMode.Amoled, false)))
     }
+
+    /** "Print" once, whatever print services there are, with the kit's printer: the one used last, else Android's, else the first. A printer's app with a name of its own stays. */
+    @Test fun printOnce() {
+        fun service(pack: String) { val at = ComponentName(pack, "$pack.Service"); shadowOf((activity as Context).packageManager).run { addServiceIfNotPresent(at); addIntentFilterForService(at, IntentFilter(app.hearth.skewer.firelight.FirePrint.SERVICE)) } }
+        fun prints() = SkewerShare.apps(activity, log).filter { it.print }.map { it.at.packageName }
+        install("Birch", "com.example.birch"); assertEquals("none", emptyList<String>(), prints()); service("com.android.bips"); install("Print", "com.android.bips"); assertEquals("one", listOf("com.android.bips"), prints())
+        for (x in listOf("com.example.printa", "com.example.printb")) { service(x); install("Print", x) }; service("com.example.ink"); install("Ink and paper", "com.example.ink")
+        assertEquals("of three Android's", listOf("com.android.bips"), prints()); assertEquals(listOf("Birch", "Ink and paper", "Print"), labels())
+        SkewerShare.lastFile(activity).writeText("com.example.printb/com.example.printb.Take"); assertEquals("the one used last", listOf("com.example.printb"), prints()); assertEquals("Print", labels()[0])
+        assertEquals(app.hearth.skewer.firelight.FireShareSign.Print, sharing(SkewerShare.apps(activity, log)).tiles[0].sign); assertEquals(app.hearth.skewer.firelight.FireShareSign.Android, sharing(emptyList()).tiles.last().sign)
+    }
+
+    /** Hearth's icon pack: only while Skewer matches Hearth; one that is gone, or none, leaves every app its own icon. It is in no backup. */
+    @Test fun iconPack() {
+        val p = SkewerLook.prefs(activity); assertEquals("", SkewerLook.iconPack(activity)); assertNull(SkewerShare.pack(activity))
+        p.edit().putBoolean("follow_hearth", true).putString("hearth_icon_pack", "com.example.pack").commit(); assertEquals("com.example.pack", SkewerLook.iconPack(activity)); assertNull("it isn't there", SkewerShare.pack(activity))
+        install("Birch", "com.example.birch"); SkewerShare.icon(activity, SkewerShare.apps(activity, log)[0], SkewerShare.pack(activity))   // its own, and no crash
+        val card = File(activity.cacheDir, "card/Hearth").apply { mkdirs() }; val text = SkewerBackup.write(activity, card)!!.file.readText(); assertFalse("icon_pack" in text || "com.example.pack" in text)
+        p.edit().putBoolean("follow_hearth", false).commit(); assertEquals("matching switched off", "", SkewerLook.iconPack(activity))
+    }
+
+    /** Over a running game: our own window, and every button is its own; B, Back and a tap beside it close only it; where it can't open, Android's popup does. */
+    @Test fun overAGame() {
+        fun open(s: SkewerShare.Sharing = sharing(many(7))): android.app.Dialog? { org.robolectric.shadows.ShadowDialog.reset(); SkewerShare.above(s, true); settle(600); return org.robolectric.shadows.ShadowDialog.getLatestDialog() }
+        fun frames(v: View) = repeat(3) { v.measure(View.MeasureSpec.makeMeasureSpec(1245, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY)); v.layout(0, 0, 1245, 700); v.draw(Canvas(Bitmap.createBitmap(1245, 700, Bitmap.Config.ARGB_8888))); settle(200) }
+        fun press(d: android.app.Dialog, code: Int): Boolean { val a = d.dispatchKeyEvent(android.view.KeyEvent(0, code)); d.dispatchKeyEvent(android.view.KeyEvent(1, code)); return a }
+        val cb = dev.peanuts.ingame.Pop.keys.apply(-1)
+        for (how in listOf("B", "Back")) {
+            val d = open()!!; frames(d.window!!.decorView); assertTrue("$how: it shows", d.isShowing)
+            for (k in listOf(android.view.KeyEvent.KEYCODE_BUTTON_X, android.view.KeyEvent.KEYCODE_BUTTON_Y, android.view.KeyEvent.KEYCODE_BUTTON_START, android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R2)) assertTrue("the window keeps $k", press(d, k))
+            assertTrue("and stays", d.isShowing); press(d, if (how == "B") cb[1] else android.view.KeyEvent.KEYCODE_BACK); settle(200); assertFalse("$how closes it", d.isShowing); assertNull("nothing was opened", shadowOf(activity).nextStartedActivity)
+        }
+        // a screen that can't be used any more
+        val dead = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).get()
+        val s = SkewerShare.Sharing(dead, log, "run.log", "Log", "Share run.log", many(3)); org.robolectric.shadows.ShadowDialog.reset(); SkewerShare.above(s, true); settle(200)
+        val popup = shadowOf(dead).nextStartedActivity; assertTrue("${popup?.action}, ${org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing}", popup?.action == Intent.ACTION_CHOOSER || org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true)
+    }
+    private fun overGame(form: String, w: Int, h: Int) { for (large in listOf(false, true)) { RuntimeEnvironment.setFontScale(if (large) 1.3f else 1f); val s = sharing(many(7)); s.apps.forEachIndexed { i, x -> s.tiles[i] = FireShareApp(x.name, icon(i).asImageBitmap()) }
+        shot("share-game-$form${if (large) "-large" else ""}", w = w, h = h, look = { v -> assertTrue(Room.labels(v).containsAll(listOf("A, Select", "B, Back"))) }) { Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF24485A))) { androidx.compose.runtime.CompositionLocalProvider(app.hearth.skewer.firelight.LocalFireBand provides true) { SkewerShare.Card(s, null, {}, {}) {} } } } } }
+    @Test fun gameWide() = overGame("wide", 1245, 700)
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun gameClassic() = overGame("43", 960, 720)
+    @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun gameSquare() = overGame("square", 720, 720)
+    @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun gameSideways() = overGame("low", 1170, 540)
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun gameUpright() = overGame("up", 616, 1245)
 
     /** From the screen of a game that stopped: the same window, solid. */
     @Test fun overAStoppedGame() {

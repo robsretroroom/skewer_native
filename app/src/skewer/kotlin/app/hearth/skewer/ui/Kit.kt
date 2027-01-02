@@ -287,7 +287,10 @@ internal var wideHigh by mutableStateOf(0.dp)
 /** What a row or a tile can do, opened by its round button: a small menu beside it, the rest dimmed half. */
 internal class TouchMenu(val title: String, val entries: List<Pair<String, () -> Unit>>, val at: androidx.compose.ui.geometry.Rect)
 @Composable internal fun BoxScope.TouchMenuHost(m: TouchMenu?, /** On a page about saves. */ solid: Boolean = false, close: () -> Unit) {
-    if (m == null) return
+    val anim = LocalAnim.current
+    app.hearth.skewer.firelight.FireOverlays(m?.title, anim, from = m?.at) { if (m != null) TouchMenuCard(m, solid, close) }
+}
+@Composable private fun BoxScope.TouchMenuCard(m: TouchMenu, solid: Boolean, close: () -> Unit) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val d = androidx.compose.ui.platform.LocalDensity.current

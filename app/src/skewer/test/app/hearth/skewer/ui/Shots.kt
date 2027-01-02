@@ -65,7 +65,7 @@ abstract class Shots {
 
     protected fun settle(ms: Long = 400) { repeat(8) { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 8)) } }
 
-    protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, keep: Boolean = true, look: (View) -> Unit = {}, content: @Composable () -> Unit) {
+    protected fun shot(name: String, mode: FireMode = FireMode.Dark, w: Int = 1245, h: Int = 700, before: () -> Unit = {}, keep: Boolean = true, /** Everything moves, as in the app; the picture is taken at its end. */ moves: Boolean = false, look: (View) -> Unit = {}, content: @Composable () -> Unit) {
         keysOnly()
         val o = SplashOwner()
         val v = ComposeView(activity)
@@ -76,7 +76,7 @@ abstract class Shots {
         val recomposer = androidx.compose.runtime.Recomposer(on)
         val running = CoroutineScope(on).launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
         v.setParentCompositionContext(recomposer)
-        v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(amber(mode), animate = false, content = content) } }
+        v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(amber(mode), animate = moves, content = content) } }
         activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
         settle(); before(); settle(16)
@@ -93,6 +93,8 @@ abstract class Shots {
     }
 
     companion object {
+        /** A picture of one moment, for the eye: it isn't compared (dev-). */
+        fun bitmap(name: String, b: Bitmap) { val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 80, o); synchronized(System.out) { Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP).chunked(3000).forEachIndexed { i, s -> println("SHOT dev-$name $i $s") } } }
         fun put(name: String, v: View) {
             if (v.width <= 0 || v.height <= 0) { println("STATE NOPIC $name"); return }
             val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)

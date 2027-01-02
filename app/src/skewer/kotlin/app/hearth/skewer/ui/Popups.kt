@@ -156,20 +156,21 @@ object Popups {
 
 /** The popups of [a] over its screen; the screen's own keys rest while one shows ([Layer.key]). */
 @Composable
-internal fun PopupHost(a: Activity, setKeys: (Keys?) -> Unit) {
+/** [base]: the page below, as [Pages] has it. */
+internal fun PopupHost(a: Activity, base: Any? = null, setKeys: (Keys?) -> Unit) {
     val p = Popups.top(a)
-    if (p == null) { LaunchedEffect(Unit) { setKeys(null) }; return }
+    if (p == null) LaunchedEffect(Unit) { setKeys(null) }
     // a card that a page opened lies over that page, which stays as it was and has its buttons again when the card is gone
     val page = Popups.open.lastOrNull { it.owner === a && it.whole }
     // one still of the page for all windows that follow each other over it, solid ones too
-    if (p !== page) key(page) { FireStillKeep(LocalFire.current) }
-    if (page != null) androidx.compose.runtime.CompositionLocalProvider(LocalCovered provides (p !== page)) { key(page) {
+    if (p != null && p !== page) key(page) { FireStillKeep(LocalFire.current) }
+    if (page != null) Pages(Spot(page to Typed.deep, Popups.open.count { it.owner === a && it.whole } * 4 + Typed.deep), 1) { androidx.compose.runtime.CompositionLocalProvider(LocalCovered provides (p !== page)) { key(page) {
         val held = remember { arrayOfNulls<Keys>(1) }
         val set: (Keys?) -> Unit = remember { { k -> held[0] = k; if (Popups.top(a) === page) setKeys(k) } }
         LaunchedEffect(p) { if (p === page) held[0]?.let(setKeys) }
         PopupPage(page, set)
-    } }
-    if (p !== page) key(p) { p.draw?.invoke(p, setKeys) ?: androidx.compose.runtime.CompositionLocalProvider(LocalBars provides a.javaClass.simpleName.startsWith("Touch")) { PopupCard(p, setKeys) } }
+    } } }
+    app.hearth.skewer.firelight.FireOverlays(p?.takeIf { it !== page }, LocalAnim.current, page = listOf(base, page)) { if (p != null && p !== page) key(p) { p.draw?.invoke(p, setKeys) ?: androidx.compose.runtime.CompositionLocalProvider(LocalBars provides a.javaClass.simpleName.startsWith("Touch")) { PopupCard(p, setKeys) } } }
 }
 
 /** One of Peanuts' popups that is a whole page here: the same rows and buttons, on the page's own ground. */
@@ -195,7 +196,7 @@ private fun PopupCard(p: Popup, setKeys: (Keys?) -> Unit) {
     val cancel = { Popups.back(p) }
     val left = remember { p.at }   // another window lay over this one: the focus is back on the row it came from
     var typing by remember { mutableStateOf<PageItem?>(null) }
-    typing?.let { x -> TextEntry(x.title, x.line, { setKeys(it) }, { t -> (x.view as? android.widget.EditText)?.setText(t); typing = null }, { typing = null }, x.example); return }
+    typing?.let { x -> Pages(Spot("typing", 0), 1) { TextEntry(x.title, x.line, { setKeys(it) }, { t -> (x.view as? android.widget.EditText)?.setText(t); typing = null }, { typing = null }, x.example) }; return }
     LaunchedEffect(Unit) { setKeys(Keys(b = cancel, start = if (f.several) ({ f.buttons.lastOrNull { it.main && it.enabled }?.let { FireSounds.play(FireSound.Select); it.run.run() } }) else null)) }
     var has by remember { mutableStateOf(false) }
     val start = remember { FocusRequester() }

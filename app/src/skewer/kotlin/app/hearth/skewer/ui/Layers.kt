@@ -14,6 +14,8 @@ import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -25,7 +27,21 @@ import app.hearth.skewer.firelight.FireSounds
 import java.util.WeakHashMap
 
 /** Skewer's view over one of Peanuts' screens, its popups, and what the controller's buttons do there. Peanuts' page lies under it, out of sight, and keeps working. */
-internal class Layer(val a: Activity, private val where: () -> String, private val content: @Composable ((Keys) -> Unit) -> Unit) {
+internal class Layer(val a: Activity, private val where: () -> String, /** The page that shows, for its movement. */ private val spot: () -> Spot = { Spot("", 0) }, private val arrives: Int = 0, private val content: @Composable ((Keys) -> Unit) -> Unit) {
+    /** How often the player came back to this screen from another of Skewer's: then its page comes from the left. */
+    private var returned by androidx.compose.runtime.mutableStateOf(0)
+    fun returned() { returned++ }
+    private var seen: Any? = null
+    @Composable private fun now(): Spot {
+        val s = spot()
+        val deep = Typed.deep
+        // a page in the host of the windows lies over this one, which counts as another as long: afterwards it comes from the left
+        val under = Popups.open.any { it.owner === a && it.whole }
+        val page = listOf(s.page, if (under) -1 else deep, returned)
+        // there at once: only as it comes, not when something over it closes
+        val still = androidx.compose.runtime.remember(page) { s.still && seen != s.page || s.page == Trail.SETUP }.also { androidx.compose.runtime.SideEffect { seen = s.page } }
+        return Spot(page, s.depth + (if (under) 1024 else deep * 256) - returned, still)
+    }
     val view = ComposeView(a)
     private var keys = Keys()
     /** The buttons of the popup that shows, null without one. */
@@ -47,7 +63,7 @@ internal class Layer(val a: Activity, private val where: () -> String, private v
             override fun onViewAttachedToWindow(x: View) {}
             override fun onViewDetachedFromWindow(x: View) { o.end(); Layers.remove(this@Layer); gone() }
         })
-        view.setContent { SkewerTheme { Box(Modifier.fillMaxSize()) { Covered(a) { content { keys = it } }; PopupHost(a) { popup = it }; SkewerMessage.Host(this) } } }
+        view.setContent { SkewerTheme { Box(Modifier.fillMaxSize()) { val at = now(); Covered(a) { Pages(at, arrives) { content { keys = it } } }; PopupHost(a, at.page) { popup = it }; SkewerMessage.Host(this) } } }
         frame.addView(view, at.coerceAtMost(frame.childCount), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.viewTreeObserver.addOnTouchModeChangeListener { on -> if (on) Focused.who = null else fromTouch() }
         Layers.add(this)
@@ -149,18 +165,27 @@ object Layers {
         watching = true
         FireController.start(app)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it, a) } } }
+            override fun onActivityPostCreated(a: Activity, s: Bundle?) { cover(a, s != null); still(a); Handover.dress(a); a.window?.let { w -> w.callback?.let { if (it !is Hand.Ear) w.callback = Hand.Ear(it, a) } } }
             override fun onActivityCreated(a: Activity, s: Bundle?) {}
-            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityStarted(a: Activity) { if (left?.get()?.let { it !== a && it.isFinishing && it.javaClass.simpleName in COVERED } == true) { all[a]?.returned(); left = null } }
             override fun onActivityResumed(a: Activity) { inFront = java.lang.ref.WeakReference(a); cover(a); Selftest.resumed(a); if (a.javaClass.simpleName == "MainActivity") SkewerUpdate.resumed(a); SkewerMessage.resumed(a) }
-            override fun onActivityPaused(a: Activity) { Closing.forget(); all[a]?.forget(); if (inFront?.get() === a) inFront = null }
+            override fun onActivityPaused(a: Activity) { left = java.lang.ref.WeakReference(a); if (a.isFinishing) still(a); Closing.forget(); all[a]?.forget(); if (inFront?.get() === a) inFront = null }
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}
             override fun onActivityDestroyed(a: Activity) { all.remove(a) }
         })
     }
 
-    internal fun cover(a: Activity) {
+    private var left: java.lang.ref.WeakReference<Activity>? = null
+    /** Android's own movement between two screens and Peanuts' (from 94 %, with a spring) are off for the screens Skewer draws: the page moves by itself. */
+    @Suppress("DEPRECATION") private fun still(a: Activity) {
+        if (a.javaClass.simpleName !in COVERED) return
+        if (android.os.Build.VERSION.SDK_INT >= 34) { a.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0); a.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0) }
+        else a.overridePendingTransition(0, 0)
+    }
+
+    /** [again]: made anew (the screen was turned): its page is there at once. */
+    internal fun cover(a: Activity, again: Boolean = false) {
         val name = a.javaClass.simpleName
         if (name !in COVERED || all[a] != null || a.isFinishing) return
         val frame = a.findViewById<FrameLayout>(android.R.id.content) ?: return
@@ -168,7 +193,7 @@ object Layers {
         SkewerLook.changed(a)
         FireSounds.init(a.applicationContext)
         val facts = DeepPages.facts(a, name, under)
-        val l = Layer(a, { if (name == "MiiEditor") name + miiPlace else name }) { set -> if (name == "SelftestActivity") Selftest.Page(a, under, set) else if (name == "ClearDataPage") Ground {} else if (name == "MiiEditor") MiiEditPage(androidx.compose.runtime.remember { dev.peanuts.mii.SkewerMiiEdit(a) }, set) else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
+        val l = Layer(a, { if (name == "MiiEditor") name + miiPlace else name }, { Spot(name, 0) }, if (again) 0 else 1) { set -> if (name == "SelftestActivity") Selftest.Page(a, under, set) else if (name == "ClearDataPage") Ground {} else if (name == "MiiEditor") MiiEditPage(androidx.compose.runtime.remember { dev.peanuts.mii.SkewerMiiEdit(a) }, set) else if (name == "ControllersActivity") ControllersPage(a, facts, set) else DeepPage(facts, set) }
         l.attach(frame.childCount)
         // a list of hundreds is read, never shown: Android need not measure it. The others draw pictures, which need their size
         if (name == "SelftestActivity") Selftest.prepare(under)

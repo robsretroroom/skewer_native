@@ -73,6 +73,7 @@ public final class InGamePanel {
         dev.peanuts.ingame.Pop.keys = device -> keys(a, device);
         dev.peanuts.ingame.Pop.gameKeys = device -> gameKeys(a, device);
         dev.peanuts.ingame.Pop.finger = x -> { SidePanel p = shownPanel(x); return p != null ? p.isInTouchMode() : x.getWindow().getDecorView().isInTouchMode(); };
+        dev.peanuts.ingame.Pop.second = () -> bottomScreen != null && bottomPanel != null && bottomPanel.isOpen() ? bottomScreen.getDisplay() : null;
         dev.peanuts.ingame.Pop.picture = to -> { if (a instanceof GameActivity) ((GameActivity) a).look(640, to); };
         float scale = PanelLook.textScale(Prefs.panelText(a));
         int size = Prefs.panelSize(a);
@@ -135,11 +136,7 @@ public final class InGamePanel {
             if (open != null) open.close();
             a.startActivity(hearth != null ? hearth : new Intent(a, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }));
-        rows.add(new GameMenu.Item("log", "Share log", false, () -> {
-            SidePanel open = one();
-            if (open != null) open.close();
-            menu.close(() -> shareLog(a, id, name));
-        }));
+        rows.add(new GameMenu.Item("log", "Share log", false, () -> shareLog(a, id, name)));   // Skewer: the menu stays under the window, the focus on this row
         GameMenu.Item stop = new GameMenu.Item("stop", "Stop the game", false, () -> {
             Native.note("stopped by the user");
             ExitWatch.stopped();
@@ -489,6 +486,7 @@ public final class InGamePanel {
     /** GameActivity.dispatchKeyEvent: while the game menu is open it has the controller (D-pad and A, B); no pad key reaches the game. True when taken */
     static boolean menuKey(Activity a, KeyEvent e, boolean gamepad) {
         if (gamepad && dev.peanuts.amiibo.AmiiboWatch.key(e)) return true;   // the amiibo card or show has the controller while it is up (#582)
+        if (app.hearth.skewer.ui.SkewerShare.key(e)) return true;   // Skewer: its window on the second screen has every button
         int k = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN, up = e.getAction() == KeyEvent.ACTION_UP;
         SidePanel shown = shownPanel(a);
@@ -520,6 +518,7 @@ public final class InGamePanel {
 
     /** GameActivity.onGenericMotionEvent: the stick and the hat move the game menu's selection; the game gets none of it */
     static boolean menuMotion(Activity a, MotionEvent e) {
+        if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK && app.hearth.skewer.ui.SkewerShare.move(e)) return true;
         SidePanel o = one();
         if (o != null && (e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) return o.padMotion(e);
         if (menu == null || !menu.isOpen() || (e.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK) return false;
@@ -650,7 +649,7 @@ public final class InGamePanel {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "nxnative log " + log.getName());
             send.setClipData(ClipData.newRawUri(log.getName(), uri));
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            a.startActivity(Intent.createChooser(send, "Share " + log.getName()));
+            app.hearth.skewer.ui.SkewerShare.open(a, send, log.getName(), "Log \u00B7 " + app.hearth.skewer.ui.SkewerShare.size(a, log), "Share " + log.getName(), null);   // Skewer's own window
         });
     }
 
@@ -958,6 +957,7 @@ public final class InGamePanel {
 
     /** The bottom screen's window goes (after the panel slid down, or at once: the game left the screen) */
     static void closeBottom(boolean now) {
+        app.hearth.skewer.ui.SkewerShare.gone();
         if (now && bottomPanel != null && bottomPanel.isOpen()) { bottomPanel.close(); }
         if (now && topDim != null) { topDim.animate().cancel(); topDim.setAlpha(0f); topDim.setVisibility(View.GONE); }
         if (bottomScreen == null) return;

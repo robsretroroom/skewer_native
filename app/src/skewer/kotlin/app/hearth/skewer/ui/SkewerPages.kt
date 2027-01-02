@@ -32,7 +32,8 @@ object SkewerPages {
         FireSounds.init(a.applicationContext)
         Model.favorites.clear()
         Model.favorites.addAll(SkewerLook.prefs(a).getStringSet("favorites", emptySet())!!)
-        val l = Layer(a, { Model.page + Model.rows?.takeIf { Model.page == "rows" }?.let { it.kind + it.key }.orEmpty() + Model.game?.takeIf { Model.page == "game" }?.id.orEmpty() }) { set -> Page(a, set) }
+        trail = Trail()
+        val l = Layer(a, { Model.page + Model.rows?.takeIf { Model.page == "rows" }?.let { it.kind + it.key }.orEmpty() + Model.game?.takeIf { Model.page == "game" }?.id.orEmpty() }, { trail.to(where()) }) { set -> Page(a, set) }
         l.view.visibility = if (Model.page.isEmpty()) View.GONE else View.VISIBLE
         l.gone = { if (layer === l) layer = null; if (a.isFinishing) { SettingsState.last = ""; SkewerTour.on = false } }   // closed: the settings begin at their first card again, and a tour that wasn't over is: the next start has the player's own view
         l.attach(1)
@@ -42,6 +43,16 @@ object SkewerPages {
         val bars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         l.view.post { a.window.insetsController?.setSystemBarsAppearance(if (SkewerLook.light(a)) bars else 0, bars) }
         place(a)
+    }
+
+    private var trail = Trail()
+    /** The page without what changes while it stays: the card of Settings and the part of a game's settings that is open are tabs. */
+    private fun where(): String = when (Model.page) {
+        "home" -> if (HomeState.search) "search" else Trail.HOME
+        "settings" -> if (SettingsState.search) "settings search" else "settings"
+        "game" -> "game " + Model.game?.id
+        "rows" -> Model.rows.let { r -> "rows " + r?.kind + if (r?.kind == "page") r.key + r.title else "" }
+        else -> Model.page
     }
 
     @androidx.compose.runtime.Composable
@@ -109,7 +120,7 @@ object SkewerPages {
     }
 
     /** As the Back button: a game's page or Settings to the library, a card's page to the cards. */
-    @JvmStatic @Suppress("DEPRECATION") fun back(a: Activity) = SkewerPort.back(a)
+    @JvmStatic @Suppress("DEPRECATION") fun back(a: Activity) { trail.back(); SkewerPort.back(a) }
 
     /** MainActivity.dispatchKeyEvent: true when Skewer's page used the button. */
     @JvmStatic fun key(a: Activity, e: KeyEvent): Boolean {

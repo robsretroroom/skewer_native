@@ -109,7 +109,8 @@ internal fun FiguresPage(m: FiguresFacts, p: RowsFacts, setKeys: (Keys) -> Unit)
     var version by remember { mutableStateOf(m.version()) }
     LaunchedEffect(m) { while (true) { delay(250); m.version().let { if (it != version) version = it } } }
     var query by remember { mutableStateOf("") }
-    var typing by remember { mutableStateOf(false) }
+    var typing by Typed::open
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Typed.open = false } }
     var at by remember { mutableStateOf<Figure?>(null) }
     if (typing) { TextEntry("Search amiibo", query, setKeys, { query = it; typing = false }, { typing = false }); return }
 
