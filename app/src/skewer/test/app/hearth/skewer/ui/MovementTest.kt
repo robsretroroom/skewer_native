@@ -39,9 +39,11 @@ abstract class Moves : Shots() {
     /** How many pixels of a hundred aren't the same between these heights. */
     protected fun off(a: Bitmap, b: Bitmap, top: Int = 0, bottom: Int = a.height): Float {
         var n = 0; var all = 0
-        for (y in top until bottom step 3) for (x in 0 until a.width step 3) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { kotlin.math.abs((p shr it and 255) - (q shr it and 255)) > 6 }) n++ }
+        val p = IntArray(a.width); val q = IntArray(a.width)
+        for (y in top until bottom step 3) { a.getPixels(p, 0, p.size, 0, y, p.size, 1); b.getPixels(q, 0, q.size, 0, y, q.size, 1); for (x in p.indices step 3) { all++; if (far(p[x], q[x], 16) || far(p[x], q[x], 8) || far(p[x], q[x], 0)) n++ } }
         return n * 100f / all
     }
+    private fun far(p: Int, q: Int, at: Int) = kotlin.math.abs((p shr at and 255) - (q shr at and 255)) > 6
     /** Anything of what lies below Skewer's page (bright green here). */
     protected fun green(b: Bitmap): Int { var n = 0; for (y in 0 until b.height step 3) for (x in 0 until b.width step 3) b.getPixel(x, y).let { p -> if ((p shr 8 and 255) > 90 && (p shr 16 and 255) < 60 && (p and 255) < 60) n++ }; return n }
     protected val bar get() = h - (56 * one).toInt()
@@ -72,9 +74,9 @@ class MovementTest : Moves() {
         shot("moving-pages-$form", w = w, h = h, keep = false, moves = true, look = { v ->
             val home = pic(v); assertEquals("no movement at the start", 0, green(home))
             fun go(to: String, depth: Int): Triple<Bitmap, Bitmap, Bitmap> {
-                at = to; deep = depth; first(v); val a = pic(v); settle(56); val m = pic(v); settle(600); val e = pic(v)
+                val before = pic(v); at = to; deep = depth; first(v); val a = pic(v); settle(56); val m = pic(v); settle(260); val e = pic(v)
                 for ((n, b) in listOf("first" to a, "middle" to m, "end" to e)) { assertEquals("$form, $to, $n: nothing shows through", 0, green(b)); assertTrue("$form, $to, $n: the bar stands still: ${off(b, e, bar + 4)}", off(b, e, bar + 4) < 1.5f) }
-                assertTrue("$form, $to: it moves: ${off(m, e, 0, bar)}", off(m, e, 0, bar) > 1f); assertTrue("first less than later", off(a, e, 0, bar) >= off(m, e, 0, bar) - 1f)
+                assertTrue("$form, $to: it moves: ${off(m, e, 0, bar)}, first ${off(a, e, 0, bar)}, before ${off(before, e, 0, bar)}", off(m, e, 0, bar) > 1f); assertTrue("first less than later", off(a, e, 0, bar) >= off(m, e, 0, bar) - 1f)
                 return Triple(a, m, e)
             }
             // where the back button's or the first tab's left edge is: how far the page is from its place
@@ -104,14 +106,14 @@ class MovementTest : Moves() {
                 val press = { (if (x) keys.x else keys.start)!!.invoke() }; val open = { HomeState.options != null || HomeState.start }; val name = if (x) "X" else "Start"
                 press(); first(v); assertTrue("$name: every hint is there at once", Room.labels(v).filter { ", " in it }.toSet().containsAll(hints)); val a = pic(v)
                 settle(48); val m = pic(v); assertTrue("$name: the focus is in it", Room.texts(v).any { it == if (x) "Play" else "Settings" } && Focused.who === Focused.wanted); Shots.bitmap("moving-menu-${name.lowercase()}", m)
-                settle(500); val e = pic(v); assertTrue("$name grows: ${off(a, e)} ${off(m, e)}", off(a, e) > off(m, e) && off(m, e) > 1f)
+                settle(260); val e = pic(v); assertTrue("$name grows: ${off(a, e)} ${off(m, e)}", off(a, e) > off(m, e) && off(m, e) > 1f)
                 // B: gone at once, as the focus and the buttons; its picture shrinks
                 FireMotion.test = { r -> Bitmap.createBitmap(e, r.left.toInt().coerceAtLeast(0), r.top.toInt().coerceAtLeast(0), r.width.toInt().coerceAtMost(e.width - r.left.toInt()), r.height.toInt().coerceAtMost(e.height - r.top.toInt())).asImageBitmap() }
-                keys.b!!.invoke(); assertFalse(open()); first(v); assertFalse("$name has gone for the reader", (if (x) "Mods and cheats" else "Look for new games") in Room.texts(v)); val g = pic(v); settle(500)
+                keys.b!!.invoke(); assertFalse(open()); first(v); assertFalse("$name has gone for the reader", (if (x) "Mods and cheats" else "Look for new games") in Room.texts(v)); val g = pic(v); settle(260)
                 assertTrue("$name: its picture still goes: ${off(g, page)}", off(g, page) > 1f); assertTrue("and is gone: ${off(pic(v), page)}", off(pic(v), page) < 1f); FireMotion.test = null
                 // B in the middle, and three quick presses do what three slow ones do
-                press(); settle(40); pic(v); keys.b!!.invoke(); assertFalse("$name, B in the middle", open()); settle(500); pic(v)
-                repeat(3) { press(); settle(16); pic(v) }; assertTrue("$name, three presses", open()); settle(500); assertTrue("as opened slowly: ${off(pic(v), e)}", off(pic(v), e) < 1f); keys.b!!.invoke(); settle(500); pic(v)
+                press(); settle(40); pic(v); keys.b!!.invoke(); assertFalse("$name, B in the middle", open()); settle(260); pic(v)
+                repeat(3) { press(); settle(16); pic(v) }; assertTrue("$name, three presses", open()); settle(260); assertTrue("as opened slowly: ${off(pic(v), e)}", off(pic(v), e) < 1f); keys.b!!.invoke(); settle(260); pic(v)
             }
         }) { Box { HomeScreen(home) { keys = it } } }
     }
@@ -121,17 +123,17 @@ class MovementTest : Moves() {
         fill(); HomeState.at = "Copper Tides"; var pressed = ""
         fun ask(title: String) = window(activity, title, "It says something.", "Yes", "No", false) { pressed = title }
         shot("moving-windows", keep = false, moves = true, look = { v ->
-            val page = pic(v); ask("One"); first(v); assertTrue("${Room.labels(v)}", Room.labels(v).containsAll(listOf("A, Select", "B, Back"))); val a = pic(v); settle(36); val m = pic(v); Shots.bitmap("moving-window", m); settle(700); val e = pic(v)
+            val page = pic(v); ask("One"); first(v); assertTrue("${Room.labels(v)}", Room.labels(v).containsAll(listOf("A, Select", "B, Back"))); val a = pic(v); settle(36); val m = pic(v); Shots.bitmap("moving-window", m); settle(260); val e = pic(v)
             assertTrue("${off(a, e)} ${off(m, e)}", off(a, e) > off(m, e) && off(m, e) > 1f)
             // one after another: in no picture the page is light again
             val corner = { b: Bitmap -> b.getPixel(b.width / 2, 24) shr 8 and 255 }; val dim = corner(e)
             Popups.closed(Popups.top(activity)!!); ask("Two"); repeat(6) { settle(16); assertTrue("dimmed all the time", kotlin.math.abs(corner(pic(v)) - dim) <= 3) }
             // a press in the middle counts, and B in the middle too
             Popups.back(Popups.top(activity)!!); ask("Three"); settle(30); pic(v); Popups.top(activity)!!.read.get().buttons.last().run.run(); assertEquals("Three", pressed); assertNull(Popups.top(activity))
-            ask("Four"); settle(30); pic(v); Popups.back(Popups.top(activity)!!); assertNull(Popups.top(activity)); settle(700); assertTrue("the page: ${off(pic(v), page)}", off(pic(v), page) < 1f)
+            ask("Four"); settle(30); pic(v); Popups.back(Popups.top(activity)!!); assertNull(Popups.top(activity)); settle(260); assertTrue("the page: ${off(pic(v), page)}", off(pic(v), page) < 1f)
             SkewerMessage.show("Saved", 3000); first(v); val m1 = pic(v); settle(40); val m2 = pic(v); settle(400); val m3 = pic(v); val low = (bar - 80 * one).toInt()
             assertTrue("${off(m1, m3, low, bar)} ${off(m2, m3, low, bar)}", off(m1, m3, low, bar) > off(m2, m3, low, bar) && off(m2, m3, low, bar) > 0f); assertTrue("Saved" in Room.texts(v))
-            SkewerMessage.gone(); settle(40); val g = pic(v); settle(500); assertTrue("it fades", off(g, page, low, bar) > 0f && off(pic(v), page, low, bar) < 0.5f)
+            SkewerMessage.gone(); settle(40); val g = pic(v); settle(260); assertTrue("it fades", off(g, page, low, bar) > 0f && off(pic(v), page, low, bar) < 0.5f)
         }) { Box { Covered(activity) { HomeScreen(home) { keys = it } }; PopupHost(activity) {}; SkewerMessage.Host(this) } }
     }
 
@@ -139,7 +141,7 @@ class MovementTest : Moves() {
     @Test fun withoutAnimations() {
         fill(); HomeState.at = "Copper Tides"; var at by mutableStateOf("home")
         shot("moving-not", keep = false, look = { v ->
-            fun same(what: String, go: () -> Unit) { go(); repeat(4) { settle(4); pic(v) }; val a = pic(v); settle(600); assertTrue("$what: ${off(a, pic(v))}", off(a, pic(v)) < 0.3f) }
+            fun same(what: String, go: () -> Unit) { go(); repeat(4) { settle(4); pic(v) }; val a = pic(v); settle(260); assertTrue("$what: ${off(a, pic(v))}", off(a, pic(v)) < 0.3f) }
             same("Start") { keys.start!!.invoke() }; same("closed") { keys.b!!.invoke() }; same("X") { keys.x!!.invoke() }; same("closed") { keys.b!!.invoke() }
             same("a window") { window(activity, "One", "It says something.", "Yes", "No", false) {} }; same("closed") { Popups.back(Popups.top(activity)!!) }
             same("a message") { SkewerMessage.show("Saved", 3000) }; same("gone") { SkewerMessage.gone() }; same("a page") { at = "game" }
@@ -156,10 +158,11 @@ class OverPeanutsTest : Moves() {
     @Test fun nothingShowsThrough() {
         keysOnly(); SkewerLook.controller(activity, FireControllerMode.On.ordinal); fill(); setStill()
         val frame = FrameLayout(activity); activity.setContentView(frame, FrameLayout.LayoutParams(w, h)); frame.addView(View(activity).apply { setBackgroundColor(0xFF00FF00.toInt()) })
+        settle(50); val content = activity.findViewById<View>(android.R.id.content); w = content.width; h = content.height
         val l = Layer(activity, { "x" }, { Spot("x", 0) }, 1) { set -> GameScreen(GameShotsTest.facts("Lanternfall"), set) }
-        l.attach(1); val content = activity.findViewById<View>(android.R.id.content); var least = 100f
+        l.attach(1); var least = 100f
         fun all(what: String, go: () -> Unit) {
-            go(); val b = ArrayList<Bitmap>(); repeat(16) { settle(16); b += pic(content) }; settle(600); val end = pic(content)
+            go(); val b = ArrayList<Bitmap>(); repeat(16) { settle(16); b += pic(content) }; settle(260); val end = pic(content)
             // before its first frame Compose has drawn nothing at all: that is no picture on a screen
             val drawn = b.dropWhile { l.view.childCount == 0 || off(it, end, bar + 4, h) > 50f }; assertTrue(what, drawn.isNotEmpty())
             drawn.forEachIndexed { i, x -> assertEquals("$what, picture $i: nothing of Peanuts' shows", 0, green(x)) }; least = minOf(least, off(drawn.first(), end, 0, bar))

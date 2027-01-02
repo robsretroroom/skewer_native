@@ -42,7 +42,7 @@ internal class Trail {
             page.isEmpty() && first -> return Spot(page, 0, true)   // nothing of Skewer's shows yet
             page == HOME -> { pages.clear(); pages += page to 0 }
             at >= 0 -> while (pages.size > at + 1) pages.removeAt(pages.lastIndex)
-            !first && android.os.SystemClock.uptimeMillis() - leaving < 1000 -> { val top = pages.removeAt(pages.lastIndex).second; pages += page to (pages.lastOrNull()?.second ?: (top - HIGH)).let { it + (top - it) / 2 } }
+            !first && leaving != 0L && android.os.SystemClock.uptimeMillis() - leaving < 1000 -> { val top = pages.removeAt(pages.lastIndex).second; pages += page to (pages.lastOrNull()?.second ?: (top - HIGH)).let { it + (top - it) / 2 } }
             else -> pages += page to (pages.lastOrNull()?.second ?: 0) + HIGH
         }
         leaving = 0

@@ -53,7 +53,7 @@ class MenuShotsTest : Shots() {
                 val words = Room.texts(x); val at = words.indexOf("Settings")
                 org.junit.Assert.assertTrue("the rows: $words", at >= 0 && "View" in words.drop(at + 1).take(2)); org.junit.Assert.assertTrue(words.indexOf("Sort by") > words.indexOf("View")); org.junit.Assert.assertTrue(words.indexOf("Look for new games") > words.indexOf("Sort by"))
                 org.junit.Assert.assertEquals("it says the view of now", listOf("Grid", "List", "Showcase")[v], words[words.indexOf("View") + 1])
-                org.junit.Assert.assertTrue(Room.press(x, "View")); settle(800)
+                org.junit.Assert.assertTrue(Room.press(x, "View")); settle(800); x.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(x.width, x.height, android.graphics.Bitmap.Config.ARGB_8888)))
                 val open = Room.texts(x)
                 org.junit.Assert.assertTrue("the window: $open", listOf("Covers with their names", "One line for each game", "One row of covers over the game's picture").let { l -> l.all { it in open } && l.map { open.indexOf(it) } == l.map { open.indexOf(it) }.sorted() })
                 org.junit.Assert.assertFalse("without buttons", "Close" in open); org.junit.Assert.assertEquals("the focus starts on the view of now", listOf("Grid", "List", "Showcase")[v], Popups.top(activity)!!.at)

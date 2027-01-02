@@ -77,11 +77,12 @@ abstract class Shots {
         val running = CoroutineScope(on).launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
         v.setParentCompositionContext(recomposer)
         v.setContent { CompositionLocalProvider(LocalClock provides Clock("16:48", 82)) { SkewerTheme(amber(mode), animate = moves, content = content) } }
-        activity.setContentView(v, FrameLayout.LayoutParams(w, h))
+        // what moves asks for a new frame all the time: only the test's own pictures are drawn then, or a minute of it takes ten
+        if (moves) activity.setContentView(object : FrameLayout(activity) { override fun dispatchDraw(c: Canvas) {} }.apply { addView(v, FrameLayout.LayoutParams(w, h)) }) else activity.setContentView(v, FrameLayout.LayoutParams(w, h))
         v.isFocusableInTouchMode = true
         settle(); before(); settle(16)
         repeat(3) { v.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888))); settle(16) }   // Compose lays out as it draws: a menu exists only after a frame
-        settle(700)
+        settle(if (moves) 200 else 700)
         println("STATE $name touch=${v.isInTouchMode} focus=${v.hasFocus()} window=${v.hasWindowFocus()} got=${Focused.who === Focused.wanted}")
         if (keep) print(name, v, w, h)
         org.junit.Assert.assertNull("$name: beside the rows", Room.about(v))
