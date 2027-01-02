@@ -98,7 +98,10 @@ left() { echo "STATE LEFT $1 $("$adb" shell dumpsys activity activities | grep -
 hands app.hearth.skewer.Launch missing --es game /sdcard/none.nsp; key BUTTON_A; sleep 2; shot emu-hand-missing-after; left missing
 # the same for Roost: its card without a picture (this address cannot be read), then the usual message
 hands app.hearth.skewer.Launch roost --es hearthStart roost --es hearthCover content://app.hearth.none/cover --es game /sdcard/none.nsp; key BUTTON_A; sleep 2; left roost
-hands dev.peanuts.app.GameActivity game --es title_id 0100000000010000 --es name Lanternfall --es game /sdcard/none.nsp --es pack /sdcard/none --ez frontend true --el skewer_handover_at 1; key BUTTON_A; sleep 3; shot emu-hand-game-after; left game
+hands dev.peanuts.app.GameActivity game --es title_id 0100000000010000 --es name Lanternfall --es game /sdcard/none.nsp --es pack /sdcard/none --ez frontend true --el skewer_handover_at 1
+g="$("$adb" shell pidof "$p:game" | tr -d '\r')"; n="$("$adb" shell dumpsys audio | grep -cE "SoundPool.*pid:[0-9]+/${g:-none}( |$)")"; echo "STATE SOUNDS in the game's process ${g:-gone}: $n"
+[ -z "$g" ] || [ "$n" -gt 0 ] || { echo "::error::The game's process has loaded no sounds"; exit 1; }
+key BUTTON_A; sleep 3; shot emu-hand-game-after; left game
 hands dev.peanuts.app.GameActivity again --es title_id 0100000000010000 --es name Lanternfall --es game /sdcard/none.nsp --es pack /sdcard/none --ez frontend true --el skewer_handover_at 1; "$adb" shell input tap 1434 691; sleep 3; shot emu-hand-again-after; left again
 page kits dev.peanuts.ui.KitsPage; key BUTTON_L1; sleep 6; shot dev-kits-all; key DPAD_DOWN DPAD_DOWN; shot dev-kits-row; key BUTTON_A; sleep 4; shot dev-kits-versions; key BUTTON_X; sleep 1; shot dev-kits-news; key BUTTON_B; shot dev-kits-versions-back; key BUTTON_B; key BUTTON_B
 page companions dev.peanuts.ui.KitsPage --ez companions true; key BUTTON_L1; sleep 6; shot dev-companions-all; key BUTTON_B

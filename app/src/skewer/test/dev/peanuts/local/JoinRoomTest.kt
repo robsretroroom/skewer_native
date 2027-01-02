@@ -71,7 +71,7 @@ open class JoinRoomTest : Shots() {
     private fun pad(on: Boolean) { keysOnly(); SkewerLook.controller(activity, (if (on) FireControllerMode.On else FireControllerMode.Off).ordinal) }
     private fun has(v: View, what: String, vararg words: String) { val all = Room.texts(v); for (x in words) assertTrue("$what: \"$x\" in $all", x in all) }
     private fun whole(v: View, what: String) { val c = Room.cut(v); assertEquals("$what: cut", emptyList<String>(), c) }
-    private fun see(name: String, what: String, mode: FireMode = FireMode.Dark, keep: Boolean = true, before: () -> Unit = {}, look: (View) -> Unit) { shot("$what$name-$form", mode, w, h, keep = keep, before = { page().isFocusable = false; before() }, look = look) { Box { PopupHost(activity) { keys = it } } }; Popups.open.clear() }
+    private fun see(name: String, what: String, mode: FireMode = FireMode.Dark, keep: Boolean = true, before: () -> Unit = {}, look: (View) -> Unit) { shot("$what$name-$form", mode, w, h, keep = keep, before = { page().isFocusable = false; before() }, look = { v -> println("STATE edge $what$name-$form: ${Room.goesOn(v)}"); assertEquals("$what$name-$form goes on below", null, Room.goesOn(v)); look(v) }) { Box { PopupHost(activity) { keys = it } } }; Popups.open.clear() }
     @After fun clean() { Popups.open.clear(); Model.icons.clear(); SkewerLook.prefs(activity).edit().clear().commit() }
 
     @Test fun join() = letters { big ->

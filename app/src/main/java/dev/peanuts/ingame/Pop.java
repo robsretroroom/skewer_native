@@ -56,6 +56,7 @@ public final class Pop {
         window(a, d, before);
         d.show();
         Window w = d.getWindow();
+        MenuFeel.open(w.getDecorView());   // Skewer: heard when it comes by itself
         noBars(w);
         View in = s.scrolling();
         if (in != null) Look.soft(in);
@@ -77,10 +78,11 @@ public final class Pop {
         w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
         w.setDimAmount(0.84f);
         d.show();
+        MenuFeel.open(w.getDecorView());
         noBars(w);
         w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
-        content.setOnClickListener(v -> d.dismiss());
+        content.setOnClickListener(v -> { MenuFeel.back(v); d.dismiss(); });
         if (first != null) first.post(() -> { if (pad) first.requestFocusFromTouch(); else first.requestFocus(); });
         return d;
     }
@@ -107,6 +109,7 @@ public final class Pop {
         w.setWindowAnimations(Bars.moves(a) ? dev.peanuts.app.R.style.PeanutsPop : dev.peanuts.app.R.style.PeanutsSheetReduced);
         w.setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);   // until it shows: a window that takes the focus brings the system's bars back
         frame(w.getDecorView());
+        app.hearth.skewer.MenuSounds.window(w, device -> keys.apply(device));   // Skewer: one press, one sound
     }
 
     /** Skewer's own page over the game (the saves): the whole screen, its keys all its own; it takes the focus only once it shows, so the system's bars stay away */

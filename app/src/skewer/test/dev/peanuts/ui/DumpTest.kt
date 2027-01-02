@@ -19,6 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class DumpTest {
     @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
+    @get:org.junit.Rule(order = -1) val fresh = app.hearth.skewer.ui.FreshFrames()
     companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
     @org.junit.Before fun storage() {
         org.robolectric.shadows.ShadowEnvironment.addExternalDir("0")

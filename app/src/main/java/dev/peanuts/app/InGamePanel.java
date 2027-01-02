@@ -492,6 +492,7 @@ public final class InGamePanel {
         int k = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN, up = e.getAction() == KeyEvent.ACTION_UP;
         SidePanel shown = shownPanel(a);
+        if (gamepad && down && e.getRepeatCount() == 0 && k != KeyEvent.KEYCODE_BACK && (shown != null || menu != null && menu.isOpen())) app.hearth.skewer.MenuSounds.key(e, shown == null ? null : shown.findFocus(), keys(a, e.getDeviceId()));   // Skewer: one press, one sound
         if (shown != null && gamepad && down && e.getRepeatCount() == 0 && k == keys(a, e.getDeviceId())[0]) dev.peanuts.ui.MenuFeel.select(shown.findFocus());   // A in the quick menu
         SidePanel o = one();
         if (gamepad && o != null && k != KeyEvent.KEYCODE_BACK) {   // the one menu (at the right or on the bottom screen): L and R over Game and the tabs
@@ -673,7 +674,7 @@ public final class InGamePanel {
             if (now == null || !p.isOpen() || p.isInTouchMode() || !within(now, sheet)) return;
             View chosen = dev.peanuts.ui.PanelPolish.chosen(old, now);   // into a track of choices, or the first focus there: onto the chosen one
             // After this change has reached every listener: moved inside it, SidePanel's frame would be drawn for this change after the next one's
-            if (chosen != null) { chosen.post(() -> { if (p.isOpen() && now.isFocused()) chosen.requestFocus(); }); return; }
+            if (chosen != null) { app.hearth.skewer.MenuSounds.moved(); chosen.post(() -> { if (p.isOpen() && now.isFocused()) chosen.requestFocus(); }); return; }
             if (old != null) dev.peanuts.ui.MenuFeel.move(now);   // a step ticks; the first focus of an opening has the opening's sound
         });
     }

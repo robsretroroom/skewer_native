@@ -33,6 +33,7 @@ public final class MenuFeel {
 
     /** The focus moved one step */
     public static void move(View v) {
+        app.hearth.skewer.MenuSounds.moved();   // Skewer
         ready(v);
         long now = SystemClock.uptimeMillis();
         boolean held = now - lastMove < 90;   // a held direction: no buzz and no rattle at the key repeat rate

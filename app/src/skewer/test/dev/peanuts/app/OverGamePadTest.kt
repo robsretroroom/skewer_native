@@ -58,6 +58,10 @@ open class OverGamePadTest : Shots() {
                     assertEquals(if (pad) listOf("Select", "Back") else emptyList<String>(), said())
                     repeat(2) { v.measure(MeasureSpec.makeMeasureSpec(minOf(Look.dp(a, 892f), w), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST)); v.layout(0, 0, v.measuredWidth, v.measuredHeight) }
                     settle(200)   // the handheld draws itself
+                    // it asks every 33 ms what is pressed, and counts them with the world's clock (Compose's delay), not with the test's: so the test waits for it in real time
+                    val pad3 = all(v).filterIsInstance<androidx.compose.ui.platform.ComposeView>().firstOrNull { up(it) && it.width > 0 }
+                    fun lit(): Boolean { val b = android.graphics.Bitmap.createBitmap(pad3!!.width, pad3.height, android.graphics.Bitmap.Config.ARGB_8888); pad3.draw(android.graphics.Canvas(b)); val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height); val x = b.width * 2 / 3; return px.indices.count { it % b.width > x && px[it] == 0xFFFFB454.toInt() } > 30 }
+                    if (pad && pad3 != null) { var n = 0; while (!lit() && n++ < 100) { Thread.sleep(40); settle(40) }; println("STATE lit $form $letters after $n"); assertTrue("$form, $letters: the button of the row with the focus is lit", lit()) }
                     val rows = all(v).filter { it.isFocusable && it.hasOnClickListeners() && it !is android.widget.Button && it is LinearLayout }
                     assertEquals("sixteen buttons", 16, rows.size)
                     assertEquals("$form: the handheld", form == "wide" || form == "low", all(v).any { it is androidx.compose.ui.platform.ComposeView && up(it) && it.width > 0 })

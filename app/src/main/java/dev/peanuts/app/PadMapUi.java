@@ -194,7 +194,7 @@ final class PadMapUi {
         private void take(int src) {
             int sw = waiting, other = m.target[src];
             stop(null);
-            if (other == sw) { say(name(sw) + " stays as it is", false); return; }
+            if (other == sw) { MenuFeel.select(cells[sw]); say(name(sw) + " stays as it is", false); return; }
             m.assign(src, sw);
             refresh();
             MenuFeel.select(cells[sw]);

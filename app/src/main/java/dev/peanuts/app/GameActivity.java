@@ -101,6 +101,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         super.onCreate(saved);
         activeInstance = this;
         SkewerSwitch.runs(this);   // Skewer: which game runs
+        app.hearth.skewer.MenuSounds.load(this);   // Skewer: the quick menu's sounds, in this process too
         dev.peanuts.ui.GameControls.host(controlsHost = peanutsControls());   // the stats page's console mode and frame rate cap pop-ups
         peanutsCtl = dev.peanuts.ctl.GameLink.register(this);   // the same controls for the adb control's game command, from the launcher's process
         fitOrientation();

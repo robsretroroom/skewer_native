@@ -165,9 +165,10 @@ object SkewerLook {
         startScreen(c)
         SkewerMenuLook.load(c)
         version++
-        FireSounds.enabled = sounds(c)
-        FireSounds.volume = volume(c) / 100f
+        loudness(c)
     }
+    /** Whether and how loud: read again with every menu that opens over a game, as the app may have changed it since. */
+    fun loudness(c: Context) { FireSounds.enabled = sounds(c); FireSounds.volume = volume(c) / 100f }
 
     /** Android's own start screen in the look chosen here, without a logo. Android keeps it for the next start of this app; only an activity can tell it. */
     private var startIs = 0
@@ -212,8 +213,10 @@ object SkewerLook {
     private val PRESSES = listOf(app.hearth.skewer.firelight.FireSound.Select, app.hearth.skewer.firelight.FireSound.Back, app.hearth.skewer.firelight.FireSound.Open, app.hearth.skewer.firelight.FireSound.Close, app.hearth.skewer.firelight.FireSound.ToggleOn, app.hearth.skewer.firelight.FireSound.ToggleOff)
     /** Something was found, is finished or didn't work: the chime, also where a window opens with it, which then has no sound of its own. */
     fun news() { chime(); app.hearth.skewer.ui.Focused.pressed = android.os.SystemClock.uptimeMillis() }
+    @JvmStatic fun sound(s: app.hearth.skewer.firelight.FireSound) = FireSounds.play(s)
     /** One of Peanuts' feedback words (UiTones) in Firelight's sounds; it skips the same sound in quick succession. */
     @JvmStatic fun word(name: String) {
+        if (MenuSounds.say(name)) return   // over a game
         val s = when (name) {
             "MOVE" -> app.hearth.skewer.firelight.FireSound.Move
             "EDGE" -> app.hearth.skewer.firelight.FireSound.Edge

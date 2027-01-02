@@ -20,6 +20,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-mdpi")
 class QuickPullTest {
     @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
+    @get:org.junit.Rule(order = -1) val fresh = app.hearth.skewer.ui.FreshFrames()
     private val a = Robolectric.buildActivity(Activity::class.java).setup().get()
     private var closed = 0; private var tapped = 0; private var inside = 0; private var said = ""
     private lateinit var sheet: View; private lateinit var pull: QuickPull

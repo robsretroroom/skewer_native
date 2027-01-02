@@ -244,7 +244,7 @@ public final class Popups {
     }
 
     /** The menus' soft open sound for a pop-up that comes, while Pop-up sound is on (Sounds decides whether sounds play at all) */
-    static void sound(Activity a) { if (prefs(a).getBoolean("popups_sound", true)) { Sounds.refresh(a); Sounds.play(a, UiTones.OPEN); } }
+    static void sound(Activity a) { if (!app.hearth.skewer.MenuSounds.here() && (prefs(a).getBoolean("popups_sound", true))) { Sounds.refresh(a); Sounds.play(a, UiTones.OPEN); } }
 
     /** What TalkBack says: the text and its second line */
     private static String said(PopupQueue.Item i) { return i.line == null ? i.text : i.text + ". " + i.line; }

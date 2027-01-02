@@ -40,6 +40,7 @@ internal fun setStill() { stillClock = Clock("16:48", 82) }
 /** Draws Skewer's screens with the app's own code and sample games, into the log (SHOT lines). Every test class is a group of its own and runs beside the others. */
 abstract class Shots {
     @get:org.junit.Rule(order = -1) val quick = QuickClock()
+    @get:org.junit.Rule(order = -1) val fresh = FreshFrames()
     /** An open menu is solid in every picture; only [glass] gives it a still of the page behind. */
     @org.junit.Before fun solid() { FireStill.test = FireTestStill(null) }
     private var screen: org.robolectric.android.controller.ActivityController<Activity>? = null

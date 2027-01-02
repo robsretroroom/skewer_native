@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.runtime.State
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -391,7 +393,7 @@ private fun RoomFrame(
     panel: (@Composable () -> Unit)? = null,
     /** The large row below the list, where nothing stands beside it. */
     wide: (@Composable () -> Unit)? = null,
-    list: @Composable ColumnScope.() -> Unit,
+    list: @Composable () -> Unit,
 ) {
     val pal = LocalFire.current
     SideEffect { setKeys(keys); p.title = title }
@@ -400,13 +402,55 @@ private fun RoomFrame(
     Ground {
         Box(Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.ime)) {   // above an open keyboard
             PageFrame(title, if (upright()) null else sub, backOn, Modifier.pressed({ back() }, sound = null) { backOn = it; if (it) p.at = "Back" }, if (backOn) elsewhere(hints) else hints, wide = if (hinted() || wide == null) null else ({ WideBar { wide() } })) {
-                ListAndAside(state, panel, rows = list)
+                val view = remember { mutableStateOf(0) }
+                val inner = with(LocalDensity.current) { 16.dp.roundToPx() }   // the panel's own air above and below its rows
+                ListAndAside(state, panel, Modifier.layout { m, c -> view.value = c.maxHeight - inner; val b = m.measure(c); layout(b.width, b.height) { b.place(0, 0) } }) { Peek(view) { list() } }
                 // with hints below it: the same row without the bar's place
                 if (hinted() && wide != null) FireWideRow(Modifier.padding(start = FireWideSpec.EDGE, end = FireWideSpec.EDGE, bottom = 2.dp)) { wide() }
             }
         }
     }
 }
+
+/** The height of a row with one line, and how low it may get. */
+private val ROW = 52.dp
+private val LOW = 44.dp
+
+/**
+ * The rows below each other. Where more of them lie below the edge of the list, a part of the next line shows there, so one sees that it goes on: the rows with one line get a little lower
+ * for that, or all stand a little further apart. The letters stay as they are. [view]: how much of the list shows.
+ */
+@Composable
+private fun Peek(view: State<Int>, rows: @Composable () -> Unit) {
+    val line = with(LocalDensity.current) { (FireType.HINT.value.sp.toPx() * 0.95f).toInt() }   // from the top of a line to its letters' foot
+    Layout(content = rows) { all, c ->
+        val w = c.copy(minWidth = 0, minHeight = 0)
+        val gap = 2.dp.roundToPx(); val row = ROW.roundToPx(); val pad = 8.dp.roundToPx(); val top = 12.dp.roundToPx()
+        val high = all.map { it.maxIntrinsicHeight(c.maxWidth) }
+        fun plan(lower: Int, apart: Int) = high.map { if (it == row) it - lower else it } to gap + apart
+        /** Whether the edge cuts a line so that it can be read that there is one, and doesn't look like the end. */
+        fun shows(p: Pair<List<Int>, Int>): Boolean {
+            val (h, g) = p
+            if (h.sum() + g * (h.size - 1) <= view.value) return true
+            var y = 0
+            for (i in h.indices) {
+                if (y + h[i] + g > view.value) {
+                    val there = view.value - y
+                    val first = if (h[i] in row - 8.dp.roundToPx()..row) (h[i] - line) / 2 else if (all[i].layoutId == HEAD) top else pad   // where its first line begins
+                    return there >= first + line && there <= h[i] - first.coerceAtMost(pad)
+                }
+                y += h[i] + g
+            }
+            return true
+        }
+        val step = 1.dp.roundToPx().coerceAtLeast(1)
+        val best = (sequenceOf(plan(0, 0)) + (1..8).asSequence().map { plan(it * step, 0) } + (1..10).asSequence().map { plan(0, it * step) } + (1..8).asSequence().flatMap { l -> (1..10).asSequence().map { plan(l * step, it * step) } }).firstOrNull(::shows) ?: plan(0, 0)
+        val placed = all.mapIndexed { i, m -> m.measure(if (best.first[i] < high[i]) w.copy(maxHeight = best.first[i]) else w) }
+        layout(c.maxWidth, placed.sumOf { it.height } + best.second * (placed.size - 1).coerceAtLeast(0)) { var y = 0; for (p in placed) { p.place(0, y); y += p.height + best.second } }
+    }
+}
+private const val HEAD = "head"
+@Composable private fun Head(words: String) = Box(Modifier.layoutId(HEAD)) { FireSettingGroup(words, LocalFire.current) }
 
 /** The panel beside the list: a heading, what fits of [parts], and a button that is always in sight. */
 @Composable
@@ -442,7 +486,7 @@ private fun PartText(x: Part) {
 private fun Stops.Rest(head: String, parts: List<Part>, fit: Int) {
     val rest = parts.filter { !it.stays }.drop(fit)
     if (rest.isEmpty()) return
-    FireSettingGroup(head, LocalFire.current)
+    Head(head)
     rest.forEach { x -> if (x.open != null) Tip(x) else if (x.value != null) Held(x.text, x.value) else Row(x.title ?: x.text) { on -> Read(on, x.title, x.text) } }
 }
 
@@ -521,11 +565,11 @@ internal fun HostPage(h: SkewerRooms.Host, p: Popup, setKeys: (Keys?) -> Unit) {
         panel = if (!beside) null else ({ RoomPanel(LocalText.READY_TO_HOST, parts, { fit = it }) { Foot(LocalText.START, able, if (h.at != null) start else null, { to(START) }, play) } }),
         wide = if (beside) null else ({ WideAct(LocalText.START, main = true, able = able, focus = if (h.at != null) start else null, sound = if (able) FireSound.Select else null, onFocus = { to(START) }) { h.start() } }),
     ) {
-        if (upright()) FireSettingGroup(g.name, pal)
+        if (upright()) Head(g.name)
         val e = h.at
         if (e != null) {
             val code = RoomCode.encode(e.ip, e.port)
-            FireSettingGroup(LocalText.ROOM_CODE, pal)
+            Head(LocalText.ROOM_CODE)
             stops.Row(LocalText.ROOM_CODE, hold = { copy(g.a, code) }) { on ->
                 Column(Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, 14.dp, pal, anim).padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BasicText(code, style = fireText(38.sp, pal.text, FontWeight.Bold).copy(fontFamily = FontFamily.Monospace, letterSpacing = 3.sp), maxLines = 1)
@@ -534,7 +578,7 @@ internal fun HostPage(h: SkewerRooms.Host, p: Popup, setKeys: (Keys?) -> Unit) {
                 }
             }
         } else stops.Row(LocalStart.NO_WIFI) { on -> Read(on, null, LocalStart.NO_WIFI) }
-        FireSettingGroup("What the others see", pal)
+        Head("What the others see")
         stops.Row(name, press = h::rename) { on -> FireSettingRow(name, pal, on, animate = anim) { FireSettingValue(h.me.name, pal, on, animate = anim) } }
         listOf(LocalText.GAME_VERSION to h.version, LocalText.MODS to h.mods, LocalText.PLAYERS to LocalText.UP_TO).forEach { (what, value) ->
             if (value != null) stops.Row(what) { on -> FireSettingRow(what, pal, on, animate = anim) { FireSettingValue(value, pal, on, opens = false, animate = anim) } }
@@ -633,7 +677,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
             else if (r.joinable()) j.pick(r, false) else LocalPage.explain(g.a, j.why(r), null)
         }
         for ((title, l) in listOf((j.gameName(g.id.uppercase(Locale.ROOT)) ?: g.name) to mine, LocalText.OTHER_GAMES to other)) if (l.isNotEmpty()) {
-            FireSettingGroup(title, pal)
+            Head(title)
             l.forEach { r -> val id = SkewerRooms.id(r); key(id) {
                 stops.Row(id, press = { press(r) }) { on -> if (beside) LaunchedEffect(on) { if (on) j.show(r) }; RoomRow(j, r, r in other, on) }
             } }
@@ -646,7 +690,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
         // beside the list the way to the hotspot stands at its end, whatever the panel shows: on the way there the focus passes the rooms, and each of them takes the panel
         if (beside) { stops.Rest(head, parts, fit); stops.Tip(tip) }
         else if (coding) {
-            FireSettingGroup(LocalText.CODE_FIELD, pal)
+            Head(LocalText.CODE_FIELD)
             val near = remember { BringIntoViewRequester() }
             LaunchedEffect(at == FIELD) { if (at == FIELD) { repeat(3) { androidx.compose.runtime.withFrameNanos { } }; near.bringIntoView() } }   // the field with all that belongs to it
             Column(Modifier.bringIntoViewRequester(near).padding(horizontal = 18.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { codeParts.forEach { x -> x.draw?.invoke() ?: PartText(x) } }
@@ -795,11 +839,11 @@ internal fun RoomPage(x: SkewerRooms.Picked, p: Popup, setKeys: (Keys?) -> Unit)
         wide = if (beside) null else ({ WideAct(LocalText.START, main = true, able = able, focus = start, onFocus = { to(START) }) { x.start() } }),
     ) {
         if (!beside) {
-            FireSettingGroup(sub, pal)
+            Head(sub)
             holds.forEach { (a, b) -> stops.Held(a, b) }
             texts.forEach { (a, b) -> stops.Row(a ?: b) { on -> Read(on, a?.let(::say), say(b)) } }
         }
-        FireSettingGroup("How to join", pal)
+        Head("How to join")
         LocalText.joinSteps(g.words, r?.name, SkewerRooms.user(g.a).name).forEachIndexed { i, s -> stops.Row(s) { on -> Read(on, null, say(s), lead = { Number(i + 1) }, size = FireType.BODY.value) } }
         if (beside) stops.Rest("This room", parts, fit)
     }

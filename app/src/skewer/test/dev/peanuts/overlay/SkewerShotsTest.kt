@@ -40,6 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
 class SkewerShotsTest {
     @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
+    @get:org.junit.Rule(order = -1) val fresh = app.hearth.skewer.ui.FreshFrames()
     private val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
 
     private fun shot(name: String, v: View, w: Int, h: Int) {

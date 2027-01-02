@@ -106,7 +106,7 @@ final class Haptics {
         if (now - lastAt[i] < GAP_MS[i]) return;
         lastAt[i] = now;
         if (!lightWord) lastStrongAt = now;
-        if (sound) Sounds.play(v.getContext(), Sounds.of(w));
+        if (sound && (!app.hearth.skewer.MenuSounds.here() || app.hearth.skewer.MenuSounds.pressing())) Sounds.play(v.getContext(), Sounds.of(w));
         if (off || systemOff || (lightWord && light)) return;
         // never FLAG_IGNORE_GLOBAL_SETTING: the user's system setting wins
         if (v.isHapticFeedbackEnabled() && v.performHapticFeedback(viewConstant)) return;

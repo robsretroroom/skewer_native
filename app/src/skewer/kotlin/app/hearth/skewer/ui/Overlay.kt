@@ -1,5 +1,7 @@
 package app.hearth.skewer.ui
 
+import app.hearth.skewer.MenuSounds
+import app.hearth.skewer.firelight.FireSound
 import app.hearth.skewer.firelight.FireType
 import android.app.Activity
 import android.content.Context
@@ -70,16 +72,18 @@ object SkewerPaused {
 
     @JvmStatic fun make(a: Activity, name: String, go: Runnable, quick: Runnable): View {
         this.go = go; this.quick = quick; menu = false; pressed = false
-        return skewerView(a) { PausedScreen(name, menu, { go.run() }, { quick.run() }) }.also { view = it }
+        return skewerView(a) { PausedScreen(name, menu, { MenuSounds.now(FireSound.Select); go.run() }, { MenuSounds.now(FireSound.Select); quick.run() }) }.also { view = it }
     }
+
+    private fun to(other: Boolean) { MenuSounds.now(if (menu == other) FireSound.Edge else FireSound.Move); menu = other }
 
     /** GameActivity.dispatchKeyEvent while the game is paused; [confirm]: this controller's A. */
     @JvmStatic fun key(e: KeyEvent, confirm: Int): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0
         when (e.keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (down) menu = false
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) menu = true
-            confirm, KeyEvent.KEYCODE_DPAD_CENTER -> if (down) pressed = true else if (e.action == KeyEvent.ACTION_UP && pressed) { pressed = false;  if (menu) quick?.run() else go?.run() }
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (down) to(false)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) to(true)
+            confirm, KeyEvent.KEYCODE_DPAD_CENTER -> if (down) pressed = true else if (e.action == KeyEvent.ACTION_UP && pressed) { pressed = false; MenuSounds.now(FireSound.Select); if (menu) quick?.run() else go?.run() }
             else -> return false
         }
         return true

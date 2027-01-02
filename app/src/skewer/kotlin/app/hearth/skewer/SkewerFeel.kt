@@ -43,7 +43,7 @@ object SkewerFeel {
     @JvmStatic fun read(c: Context) {
         val was = ROWS.map { on(c, it[0]) }
         (c.applicationContext ?: c).getSharedPreferences(if (game()) "skewer" else "skewer_game", Context.MODE_MULTI_PROCESS)
-        if (ROWS.map { on(c, it[0]) } != was) SkewerLook.changed(c)
+        if (ROWS.map { on(c, it[0]) } != was) SkewerLook.changed(c) else SkewerLook.loudness(c)
     }
 
     private const val AT = "_at"

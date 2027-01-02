@@ -63,12 +63,12 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           cd app
-          only="$(printf %s "$MESSAGE" | grep -oE "\[only [A-Za-z*]+\]" | head -1 | sed -E "s/\[only (.*)\]/\1/" || true)"   # a commit may ask for one group of tests
+          only="$(printf %s "$MESSAGE" | grep -oE "\[only [A-Za-z* ]+\]" | head -1 | sed -E "s/\[only (.*)\]/\1/" || true)"   # a commit may ask for some groups of tests, a space between them
           if [ -n "$only" ] && [ "${{ matrix.group }}" != pictures ]; then echo "Only $only: it runs in the first job"; exit 0; fi
           sh ./gradlew --no-daemon --build-cache --stacktrace -Dorg.gradle.jvmargs=-Xmx5g \
             -PnxApp=peanuts -PnxPackage=app.hearth.skewer -PnxLabel=Skewer -PnxPackEngine=fake \
             -PnxVersion="$(cat src/skewer/VERSION)" -PnxUpdateRepo=robsretroroom/skewer_native -PnxSiteLink=false \
-            $([ -n "$only" ] || echo "-PskewerTests=${{ matrix.group }}") testReleaseUnitTest ${only:+--tests "$only"} -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
+            $([ -n "$only" ] || echo "-PskewerTests=${{ matrix.group }}") testReleaseUnitTest $(set -f; for t in $only; do printf -- "--tests %s " "$t"; done) -x nxRustAndroid -x nxGenericProfiles -x nxExtFont -x nxModKitsAssets
       - name: Pictures
         if: always()
         run: grep -rhoE "SHOT [a-z0-9-]+ [0-9]+ [A-Za-z0-9+/=]+|STATE [^<]*" app/build/test-results/testReleaseUnitTest/ || true

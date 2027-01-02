@@ -119,6 +119,8 @@ final class SidePanel extends FrameLayout {
     private int[] padButtons(KeyEvent e) { return padKeysOf != null ? padKeysOf.apply(e.getDeviceId()) : new int[] {confirm, back}; }
 
     boolean isOpen() { return open; }
+    /** Skewer: a tap has one sound */
+    @Override public boolean dispatchTouchEvent(MotionEvent e) { if (open) app.hearth.skewer.MenuSounds.touch(this, e); return super.dispatchTouchEvent(e); }
     @Override public boolean isInTouchMode() { return super.isInTouchMode() && !InGamePanel.keyDriven(this); }   // the bottom screen's menu driven by keys: Android keeps that display in touch mode (InGamePanel.keyDriven)
     Rows rows() { return rows; }   // the bottom screen's menu builds the same rows (InGamePanel)
     void toggle() { if (open) close(); else open(); }
@@ -163,7 +165,7 @@ final class SidePanel extends FrameLayout {
         if (!press) return true;
         int[] cb = padButtons(e);
         int confirm = cb[0], back = cb[1];   // this controller's own
-        if (ModsPanel.padKey(k, findFocus(), confirm)) return true;   // Y (details) and X (All off) on the Mods tab
+        if (ModsPanel.padKey(k, findFocus(), confirm)) { dev.peanuts.ui.MenuFeel.select(this); return true; }   // Y (details) and X (All off) on the Mods tab
         boolean lost = findFocus() == null || isInTouchMode();
         dev.peanuts.ingame.Row free = unlocked();   // Skewer: an unlocked row takes A and B, the tabs wait
         if (free != null) { if (k == back) { dev.peanuts.ui.MenuFeel.back(free); free.cancel(); return true; } if (k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1) return true; }
@@ -182,7 +184,7 @@ final class SidePanel extends FrameLayout {
         if (d != stickHeld) {
             if (stickHeld != PadPanel.NONE) release(stickHeld);
             stickHeld = d;
-            if (d != PadPanel.NONE) press(d);
+            if (d != PadPanel.NONE) { app.hearth.skewer.MenuSounds.step(findFocus(), way(d), false); press(d); }
         }
         return true;
     }
@@ -195,9 +197,11 @@ final class SidePanel extends FrameLayout {
         removeCallbacks(repeat);
         postDelayed(repeat, PadPanel.repeatDelay(0));
     }
+    private static int way(int dir) { return dir == PadPanel.UP ? View.FOCUS_UP : dir == PadPanel.DOWN ? View.FOCUS_DOWN : dir == PadPanel.LEFT ? View.FOCUS_LEFT : View.FOCUS_RIGHT; }
     private void release(int dir) { if (dir == heldDir) { heldDir = PadPanel.NONE; removeCallbacks(repeat); } }
     private void repeatTick() {
         if (!open || heldDir == PadPanel.NONE) return;
+        app.hearth.skewer.MenuSounds.step(findFocus(), way(heldDir), true);
         move(heldDir);
         postDelayed(repeat, PadPanel.repeatDelay(++repeats));
     }

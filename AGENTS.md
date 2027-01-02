@@ -139,7 +139,7 @@ branches: here work goes to `skewer-trial`, and `main` waits. Never a pull reque
 **Tests** run on GitHub (`skewer-trial.yml`), on every push to `skewer-trial`. A new push cancels a running run.
 - **Android's SDK:** Paul accepts Google's licence for it. Every chat for this app may download it into its own workspace, outside the repo, without asking
   again. If Google's servers can't be reached from there, don't look for a way around it: GitHub builds and tests, as before.
-- The commit's message decides: nothing: code, pictures and walks, 10 minutes; `[only *Name*]`: one group of tests; `[apk]`: also the app and a walk on
+- The commit's message decides: nothing: code, pictures and walks, 10 minutes; `[only *Name* *Other*]`: only these groups of tests; `[apk]`: also the app and a walk on
   the emulator, 25 minutes; `[pre-release]`: also publishes it.
 - `bash app/src/skewer/ci/wait.sh <log>` waits for the run, shows what failed and which pictures changed, and puts the pictures into `<log>.pics`.
   Look at every changed one (`pictures.py sheet`). Then `python3 -I app/src/skewer/ci/pictures.py update <folder> app/src/skewer/pictures`, without `emu-*` and `dev-*`.
