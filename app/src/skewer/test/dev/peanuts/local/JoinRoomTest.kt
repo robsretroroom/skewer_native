@@ -43,7 +43,7 @@ open class JoinRoomTest : Shots() {
     protected open val form = "wide"; protected open val w = 1245; protected open val h = 700; protected open val beside = true
     private val ours = "01FF000000010000"; private val other = "01FF000000020000"
     private val long = "Jonathan from upstairs and his sister"
-    private val to = RoomCode.address("192.168.1.20:47600")!!
+    private val to = RoomCode.decode(RoomCode.encode(0xC0A80114.toInt(), RoomCode.PORT))!!
     private val game get() = SkewerRooms.Game(activity, ours, "Lanternfall", File("/x"), File("/x"), {}, {})
     private val here = RoomCompat.Local(ours, "00112233aabbccdd", "1.2.1", RoomTxt.NO_MODS, 0, true)
     private fun txt(title: String, name: String, count: Int, max: Int, display: String): RoomTxt = RoomTxt::class.java.declaredConstructors.first { it.parameterCount == 9 }.apply { isAccessible = true }
