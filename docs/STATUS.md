@@ -8,13 +8,21 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 
 ## List for the next version
 
-rc32 is checked, no fault found (Paul, 2 January, 12:43). It starts when Paul says "start".
+It is **0.3.0-rc33 with kit gamma** (`a0cf8f71c6be965228ed46d54a8151a32290cded`, 46 in the code). It starts when Paul says "start".
+**It stops before its release.** The guide chat reads the fix for the lost setting first. The report has ten lines at most.
 
-- **A setting can get lost while a game runs.** Cause, read in the code: the game's process asks Hearth too (`Themes.start`, `askHearth`) and then writes the whole file "skewer" from what it read at its start, over what the app changed since.
-  - In the game's process Hearth's answer counts for the look, the volume and the rest, but nothing is written into the file "skewer".
-  - Look through every other place where the game's process writes into that file, and show Paul the list.
+- **The round** (Paul, 2 January, 13:53): `rounds/rc33.md` on main of `firelight_kit`, "For every app", "The menu on X", "See-through menus follows Match Hearth", "Share and Open with" and "Skewer"; mockups 29, 36, 37 and 38. Read it again at the start,
+  it may still change. Compare every changed screen in all five shapes, also with large letters, to the end first; what is cut off, overlaps or newly scrolls is shown to Paul once, all together, with a proposal for each.
+- **A setting can get lost while a game runs.** Cause, read in the code: the game's process asks Hearth too (`Themes.start`, `askHearth`, its observer) and then writes the whole file "skewer" from what it read at its start, over what the app changed since.
+  - In the game's process Hearth's answer counts for the look, the volume, see-through and the rest, but nothing is written into the file "skewer".
+  - Seen on 2 January: the readiness check has a process of its own (`:readiness`) and starts the same way (`ThemeStart$Readiness`), so it can do the same. Only the app's own process should write.
+  - Look through every other place where such a process writes into that file, and name them in the report.
   - A test: a setting changes in the app while a game runs, then Hearth changes something, and both are still there afterwards, also after a new start.
-  - **That version stops before its release.** Paul shows the report to the guide chat first.
+- **The menu on X** (`OptionsMenu` in `HomeScreen.kt`, in the library, the search and on a game's page): the page's bar stays, dimmed, with its own button; "X Options" stays lit (`FireMenuScrim`), or nothing where the bar doesn't show it or a finger opened the menu;
+  X closes it again with the sound of going back; its lower edge is on the Start menu's line. No "A Select", "B Back" for it. The game's cover stays lit. This replaces what rc32 did there; round buttons' small menus and windows stay as they are.
+- **"See-through menus" follows Hearth** while Skewer matches it (`seeThrough` from Hearth), over a game too: locked, "On · Set in Hearth" or "Off · Set in Hearth". Skewer's own choice stays saved and in the backup. An older Hearth or none: the own value, not locked.
+- **The window for "Share"** (`FireShareCard`) for logs and reports: `MainActivity`, `ReadinessActivity`, `BuildLogUi`, `StartCover`, `SkewerPort`. Over a game (`InGamePanel`, `PeanutsTab`) Android's popup stays. On the display the app is on.
+  `ReadinessActivity` and `StartCover` run in processes of their own, so "used last" gets a file of its own, never "skewer", and never goes into the backup.
 - **The two "Allow alarms" windows** (from System, and from Building) each get a picture name of their own, so both are compared. Today they share `pop-allow-alarms`.
 
 ## Open faults
