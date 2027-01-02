@@ -99,7 +99,7 @@ public final class Rail {
         tabs.setClipChildren(false);
         if (game != null) {
             gameItem = item("game", "Game");
-            gameItem.setOnClickListener(v -> game());
+            gameItem.setOnClickListener(v -> { if (!onGame) dev.peanuts.ui.MenuFeel.tab(v); game(); });   // Skewer: a tab changes with its sound, also to and from Game
             column.addView(gameItem, place());
 
         } else gameItem = null;
@@ -499,6 +499,7 @@ public final class Rail {
         int n = names.length;
         if (n > 0 && SESSION.equals(names[n - 1])) n--;   // Skewer: This session is no tab of its own
         if (n == 0) return;
+        dev.peanuts.ui.MenuFeel.tab(tabs);
         if (onSession()) { game(); return; }
         if (gameRows == null) { if (show != null) show.accept(Math.floorMod(selected + dir, n)); return; }
         int at = onGame ? -1 : selected, to = at + dir;   // -1 is Game
@@ -526,7 +527,7 @@ public final class Rail {
             for (int i = 0; i < names.length; i++) {
                 int k = i;
                 View item = item(iconOf(names[i]), titleOf(names[i]) + " tab, " + (i + 1) + " of " + names.length);
-                item.setOnClickListener(v -> { if (this.show != null && (k != selected || onGame)) pick(k); });
+                item.setOnClickListener(v -> { if (this.show != null && (k != selected || onGame)) { dev.peanuts.ui.MenuFeel.tab(v); pick(k); } });
                 items.add(item);
                 if (SESSION.equals(names[i])) { item.setVisibility(View.GONE); tabs.addView(item, place()); }
                 else if (false) {

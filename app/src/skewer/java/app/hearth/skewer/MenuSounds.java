@@ -92,7 +92,7 @@ public final class MenuSounds {
         if (k == NONE) return;
         FireSound s = null;
         boolean tab = (got & S_TAB) != 0, select = (got & S_SELECT) != 0, back = (got & S_BACK) != 0;
-        if (tab) s = FireSound.Tab;
+        if (tab && k != BACK) s = FireSound.Tab;
         else if (k == GO) s = back && !select ? FireSound.Back : FireSound.Select;
         else if (k == BACK) s = select && !back ? FireSound.Select : FireSound.Back;   // the button that was asked for, in "Button mapping"
         else if (k == SIDE) s = select ? FireSound.Select : FireSound.Edge;
