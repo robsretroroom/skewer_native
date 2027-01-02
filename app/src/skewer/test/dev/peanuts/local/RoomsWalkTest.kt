@@ -44,4 +44,19 @@ class RoomsWalkTest : WalkBase() {
         at("Start game", "start"); key(KeyEvent.KEYCODE_DPAD_LEFT); val seen = HashSet<String?>(); repeat(8) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_UP) }; repeat(10) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_DOWN) }
         assertTrue("every row: $seen", seen.containsAll(listOf(LocalText.ROOM_CODE, LocalText.YOUR_NAME, LocalText.PLAYERS, LocalText.SAME_NEEDED))); key(KeyEvent.KEYCODE_BUTTON_B); assertTrue(Popups.top(a) == null)
     }
+
+    /** A square screen has the code below the rooms: with Y the whole field comes into sight, above the hints. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun square() {
+        ready()
+        val a = Robolectric.buildActivity(name("dev.peanuts.app.MainActivity")!!).setup().get(); Walk.idle(900)
+        val l = Layers.of(a)!!; Walk.view = l.view
+        val id = "01FF000000010000"; val j = SkewerRooms.Join(SkewerRooms.Game(a, id, "Lanternfall", File("/x"), File("/x"), {}, {}))
+        fun txt(name: String) = RoomTxt::class.java.declaredConstructors.first { it.parameterCount == 9 }.apply { isAccessible = true }.newInstance(RoomTxt.VERSION, id, "00112233aabbccdd", RoomTxt.NO_MODS, name, 1, 4, 47600, "1.2.1") as RoomTxt
+        j.here = RoomCompat.Local(id, "00112233aabbccdd", "1.2.1", RoomTxt.NO_MODS, 0, true); j.names = mapOf(id to "Lanternfall"); j.built = setOf(id); j.looked = true
+        j.found = listOf("Mara", "Ida", "Ole", "Pia").mapIndexed { i, n -> RoomBrowser.Found(n, "192.0.2.1$i", txt(n), 0, 0) }
+        var p: Popup? = null; p = Popup(a, { PopupFacts(LocalText.JOIN, emptyList(), emptyList(), -1) }) { j.close() }; p.page = { x, k -> JoinPage(j, x, k) }; j.p = p; Popups.open(p); Walk.idle(1200)
+        l.key(KeyEvent(0, KeyEvent.KEYCODE_BUTTON_Y)); l.key(KeyEvent(1, KeyEvent.KEYCODE_BUTTON_Y)); Walk.idle(1500)
+        assertEquals("field", p.at); val c = app.hearth.skewer.ui.Focused.place!!; val b = app.hearth.skewer.ui.Focused.bounds!!
+        println("STATE square field $b of ${l.view.height}, ${c.size}"); assertTrue("the whole field is in sight: $b, ${c.size}", b.height >= c.size.height - 1 && b.top > 0 && b.bottom < l.view.height * 0.85f)
+    }
 }
