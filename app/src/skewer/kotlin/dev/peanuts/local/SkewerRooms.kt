@@ -15,7 +15,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -53,6 +52,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -328,10 +328,11 @@ object SkewerRooms {
 /** A part of the panel beside the list. What doesn't fit there any more stands at the end of the list; what [stays] always fits before anything else. */
 internal class Part(val stays: Boolean, val title: String?, val text: String, /** How it is drawn in the panel, null for the words as they are. */ val draw: (@Composable () -> Unit)? = null, /** What a press on it opens. */ val open: (() -> Unit)? = null)
 
-/** The parts below each other as long as the next one fits into [room] as well; [left] hears how many of them stand there. */
+/** The parts below each other as long as the next one fits into the room there is ([high]) as well; [left] hears how many of them stand there. */
 @Composable
-private fun Fitting(parts: List<Part>, room: Int, fits: (Int) -> Unit, one: @Composable (Part) -> Unit) {
+private fun Fitting(parts: List<Part>, high: () -> Int, fits: (Int) -> Unit, one: @Composable (Part) -> Unit) {
     Layout(content = { parts.forEach { Box { one(it) } } }) { all, c ->
+        val room = high()
         val gap = 10.dp.roundToPx()
         val p = all.map { it.measure(Constraints(maxWidth = c.maxWidth)) }
         var high = p.indices.filter { parts[it].stays }.sumOf { p[it].height + gap } - gap
@@ -414,12 +415,13 @@ private fun RoomPanel(head: String, parts: List<Part>, fits: (Int) -> Unit, foot
     val state = rememberScrollState()
     val w = LocalConfiguration.current.screenWidthDp
     Column(Modifier.width(if (w < 700) 226.dp else if (w < 900) 250.dp else 280.dp).fillMaxHeight().fireGlass(pal, RoundedCornerShape(FireSpec.TILE_RADIUS)).padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val room = constraints.maxHeight
+        // no BoxWithConstraints: what stands in it is made only as it is laid out, too late for a focus that is asked for at once
+        var room by remember { mutableStateOf(0) }
+        Box(Modifier.weight(1f).fillMaxWidth().layout { m, c -> room = c.maxHeight; val b = m.measure(c); layout(b.width, b.height) { b.place(0, 0) } }) {
             Column(Modifier.fireListFade(state).verticalScroll(state).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(head.uppercase(), style = fireCaps(pal.sub))
                 val taken = with(LocalDensity.current) { (FireType.CAPS.value.sp.toPx() * 1.5f + 8.dp.toPx()).toInt() }
-                Fitting(parts, room - taken, fits) { x -> x.draw?.invoke() ?: PartText(x) }
+                Fitting(parts, { room - taken }, fits) { x -> x.draw?.invoke() ?: PartText(x) }
             }
         }
         foot?.let { Box(Modifier.padding(horizontal = 20.dp)) { it() } }

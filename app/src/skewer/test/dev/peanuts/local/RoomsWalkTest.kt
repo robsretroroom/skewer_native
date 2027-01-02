@@ -28,7 +28,7 @@ class RoomsWalkTest : WalkBase() {
         j.found = listOf(RoomBrowser.Found("a", "192.0.2.10", txt("Mara"), 0, 0), RoomBrowser.Found("b", "192.0.2.11", txt("Ida"), 0, 0))
         j.p = page(LocalText.JOIN, { j.close() }) { p, k -> JoinPage(j, p, k) }; Popups.open(j.p); Walk.idle(1200)
         fun at(what: String, want: String) = assertEquals("$what; ${Room.texts(l.view)}", want, Popups.top(a)?.at)
-        at("the first room", "192.0.2.10:47600"); key(KeyEvent.KEYCODE_DPAD_DOWN); at("the next one", "192.0.2.11:47600"); assertTrue("Ida's room" in Room.texts(l.view))
+        at("the first room", "192.0.2.10:47600"); key(KeyEvent.KEYCODE_BUTTON_Y); at("the code, before anything else", "field"); key(KeyEvent.KEYCODE_BUTTON_Y); at("the first room again", "192.0.2.10:47600"); key(KeyEvent.KEYCODE_DPAD_DOWN); at("the next one", "192.0.2.11:47600"); assertTrue("Ida's room" in Room.texts(l.view))
         key(KeyEvent.KEYCODE_DPAD_RIGHT); at("the button beside the list", "start"); key(KeyEvent.KEYCODE_DPAD_LEFT); assertTrue("back in the list: ${j.p.at}", ':' in j.p.at!!)
         key(KeyEvent.KEYCODE_BUTTON_Y); at("the code", "field"); key(KeyEvent.KEYCODE_DPAD_DOWN); at("its button", "join"); key(KeyEvent.KEYCODE_BUTTON_Y); assertTrue("the rooms again: ${j.p.at}", ':' in j.p.at!!)
         // the field: A opens it for Android's keyboard, B leaves it, and the page stays
