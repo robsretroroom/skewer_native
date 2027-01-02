@@ -2,18 +2,15 @@
 
 2 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc32**, a pre-release, tag `v0.3.0-rc32`, version code 299932, kit beta (`d27003c`, 45 in the code). Before it: rc31, kit alpha (`283e6b6`). Based on Peanuts Native 0.2.3.
+**Newest test version: 0.3.0-rc33**, a pre-release, tag `v0.3.0-rc33`, version code 299933, kit gamma (`a0cf8f7`, 46 in the code). Before it: rc32, kit beta (`d27003c`). Based on Peanuts Native 0.2.3.
 All Firelight apps share one number since rc31, so rc17 to rc30 never existed. The rounds stand in `rounds/` of `firelight_kit`.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
 
-**0.3.0-rc33 with kit gamma** (`a0cf8f71c6be965228ed46d54a8151a32290cded`, 46 in the code) is built and tested, version code 299933. **It is not released:** the guide chat reads the fix for the lost setting first
-(`SkewerPrefs.kt`, `SkewerLook.prefs`, `ProcessesTest`), then Paul says "release". Everything of its round (`rounds/rc33.md`) is in it.
+Nothing of Paul's yet.
 
-- **Open, asked on 2 January:** the menu on X stays below the header (mockup 37), so a long one shows one row fewer than in rc32, and one scrolls that didn't: on a game's page, a phone sideways, large letters. Proposal: one too high for that may reach over
-  the header, as the kit's note at `firePopupPlace` allows.
-- **For the kit:** in the window for "Share" on 16:9 with three rows of apps nothing shows the third one. Proposal: its tiles end within a row, as the menus do.
+- **With the next kit:** the tiles in the window for "Share" end within a row, as the menus do, so it shows that more follow (on 16:9 nothing shows the third row today). The kit does it, nothing to change here.
 
 ## Open faults
 
@@ -43,7 +40,7 @@ Only what is new in a version comes on this list, in five short lines at most (P
 ## Paul's decisions that stand nowhere else
 
 - **The file "skewer" (rc33, 2 January):** only the app's own process writes it. A running game and the readiness check read it, and keep what they learn to themselves (`SkewerPrefs`). What such a process has to remember gets a file of its own.
-- **The menu on X (rc33):** like the Start menu: the page's bar stays, X closes it, both end 60 above the screen's lower edge. By touch on a phone it ends right above the row of buttons, also on a game's page.
+- **The menu on X (rc33):** like the Start menu: the page's bar stays, X closes it, both end 60 above the screen's lower edge. One too high for the room below the header reaches over it, at most to 12 from the top, or 12 below the strip upright; one that fits stays below it. By touch on a phone it ends right above the row of buttons, also on a game's page.
 - **Share (rc33):** our own window in the app and over a game that stopped, where it is solid; over a running game Android's popup. The app used last stands in a small file of this device, in no backup.
 - **Sounds over a game (rc32, 2 January):** the quick menu and the small windows sound like the rest of Skewer, one press, one sound (`MenuSounds`). The chime and Peanuts' messages stay silent there, and nothing plays while no menu is open.
 - **A list on the rooms' pages that goes on** shows a part of its next line (`Peek` in `SkewerRooms`): lower rows or a little more air between them, never smaller letters (rc32).
