@@ -450,12 +450,12 @@ private fun Stops.Rest(head: String, parts: List<Part>, fit: Int) {
 @Composable
 private fun Stops.Tip(x: Part) = Row(x.text, press = x.open) { on -> TipRow(x.text, on) }
 @Composable
-private fun TipRow(text: String, on: Boolean, side: Dp = 18.dp) {
+private fun TipRow(text: String, on: Boolean) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
     Row(
-        Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(on, pal, shape, anim).padding(horizontal = side, vertical = 9.dp),
+        Modifier.fillMaxWidth().fireFocus(on, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, anim).clip(shape).fireFocusFill(on, pal, shape, anim).padding(horizontal = 18.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(text, Modifier.weight(1f), style = fireText(FireType.SMALL, fireInk(on, pal.onFocusSub, pal.sub, anim)).copy(lineHeight = 18.sp))
@@ -545,7 +545,7 @@ private fun copy(a: Activity, code: String) { a.getSystemService(android.content
 
 // ---- Join a room
 
-private const val FIELD = "field"; private const val JOIN = "join"; private const val TIP = "tip"
+private const val FIELD = "field"; private const val JOIN = "join"
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -570,7 +570,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
     // until a button is pressed the focus belongs to the first room, which can come late; without one to the code, where that is all there is
     LaunchedEffect(Unit) {
         val keys = Focused.keys
-        if (j.at == FIELD || j.at == JOIN || j.at == TIP) field.take()
+        if (j.at == FIELD || j.at == JOIN) field.take()
         else {
             if (rooms.isEmpty() && beside) field.take()
             repeat(600) { if (Focused.keys != keys || view.isInTouchMode) return@LaunchedEffect; if (j.rooms().let { it.first.isNotEmpty() || it.second.isNotEmpty() }) { delay(60); if (Focused.keys == keys) start.take(); return@LaunchedEffect }; delay(100) }
@@ -598,7 +598,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
         when {
             at == FIELD -> FireHint("A", "Type")
             at == JOIN -> FireHint("A", LocalText.JOIN_BUTTON)
-            at == TIP || at == LocalText.HOTSPOT -> FireHint("A", "Open")
+            at == LocalText.HOTSPOT -> FireHint("A", "Open")
             at == START -> if (shown?.joinable() == true) FireHint("A", "Start and join") else null
             room != null -> if (!beside) FireHint("A", "Select") else if (room.joinable()) FireHint("A", "Start and join") else null
             else -> null
@@ -606,13 +606,12 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
         y?.let { FireHint("Y", if (beside && coding) "Room" else LocalText.CODE_SHORT, onClick = it) }, FireHint("B", "Back", onClick = leave),
     )
 
-    val tip = Part(false, null, LocalText.HOTSPOT, { Press(hotspot, onFocus = { to(TIP) }) { on -> TipRow(LocalText.HOTSPOT, on, 10.dp) } }, hotspot)
+    val tip = Part(false, null, LocalText.HOTSPOT, open = hotspot)
     val codeParts = listOfNotNull(
         Part(true, null, "", { CodeField(j, typing, { typing = it }, field, { to(FIELD) }, go) }),
         j.error?.let(::wrong),
-        Part(false, null, say(LocalText.CODE_HINT)),
+        Part(true, null, say(LocalText.CODE_HINT)),
         Part(true, null, "", { Foot(LocalText.JOIN_BUTTON, !j.busy, null, { to(JOIN) }, go) }),
-        tip,
     )
     val roomParts = shown?.let { r -> roomParts(j, r) }.orEmpty()
     val parts = if (coding) codeParts else roomParts
@@ -640,12 +639,13 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
             BasicText(LocalText.NO_ROOMS, style = fireTitle(FireType.CARD_TITLE, pal.text).copy(textAlign = TextAlign.Center))
             BasicText(LocalText.empty(j.gameName(g.id.uppercase(Locale.ROOT)) ?: g.name), style = fireText(FireType.HINT, pal.sub).copy(textAlign = TextAlign.Center, lineHeight = 19.sp))
         } else BasicText(LocalText.LOOKING, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = fireText(FireType.HINT, pal.sub))
-        if (beside) stops.Rest(head, parts, fit)
+        // beside the list the way to the hotspot stands at its end, whatever the panel shows: on the way there the focus passes the rooms, and each of them takes the panel
+        if (beside) { stops.Rest(head, parts, fit); stops.Tip(tip) }
         else if (coding) {
             FireSettingGroup(LocalText.CODE_FIELD, pal)
             val near = remember { BringIntoViewRequester() }
             LaunchedEffect(at == FIELD) { if (at == FIELD) { repeat(3) { androidx.compose.runtime.withFrameNanos { } }; near.bringIntoView() } }   // the field with all that belongs to it
-            Column(Modifier.bringIntoViewRequester(near).padding(horizontal = 18.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { codeParts.filter { it !== tip }.forEach { x -> x.draw?.invoke() ?: PartText(x) } }
+            Column(Modifier.bringIntoViewRequester(near).padding(horizontal = 18.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { codeParts.forEach { x -> x.draw?.invoke() ?: PartText(x) } }
             stops.Tip(tip)
         }
     }
