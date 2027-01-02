@@ -60,6 +60,7 @@ class OptionsMenuTest : Shots() {
         fill(); shot("xmenu-page-$name", w = w, h = h, before = { keys.x!!.invoke() }, look = { v ->
             val open = hints(v); assertEquals("$name, page", 60f, (v.height - HomeState.menuEnds!!) / one, 1f)
             keys.x!!.invoke(); frames(v); assertEquals("the same hints", hints(v), open); assertFalse("closed", "Remove from list\u2026" in Room.texts(v))
+            keys.x!!.invoke(); frames(v); assertTrue("open again", "Remove from list\u2026" in Room.texts(v)); keys.b!!.invoke(); frames(v); assertFalse("B closes only the menu", "Remove from list\u2026" in Room.texts(v)); assertEquals(open, hints(v))
         }) { GameScreen(GameShotsTest.facts("Lanternfall")) { keys = it } }
     }
     @Test fun wide() = all("wide", 1245, 700, false)

@@ -151,7 +151,8 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     fun closeMenu() { menu = false; scope.launch { first.take() } }
     LaunchedEffect(g.id) { if (home != null && g.id !in Model.details) home.actions.details { d -> Model.details[g.id] = d } }
     val size = g.size ?: Model.details[home?.id ?: g.id]?.size
-    SideEffect { setKeys(if (menu) Keys(b = { FireSounds.play(FireSound.Back); closeMenu() }, x = { FireSounds.play(FireSound.Back); closeMenu() }) else Keys(x = options?.let { o -> { FireSounds.play(FireSound.Select); OptionsHint.byKey = true; o() } }, y = favorite, b = back)) }
+    val open = menu   // read here, so the keys are set anew when it opens and closes
+    SideEffect { setKeys(if (open) Keys(b = { FireSounds.play(FireSound.Back); closeMenu() }, x = { FireSounds.play(FireSound.Back); closeMenu() }) else Keys(x = options?.let { o -> { FireSounds.play(FireSound.Select); OptionsHint.byKey = true; o() } }, y = favorite, b = back)) }
     val picture by produceState<Bitmap?>(null, g.id, Model.pictures) { value = withContext(Dispatchers.IO) { banner(c, g.id) } }
     val cover = Model.icons[g.id]
     val glow = remember(picture ?: cover, pal.isDark) { (picture ?: cover)?.let { runCatching { fireGlow(it, pal.isDark) }.getOrNull() } }
