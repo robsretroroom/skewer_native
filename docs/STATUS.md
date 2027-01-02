@@ -8,8 +8,21 @@ From this round on all Firelight apps share one number, so rc17 to rc30 never ex
 
 ## List for the next version
 
-It starts when Paul says "start".
+It is **0.3.0-rc32 with kit beta** (`19a74001638a2c45a4d34cec4704b7b51d2f56a1`, 45 in the code). It starts when Paul says "start".
 
+- **The round** (Paul, 2 January, 06:52): `rounds/rc32.md` on main of `firelight_kit`, "For every app", "See-through menus" and "Skewer". Read it again at the start, it still changes. The points below come on top.
+  The switch "See-through menus" gets into the backup by itself (the store "skewer"), so **stop before the release and report**.
+- **"See-through menus", Skewer's windows by the round's table** (looked through on 2 January; Paul's answer to the unclear ones is open). Peanuts' lists count as "only a list": Skewer leaves out their Cancel or Close.
+  - *Glass:* the Start menu, the menu on X, the small menu beside a round button, "View", and every list to choose one thing from, without buttons: "Sort by", what a row can do (X), the choices of the settings and of a game's page,
+    Player 1, a waiting build, "Who's playing?", a Mii's menu, the countries, where to import a pack, a driver or a mod from. The quick menu's ground over a game.
+  - *Solid:* questions, windows with buttons, several to choose (DLC), sliders, typing, "Press the button you use to confirm", updates, changelog, licences, messages, tours, the setup, every small window over a game, and all about backups and
+    saves, also as a list: "Restore a backup", "Which Hearth folder?", "Make a Hearth folder?", "Backups of ...", "Restore / Import / Copy ... save", "Import which?", "Games with their own layout" (it resets one), the panel with the earlier saves,
+    and what a row can do on the pages of saves and backups.
+  - *Fits no line, solid until Paul says otherwise:* a text with rows to answer it ("Where should your saves go?", "Firmware", "Add a folder"), windows that show running work ("Bringing saves over", "Reading the releases"),
+    and "<user>'s saves", which only opens a game.
+  - The quick menu on the second screen has no game behind it: solid.
+- **Seen in the code on 2 January:** B counts on the way down only (`Layer.pressed`), so a B let go here does nothing already; `Closing.back` has to wait for the release, also on the setup's first step. The hints of a window and of the menu on X stand on
+  a band today (`WindowPlace`, `OptionsMenu`): `band = false` there. `GameCapture.look` and `GameActivity.look` are there for the quick menu's still.
 - **"Join a room" and "Host a room", opened from a game's page** (Paul, 1 January, 22:38; `LocalPage`, `PlayTogether`, `RoomsView`). **First a picture of both pages** in 16:9, 4:3, square and on a phone, upright and sideways; only then build.
   1. The same frame as Skewer's other pages, as the guide has it: the header with the time and the battery, the hints at the bottom, room below the header, a list that fades out at its end, no grey scroll bar over the rows.
   2. The focus is always visible, and everything can be reached with the controller and by touch.
