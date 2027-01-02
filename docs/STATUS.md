@@ -9,7 +9,8 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 
 ## List for the next version
 
-Nothing yet.
+Nothing yet. Open with Paul (2 January), for rc32: two pages scroll now that didn't before, both on a phone held upright: "Look and sound" by one row ("See-through menus" is new), and the settings' cards with large
+letters (the kit's cards are higher, so that no line is cut). Proposed: leave both.
 
 ## Open faults
 
