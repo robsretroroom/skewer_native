@@ -60,7 +60,7 @@ key BUTTON_START DPAD_DOWN BUTTON_A; sleep 1; shot emu-view; key DPAD_DOWN DPAD_
 key BUTTON_Y BUTTON_X; shot emu-builds-keys
 key BUTTON_B; shot emu-end; sleep 2; here builds
 # the touch buttons by the controller: Settings, Controls, Touch controls, its editor
-fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-controls; key BUTTON_A; sleep 2; shot emu-touch-page
+fresh; key BUTTON_START BUTTON_A BUTTON_A BUTTON_L1 BUTTON_L1 DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot emu-controls; key BUTTON_A; sleep 2; shot emu-touch-page
 key DPAD_DOWN BUTTON_A; sleep 3; shot emu-touch-open
 key DPAD_RIGHT DPAD_RIGHT BUTTON_R1 BUTTON_R2 BUTTON_R2 DPAD_UP; shot emu-touch
 key BUTTON_Y DPAD_RIGHT DPAD_RIGHT; shot emu-touch-tools; key BUTTON_B BUTTON_START; sleep 1; shot emu-touch-done

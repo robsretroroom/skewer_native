@@ -58,5 +58,6 @@ class RoomsWalkTest : WalkBase() {
         l.key(KeyEvent(0, KeyEvent.KEYCODE_BUTTON_Y)); l.key(KeyEvent(1, KeyEvent.KEYCODE_BUTTON_Y)); Walk.idle(1500)
         assertEquals("field", p.at); val c = app.hearth.skewer.ui.Focused.place!!; val b = app.hearth.skewer.ui.Focused.bounds!!
         println("STATE square field $b of ${l.view.height}, ${c.size}"); assertTrue("the whole field is in sight: $b, ${c.size}", b.height >= c.size.height - 1 && b.top > 0 && b.bottom < l.view.height * 0.85f)
+        l.key(KeyEvent(0, KeyEvent.KEYCODE_BUTTON_B)); l.key(KeyEvent(1, KeyEvent.KEYCODE_BUTTON_B)); Walk.idle(600); assertTrue("and out", Popups.top(a) == null)
     }
 }
