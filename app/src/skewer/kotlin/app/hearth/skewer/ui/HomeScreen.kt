@@ -158,6 +158,8 @@ internal object HomeState {
     val bounds = HashMap<String, Rect>()
     /** The lower edge of the menu on X while it is open, for the tests. */
     var menuEnds: Float? = null
+    var menuTop = 0f
+    var menuStrip = 0f
     /** Opens a tab with the focus on its first game: what L1, R1, a tap on the tab and the button of an empty tab do. The library sets it. */
     var go: (String) -> Unit = { tab = it }
 }
@@ -535,7 +537,9 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
     val hint = OptionsHint.at?.takeIf { lit }
     FireMenuScrim(pal, hint, hint?.let { Rect(it.left, it.top, it.left + key, it.bottom) }, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() }.focusProperties { canFocus = false })
     if (r != null && at == g.id && view == 0) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
-    val top = (if (upright()) stripHigh() else with(d) { WindowInsets.statusBars.getTop(d).toDp() }) + FireSpec.HEADER
+    // one that fits below the header stands below it, as its lower edge is fixed; one too high for that reaches over the header, at most to here
+    val top = (if (upright()) stripHigh() else with(d) { WindowInsets.statusBars.getTop(d).toDp() }) + FireSpec.EDGE
+    HomeState.menuStrip = (top - FireSpec.EDGE).value
     val under = WindowInsets.navigationBars.getBottom(d)
     Layout({
         FirePopupMenu(pal, animate = anim) {
@@ -555,7 +559,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
         val room = Rect(edge, top.toPx(), c.maxWidth - edge, c.maxHeight - under - line.toPx())
         val menu = all.single().measure(androidx.compose.ui.unit.Constraints(maxWidth = room.width.toInt(), maxHeight = room.height.toInt().coerceAtLeast(0)))
         val place = app.hearth.skewer.firelight.firePopupPlace(r, androidx.compose.ui.geometry.Size(menu.width.toFloat(), menu.height.toFloat()), room, 20.dp.toPx())
-        HomeState.menuEnds = place.y + menu.height
+        HomeState.menuEnds = place.y + menu.height; HomeState.menuTop = place.y
         layout(c.maxWidth, c.maxHeight) { menu.place(place.x.toInt(), place.y.toInt()) }
     }
 }

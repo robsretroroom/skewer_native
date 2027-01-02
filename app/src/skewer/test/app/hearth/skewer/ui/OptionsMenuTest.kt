@@ -43,6 +43,7 @@ class OptionsMenuTest : Shots() {
                 val open = hints(v); val ends = HomeState.menuEnds; assertNotNull(ends)
                 assertEquals("$name: its lower edge", 60f, (v.height - ends!!) / one, 1f); assertFalse("no hints of its own", "A, Select" in open && "B, Back" in open)
                 assertTrue("X Options is lit where the bar shows it", OptionsHint.at != null == open.any { it == "X, Options" })
+                upper("$name, $id", short || h > w)
                 assertTrue("the focus is in the menu", Focused.bounds!!.bottom <= ends)
                 keys.x!!.invoke(); frames(v); assertNull("X closes it", HomeState.options); assertEquals("the same hints", hints(v), open)
                 keys.x!!.invoke(); frames(v); assertNotNull("X opens it", HomeState.options); assertEquals(open, hints(v)); assertEquals("in the same place", ends, HomeState.menuEnds!!, 0.5f)
@@ -59,10 +60,18 @@ class OptionsMenuTest : Shots() {
         HomeState.search = false; HomeState.words = ""
         // a game's page
         fill(); shot("xmenu-page-$name", w = w, h = h, before = { keys.x!!.invoke() }, look = { v ->
-            val open = hints(v); assertEquals("$name, page", 60f, (v.height - HomeState.menuEnds!!) / one, 1f)
+            val open = hints(v); assertEquals("$name, page", 60f, (v.height - HomeState.menuEnds!!) / one, 1f); upper("$name, page", form == "up")
+            val last = Room.box(v, "Remove from list\u2026")!!; assertTrue("$name: every row is whole, none needs a scroll: $last", last.bottom < HomeState.menuEnds!! - 14 * one)
             keys.x!!.invoke(); frames(v); assertEquals("the same hints", hints(v), open); assertFalse("closed", "Remove from list\u2026" in Room.texts(v))
             keys.x!!.invoke(); frames(v); assertTrue("open again", "Remove from list\u2026" in Room.texts(v)); keys.b!!.invoke(); frames(v); assertFalse("B closes only the menu", "Remove from list\u2026" in Room.texts(v)); assertEquals(open, hints(v))
         }) { GameScreen(GameShotsTest.facts("Lanternfall")) { keys = it } }
+    }
+    /** Its upper edge: below the header for one that fits there ([short]), else over it, at most to 12 from the top, or 12 below the strip on a phone held upright. */
+    private fun upper(what: String, short: Boolean) {
+        val top = HomeState.menuTop / one; val strip = if (h > w) HomeState.menuStrip else 0f
+        println("STATE MENU $what top $top ends ${HomeState.menuEnds!! / one} strip $strip")
+        assertTrue("$what: $top from the top", top >= strip + 12f - 0.5f)
+        if (short) assertTrue("$what fits below the header: $top", top >= strip + 56f)
     }
     @Test fun wide() = all("wide", 1245, 700, false)
     @Test fun wideLarge() = all("wide", 1245, 700, true)
