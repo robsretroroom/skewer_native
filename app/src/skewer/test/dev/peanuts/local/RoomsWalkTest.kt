@@ -41,6 +41,7 @@ class RoomsWalkTest : WalkBase() {
         key(KeyEvent.KEYCODE_BUTTON_B); Walk.idle(600); assertTrue("back to the rooms", Popups.top(a) === j.p); assertTrue("the focus is there: ${j.p.at}", l.view.hasFocus())
         key(KeyEvent.KEYCODE_BUTTON_B); assertTrue("and out", Popups.top(a) == null)
         val h = SkewerRooms.Host(game, RoomCode.decode(RoomCode.encode(0xC0A80114.toInt(), RoomCode.PORT))!!); h.p = page(LocalText.HOST, { h.close() }) { p, k -> HostPage(h, p, k) }; Popups.open(h.p); Walk.idle(1200)
+        l.view.viewTreeObserver.addOnGlobalFocusChangeListener { o, n -> println("STATE lost $o to $n\n" + Throwable().stackTrace.take(45).joinToString("\n") { "STATE   $it" }) }
         at("Start game", "start"); key(KeyEvent.KEYCODE_DPAD_LEFT); val seen = HashSet<String?>(); repeat(8) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_UP) }; repeat(10) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_DOWN) }
         assertTrue("every row: $seen", seen.containsAll(listOf(LocalText.ROOM_CODE, LocalText.YOUR_NAME, LocalText.PLAYERS, LocalText.SAME_NEEDED))); key(KeyEvent.KEYCODE_BUTTON_B); assertTrue(Popups.top(a) == null)
     }
