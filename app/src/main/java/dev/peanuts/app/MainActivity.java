@@ -1850,7 +1850,7 @@ public final class MainActivity extends Activity {
         if (digest != null) clip.addItem(new ClipData.Item(LogProvider.uri(digest)));
         send.setClipData(clip);
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(send, "Share " + log.getName()));
+        app.hearth.skewer.ui.SkewerShare.open(this, send, log.getName(), (digest == null ? "Log \u00B7 " : "Log and summary \u00B7 ") + app.hearth.skewer.ui.SkewerShare.size(this, log, digest), "Share " + log.getName(), null);   // Skewer's own window
     }
 
     /** A web page (a rule's doc from ExitWatch's notice) in the phone's browser */

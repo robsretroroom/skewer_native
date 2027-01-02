@@ -61,8 +61,8 @@ internal fun SearchPage(
     val typed = words.isNotEmpty()
     SideEffect {
         setKeys(
-            if (menu) Keys(b = shut, start = shut)
-            else if (on) Keys(b = leave, x = options, l1 = toKeys)
+            if (menu) Keys(b = shut, start = shut, x = shut)
+            else if (on) Keys(b = leave, x = options?.let { o -> { OptionsHint.byKey = true; o() } }, l1 = toKeys)
             else Keys(x = { keys.type("Delete") }, y = { keys.type("Space") }, b = leave, l1 = { if (!phone) keys.type("Shift") }, r1 = toResults, select = { keys.type("Clear") }),
         )
     }
@@ -78,7 +78,6 @@ internal fun SearchPage(
         }
     }
     val hints = when {
-        menu -> emptyList()   // the small menu of a game brings its own
         on || keys.on != null -> fireSearchHints(typed, found, on, open, options != null, tap).filter { !(phone && it.key == "L1") }
         else -> listOfNotNull(if (found) FireHint("R1", "Results", onClick = toResults) else null, if (backOn) FireHint("A", "Select", onClick = leave) else null, FireHint("B", "Back", onClick = leave))
     }

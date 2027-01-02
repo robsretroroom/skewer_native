@@ -20,7 +20,7 @@ object SkewerFeel {
     )
 
     private fun game() = Application.getProcessName().endsWith(":game")
-    private fun file(c: Context, game: Boolean): SharedPreferences = c.applicationContext.let { (it ?: c).getSharedPreferences(if (game) "skewer_game" else "skewer", Context.MODE_PRIVATE) }
+    private fun file(c: Context, game: Boolean): SharedPreferences = if (!game) SkewerLook.prefs(c) else (c.applicationContext ?: c).getSharedPreferences("skewer_game", Context.MODE_PRIVATE)
 
     @JvmStatic fun on(c: Context, key: String): Boolean = newer(file(c, false), file(c, true), key) { before(c, key) }
 

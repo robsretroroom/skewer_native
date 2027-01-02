@@ -33,6 +33,8 @@ class Walk(private val page: String, private val pictures: MutableSet<String>, p
         fun keys() { Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal").getDeclaredMethod("setInTouchMode", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.invoke(null, false) }
     }
 
+    /** Two windows with nearly the same name each have a picture of their own: what Android is asked for, and what the night's builds need. */
+    private fun named(title: String) = "pop-" + if (title == "Allow alarms?") "allow-alarms-access" else slug(title)
     private fun Layer.send(code: Int) { key(KeyEvent(KeyEvent.ACTION_DOWN, code)); idle(20); key(KeyEvent(KeyEvent.ACTION_UP, code)); idle(80) }
     /** Pages with the names of real games, or with what a server says today: walked through like the others, but no picture of them is kept. */
     private val unseen = Regex("(page|end)-(gamecatalogpage|kitspage-companions|readinessactivity).*|end-(driveractivity|settings-about)|pop-mod-kits|pop-make-a-hearth-folder|pop-what-changed|page-driveractivity-.*")
@@ -53,7 +55,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>, p
         Popups.top(a)?.let { p ->   // a page that is only a question
             println("STATE POPUP $page | | ${p.title} | wants ${p.first} | has ${p.at} | ${if (p.at == p.first) "ok" else "WRONG"}")
             if (p.at != p.first) wrong += "$page: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
-            wrong += Room.squashed(l.view).map { "$page: $it" }; picture("pop-" + slug(p.title), l); return
+            wrong += Room.squashed(l.view).map { "$page: $it" }; picture(named(p.title), l); return
         }
         RowsState.focused = ""; RowsState.fade = { null }
         dump(page, a)
@@ -84,7 +86,7 @@ class Walk(private val page: String, private val pictures: MutableSet<String>, p
                     val ok = p.first == null || p.at != null && p.at == p.first
                     println("STATE POPUP $page | $title | ${p.title} | wants ${p.first} | has ${p.at} | ${if (ok) "ok" else "WRONG"}")
                     if (!ok) wrong += "$page, $title: the popup ${p.title} wants the focus on ${p.first}, it is on ${p.at}"
-                    picture("pop-" + slug(p.title.ifEmpty { title }), l)
+                    picture(named(p.title.ifEmpty { title }), l)
                     p.read.get().let { f -> say("pop " + p.title, f.items); println("STATE BUTTONS ${p.title} | " + f.buttons.joinToString { it.label }) }
                     wrong += Room.squashed(l.view).map { "$page, $title: $it" }
                     if (!small) repeat(3) { l.send(KeyEvent.KEYCODE_DPAD_UP) }; if (!small) repeat(12) { l.send(KeyEvent.KEYCODE_DPAD_DOWN) }

@@ -23,7 +23,11 @@
     <!-- NxApp: every process opens a .nup picked in place (PickedNup) -->
     <!-- manageSpaceActivity: Android's Clear storage says first what goes (the saves, their backups, the builds), dev.peanuts.ui.ClearDataPage -->
     <!-- dataExtractionRules: the keys, the firmware and other files the player brought never go into a Google backup or a device transfer -->
-    <queries><package android:name="app.hearth.home" /><package android:name="app.hearth.roost" /><package android:name="dev.nxnative.android.peanuts" /></queries>   <!-- Skewer follows Hearth's look while it is installed (app.hearth.skewer.SkewerLook), and brings saves over from Peanuts (BringPage) -->
+    <queries><package android:name="app.hearth.home" /><package android:name="app.hearth.roost" /><package android:name="dev.nxnative.android.peanuts" />
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="text/plain" /></intent>
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="application/zip" /></intent>
+        <intent><action android:name="android.intent.action.SEND_MULTIPLE" /><data android:mimeType="text/plain" /></intent>
+        <intent><action android:name="android.intent.action.SEND_MULTIPLE" /><data android:mimeType="application/zip" /></intent></queries>   <!-- Skewer follows Hearth's look while it is installed (app.hearth.skewer.SkewerLook), and brings saves over from Peanuts (BringPage) -->
 
     <application
         android:name=".NxApp"

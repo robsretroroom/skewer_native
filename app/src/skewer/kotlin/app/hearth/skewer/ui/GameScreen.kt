@@ -146,7 +146,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
     fun closeMenu() { menu = false; scope.launch { first.take() } }
     LaunchedEffect(g.id) { if (home != null && g.id !in Model.details) home.actions.details { d -> Model.details[g.id] = d } }
     val size = g.size ?: Model.details[home?.id ?: g.id]?.size
-    SideEffect { setKeys(if (menu) Keys(b = { FireSounds.play(FireSound.Back); closeMenu() }) else Keys(x = options?.let { o -> { FireSounds.play(FireSound.Select); o() } }, y = favorite, b = back)) }
+    SideEffect { setKeys(if (menu) Keys(b = { FireSounds.play(FireSound.Back); closeMenu() }, x = { FireSounds.play(FireSound.Back); closeMenu() }) else Keys(x = options?.let { o -> { FireSounds.play(FireSound.Select); OptionsHint.byKey = true; o() } }, y = favorite, b = back)) }
     val picture by produceState<Bitmap?>(null, g.id, Model.pictures) { value = withContext(Dispatchers.IO) { banner(c, g.id) } }
     val cover = Model.icons[g.id]
     val glow = remember(picture ?: cover, pal.isDark) { (picture ?: cover)?.let { runCatching { fireGlow(it, pal.isDark) }.getOrNull() } }
@@ -215,8 +215,8 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
             else { FireMark(FireApp.Skewer, pal, 30.dp, label = null); BasicText("Library", style = fireText(FireType.HINT, pal.sub, FontWeight.SemiBold)) }
         },
         onPicture = picture != null,
-        hints = if (menu) emptyList() else listOfNotNull(if (on == "row") FireHint("A", "Open") else if (on == "main" && g.action != null) FireHint("A", g.action, onClick = { run() }) else FireHint("A", "Select"), options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
-        barLeft = { if (!phone && !(menu && hinted())) status() },
+        hints = listOfNotNull(if (on == "row") FireHint("A", "Open") else if (on == "main" && g.action != null) FireHint("A", g.action, onClick = { run() }) else FireHint("A", "Select"), options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
+        barLeft = { if (!phone) status() },
         background = if (phone) ({ SoftArt(cover) }) else if (picture == null && glow == null) null else ({
             FireBanner(nameTop = { nameAt }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
                 picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = FireBannerSpec.ALIGN, filterQuality = FilterQuality.High) }

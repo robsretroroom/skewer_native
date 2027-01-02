@@ -100,7 +100,7 @@ public final class SkewerPort {
         android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_STREAM, uri)
                 .putExtra(android.content.Intent.EXTRA_SUBJECT, "Skewer log " + log.getName()).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(android.content.ClipData.newRawUri(log.getName(), uri));
-        a.startActivity(android.content.Intent.createChooser(send, "Share " + log.getName()));
+        app.hearth.skewer.ui.SkewerShare.open(a, send, log.getName(), "Log \u00B7 " + app.hearth.skewer.ui.SkewerShare.size(a, log), "Share " + log.getName(), null);
     }
     public static void home(Activity a) { if (a instanceof MainActivity) ((MainActivity) a).page(false); }
     /** A game that stopped, from its beginning */

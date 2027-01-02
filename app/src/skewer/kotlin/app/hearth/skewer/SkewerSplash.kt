@@ -107,7 +107,7 @@ object SkewerSplash {
         while (waiting.isNotEmpty()) v.post(waiting.removeFirst())
     }
 
-    private fun prefs(c: Context) = c.getSharedPreferences("skewer", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = SkewerLook.prefs(c)
     private fun seen(c: Context) = prefs(c).getBoolean(FULL_SEEN, false)
 
     private fun play(a: Activity, full: Boolean) {

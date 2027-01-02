@@ -231,8 +231,22 @@ private fun Modifier.outlined(pal: FirePal) = this.drawBehind {
     FireBottomBar(pal, shownHints(hints), side = side, left = if (LocalCovered.current && hinted()) ({}) else left, item = { h ->   // the word takes a finger too, not only its key
         val go by androidx.compose.runtime.rememberUpdatedState(h.onClick)
         val tap = remember { { go?.invoke(); Unit } }   // the same one all along: a tap is not lost when the bar is drawn anew under the finger
-        app.hearth.skewer.firelight.FireHintItem(h, pal, (if (h.onClick != null) Modifier.tapOnly(tap) else Modifier).then(if (h.key == lit) Modifier.outlined(pal) else Modifier))
+        app.hearth.skewer.firelight.FireHintItem(h, pal, (if (h.key == "X" && h.label == "Options") Modifier.optionsHint() else Modifier).then(if (h.onClick != null) Modifier.tapOnly(tap) else Modifier).then(if (h.key == lit) Modifier.outlined(pal) else Modifier))
     })
+/** "X Options" in the page's bar, which stays lit while the menu on X is open. */
+internal object OptionsHint {
+    internal class Spot { var at by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    internal val spots = androidx.compose.runtime.mutableStateListOf<Spot>()
+    /** Where it is now on the page in front, null where the bar doesn't show it. */
+    val at get() = spots.lastOrNull()?.at
+    /** The button X opened the menu, not a finger. */
+    var byKey = false
+}
+@Composable private fun Modifier.optionsHint(): Modifier {
+    val spot = remember { OptionsHint.Spot() }
+    DisposableEffect(spot) { OptionsHint.spots += spot; onDispose { OptionsHint.spots -= spot } }
+    return this.onGloballyPositioned { spot.at = it.boundsInRoot().takeIf { r -> r.width > 0f } }
+}
 /** [hints] while the focus is on something beside the page's own content (the back button, a button of the bar): A does what that one does, the page's other buttons stay. */
 internal fun elsewhere(hints: List<FireHint>, word: String = "Select"): List<FireHint> = listOf(FireHint("A", word)) + hints.filter { it.key != "A" }
 /** How high the row is that a page has in place of the bar, 0 without one: what floats above the bar stands above it. */

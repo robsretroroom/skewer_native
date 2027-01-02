@@ -240,14 +240,14 @@ internal val SETTINGS: Map<String, List<G>> = mapOf(
     ),
     "hearth" to listOf(
         G("Hearth",
-            R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. Theme, accent colour, volume and blur are then set in Hearth."),
+            R("Match Hearth", sub = { it.line }, about = "Skewer looks and sounds like Hearth, and follows when you change something there. Theme, accent colour, volume, blur and see-through menus are then set in Hearth."),
             R("Use Hearth's button layout", sub = t("The same button confirms in both apps"), about = "Which button confirms in Skewer's menus is then set in Hearth. What a game gets stays the layout of each controller."),
             R("Hearth's game folder", sub = t("Use the same games"), value = { it.line.substringAfterLast(" \u00B7 ") }, about = "The folder Hearth keeps your games in. With the same one, each app shows what the other finds. Press it again to turn it off; no file is deleted."),
             R("Frontend folder", "Show built games in Hearth", { if (it.line.startsWith("/")) place(it.line) else "Each built game gets a small file that starts it" }, t(""), "Each game that is ready gets a small file in a folder Hearth can read. Pressed there, it starts the game here."), R("Open Hearth")),
     ),
     "look" to listOf(
         G("Theme", R("Look", "Theme", t(null), { it.line.removePrefix("As in Hearth. ") }), *FireTheme.entries.map { x -> R(x.word, sub = t(x.sub)) }.toTypedArray(),
-            R(GLASS_ROW, sub = { it.line }, about = FireSettingWords.SEE_THROUGH_ABOUT),
+            R(GLASS_ROW, sub = { it.line.substringAfter(BY_HEARTH) }, value = { if (BY_HEARTH in it.line) it.line.substringBefore(BY_HEARTH) + " \u00B7 Set in Hearth" else "" }, about = FireSettingWords.SEE_THROUGH_ABOUT),
             R("Accent", "Accent colour", t(null), { it.line.removePrefix("As in Hearth. ") }, "Tints the glow of the focused item, the embers and the main buttons. The whole look follows it."),
             R(BLUR_ROW, sub = t("Behind Showcase and game pages"), value = { it.line.removePrefix("As in Hearth. ") }, about = "How soft the cover behind Showcase and behind a game's page held upright is. At 0 it is sharp.")),
         G("Small messages", R("Pop-ups", "Show them", t("Over a game and in the app")), R("Place in games", value = plain, sub = t(null)), R("Pop-up time", "How long", t(null), plain), R("Pop-up size", "Size", t(null), plain), R("Pop-ups at once", "At once", t(null), plain), R("Pop-up sound", "A sound with them", t(null))),
@@ -532,9 +532,11 @@ private fun order(groups: List<G>, items: List<PageItem>): List<Line> {
 private val FOLLOWED = setOf("Look", "Accent", "Sound volume")
 /** The softness of the picture behind Showcase and the upright game page. */
 const val BLUR_ROW = "Background blur"
-/** The kit's switch for the blurred glass of the menus: Skewer's own, in every theme right below it. */
+/** The kit's switch for the blurred glass of the menus, in every theme right below it; Hearth's while Skewer matches it. */
 const val GLASS_ROW = FireSettingWords.SEE_THROUGH
-fun glassLine(c: android.content.Context): String = if (app.hearth.skewer.SkewerLook.mode(c) == app.hearth.skewer.firelight.FireMode.Amoled) FireSettingWords.SEE_THROUGH_AMOLED else FireSettingWords.SEE_THROUGH_SUB
+/** Between Hearth's value and the line under the name. */
+private const val BY_HEARTH = ", as in Hearth. "
+fun glassLine(c: android.content.Context): String = (if (app.hearth.skewer.SkewerLook.hearthSees(c)) (if (app.hearth.skewer.SkewerLook.seeThrough(c)) "On" else "Off") + BY_HEARTH else "") + if (app.hearth.skewer.SkewerLook.mode(c) == app.hearth.skewer.firelight.FireMode.Amoled) FireSettingWords.SEE_THROUGH_AMOLED else FireSettingWords.SEE_THROUGH_SUB
 /** Skewer's own row for the saves folder: always there, also while the saves are in its own storage. */
 const val SAVES_ROW = "Saves place"
 /** What a tap on a row says that Hearth sets. */
@@ -552,6 +554,7 @@ internal fun lay(p: RowsFacts, items: List<PageItem>, follows: Boolean, inside: 
         if (p.key == "users") card(l, items)
         else if (follows && p.key == "look" && x.title == "Accent") Line(x, l.title, null, l.value, "Hearth\u2019s accent colour is ${l.value}. $IN_HEARTH", locked = true)   // its heading says "Set in Hearth"
         else if (follows && p.key == "look" && (x.title in FOLLOWED || x.title == BLUR_ROW && x.line.startsWith("As in Hearth. "))) Line(x, l.title, "Set in Hearth", l.value, IN_HEARTH, locked = true)
+        else if (p.key == "look" && x.title == GLASS_ROW && BY_HEARTH in x.line) Line(x, l.title, l.sub, l.value, IN_HEARTH, locked = true)
         else if (p.key == "controls" && x.title in BY_BUTTONS && x.idle) Line(x, l.title, "Set in Hearth", l.value, "Skewer uses Hearth\u2019s button layout, so this is set there. To choose it here, turn that off on the Hearth page.", locked = true)
         else l
     }), verbs = { x -> if (x.title == SAVES_ROW) (if (x.line.startsWith("/")) "Open" else "Choose") else null })

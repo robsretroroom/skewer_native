@@ -418,7 +418,8 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "nxnative log " + log.getName());
         send.setClipData(ClipData.newRawUri(log.getName(), uri));
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try { a.startActivity(Intent.createChooser(send, "Share " + log.getName())); }
+        try { app.hearth.skewer.ui.SkewerShare.overStopped(a, send, log.getName(), "Log \u00B7 " + app.hearth.skewer.ui.SkewerShare.size(a, log), "Share " + log.getName()); }   // Skewer's own window
+       
         catch (RuntimeException e) { android.widget.Toast.makeText(a, "The log could not be shared from here. Settings › Help › Share log sends it.", android.widget.Toast.LENGTH_LONG).show(); }
     }
 

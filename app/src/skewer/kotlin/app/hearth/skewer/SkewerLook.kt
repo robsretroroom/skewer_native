@@ -48,7 +48,16 @@ object SkewerLook {
     )
     val MODES = listOf("dark", "light", "amoled", "system")
 
-    @JvmStatic fun prefs(c: Context): SharedPreferences = c.applicationContext.getSharedPreferences("skewer", Context.MODE_PRIVATE)
+    /** Skewer's settings. Only the app's own process writes them; another one (a running game, the readiness check) reads them and keeps what it learns to itself ([SkewerPrefs]). */
+    @JvmStatic fun prefs(c: Context): SharedPreferences {
+        val app = c.applicationContext ?: c
+        if (SkewerPrefs.app()) return file(app)
+        return beside ?: SkewerPrefs { file(app) }.also { beside = it }
+    }
+    private fun file(app: Context): SharedPreferences = app.getSharedPreferences("skewer", Context.MODE_PRIVATE)
+    @Volatile private var beside: SkewerPrefs? = null
+    /** For the tests: another process. */
+    internal fun anew() { beside = null }
     private fun nightNow(c: Context) = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     /** Match Hearth: off at first on a new install. Whoever had Skewer before this and never chose keeps it on, as it was then; [settle] writes that down once. */
@@ -115,7 +124,10 @@ object SkewerLook {
     @JvmStatic fun buttonsNote(c: Context): String? {
         settleButtons(c)
         if (!prefs(c).getBoolean("buttons_note", false)) return null
-        prefs(c).edit().putBoolean("buttons_note", false).commit()
+        // said over a game, whose process never writes the settings: that it was said stands in a file of its own
+        val told = java.io.File(c.applicationContext.filesDir, "skewer-buttons-told")
+        if (told.exists()) return null
+        runCatching { told.createNewFile() }
         return letter(c, true) + " confirms here now too"
     }
     @JvmStatic fun settleButtons(c: Context) {
@@ -134,8 +146,9 @@ object SkewerLook {
     @JvmStatic fun sort(c: Context): Int = prefs(c).getInt("sort", 1).coerceIn(0, 3)
     @JvmStatic fun sort(c: Context, v: Int) = set(c) { putInt("sort", v) }
 
-    /** See-through menus (the kit's LocalFireSeeThrough): off at first. Skewer's own: "Match Hearth" leaves it alone. */
-    @JvmStatic fun seeThrough(c: Context): Boolean = prefs(c).getBoolean("see_through", false)
+    /** See-through menus (the kit's LocalFireSeeThrough): off at first. Hearth's while Skewer matches it and it says so; Skewer's own choice stays and counts again afterwards. */
+    @JvmStatic fun seeThrough(c: Context): Boolean = prefs(c).run { if (hearthSees(c)) getBoolean("hearth_see_through", false) else getBoolean("see_through", false) }
+    @JvmStatic fun hearthSees(c: Context): Boolean = follows(c) && prefs(c).contains("hearth_see_through")
     /** Over a game the quick menu alone is glass, and never on AMOLED ([SkewerMenuLook]). */
     @JvmStatic fun quickGlass(c: Context): Boolean = seeThrough(c) && mode(c) != FireMode.Amoled
 
@@ -289,13 +302,14 @@ object SkewerLook {
                 app.contentResolver.query(uri.buildUpon().appendQueryParameter("dark", if (dark) "1" else "0").build(), null, null, null, null, cancel)?.use { q ->
                     fun text(n: String) = q.getColumnIndex(n).takeIf { it >= 0 }?.let { q.getString(it) }
                     if (!q.moveToFirst() || (text("format")?.toIntOrNull() ?: 0) < 1) null
-                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(HearthFolder.COLUMN_FOLDER).orEmpty(), text("backgroundBlur").orEmpty())
+                    else listOf(text("mode").orEmpty(), text("accentName").orEmpty(), text("isDark").orEmpty(), text("soundVolume").orEmpty(), text("accentBase") ?: text("accent").orEmpty(), text("romRoot").orEmpty(), text("confirm").orEmpty(), text("confirmLetter").orEmpty(), text(HearthFolder.COLUMN_FOLDER).orEmpty(), text("backgroundBlur").orEmpty(), text("seeThrough").orEmpty())
                 }
             }.getOrNull()
             main.removeCallbacks(stop)
             val there = got != null || runCatching { app.packageManager.getPackageInfo(HEARTH, 0) }.isSuccess
             main.post {
                 if (got != null) {
+                    // [set] writes only in the app's own process; a running game uses the answer and keeps it to itself
                     val accent = ACCENTS.find { it.first == got[1] }?.first ?: nearest(got[4])
                     set(app) {
                         putString("hearth_mode", got[0]); putString("hearth_accent", accent); putBoolean("hearth_dark", got[2] == "1")
@@ -303,6 +317,7 @@ object SkewerLook {
                         if (got[6].isEmpty()) remove("hearth_confirm") else putString("hearth_confirm", got[6])
                         if (got[7] == "A" || got[7] == "B") putString("hearth_letter", got[7]) else remove("hearth_letter")
                         got[9].toIntOrNull().let { if (it == null) remove("hearth_blur") else putInt("hearth_blur", it.coerceIn(0, FirePictureSpec.BLUR_MAX)) }   // an older Hearth says none
+                        when (got[10]) { "1" -> putBoolean("hearth_see_through", true); "0" -> putBoolean("hearth_see_through", false); else -> remove("hearth_see_through") }   // an older Hearth says none
                         putInt("hearth_volume", (got[3].toIntOrNull() ?: 60).coerceIn(0, 100))
                     }
                     if (observer == null) runCatching {
@@ -310,7 +325,7 @@ object SkewerLook {
                         app.contentResolver.registerContentObserver(uri, true, o)
                         observer = o
                     }
-                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_blur"); remove("hearth_confirm"); remove("hearth_letter") }
+                } else if (!there && hearthThere(app)) set(app) { remove("hearth_mode"); remove("hearth_accent"); remove("hearth_dark"); remove("hearth_volume"); remove("hearth_blur"); remove("hearth_see_through"); remove("hearth_confirm"); remove("hearth_letter") }
             }
         }
     }

@@ -274,6 +274,7 @@ SkewerLook.kt	"hearth_folder"	skewer	device
 SkewerLook.kt	"hearth_letter"	skewer	device
 SkewerLook.kt	"hearth_mode"	skewer	device
 SkewerLook.kt	"hearth_roms"	skewer	device
+SkewerLook.kt	"hearth_see_through"	skewer	device
 SkewerLook.kt	"hearth_volume"	skewer	device
 SkewerLook.kt	"mode"	skewer	backup
 SkewerLook.kt	"print_swapped"	skewer	device

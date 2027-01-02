@@ -350,6 +350,7 @@ internal fun ItemRow(l: Line, focus: FocusRequester?, press: () -> Unit, changed
                 x.kind == PageItem.SLIDER -> FireSettingBar(x.at, l.value.ifEmpty { "${(x.at * 100).toInt()}%" }, pal, f, anim)
                 (x.title == "Sound volume" || x.title == BLUR_ROW) && !l.locked && amount(l.value) != null -> FireSettingBar(amount(l.value)!! / (if (x.title == BLUR_ROW) 30f else 100f), l.value, pal, f, anim)
                 x.on != null && l.ember != null -> FireSettingValue(l.value, pal, f, opens = false, animate = anim)
+                x.on != null && l.locked && l.value.isNotEmpty() -> FireSettingValue(l.value, pal, f, opens = false, animate = anim)
                 x.on != null -> FireSwitch(x.on == true, pal, onFocusFill = f)
                 else -> { if (x.kind == PageItem.ROW && x.at > 0f) FireBarTrack(x.at, pal, (if (f) pal.onFocus else pal.text).copy(alpha = 0.16f), Modifier.width(120.dp)); if (l.cap) FireHintKey(l.value, pal) else FireSettingValue(l.value.ifEmpty { if (!x.does) l.acts.firstOrNull()?.title.orEmpty() else "" }, pal, f, opens = (x.opens || !x.does && l.acts.isNotEmpty()) && !l.locked, animate = anim, ember = if (x.mark) true else null) }
             }

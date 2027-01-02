@@ -291,7 +291,7 @@ public final class ReadinessActivity extends Activity {
 
     private void share() {
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "nxnative readiness report").putExtra(Intent.EXTRA_TEXT, report);
-        startActivity(Intent.createChooser(send, "Share the readiness report"));
+        app.hearth.skewer.ui.SkewerShare.open(this, send, "Readiness report", "Report", "Share the readiness report", null);   // Skewer's own window
     }
 
     static void copy(Context c, String text) {

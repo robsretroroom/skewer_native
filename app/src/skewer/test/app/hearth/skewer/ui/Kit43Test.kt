@@ -233,6 +233,28 @@ class Kit43Test : Shots() {
         SkewerLook.prefs(activity).edit().clear().commit(); assertEquals(12, SkewerLook.blur(activity))
     }
 
+    /** "See-through menus" while Skewer matches Hearth: locked, with Hearth's value; on AMOLED the line about it stays. With an older Hearth, or none, it is Skewer's own switch. */
+    private fun glassRow(form: String, w: Int, h: Int) {
+        for (large in listOf(false, true)) for ((sees, mode, want) in listOf(Triple(1, "dark", "On \u00B7 Set in Hearth"), Triple(0, "amoled", "Off \u00B7 Set in Hearth"), Triple(-1, "dark", null))) {
+            org.robolectric.RuntimeEnvironment.setFontScale(if (large) 1.3f else 1f)
+            SkewerLook.prefs(activity).edit().clear().putBoolean("follow_hearth", true).putString("hearth_mode", mode).putString("hearth_accent", "Amber").putBoolean("see_through", sees == 0).apply { if (sees >= 0) putBoolean("hearth_see_through", sees == 1) }.commit()
+            var pressed = 0; val l = listOf(PageItem(PageItem.HEAD, "Look", "", View(activity)), row(GLASS_ROW, glassLine(activity)) { on = SkewerLook.seeThrough(activity); act = Runnable { pressed++ } }, row("Animations") { on = true })
+            assertEquals("Hearth's counts", sees == 1, SkewerLook.seeThrough(activity)); jumpTo = GLASS_ROW
+            shot("look-glass-$form-${if (sees == 1) "on" else if (sees == 0) "off" else "own"}${if (large) "-large" else ""}", if (mode == "amoled") app.hearth.skewer.firelight.FireMode.Amoled else app.hearth.skewer.firelight.FireMode.Dark, w, h, keep = sees >= 0, look = { v ->
+                val t = Room.texts(v); if (want != null) assertTrue("$t", want in t) else assertTrue("$t", t.none { "Set in Hearth" in it })
+                assertTrue("$t", (if (mode == "amoled") app.hearth.skewer.firelight.FireSettingWords.SEE_THROUGH_AMOLED else app.hearth.skewer.firelight.FireSettingWords.SEE_THROUGH_SUB) in t); assertTrue("$t", t.none { "as in Hearth" in it })
+                assertEquals("nothing is cut", emptyList<String>(), Room.cut(v).filter { it == GLASS_ROW || it == want })
+                Focused.click!!.invoke(); settle(100); assertEquals("A only where it is Skewer's own", if (want == null) 1 else 0, pressed)
+            }) { RowsPage(RowsFacts("settings", "look", "Look and sound", "", listOf("look" to "Look and sound", "app" to "System"), {}, {}, { l })) {} }
+        }
+        org.robolectric.RuntimeEnvironment.setFontScale(1f)
+    }
+    @Test fun glassRowWide() = glassRow("wide", 1245, 700)
+    @Test @Config(qualifiers = "w640dp-h480dp-land-hdpi") fun glassRowClassic() = glassRow("43", 960, 720)
+    @Test @Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun glassRowSquare() = glassRow("square", 720, 720)
+    @Test @Config(qualifiers = "w780dp-h360dp-land-hdpi") fun glassRowSideways() = glassRow("low", 1170, 540)
+    @Test @Config(qualifiers = "w411dp-h830dp-port-hdpi") fun glassRowUpright() = glassRow("up", 616, 1245)
+
     // ---- Messages ----
 
     @Test fun notes() {

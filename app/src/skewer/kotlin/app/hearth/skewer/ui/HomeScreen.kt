@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -155,6 +156,8 @@ internal object HomeState {
     /** What is typed there, still there after a game's page. */
     var words by mutableStateOf("")
     val bounds = HashMap<String, Rect>()
+    /** The lower edge of the menu on X while it is open, for the tests. */
+    var menuEnds: Float? = null
     /** Opens a tab with the focus on its first game: what L1, R1, a tap on the tab and the button of an empty tab do. The library sets it. */
     var go: (String) -> Unit = { tab = it }
 }
@@ -265,9 +268,9 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
     val chooseSort = { choose(a, "Sort by", listOf("Last played" to "Most recent first", "A to Z" to null, "Recently added" to "Newest in the library first", "Play time" to "Most hours first"), sort) { SkewerLook.sort(c, it) } }
     SideEffect {
         if (!HomeState.search && !SkewerTour.on) setKeys(
-            if (menus) Keys(b = { FireSounds.play(FireSound.Back); closeMenus() }, start = { FireSounds.play(FireSound.Back); closeMenus() })
+            if (menus) Keys(b = { FireSounds.play(FireSound.Back); closeMenus() }, start = { FireSounds.play(FireSound.Back); closeMenus() }, x = if (HomeState.options == null) null else ({ FireSounds.play(FireSound.Back); closeMenus() }))
             else Keys(
-                x = { game?.let { FireSounds.play(FireSound.Select); HomeState.options = it } }, y = { game?.let { favorite(it) } }, b = { Closing.back(SkewerPages.activity()) },
+                x = { game?.let { FireSounds.play(FireSound.Select); OptionsHint.byKey = true; HomeState.options = it } }, y = { game?.let { favorite(it) } }, b = { Closing.back(SkewerPages.activity()) },
                 start = { FireSounds.play(FireSound.Select); HomeState.start = true },
                 l1 = { step(-1) }, r1 = { step(1) }, l2 = { letter(-1) }, r2 = { letter(1) },
             ),
@@ -326,8 +329,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             if (!touchRow) Box(Modifier.tourSpot("buttons")) { Press({ HomeState.search = true }) { f -> FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) } }
         },
         barLeft = {
-            // the menu of a game has the bar for its own hints
-            if (!(HomeState.options != null && hinted()) && (!SkewerTour.on || tour[SkewerTour.at.coerceAtMost(tour.lastIndex)].target == "builds")) FireBarButton("Builds", FireIcons.layers, pal, barOn == 0, Modifier.tourSpot("builds").upTo { back(HomeState.at) }.pressed({ actions.builds() }) { barOn = if (it) 0 else -1 }, work = work, progress = progress, animate = anim)
+            if ((!SkewerTour.on || tour[SkewerTour.at.coerceAtMost(tour.lastIndex)].target == "builds")) FireBarButton("Builds", FireIcons.layers, pal, barOn == 0, Modifier.tourSpot("builds").upTo { back(HomeState.at) }.pressed({ actions.builds() }) { barOn = if (it) 0 else -1 }, work = work, progress = progress, animate = anim)
         },
         // a phone without a controller has no hints: the same three buttons stand there in every app
         bar = if (!touchRow) null else ({
@@ -337,8 +339,8 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             )
         }),
         leftVerb = "Open",
-        // the menu of a game brings hints of its own ([OptionsMenu]); the Start menu opens from the bar and leaves the page's there
-        hints = if (SkewerTour.on) emptyList() else if (HomeState.options != null) emptyList() else buildList {
+        // the Start menu and the menu on X open from the bar and leave it as it is, dimmed
+        hints = if (SkewerTour.on) emptyList() else buildList {
             if (many) add(FireHint("L2/R2", "Letter", onFirst = { letter(-1) }, onClick = { letter(1) }))
             if (shown.isEmpty()) emptyVerb(actions)?.let { (word, run) -> add(FireHint("A", word, onClick = run)) }
             else if (game != null || focused == "continue") add(FireHint("A", primary, onClick = { if (focused == "continue") goOn?.let { start(it) } else game?.let { tap(it) } }))
@@ -349,7 +351,7 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
         background = if (showcase && game != null) ({ SoftArt(Model.icons[game.id]) }) else null,
         over = {
             if (!menus) Closing.Note(this)
-            HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, menuRows(g, leads(g, if (focused == "continue") "continue" else g.id)) { favorite(g) }, if (touchRow) FireTouchSpec.HEIGHT else FireSpec.BAR) }
+            HomeState.options?.let { g -> OptionsMenu(g, if (focused == "continue") "continue" else g.id, view, { closeMenus() }, menuRows(g, leads(g, if (focused == "continue") "continue" else g.id)) { favorite(g) }, menuLine(touchRow)) }
             if (HomeState.start) StartMenu(actions, { closeMenus() }, view, sort, chooseSort, touchRow)
             if (SkewerTour.on) {
                 Tour(tour, SkewerTour.at, { SkewerTour.at = it }, { SkewerTour.on = false; back(HomeState.at) }, setKeys)
@@ -513,43 +515,48 @@ internal fun menuRows(g: HomeGame, leads: Boolean, favorite: () -> Unit): List<M
     if (g.kind == 0) areaRow(g, "Build again", "build") else null, if (g.kind != 3 && g.listed) areaRow(g, "Advanced", "advanced") else null, areaRow(g, "Help", "help"), removeRow(g),
 ) }
 
-/** The hints of a menu for one thing, in place of the page's. */
-internal fun menuHints(close: () -> Unit) = listOf(FireHint("A", "Select", onClick = { Focused.click?.invoke() }), FireHint("B", "Back", onClick = { FireSounds.play(FireSound.Back); close() }))
+/** From the lower edge of the screen (without Android's own bar) to that of the Start menu and of the menu on X: right above the hints, or above the buttons on a phone. */
+internal fun menuLine(touchRow: Boolean): Dp = if (touchRow) FireTouchSpec.HEIGHT - 10.dp + FireSpec.EDGE else app.hearth.skewer.firelight.FireMenuSpec.LOW
 
-/** The small menu beside a game: its cover stays lit, the rest dims about half. [bar]: how high the bar is that it ends above. */
+/** The menu on X: beside its game, whose cover stays lit; the page dims, and with it its bar, where "X Options" stays lit. [line]: where its lower edge is, the Start menu's own. */
 @Composable
-internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () -> Unit, rows: List<MenuRow>, bar: Dp = FireSpec.BAR) {
+internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () -> Unit, rows: List<MenuRow>, line: Dp = if (wideHigh > 0.dp) app.hearth.skewer.firelight.FireWideSpec.run { wideHigh - TOP } + FireSpec.EDGE else menuLine(false)) {
     val pal = LocalFire.current
     val anim = LocalAnim.current
     val d = LocalDensity.current
     val r = HomeState.bounds[at]
     val first = remember { FocusRequester() }
-    val tap = Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() }
-    FireScrim(pal, tap.focusProperties { canFocus = false }, light = true)
-    val strip = stripHigh()   // the cover is drawn again where it stands, so the menu alone keeps clear of the strip
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (upright()) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = bar)) {
-        val w = 300.dp
-        LaunchedEffect(g.id) { first.take() }   // in here: the rows exist only once this is laid out
-        if (r != null && at == g.id && view == 0) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
-        val left = if (r == null) (maxWidth - w) / 2 else with(d) { if (at != g.id) r.left.toDp() + 24.dp else if (r.right.toDp() + 20.dp + w < maxWidth) r.right.toDp() + 20.dp else (r.left.toDp() - 20.dp - w).let { if (it < 12.dp) maxWidth - w - 20.dp else it } }
-        // its own hints, bright over the dimmed page
-        Box(Modifier.align(Alignment.BottomCenter).offset(y = bar)) { SkewerBar(pal, menuHints(close)) }
-        var high by remember { mutableStateOf(330.dp) }
-        val top = if (r == null) 40.dp else with(d) { r.top.toDp() }.coerceAtMost(maxHeight - high - 12.dp).coerceAtLeast(strip + 12.dp)
-        Box(Modifier.offset(left, top).heightIn(max = maxHeight - strip - 24.dp).onGloballyPositioned { high = with(d) { it.size.height.toDp() } }) {
-            FirePopupMenu(pal, animate = anim) {
-                val state = rememberScrollState()
-                    BasicText(g.name, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp), style = fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    BasicText(if (g.kind == 0 && g.used > 0) "Ready \u00B7 Played " + ago(g.used) else g.state, Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp), style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    FireMenuRows(rows.size, scroll = state) { i ->
-                        val x = rows[i]
-                        Press({ if (!x.stays) close(); x.run() }, focus = if (i == 0) first else null, sound = x.sound) { f ->
-                            FireScrollEnds(f, i == 0, i == rows.lastIndex, state, anim)
-                            FireRow(x.label, pal, f, icon = x.icon, animate = anim, trailing = x.value?.let { v -> { if (x.lit != null) FireEmberDot(x.lit, pal); BasicText(v, Modifier.padding(start = 8.dp), style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim))) } })
-                        }
-                    }
+    LaunchedEffect(g.id) { first.take() }
+    DisposableEffect(Unit) { OptionsHint.byKey = false; onDispose { HomeState.menuEnds = null } }
+    val root = androidx.compose.ui.platform.LocalView.current
+    val lit = remember { OptionsHint.byKey || !root.isInTouchMode }   // opened with a finger: nothing is lit
+    var key by remember { mutableStateOf(0f) }
+    Box(Modifier.alpha(0f)) { FireHintKey("X", pal, Modifier.onGloballyPositioned { key = it.size.width.toFloat() }) }
+    val hint = OptionsHint.at?.takeIf { lit }
+    FireMenuScrim(pal, hint, hint?.let { Rect(it.left, it.top, it.left + key, it.bottom) }, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() }.focusProperties { canFocus = false })
+    if (r != null && at == g.id && view == 0) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
+    val top = (if (upright()) stripHigh() else with(d) { WindowInsets.statusBars.getTop(d).toDp() }) + FireSpec.HEADER
+    val under = WindowInsets.navigationBars.getBottom(d)
+    Layout({
+        FirePopupMenu(pal, animate = anim) {
+            val state = rememberScrollState()
+            BasicText(g.name, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp), style = fireTitle(FireType.MENU_TITLE, pal.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(if (g.kind == 0 && g.used > 0) "Ready \u00B7 Played " + ago(g.used) else g.state, Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp), style = fireText(FireType.SMALL, pal.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FireMenuRows(rows.size, scroll = state) { i ->
+                val x = rows[i]
+                Press({ if (!x.stays) close(); x.run() }, focus = if (i == 0) first else null, sound = x.sound) { f ->
+                    FireScrollEnds(f, i == 0, i == rows.lastIndex, state, anim)
+                    FireRow(x.label, pal, f, icon = x.icon, animate = anim, trailing = x.value?.let { v -> { if (x.lit != null) FireEmberDot(x.lit, pal); BasicText(v, Modifier.padding(start = 8.dp), style = fireText(FireType.HINT, fireInk(f, pal.onFocusSub, pal.sub, anim))) } })
+                }
             }
         }
+    }, Modifier.fillMaxSize()) { all, c ->
+        val edge = FireSpec.EDGE.toPx()
+        val room = Rect(edge, top.toPx(), c.maxWidth - edge, c.maxHeight - under - line.toPx())
+        val menu = all.single().measure(androidx.compose.ui.unit.Constraints(maxWidth = room.width.toInt(), maxHeight = room.height.toInt().coerceAtLeast(0)))
+        val place = app.hearth.skewer.firelight.firePopupPlace(r, androidx.compose.ui.geometry.Size(menu.width.toFloat(), menu.height.toFloat()), room, 20.dp.toPx())
+        HomeState.menuEnds = place.y + menu.height
+        layout(c.maxWidth, c.maxHeight) { menu.place(place.x.toInt(), place.y.toInt()) }
     }
 }
 
@@ -573,7 +580,7 @@ private fun BoxScope.StartMenu(actions: HomeActions, close: () -> Unit, view: In
     }
     val button = if (touchRow) tourParts["buttons"]?.get(2) else null
     FireMenuScrim(pal, button ?: opener, button ?: opener?.let { Rect(it.left, it.top, it.left + wide, it.bottom) }, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() })
-    Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).underTop().padding(end = side() - 12.dp, bottom = if (touchRow) FireTouchSpec.HEIGHT - 10.dp else FireSpec.BAR)) {
+    Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).underTop().padding(end = side() - 12.dp, bottom = menuLine(touchRow) - FireSpec.EDGE)) {
         FireMenuPanel("Menu", pal, animate = anim) {
             val state = rememberScrollState()
             val rows = listOfNotNull(
