@@ -54,6 +54,8 @@ open class JoinRoomTest : Shots() {
     private var keys: Keys? = null
     private val paper by lazy { Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)) }
     private fun frames(v: View) = repeat(6) { settle(80); v.draw(paper) }
+    /** The panel beside the list is made as it is laid out, and that happens here only with a picture: one after every few frames, as on a screen. */
+    private fun soon(v: View) { repeat(20) { settle(8); v.draw(paper) }; frames(v) }
     private fun press(v: View, code: Int) { v.dispatchKeyEvent(KeyEvent(0, code)); v.dispatchKeyEvent(KeyEvent(1, code)); frames(v); }
     /** Down from the top to where it goes no further: the names of all that had the focus. */
     private fun down(v: View, p: Popup): List<String> {
@@ -104,13 +106,13 @@ open class JoinRoomTest : Shots() {
     @Test fun code() = letters { big ->
         pad(true)
         val j = joins(); val p = page(LocalText.JOIN) { p, k -> JoinPage(j, p, k) }; j.p = p; j.code = "C7K2M"
-        see("join-code", big, before = { println("STATE Y ${p.at} coding=${j.coding} shown=${j.shown}"); Focused.keys++; keys!!.y!!(); frames(page()); println("STATE Y done ${p.at} coding=${j.coding}") }) { v ->
+        see("join-code", big, before = { Focused.keys++; keys!!.y!!(); soon(page()) }) { v ->
             val what = "$big$form"; has(v, what, LocalText.CODE_FIELD.uppercase(), "C7K2M", LocalText.CODE_HINT, LocalText.JOIN_BUTTON, LocalText.HOTSPOT); whole(v, what)
             assertEquals("$what: the focus", "field", p.at); assertEquals(if (beside) listOf("Type", "Room", "Back") else listOf("Type", "Back"), hints(v))
             val all = down(v, p); println("STATE code $what: $all")
             press(v, KeyEvent.KEYCODE_DPAD_RIGHT); repeat(4) { press(v, KeyEvent.KEYCODE_DPAD_UP) }
             j.code = "?"; assertFalse("no code", j.byCode()); frames(v); has(v, what, RoomCode.joinError("?")!!); whole(v, "$what, wrong")
-            if (beside) { keys!!.y!!(); frames(v); frames(v); has(v, what, if (big.isEmpty()) LocalText.START_AND_JOIN else "Start and join"); assertTrue("$what: back to the rooms, ${p.at}", ':' in p.at!!) }
+            if (beside) { keys!!.y!!(); soon(v); has(v, what, if (big.isEmpty()) LocalText.START_AND_JOIN else "Start and join"); assertTrue("$what: back to the rooms, ${p.at}", ':' in p.at!!) }
         }
     }
 
