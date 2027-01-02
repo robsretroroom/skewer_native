@@ -158,8 +158,6 @@ internal object HomeState {
     val bounds = HashMap<String, Rect>()
     /** The lower edge of the menu on X while it is open, for the tests. */
     var menuEnds: Float? = null
-    /** For a picture of a proposal: a menu too high for the room below the header reaches over it. */
-    var menuOver = false
     /** Opens a tab with the focus on its first game: what L1, R1, a tap on the tab and the button of an empty tab do. The library sets it. */
     var go: (String) -> Unit = { tab = it }
 }
@@ -537,7 +535,7 @@ internal fun BoxScope.OptionsMenu(g: HomeGame, at: String, view: Int, close: () 
     val hint = OptionsHint.at?.takeIf { lit }
     FireMenuScrim(pal, hint, hint?.let { Rect(it.left, it.top, it.left + key, it.bottom) }, Modifier.clickable(remember { MutableInteractionSource() }, null) { FireSounds.play(FireSound.Back); close() }.focusProperties { canFocus = false })
     if (r != null && at == g.id && view == 0) Box(Modifier.offset(with(d) { r.left.toDp() }, with(d) { r.top.toDp() }).size(with(d) { r.width.toDp() }, with(d) { r.height.toDp() })) { Cover(g, true) }
-    val top = (if (upright()) stripHigh() else with(d) { WindowInsets.statusBars.getTop(d).toDp() }) + if (HomeState.menuOver) FireSpec.EDGE else FireSpec.HEADER
+    val top = (if (upright()) stripHigh() else with(d) { WindowInsets.statusBars.getTop(d).toDp() }) + FireSpec.HEADER
     val under = WindowInsets.navigationBars.getBottom(d)
     Layout({
         FirePopupMenu(pal, animate = anim) {

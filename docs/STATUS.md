@@ -8,22 +8,12 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 
 ## List for the next version
 
-It is **0.3.0-rc33 with kit gamma** (`a0cf8f71c6be965228ed46d54a8151a32290cded`, 46 in the code). It starts when Paul says "start".
-**It stops before its release.** The guide chat reads the fix for the lost setting first. The report has ten lines at most.
+**0.3.0-rc33 with kit gamma** (`a0cf8f71c6be965228ed46d54a8151a32290cded`, 46 in the code) is built and tested, version code 299933. **It is not released:** the guide chat reads the fix for the lost setting first
+(`SkewerPrefs.kt`, `SkewerLook.prefs`, `ProcessesTest`), then Paul says "release". Everything of its round (`rounds/rc33.md`) is in it.
 
-- **The round** (Paul, 2 January, 13:53): `rounds/rc33.md` on main of `firelight_kit`, "For every app", "The menu on X", "See-through menus follows Match Hearth", "Share and Open with" and "Skewer"; mockups 29, 36, 37 and 38. Read it again at the start,
-  it may still change. Compare every changed screen in all five shapes, also with large letters, to the end first; what is cut off, overlaps or newly scrolls is shown to Paul once, all together, with a proposal for each.
-- **A setting can get lost while a game runs.** Cause, read in the code: the game's process asks Hearth too (`Themes.start`, `askHearth`, its observer) and then writes the whole file "skewer" from what it read at its start, over what the app changed since.
-  - In the game's process Hearth's answer counts for the look, the volume, see-through and the rest, but nothing is written into the file "skewer".
-  - Seen on 2 January: the readiness check has a process of its own (`:readiness`) and starts the same way (`ThemeStart$Readiness`), so it can do the same. Only the app's own process should write.
-  - Look through every other place where such a process writes into that file, and name them in the report.
-  - A test: a setting changes in the app while a game runs, then Hearth changes something, and both are still there afterwards, also after a new start.
-- **The menu on X** (`OptionsMenu` in `HomeScreen.kt`, in the library, the search and on a game's page): the page's bar stays, dimmed, with its own button; "X Options" stays lit (`FireMenuScrim`), or nothing where the bar doesn't show it or a finger opened the menu;
-  X closes it again with the sound of going back; its lower edge is on the Start menu's line. No "A Select", "B Back" for it. The game's cover stays lit. This replaces what rc32 did there; round buttons' small menus and windows stay as they are.
-- **"See-through menus" follows Hearth** while Skewer matches it (`seeThrough` from Hearth), over a game too: locked, "On · Set in Hearth" or "Off · Set in Hearth". Skewer's own choice stays saved and in the backup. An older Hearth or none: the own value, not locked.
-- **The window for "Share"** (`FireShareCard`) for logs and reports: `MainActivity`, `ReadinessActivity`, `BuildLogUi`, `StartCover`, `SkewerPort`. Over a game (`InGamePanel`, `PeanutsTab`) Android's popup stays. On the display the app is on.
-  `ReadinessActivity` and `StartCover` run in processes of their own, so "used last" gets a file of its own, never "skewer", and never goes into the backup.
-- **The two "Allow alarms" windows** (from System, and from Building) each get a picture name of their own, so both are compared. Today they share `pop-allow-alarms`.
+- **Open, asked on 2 January:** the menu on X stays below the header (mockup 37), so a long one shows one row fewer than in rc32, and one scrolls that didn't: on a game's page, a phone sideways, large letters. Proposal: one too high for that may reach over
+  the header, as the kit's note at `firePopupPlace` allows.
+- **For the kit:** in the window for "Share" on 16:9 with three rows of apps nothing shows the third one. Proposal: its tiles end within a row, as the menus do.
 
 ## Open faults
 
@@ -45,14 +35,21 @@ It is **0.3.0-rc33 with kit gamma** (`a0cf8f71c6be965228ed46d54a8151a32290cded`,
 
 Only what is new in a version comes on this list, in five short lines at most (Paul, 2 January).
 
+- A setting changed in the app while a real game runs, then something changed in Hearth: both stay, also after a new start (rc33).
+- "Share" with the apps that are really on the device: their icons, and that the log arrives (rc33).
+- "See-through menus" with a Hearth that hands it over, also over a game (rc33).
 - The sounds of the quick menu and of the windows over a real game: one for each press, also at the very first opening; louder, softer and off as set in the app while the game runs (rc32).
 
 ## Paul's decisions that stand nowhere else
 
+- **The file "skewer" (rc33, 2 January):** only the app's own process writes it. A running game and the readiness check read it, and keep what they learn to themselves (`SkewerPrefs`). What such a process has to remember gets a file of its own.
+- **The menu on X (rc33):** like the Start menu: the page's bar stays, X closes it, both end 60 above the screen's lower edge. By touch on a phone it ends right above the row of buttons, also on a game's page.
+- **Share (rc33):** our own window in the app and over a game that stopped, where it is solid; over a running game Android's popup. The app used last stands in a small file of this device, in no backup.
 - **Sounds over a game (rc32, 2 January):** the quick menu and the small windows sound like the rest of Skewer, one press, one sound (`MenuSounds`). The chime and Peanuts' messages stay silent there, and nothing plays while no menu is open.
 - **A list on the rooms' pages that goes on** shows a part of its next line (`Peek` in `SkewerRooms`): lower rows or a little more air between them, never smaller letters (rc32).
 - **Two pages scroll since rc32 and stay so**, both on a phone held upright: "Look and sound" by one row, and the settings' cards with large letters.
 - **See-through menus (rc32, 2 January):** the switch is in the backup, off at first. Glass: menus and lists to choose one thing from, without buttons, and the quick menu's ground over a game.
+  While Skewer matches Hearth, Hearth's value counts (rc33).
   Solid: every window with buttons, sliders, typing, several to choose, messages, tours, the setup, everything about saves and backups, also as a list; and what fits no line of the guide's table: a text with rows
   to answer it ("Where should your saves go?", "Firmware", "Add a folder"), windows that show running work, "<user>'s saves", and the quick menu on a second screen. A list opened from a window with buttons is solid too.
 - **Join a room, Host a room, the page of a room, "Play without Wi-Fi" (rc32):** a small lit ember stands where a check stood. The panel keeps its whole edge, only its rows fade. Every row takes the focus, also one that
