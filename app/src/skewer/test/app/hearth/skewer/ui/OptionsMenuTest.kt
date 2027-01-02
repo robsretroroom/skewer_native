@@ -86,11 +86,12 @@ class OptionsMenuTest : Shots() {
         }
     }
 
-    /** The menu of a game that is being built has six rows. */
+    /** The menu of a built game that is being built again has the most rows that fitted without scrolling before. */
     private fun building(form: String, w: Int, h: Int) {
         this.w = w; this.h = h
         for (large in listOf(false, true)) for (over in listOf(false, true)) {
             RuntimeEnvironment.setFontScale(if (large) 1.3f else 1f); fill(); HomeState.at = "Saltmarsh"; HomeState.menuOver = over
+            Model.home(games().map { if (it.id != "Saltmarsh") it else HomeGame(it.id, it.name, it.state, it.kind, it.percent, it.failed, it.used, it.playedMs, it.found, true, it.actions, it.added, it.minutes) }, false, true, listOf("/storage/games"), false, null)
             shot("xmenu-building-$form${if (large) "-large" else ""}${if (over) "-over" else ""}", w = w, h = h, before = { drawn(); keys.x!!.invoke() }, look = { v -> println("STATE BUILDING $form $large $over ${Room.cut(v)} ${Room.texts(v).takeLast(9)}"); keys.x!!.invoke() }) { HomeScreen(home) { keys = it } }
         }
         HomeState.menuOver = false
