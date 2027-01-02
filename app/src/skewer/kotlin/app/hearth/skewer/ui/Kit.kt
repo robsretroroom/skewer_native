@@ -135,6 +135,7 @@ internal fun Modifier.pressed(
     this.then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRequester(own)
         .onGloballyPositioned { spot[0] = it; if (on) { Focused.bounds = it.boundsInRoot(); Focused.place = it } }
         .onFocusChanged {
+            println("STATE chg ${System.identityHashCode(focus)} on=$on $it\n" + (if (it.isFocused || on) Throwable().stackTrace.filter { x -> "robo" !in x.methodName && ("Transactions" in x.toString() || "Invalidat" in x.toString() || "Layer" in x.className || "skewer" in x.className || "peanuts" in x.className || "View" in x.className) }.take(25).joinToString("\n") { x -> "STATE   $x" } else ""))
             if (it.isFocused && !on) {
                 Focused.answers++
                 Focused.who = focus ?: own
@@ -424,6 +425,7 @@ suspend fun FocusRequester.take() {
     repeat(240) {
         // a request can be refused without a word (the window has no focus yet): only the Press that got it says so
         runCatching { requestFocus() }
+        if (it < 5 || it % 20 == 0) println("STATE take ${System.identityHashCode(this)} $it got=${Focused.who === this} wants=${Focused.wanted === this} err=${runCatching { requestFocus() }.exceptionOrNull()?.message?.take(60)}")
         if (Focused.who === this || Focused.wanted !== this) return   // there, or something newer wants it
         androidx.compose.runtime.withFrameNanos { }
     }

@@ -104,7 +104,7 @@ open class JoinRoomTest : Shots() {
     @Test fun code() = letters { big ->
         pad(true)
         val j = joins(); val p = page(LocalText.JOIN) { p, k -> JoinPage(j, p, k) }; j.p = p; j.code = "C7K2M"
-        see("join-code", big, before = { Focused.keys++; keys!!.y!!(); frames(page()) }) { v ->
+        see("join-code", big, before = { println("STATE Y ${p.at} coding=${j.coding} shown=${j.shown}"); Focused.keys++; keys!!.y!!(); frames(page()); println("STATE Y done ${p.at} coding=${j.coding}") }) { v ->
             val what = "$big$form"; has(v, what, LocalText.CODE_FIELD.uppercase(), "C7K2M", LocalText.CODE_HINT, LocalText.JOIN_BUTTON, LocalText.HOTSPOT); whole(v, what)
             assertEquals("$what: the focus", "field", p.at); assertEquals(if (beside) listOf("Type", "Room", "Back") else listOf("Type", "Back"), hints(v))
             val all = down(v, p); println("STATE code $what: $all")
