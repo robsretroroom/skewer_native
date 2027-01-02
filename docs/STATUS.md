@@ -1,41 +1,15 @@
 # Skewer: where things stand
 
-1 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
+2 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Newest test version: 0.3.0-rc31**, a pre-release, tag `v0.3.0-rc31`, version code 299931, kit alpha (`283e6b6`, 44 in the code). Before it: rc16, kit 43 (`e81ab4d`). Based on Peanuts Native 0.2.3.
-From this round on all Firelight apps share one number, so rc17 to rc30 never existed. The round stands in `rounds/rc31.md` of `firelight_kit`.
+**Built, tested and waiting for Paul's word: 0.3.0-rc32**, version code 299932, kit beta (`d27003c`, 45 in the code). Not released: he said "stop before the release and report" (2 January, 07:19).
+**Newest released version: 0.3.0-rc31**, a pre-release, tag `v0.3.0-rc31`, version code 299931, kit alpha (`283e6b6`). Based on Peanuts Native 0.2.3.
+All Firelight apps share one number since rc31, so rc17 to rc30 never existed. The rounds stand in `rounds/` of `firelight_kit`.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
 
-It is **0.3.0-rc32 with kit beta** (`19a74001638a2c45a4d34cec4704b7b51d2f56a1`, 45 in the code). It starts when Paul says "start".
-
-- **The round** (Paul, 2 January, 06:52): `rounds/rc32.md` on main of `firelight_kit`, "For every app", "See-through menus" and "Skewer". Read it again at the start, it still changes. The points below come on top.
-  The switch "See-through menus" gets into the backup by itself (the store "skewer"), so **stop before the release and report**.
-- **"See-through menus", Skewer's windows by the round's table** (looked through on 2 January; Paul's answer to the unclear ones is open). Peanuts' lists count as "only a list": Skewer leaves out their Cancel or Close.
-  - *Glass:* the Start menu, the menu on X, the small menu beside a round button, "View", and every list to choose one thing from, without buttons: "Sort by", what a row can do (X), the choices of the settings and of a game's page,
-    Player 1, a waiting build, "Who's playing?", a Mii's menu, the countries, where to import a pack, a driver or a mod from. The quick menu's ground over a game.
-  - *Solid:* questions, windows with buttons, several to choose (DLC), sliders, typing, "Press the button you use to confirm", updates, changelog, licences, messages, tours, the setup, every small window over a game, and all about backups and
-    saves, also as a list: "Restore a backup", "Which Hearth folder?", "Make a Hearth folder?", "Backups of ...", "Restore / Import / Copy ... save", "Import which?", "Games with their own layout" (it resets one), the panel with the earlier saves,
-    and what a row can do on the pages of saves and backups.
-  - *Fits no line, solid until Paul says otherwise:* a text with rows to answer it ("Where should your saves go?", "Firmware", "Add a folder"), windows that show running work ("Bringing saves over", "Reading the releases"),
-    and "<user>'s saves", which only opens a game.
-  - The quick menu on the second screen has no game behind it: solid.
-- **Seen in the code on 2 January:** B counts on the way down only (`Layer.pressed`), so a B let go here does nothing already; `Closing.back` has to wait for the release, also on the setup's first step. The hints of a window and of the menu on X stand on
-  a band today (`WindowPlace`, `OptionsMenu`): `band = false` there. `GameCapture.look` and `GameActivity.look` are there for the quick menu's still.
-- **"Join a room" and "Host a room", opened from a game's page** (Paul, 1 January, 22:38; `LocalPage`, `PlayTogether`, `RoomsView`). **First a picture of both pages** in 16:9, 4:3, square and on a phone, upright and sideways; only then build.
-  1. The same frame as Skewer's other pages, as the guide has it: the header with the time and the battery, the hints at the bottom, room below the header, a list that fades out at its end, no grey scroll bar over the rows.
-  2. The focus is always visible, and everything can be reached with the controller and by touch.
-  3. A room one can join has no check: it looks as if it were chosen already. Only the room that was picked is marked. "Build first" and "Checking…" stay.
-  4. A long room name takes two lines where it doesn't fit in one.
-  5. What the pages do stays: looking for rooms, the code, joining and hosting. Over a running game nothing changes. "Join a room" stays without its "Back" button (rc31).
-- **"Button mapping", the handheld has A and B in the wrong places** (Paul, 1 January, 22:41, on his Retroid: A is at the right there, and he set it so). Decided, see below.
-  - Cause: for the built-in controls Peanuts takes Android's places (`PadSetup.parts`: BUTTON_A at the bottom, BUTTON_B at the right); only the AYN Thor is known to be otherwise (`defaultParts`). "Button layout" and
-    "Letter on the button" are not asked. The old controller picture had the same places.
-  - Paul's answers (22:44): his right button acts as A in games, so it sends BUTTON_A and only the places in the picture are wrong. **No letters on the drawn buttons.** What a button does doesn't change.
-  - Android says which button was pressed, never where it sits. Decided (22:45): the place counts in this order: what the controller's own set-up found (`PadPrefs.parts`, it asks for each place), then
-    one more question in "Learn the confirm button", in the settings and in the setup: "Where is it?", "Right" or "Bottom", each with the handheld and that button lit; from it X and Y follow. Without an answer as today.
-    Never by the model alone: some handhelds can switch what their buttons send. A mockup of the question before it is built.
+Nothing yet.
 
 ## Open faults
 
@@ -46,7 +20,6 @@ It is **0.3.0-rc32 with kit beta** (`19a74001638a2c45a4d34cec4704b7b51d2f56a1`, 
   - He is almost unlit on the loading screens, handheld and docked. Ruled out: his lamp's shadow map, missing textures, skipped draws, `DM_VK_ZSHARE`,
     `DM_VK_TBUF_STATIC`, `DM_VK_PSO_ASYNC`, waits on unfenced syncs. A frame capture would show more.
   - Its newest kit asks for `movies.eos-last-time` (Peanuts #1311), which comes with 0.3.0.
-- **Large letters on a phone held upright** (rc31, test pictures): on the settings card "Mods and cheats" the line below the name is cut. The card is the kit's; it is on the guide chat's list for the next kit.
 - **Large letters on a square screen** (rc16, seen only in test pictures): a few words still end in "…": lines of the game page's rows and the small cards beside Continue. Paul leaves that as it is for now.
 - **The dark moment at a start from Hearth** (rc12 only covers a start from Roost): the picture goes dark to about 75 % for less than a tenth of a second.
   - Paul's "hold" by `makeCustomAnimation` stays out: the game's screen lives in a task of its own, and between two tasks Android 14 and 15 leave out an app's
@@ -56,10 +29,13 @@ It is **0.3.0-rc32 with kit beta** (`19a74001638a2c45a4d34cec4704b7b51d2f56a1`, 
 
 ## Only Paul can try
 
-- The glass of the Start menu and the menu on X on the device, on Light and on Dark (rc31).
+- "See-through menus" on and off, on Light and on Dark: the Start menu, the menu on X, "View", "Sort by" (rc32).
+- The quick menu with glass over a real game: its ground shows the blurred game at once, and opening it doesn't stutter (rc32).
+- "Place of the button" on "Right": the handheld in "Button mapping" lights the button that is pressed, over a game too (rc32).
+- A B held on the library and let go closes Skewer only then, and Hearth does nothing with it (rc32).
+- "Join a room" and "Host a room" with a second device: the code typed with Android's keyboard, the room's page, the start (rc32).
 - "Button mapping" over a real game: the handheld with the pressed button lit, also with a separate controller (rc31).
 - "This session" over a real game: saving and sharing the picture, on a square screen too (rc31).
-- "Join a room" with a real room: "Checking…" on its row, and the start (rc31).
 - The chime: a check for updates, a finished download, one that didn't work; once, and never over a game (rc31).
 - The hints in windows over a real game: the questions, "Your note", "Button mapping", "This session's" card; they go with a finger and come back with a button (rc16).
 - The quick menu's handle in a real game: pull it or flick it, and it closes (rc16).
@@ -81,6 +57,14 @@ It is **0.3.0-rc32 with kit beta** (`19a74001638a2c45a4d34cec4704b7b51d2f56a1`, 
 
 ## Paul's decisions that stand nowhere else
 
+- **See-through menus (rc32, 2 January):** the switch is in the backup, off at first. Glass: menus and lists to choose one thing from, without buttons, and the quick menu's ground over a game.
+  Solid: every window with buttons, sliders, typing, several to choose, messages, tours, the setup, everything about saves and backups, also as a list; and what fits no line of the guide's table: a text with rows
+  to answer it ("Where should your saves go?", "Firmware", "Add a folder"), windows that show running work, "<user>'s saves", and the quick menu on a second screen. A list opened from a window with buttons is solid too.
+- **Join a room, Host a room, the page of a room, "Play without Wi-Fi" (rc32):** a small lit ember stands where a check stood. The panel keeps its whole edge, only its rows fade. Every row takes the focus, also one that
+  is only read; "A" leaves the bar where it does nothing. What doesn't fit in the panel goes to the end of the list. Typing stays with Android's keyboard.
+  The way to the hotspot stands at the end of the list, as each room on the way there takes the panel.
+- **Where the confirm button sits (rc32):** asked after its letter, once; the row "Place of the button" stands below "Letter on the button", is never locked, and isn't in the backup. The answer belongs to the button that confirms
+  (A or B), the other three follow. It is stored as where Android's A sits, so "Button layout" doesn't turn the picture. What the controller's own set-up found counts first. Only the picture changes, no letters on it.
 - **Every version (1 January):** compare every changed screen in 16:9, 4:3, square and on a phone, upright and sideways, also with large letters. Check all of them to the end first. If something is
   cut off, overlaps, or starts to scroll that didn't before, stop once and show Paul all of it together, with a proposal for each.
 - **The tour shows the library as Grid (rc31)**, whatever view the player has: in List and Showcase a card covered the game it marks, or marked nothing. The view itself is never changed or stored;
@@ -155,6 +139,8 @@ It is **0.3.0-rc32 with kit beta** (`19a74001638a2c45a4d34cec4704b7b51d2f56a1`, 
 - **Two processes, one settings file:** the library and the game overwrite each other's Android settings. What the game writes gets a file of its own
   (`SkewerFeel`, `skewer-menu-tour-seen`).
 - Peanuts' unseen windows can take the focus: `SkewerSheets` takes it from them again. A window's `p.at` has to be read in the composition, not only in a `SideEffect`.
+- **Never make a lambda or a function reference inside a condition of a page** (`if (x) FireHint("A", …, onClick = h::start)`): when the condition turns, Compose builds the whole page anew and the focus is stuck. Make it above
+  (`SkewerRooms.HostPage`).
 - `BoxWithConstraints` round the row that gets the first focus loses it. Android counts a list's height before its rows have their look (`SkewerWindow.rows`).
 - A picture test of anything that moves for ever hangs for 30 minutes: switch the animations off first, as every walk does. One class for each start of the
   setup: Compose keeps the first test's main thread. Compose lays out only when it draws.
