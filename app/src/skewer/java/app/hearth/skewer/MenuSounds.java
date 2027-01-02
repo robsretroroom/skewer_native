@@ -46,14 +46,14 @@ public final class MenuSounds {
     // ---- One press
 
     private static int kind, got;
-    private static boolean moved, held, free, slides;
+    private static boolean moved, held, free, slides, on;
     private static long last = -SAME;
     private static final Runnable END = MenuSounds::end;
 
     private static void begin(int what, boolean repeat) {
         end();
         if (!here() || what == NONE) return;
-        kind = what; held = repeat; got = 0; moved = free = slides = false;
+        kind = what; held = repeat; got = 0; moved = free = slides = false; on = FireSounds.INSTANCE.getEnabled();
     }
 
     /** A button of a controller that a menu or a window takes; from: what has the focus; ab: its confirm and back keys. Ends by itself once the button is through. */
@@ -103,7 +103,10 @@ public final class MenuSounds {
         } else s = select ? FireSound.Select : back ? FireSound.Back : null;
         if (s == null) return;
         heard();
+        boolean off = on && !FireSounds.INSTANCE.getEnabled();   // the press that switches the sounds off is the last that is heard, as in the app
+        if (off) FireSounds.INSTANCE.setEnabled(true);
         SkewerLook.sound(s);
+        if (off) FireSounds.INSTANCE.setEnabled(false);
     }
 
     private static void heard() { last = SystemClock.uptimeMillis(); app.hearth.skewer.ui.Focused.INSTANCE.setPressed(last); }   // Skewer's own windows over the game ask for it too

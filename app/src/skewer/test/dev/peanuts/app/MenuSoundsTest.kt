@@ -78,7 +78,7 @@ class MenuSoundsTest : Shots() {
         var pressed = 0
         for (t in 0..4) {
             val rows = all(p).filterIsInstance<dev.peanuts.ingame.Row>().filter { it.isShown && it.isFocusable }
-            for (r in rows.take(6)) { r.requestFocus(); settle(100); if (!r.isFocused) continue; val h = heard { key(KeyEvent.KEYCODE_BUTTON_A) }; val d = ShadowDialog.getLatestDialog(); println("STATE sounds row ${r.contentDescription}: $h window=${d?.isShowing}"); assertEquals("A on ${r.contentDescription}", setOf(FireSound.Select), h); pressed++
+            for (r in rows.take(6)) { val name = all(r).filterIsInstance<android.widget.TextView>().firstOrNull()?.text; if (!FireSounds.enabled) app.hearth.skewer.SkewerFeel.set(a, "sounds", true); r.requestFocus(); settle(100); if (!r.isFocused) continue; val h = heard { key(KeyEvent.KEYCODE_BUTTON_A) }; val d = ShadowDialog.getLatestDialog(); println("STATE sounds row $name: $h window=${d?.isShowing}"); assertEquals("A on $name", setOf(FireSound.Select), h); pressed++
                 if (d != null && d.isShowing) { d.dismiss(); settle(200) } else if (r.free()) assertEquals("B locks it again", setOf(FireSound.Back), heard { key(KeyEvent.KEYCODE_BUTTON_B) }) }
             heard { key(KeyEvent.KEYCODE_BUTTON_R1) }
         }
