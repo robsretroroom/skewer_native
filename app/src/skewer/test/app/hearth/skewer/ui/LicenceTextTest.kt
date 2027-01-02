@@ -17,7 +17,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class)
 class LicenceTextTest {
     @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
-    @get:org.junit.Rule(order = -1) val fresh = app.hearth.skewer.ui.FreshFrames()
     private fun file(n: String) = File("src/skewer/res/raw/licence_$n.txt").readText()
     /** A line made only of dashes or equals signs is a drawing, no word. */
     private val drawn = Regex("""\s*[-=]{5,}\s*""")

@@ -146,6 +146,7 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 - **Never make a lambda or a function reference inside a condition of a page** (`if (x) FireHint("A", …, onClick = h::start)`): when the condition turns, Compose builds the whole page anew and the focus is stuck. Make it above
   (`SkewerRooms.HostPage`).
 - Compose's `delay` counts with the world's clock, also in a test that moves its own: what a page asks for every few milliseconds comes late there. Let the test wait in real time until it shows (`OverGamePadTest`).
+- The kit's `FreshFrames` was tried on 2 January and taken out again: the full run took as long with it as without (Robolectric 4.14.1, a new process for every class).
 - `BoxWithConstraints` round the row that gets the first focus loses it. Android counts a list's height before its rows have their look (`SkewerWindow.rows`).
 - A picture test of anything that moves for ever hangs for 30 minutes: switch the animations off first, as every walk does. One class for each start of the
   setup, and for every other test that waits for a picture (`HandoverTest`): Compose keeps the first test's main thread. Compose lays out only when it draws.

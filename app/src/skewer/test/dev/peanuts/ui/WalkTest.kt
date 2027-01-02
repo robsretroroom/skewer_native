@@ -24,7 +24,6 @@ import org.robolectric.annotation.GraphicsMode
 abstract class WalkBase {
     companion object { init { System.setProperty("robolectric.createActivityContexts", "true") } }
     @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
-    @get:org.junit.Rule(order = -1) val fresh = app.hearth.skewer.ui.FreshFrames()
     @org.junit.After fun still() { app.hearth.skewer.firelight.FireStill.test = null; app.hearth.skewer.firelight.FireAboutFit.cut = null }
     protected val pictures = HashSet<String>()
     protected val wrong = ArrayList<String>()

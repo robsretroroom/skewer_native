@@ -14,7 +14,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class)
 class SplashTest {
     @get:org.junit.Rule(order = -1) val quick = app.hearth.skewer.ui.QuickClock()
-    @get:org.junit.Rule(order = -1) val fresh = app.hearth.skewer.ui.FreshFrames()
     @Test fun afterEverySetup() {
         val a = Robolectric.buildActivity(android.app.Activity::class.java).setup().get(); a.setContentView(android.widget.FrameLayout(a))
         SkewerLook.prefs(a).edit().clear().putBoolean("animations", true).commit()
