@@ -5,10 +5,14 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import app.hearth.skewer.QuickGlass
 import app.hearth.skewer.SkewerLook
 import app.hearth.skewer.SkewerMenuLook
 import app.hearth.skewer.ui.Shots
+import dev.peanuts.ingame.Cards
+import dev.peanuts.ingame.Rail
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,26 +37,29 @@ abstract class QuickGlassShots(private val mode: String) : Shots() {
         val game = picture("Lanternfall", 1245, 700)
         val root = FrameLayout(a); root.background = android.graphics.drawable.BitmapDrawable(a.resources, game)
         a.setContentView(root, FrameLayout.LayoutParams(1245, 700))
-        val touch = TouchControls.withoutHost(a)
-        val p = SidePanel(a) { touch }
-        root.addView(p, FrameLayout.LayoutParams(-1, -1)); InGamePanel.attach(a, root, p)
-        fun lay() { root.measure(MeasureSpec.makeMeasureSpec(1245, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(700, MeasureSpec.EXACTLY)); root.layout(0, 0, 1245, 700) }
-        fun now(): Bitmap { lay(); settle(60); return Bitmap.createBitmap(1245, 700, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } }
-        lay()
-        fun open(on: Boolean): SidePanel { QuickGlass.test = game; SkewerLook.prefs(a).edit().putBoolean("see_through", on).commit(); InGamePanel.openRight(a, true, true); settle(1200); return (0 until root.childCount).map { root.getChildAt(it) }.filterIsInstance<SidePanel>().last() }
-        fun glasses(m: SidePanel) = (0 until m.childCount).count { m.getChildAt(it) is QuickGlass }
-        /** The ground beside the rows: one colour, or the game. */
-        fun ground(b: Bitmap) = (0 until 690 step 6).map { y -> b.getPixel(1242, (y + 4).coerceAtMost(690)) }.distinct().size
-        val off = open(false); assertEquals(0, glasses(off)); val solid = now(); print("quick-$mode-off", root as View, 1245, 700); off.close(); settle(1200)
-        val m = open(true); val want = mode != "amoled"; assertEquals(if (want) 1 else 0, glasses(m))
-        val glass = now(); print("quick-$mode-on", root as View, 1245, 700); println("STATE quick $mode: ${ground(solid)} colours solid, ${ground(glass)} as glass"); assertEquals("another ground", want, !glass.sameAs(solid))
+        // the menu as SidePanel builds it: the dark, the sheet with its rail (the real one needs a running game)
+        val p = FrameLayout(a); root.addView(p, FrameLayout.LayoutParams(-1, -1)); p.addView(View(a).apply { setBackgroundColor(SkewerMenuLook.scrim) }, FrameLayout.LayoutParams(-1, -1))
+        val sheet = LinearLayout(a); val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 12, 24, 24) }; val scroll = ScrollView(a).apply { addView(box) }
+        val rail = Rail(a, sheet, LinearLayout(a), scroll, {}, { false }, dev.peanuts.ingame.GameRows(a, 78)); p.addView(sheet, FrameLayout.LayoutParams(675, -1, android.view.Gravity.END))
+        rail.tabs(arrayOf("Performance", "Display", "Mods and cheats", "Controls", "General", "Peanuts"), 0) {}
+        val k = Cards(a, box, 1f, 78, 560) { }; k.section("Speed"); k.toggle(2, "game", "Let the game decide", "", false) {}; k.section("Picture"); k.choice(4, "resolution", "Console mode", "", arrayOf("Docked", "Handheld"), 0) {}
+        fun now(): Bitmap { root.measure(MeasureSpec.makeMeasureSpec(1245, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(700, MeasureSpec.EXACTLY)); root.layout(0, 0, 1245, 700); settle(60); p.viewTreeObserver.dispatchOnPreDraw(); return Bitmap.createBitmap(1245, 700, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } }
+        now(); settle(800); now()
+        fun open(on: Boolean): Bitmap { QuickGlass.test = game; SkewerLook.prefs(a).edit().putBoolean("see_through", on).commit(); QuickGlass.open(p, sheet, false, null, null); return now() }
+        fun glasses() = (0 until p.childCount).count { p.getChildAt(it) is QuickGlass }
+        val solid = open(false); assertEquals(0, glasses()); print("quick-$mode-off", root as View, 1245, 700)
+        val x = 1242; assertEquals("one colour, in full", setOf(SkewerMenuLook.solid), (20 until 680 step 20).map { solid.getPixel(x, it) }.toSet())
+        val want = mode != "amoled"; val glass = open(true); assertEquals(if (want) 1 else 0, glasses()); print("quick-$mode-on", root as View, 1245, 700); assertEquals("another ground", want, !glass.sameAs(solid))
         if (want) {
-            val sheet = (0 until m.childCount).map { m.getChildAt(it) }.first { it.background is app.hearth.skewer.MenuSheet }
+            assertTrue("the game behind it", (20 until 680 step 20).map { glass.getPixel(x, it) }.toSet().size > 1)
             sheet.translationX = sheet.width / 2f; val half = now(); print("quick-$mode-half", root as View, 1245, 700)
-            val x = 1242 - 30; assertTrue("the still stands still while the menu slides", (20 until 680 step 20).count { y -> half.getPixel(x, y) == glass.getPixel(x, y) } > 0)
+            val at = sheet.x.toInt() + 675 / 2 - 30   // the strip between the rail and the cards, and beside them, is ground in both
+            println("STATE quick $mode: the sheet at ${sheet.x}"); assertTrue("the still stands still while the menu slides", (20 until 680 step 20).count { y -> glass.getPixel(at, y) == half.getPixel(at, y) } > 0)
             sheet.translationX = 0f
+            // nothing can be had of the game: solid
+            QuickGlass.test = null; QuickGlass.open(p, sheet, false, { _, to -> to.accept(null) }, android.graphics.Rect(0, 0, 1245, 700)); assertTrue("solid without a still", now().sameAs(solid))
         }
-        m.close(); settle(1200); assertEquals("gone with the menu", 0, glasses(m))
+        QuickGlass.gone(p); assertEquals("gone with the menu", 0, glasses()); assertTrue("and solid again", now().sameAs(solid))
     }
 }
 class QuickGlassDarkTest : QuickGlassShots("dark")

@@ -216,7 +216,7 @@ fun GameScreen(g: GameFacts, setKeys: (Keys) -> Unit) {
         },
         onPicture = picture != null,
         hints = if (menu) emptyList() else listOfNotNull(if (on == "row") FireHint("A", "Open") else if (on == "main" && g.action != null) FireHint("A", g.action, onClick = { run() }) else FireHint("A", "Select"), options?.let { FireHint("X", "Options", onClick = it) }, if (phone) null else FireHint("Y", "Favorite", onClick = favorite), FireHint("B", "Back", onClick = back)),
-        barLeft = { if (!phone) status() },
+        barLeft = { if (!phone && !(menu && hinted())) status() },
         background = if (phone) ({ SoftArt(cover) }) else if (picture == null && glow == null) null else ({
             FireBanner(nameTop = { nameAt }, glow = glow?.let { b -> { Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } }) {
                 picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = FireBannerSpec.ALIGN, filterQuality = FilterQuality.High) }

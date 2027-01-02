@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -415,7 +418,7 @@ private fun RoomPanel(head: String, parts: List<Part>, fits: (Int) -> Unit, foot
             val room = constraints.maxHeight
             Column(Modifier.fireListFade(state).verticalScroll(state).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(head.uppercase(), style = fireCaps(pal.sub))
-                val taken = with(androidx.compose.ui.platform.LocalDensity.current) { (FireType.CAPS.value.sp.toPx() * 1.5f + 8.dp.toPx()).toInt() }
+                val taken = with(LocalDensity.current) { (FireType.CAPS.value.sp.toPx() * 1.5f + 8.dp.toPx()).toInt() }
                 Fitting(parts, room - taken, fits) { x -> x.draw?.invoke() ?: PartText(x) }
             }
         }
@@ -476,6 +479,9 @@ private fun Foot(label: String, able: Boolean, focus: FocusRequester?, onFocus: 
 
 // ---- Host a room
 
+/** Peanuts' sentence without its name: the others may play in either app. */
+internal fun hostNow(words: Array<String>?) = LocalText.hostNow(words).replace(" in Peanuts", "")
+
 private const val START = "start"
 
 @Composable
@@ -493,7 +499,7 @@ internal fun HostPage(h: SkewerRooms.Host, p: Popup, setKeys: (Keys?) -> Unit) {
     val beside = besides()
     val parts = listOf(
         Part(true, null, g.name, { BasicText(g.name, style = fireTitle(FireType.CARD_TITLE, pal.text)) }),
-        Part(false, null, say(LocalText.hostNow(g.words))), Part(false, null, say(LocalText.KEEP_ON)),
+        Part(false, null, hostNow(g.words)), Part(false, null, say(LocalText.KEEP_ON)),
     )
     var fit by remember { mutableStateOf(9) }
     val rename = { FireSounds.play(FireSound.Select); h.rename() }
@@ -538,6 +544,7 @@ private fun copy(a: Activity, code: String) { a.getSystemService(android.content
 
 private const val FIELD = "field"; private const val JOIN = "join"; private const val TIP = "tip"
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
     val g = j.g
@@ -573,12 +580,14 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
 
     val go = { if (!j.byCode()) SkewerRooms.later(60) { runCatching { field.requestFocus() } } }
     val hotspot = { PlayTogether.hotspot(g.a) }
+    var turns by remember { mutableStateOf(0) }
+    var aim by remember { mutableStateOf<Pair<Int, FocusRequester>?>(null) }
     val turn = {   // Y: the code, and back to the rooms
         FireSounds.play(FireSound.Select)
-        if (!beside) { j.opened = true; SkewerRooms.later(80) { runCatching { field.requestFocus() } } }
-        else if (coding) { j.coding = false; SkewerRooms.later(80) { runCatching { start.requestFocus() } } }
-        else { j.coding = true; SkewerRooms.later(80) { runCatching { field.requestFocus() } } }
+        turns++
+        if (!beside) { j.opened = true; aim = turns to field } else if (coding) { j.coding = false; aim = turns to start } else { j.coding = true; aim = turns to field }
     }
+    LaunchedEffect(aim) { aim?.second?.take() }
     val y: (() -> Unit)? = if (if (beside) shown == null else coding) null else turn
     val room = rooms.firstOrNull { SkewerRooms.id(it) == at }
     val leave = { if (typing) typing = false else Popups.back(p) }
@@ -610,7 +619,7 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
 
     RoomFrame(
         LocalText.JOIN, LocalText.JOIN_SUB, p, Keys(b = leave, y = y), setKeys, hints, state,
-        panel = if (!beside) null else ({ key(coding) { RoomPanel(head, parts, { fit = it }, if (coding) null else ({ Foot(LocalText.START_AND_JOIN, shown?.joinable() == true && !j.busy, null, { to(START) }) { shown?.let { j.pick(it, true) } } })) } }),
+        panel = if (!beside) null else ({ key(coding) { RoomPanel(head, parts, { fit = it }, if (coding) null else ({ Foot(if (LocalDensity.current.fontScale > 1.1f) "Start and join" else LocalText.START_AND_JOIN, shown?.joinable() == true && !j.busy, null, { to(START) }) { shown?.let { j.pick(it, true) } } })) } }),
         wide = if (beside || coding || hinted()) null else ({ WideAct(LocalText.CODE_BUTTON, sound = null) { turn() } }),
     ) {
         fun press(r: RoomsView.Room) {
@@ -631,7 +640,9 @@ internal fun JoinPage(j: SkewerRooms.Join, p: Popup, setKeys: (Keys?) -> Unit) {
         if (beside) stops.Rest(head, parts, fit)
         else if (coding) {
             FireSettingGroup(LocalText.CODE_FIELD, pal)
-            Column(Modifier.padding(horizontal = 18.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { codeParts.filter { it !== tip }.forEach { x -> x.draw?.invoke() ?: PartText(x) } }
+            val near = remember { BringIntoViewRequester() }
+            LaunchedEffect(at == FIELD) { if (at == FIELD) { repeat(3) { androidx.compose.runtime.withFrameNanos { } }; near.bringIntoView() } }   // the field with all that belongs to it
+            Column(Modifier.bringIntoViewRequester(near).padding(horizontal = 18.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { codeParts.filter { it !== tip }.forEach { x -> x.draw?.invoke() ?: PartText(x) } }
             stops.Tip(tip)
         }
     }
@@ -794,12 +805,12 @@ internal fun HotspotPage(p: Popup, setKeys: (Keys?) -> Unit) {
     val state = rememberScrollState()
     val start = remember { FocusRequester() }
     LaunchedEffect(Unit) { start.take() }
-    val intro = say(LocalText.NO_WIFI_INTRO)
+    val intro = LocalText.NO_WIFI_INTRO
     SideEffect { if (p.first == null) p.first = intro }
     val stops = Stops(state, { p.at = it }, intro, start)
     RoomFrame(LocalText.NO_WIFI_TITLE, null, p, Keys(b = { Popups.back(p) }), setKeys, listOf(FireHint("B", "Back", onClick = { Popups.back(p) })), state) {
         stops.Row(intro) { on -> Read(on, null, intro, size = FireType.BODY.value) }
-        LocalText.NO_WIFI_STEPS.forEachIndexed { i, s -> stops.Row(s[0]) { on -> Read(on, s[0], say(s[1]), lead = { Number(i + 1) }) } }
-        stops.Row(LocalText.NO_WIFI_NOTE) { on -> Read(on, null, say(LocalText.NO_WIFI_NOTE), lead = { FireIcon(listOf("M3 8h15v9H3z", "M21 11v3", "M6 11v3M9 11v3"), pal.sub, size = 20.dp) }) }
+        LocalText.NO_WIFI_STEPS.forEachIndexed { i, s -> stops.Row(s[0]) { on -> Read(on, s[0], s[1], lead = { Number(i + 1) }) } }
+        stops.Row(LocalText.NO_WIFI_NOTE) { on -> Read(on, null, LocalText.NO_WIFI_NOTE, lead = { FireIcon(listOf("M3 8h15v9H3z", "M21 11v3", "M6 11v3M9 11v3"), pal.sub, size = 20.dp) }) }
     }
 }

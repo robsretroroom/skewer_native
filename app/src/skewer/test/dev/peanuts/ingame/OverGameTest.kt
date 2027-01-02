@@ -98,7 +98,7 @@ open class OverGameTest : Shots() {
         }
         if (form == "up") assertTrue("held upright some stand below each other: $stacked", stacked > 0)
     }
-    @Test fun note() { start(); see("note", 440, two) { PeanutsTab.write(activity, host()) {} } }
+    @Test fun note() { start(); see("note", 440, listOf("A Select", "B Cancel")) { PeanutsTab.write(activity, host()) {} } }
     /** "This session": the card, the switch, the buttons and the hints are all whole on the screen, in every shape, with large letters, with the longest words, by touch and with a controller. */
     @Test fun card() {
         org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))   // the card floats for ever

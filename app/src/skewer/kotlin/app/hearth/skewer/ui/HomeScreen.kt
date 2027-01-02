@@ -326,7 +326,8 @@ fun HomeScreen(actions: HomeActions, setKeys: (Keys) -> Unit) {
             if (!touchRow) Box(Modifier.tourSpot("buttons")) { Press({ HomeState.search = true }) { f -> FireIconButton(FireIcons.search, "Search", pal, f, animate = anim) } }
         },
         barLeft = {
-            if (!SkewerTour.on || tour[SkewerTour.at.coerceAtMost(tour.lastIndex)].target == "builds") FireBarButton("Builds", FireIcons.layers, pal, barOn == 0, Modifier.tourSpot("builds").upTo { back(HomeState.at) }.pressed({ actions.builds() }) { barOn = if (it) 0 else -1 }, work = work, progress = progress, animate = anim)
+            // the menu of a game has the bar for its own hints
+            if (!(HomeState.options != null && hinted()) && (!SkewerTour.on || tour[SkewerTour.at.coerceAtMost(tour.lastIndex)].target == "builds")) FireBarButton("Builds", FireIcons.layers, pal, barOn == 0, Modifier.tourSpot("builds").upTo { back(HomeState.at) }.pressed({ actions.builds() }) { barOn = if (it) 0 else -1 }, work = work, progress = progress, animate = anim)
         },
         // a phone without a controller has no hints: the same three buttons stand there in every app
         bar = if (!touchRow) null else ({

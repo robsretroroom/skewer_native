@@ -19,7 +19,6 @@ import app.hearth.skewer.ui.PopupHost
 import app.hearth.skewer.ui.Popups
 import app.hearth.skewer.ui.Room
 import app.hearth.skewer.ui.Shots
-import app.hearth.skewer.ui.say
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,7 +54,7 @@ open class JoinRoomTest : Shots() {
     private var keys: Keys? = null
     private val paper by lazy { Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)) }
     private fun frames(v: View) = repeat(6) { settle(80); v.draw(paper) }
-    private fun press(v: View, code: Int) { v.dispatchKeyEvent(KeyEvent(0, code)); v.dispatchKeyEvent(KeyEvent(1, code)); frames(v) }
+    private fun press(v: View, code: Int) { v.dispatchKeyEvent(KeyEvent(0, code)); v.dispatchKeyEvent(KeyEvent(1, code)); frames(v); println("STATE key $form $code: ${Popups.open.lastOrNull()?.at} ${Focused.bounds} hasFocus=${v.hasFocus()} find=${v.findFocus()} touch=${v.isInTouchMode}") }
     /** Down from the top to where it goes no further: the names of all that had the focus. */
     private fun down(v: View, p: Popup): List<String> {
         repeat(20) { press(v, KeyEvent.KEYCODE_DPAD_UP) }
@@ -80,7 +79,7 @@ open class JoinRoomTest : Shots() {
                 val what = "$big$form"; has(v, what, LocalText.JOIN, "LANTERNFALL", "Mara's room", "$long's room", "2 of 4 players", "Ida's room", "Copper Tides, 1 of 2 players", "Build first", LocalText.LOOKING, "16:48"); whole(v, what)
                 assertEquals("$what: the first room has the focus", "192.0.2.10:47600", p.at)
                 assertEquals("$what: ${hints(v)}", if (beside) listOf("Start and join", "Code", "Back") else listOf("Select", "Code", "Back"), hints(v))
-                if (beside) has(v, what, LocalText.SAME_VERSION, "1.2.1", LocalText.SAME_MODS, "None on", LocalText.joinNow(null, "Mara"), LocalText.START_AND_JOIN)
+                if (beside) has(v, what, LocalText.SAME_VERSION, "1.2.1", LocalText.SAME_MODS, "None on", LocalText.joinNow(null, "Mara"), if (big.isEmpty()) LocalText.START_AND_JOIN else "Start and join")
                 val all = down(v, p); println("STATE join $what: $all"); assertTrue("$what: $all", listOf("192.0.2.10:47600", "192.0.2.11:47600", "192.0.2.12:47600").all { it in all })
             }
         }
@@ -103,13 +102,13 @@ open class JoinRoomTest : Shots() {
     @Test fun code() = letters { big ->
         pad(true)
         val j = joins(); val p = page(LocalText.JOIN) { p, k -> JoinPage(j, p, k) }; j.p = p; j.code = "C7K2M"
-        see("join-code", big, before = { keys!!.y!!(); val v = activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0); frames(v) }) { v ->
+        see("join-code", big, before = { Focused.keys++; keys!!.y!!(); val v = activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0); frames(v) }) { v ->
             val what = "$big$form"; has(v, what, LocalText.CODE_FIELD.uppercase(), "C7K2M", LocalText.CODE_HINT, LocalText.JOIN_BUTTON, LocalText.HOTSPOT); whole(v, what)
             assertEquals("$what: the focus", "field", p.at); assertEquals(if (beside) listOf("Type", "Room", "Back") else listOf("Type", "Back"), hints(v))
             val all = down(v, p); println("STATE code $what: $all")
             press(v, KeyEvent.KEYCODE_DPAD_RIGHT); repeat(4) { press(v, KeyEvent.KEYCODE_DPAD_UP) }
             j.code = "?"; assertFalse("no code", j.byCode()); frames(v); has(v, what, RoomCode.joinError("?")!!); whole(v, "$what, wrong")
-            if (beside) { keys!!.y!!(); frames(v); frames(v); has(v, what, LocalText.START_AND_JOIN); assertTrue("$what: back to the rooms, ${p.at}", ':' in p.at!!) }
+            if (beside) { keys!!.y!!(); frames(v); frames(v); has(v, what, if (big.isEmpty()) LocalText.START_AND_JOIN else "Start and join"); assertTrue("$what: back to the rooms, ${p.at}", ':' in p.at!!) }
         }
     }
 
@@ -126,7 +125,7 @@ open class JoinRoomTest : Shots() {
             val x = SkewerRooms.Host(game, to); x.me = dev.peanuts.users.UsersPort.list(activity)[0]; x.version = "1.2.1"; x.mods = "None on"
             val p = page(LocalText.HOST) { p, k -> HostPage(x, p, k) }; x.p = p
             see(if (touch) "host-touch" else "host", big) { v ->
-                val what = "$big$form"; has(v, what, LocalText.HOST, RoomCode.encode(to.ip, to.port), LocalText.address(to.host()), LocalText.YOUR_NAME, LocalText.GAME_VERSION, "1.2.1", LocalText.MODS, LocalText.PLAYERS, LocalText.UP_TO, LocalText.SAME_NEEDED, say(LocalText.hostNow(null)), LocalText.KEEP_ON, LocalText.START)
+                val what = "$big$form"; has(v, what, LocalText.HOST, RoomCode.encode(to.ip, to.port), LocalText.address(to.host()), LocalText.YOUR_NAME, LocalText.GAME_VERSION, "1.2.1", LocalText.MODS, LocalText.PLAYERS, LocalText.UP_TO, LocalText.SAME_NEEDED, hostNow(null), LocalText.KEEP_ON, LocalText.START)
                 assertTrue("$what: the end of the room is said", Room.texts(v).any { "The room ends for everyone when this game stops." in it }); whole(v, what)
                 if (touch) return@see
                 assertEquals("start", p.at); assertEquals(listOf("Start game", "Rename", "Back"), hints(v))

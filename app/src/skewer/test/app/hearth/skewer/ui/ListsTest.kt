@@ -12,7 +12,7 @@ class ListsTest {
         "LibraryViews.kt LazyRow" to "The showcase runs from one edge of the screen to the other: the screen ends it, not a panel.",
     )
     /** Where a window of the kit is drawn; a new place needs its own test in WindowsTest. */
-    private val windows = setOf("Popups.kt", "BuildScreen.kt", "Updating.kt", "Slider.kt")
+    private val windows = setOf("Popups.kt", "BuildScreen.kt", "Updating.kt", "Slider.kt", "ConfirmAsk.kt")
 
     private val files = File("src/skewer/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
 
