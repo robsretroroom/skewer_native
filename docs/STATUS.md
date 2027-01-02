@@ -8,8 +8,14 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 
 ## List for the next version
 
-- **Seen in the code on 2 January, not reported by anybody:** the game's process asks Hearth too (`Themes.start`, `askHearth`) and then writes the whole file "skewer" from what it read at its start. A setting changed in the app
-  while a game runs could be lost that way when Hearth changes something at the same time. Look at it: over a game only keep Hearth's answer, and write nothing.
+rc32 is checked, no fault found (Paul, 2 January, 12:43). It starts when Paul says "start".
+
+- **A setting can get lost while a game runs.** Cause, read in the code: the game's process asks Hearth too (`Themes.start`, `askHearth`) and then writes the whole file "skewer" from what it read at its start, over what the app changed since.
+  - In the game's process Hearth's answer counts for the look, the volume and the rest, but nothing is written into the file "skewer".
+  - Look through every other place where the game's process writes into that file, and show Paul the list.
+  - A test: a setting changes in the app while a game runs, then Hearth changes something, and both are still there afterwards, also after a new start.
+  - **That version stops before its release.** Paul shows the report to the guide chat first.
+- **The two "Allow alarms" windows** (from System, and from Building) each get a picture name of their own, so both are compared. Today they share `pop-allow-alarms`.
 
 ## Open faults
 
@@ -29,32 +35,9 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 
 ## Only Paul can try
 
+Only what is new in a version comes on this list, in five short lines at most (Paul, 2 January).
+
 - The sounds of the quick menu and of the windows over a real game: one for each press, also at the very first opening; louder, softer and off as set in the app while the game runs (rc32).
-- "See-through menus" on and off, on Light and on Dark: the Start menu, the menu on X, "View", "Sort by" (rc32).
-- The quick menu with glass over a real game: its ground shows the blurred game at once, and opening it doesn't stutter (rc32).
-- "Place of the button" on "Right": the handheld in "Button mapping" lights the button that is pressed, over a game too (rc32).
-- A B held on the library and let go closes Skewer only then, and Hearth does nothing with it (rc32).
-- "Join a room" and "Host a room" with a second device: the code typed with Android's keyboard, the room's page, the start (rc32).
-- "Button mapping" over a real game: the handheld with the pressed button lit, also with a separate controller (rc31).
-- "This session" over a real game: saving and sharing the picture, on a square screen too (rc31).
-- The chime: a check for updates, a finished download, one that didn't work; once, and never over a game (rc31).
-- The hints in windows over a real game: the questions, "Your note", "Button mapping", "This session's" card; they go with a finger and come back with a button (rc16).
-- The quick menu's handle in a real game: pull it or flick it, and it closes (rc16).
-- "Background blur" with Hearth on the device: Hearth's value counts while Match Hearth is on (rc16).
-- An update from rc16 on: "Install apps" turned off first, then allowed in Android, and it goes on by itself; no Hearth folder, and Skewer asks (rc16).
-- Access in System: files, alarms and notifications after a "no" in Android (rc16).
-- Brightness in the quick menu, tab Display, in a real game: it changes at once, also on a second screen that matches it, and Android's own is back after the game (rc15).
-- Closing with B and with Android's back, also while a build runs: the build goes on. "Go back to a save" on the quick menu's first tab, in a real game (rc15).
-- The tour and the setup with the G2's controller: no "Skip tour" on the cards, Start skips it, "Confirm button" is a card (rc14).
-- The setup with the G2's controller ("Run the setup again"): "Back" shows the right letter (rc13).
-- On a phone held upright: the time and the battery stand beside the camera, and nothing stands too far down, also in a window (rc13).
-- A start from Roost up to the game, with Hearth and Roost on kit 40: nothing shows between the apps, and the picture doesn't go dark (rc12).
-- An update of Skewer with a Hearth folder: a new backup lies in it when something changed; with its card out, or with two Hearth folders and none chosen, Skewer asks first (first seen at the update from rc12 to rc13).
-- Mods and cheat files installed after a real restore come in as they were in the backup (rc12).
-- "Stop" and "Back to Hearth" in a real game, also on the second screen; the quick menu's tour doesn't come back.
-- Restoring a backup with real Miis, amiibo and pictures, with Hearth on the device, and after "Run the setup again"; the SD card taken out; two Hearth folders.
-- Over a game: windows with several choices, "Play together", closing one game for another, a build cancelled from its question.
-- The graphics self-test: the emulator ends it (SIGILL in `vk-enc`), and the emulator's walk lets only that pass.
 
 ## Paul's decisions that stand nowhere else
 
@@ -82,14 +65,15 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 - **Menus (rc15):** Start has Settings, View, Sort by (not on Recent), Look for new games, and held upright "Build all" last. X in the library has the few rows used most; on the
   game's page sideways only what has no button there, held upright everything. An action leaves a menu only if it has another place in every form (`ReachTest`).
 - **Settings** open on the card of the page open last, after a new start on the first one. Nothing of it is saved.
-- **Closing** never stops a build, a copy or a game. The words follow the press itself: B, or Android's back.
+- **Closing** never stops a build, a copy or a game. B closes Skewer only once it is let go, so Hearth does nothing with that press (rc32). The words follow the press itself: B, or Android's back.
 - **Questions (rc16):** the button that deletes, clears or restores has the accent, the focus is on Cancel. A lone "OK" or "Close" is quiet. Only "Stop" is red.
 - **Values (rc16):** every slider opens the window for a value; only Touch controls, the Mii editor and the quick menu over a game keep theirs in the row; in the quick menu they are locked at first.
 - **Background blur (rc16):** 0 to 30, 12 at first, Hearth's while Match Hearth is on. It is in the backup, as every setting; an older backup without it gives 12.
-- **Backup before an update (rc16):** also with "Weekly backup" off; without a Hearth folder Skewer asks, with the focus on "Not now".
+- **Backup before an update (rc16):** also with "Weekly backup" off; without a Hearth folder, or with its card out, Skewer asks, with the focus on "Not now". An update that waited for "Install apps" goes on by itself once Android allows it.
 - **Corners of a cover (rc16):** 14 on Continue, 8 in Builds.
 - **The rows of a game's page** stay 50 high: six rows of 54 don't fit in 16:9 without scrolling.
 - **Brightness** is only the game's window: no permission, nothing saved, gone with the game.
+- **Tour:** no "Skip tour" on the cards, Start skips it; "Confirm button" is a card (rc14). The quick menu's tour comes once.
 - **Tour (rc16):** no card covers what it marks, and a test says so for every card in every shape, also in the quick menu's tour. Card 3 on a square screen has short words, keeps its
   full width, and the library gives way until the whole game stands clear (this replaced his choice of 31 December, there only). With large letters it is narrower and stands beside the game.
 - **Windows over a game (rc16)** have hints as Peanuts' lists there: one button "A" and its word, else "A Select" and "B Back", only what works, only with a controller. None while a press is
@@ -97,7 +81,7 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
 - **Narrow words (rc16):** "Update", "Next" and "55 min in all" on the small cards, "Map, second screen", "Leftovers". Words get shorter, never the letters smaller.
 - **"Press the button you use to confirm" (rc16):** Start cancels, and nothing has the focus there.
 - **About (rc16):** only "About Skewer", "Source code" and "Licences". "Games Skewer can build" opened nothing; Peanuts' list of games was never taken over.
-- **In a game** only Android's Back opens the quick menu; Select stays the game's minus and only closes it. The player can set a button of his own.
+- **In a game** only Android's Back opens the quick menu; Select stays the game's minus and only closes it; a finger pulls or flicks it shut by its handle. The player can set a button of his own.
 - **Button layout** is one value for all of Skewer's own menus, also over a game. The game keeps its own.
 - **Quick menu, tab Game:** the card "This session" stays above Resume. The menu opens on Resume; up goes to the two buttons at the bottom (his order), and
   down from them to the card. On narrow menus "Back to Hearth" goes without its symbol, so that no word is cut.
@@ -155,6 +139,7 @@ All Firelight apps share one number since rc31, so rc17 to rc30 never existed. T
   before it counts pages in the settings (`fresh`). `wait.sh` finds no run when the newest commit has `[skip ci]`: read that run by its number.
 - In Robolectric a list scrolls on to its end at the first row below the edge (`STATE SIGHT` in the walks' log). On the emulator the row with the focus stays in sight (`emu-look-*`).
 - A chat's own workspace can compile Skewer (`compileReleaseUnitTestKotlin`); Maven may refuse the library that draws the pictures, then the tests only run on GitHub.
+- The graphics self-test ends on the emulator (SIGILL in `vk-enc`); the emulator's walk lets only that pass.
 - The emulator's job sometimes hangs before it starts: run only that job again.
 - `gh` works with `gh api` and `gh run`; other commands may be blocked. Releases: `repos/robsretroroom/skewer_native/releases/tags/v0.3.0-rcN`.
 - GitHub lists rc9 before rc10; the app compares the versions itself.
