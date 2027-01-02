@@ -15,7 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w830dp-h467dp-land-hdpi")
-class HandoverTest {
+abstract class HandoverBase {
     // without QuickClock: with it the second test here waits for ever for what the first one's threads still have to bring, and four tests are quick anyway
     /** In place of Peanuts', which looks for a real game first. */
     class FrontendLaunch : android.app.Activity()
@@ -24,7 +24,7 @@ class HandoverTest {
     private fun play(a: android.app.Activity) = Intent().setClassName(a, "dev.peanuts.app.GameActivity").putExtra("title_id", "0100000000010000").putExtra("name", "Other name")
     private fun started(a: android.app.Activity): Intent? { var i = shadowOf(a).nextStartedActivity; while (i != null && i.component?.className != "dev.peanuts.app.GameActivity") i = shadowOf(a).nextStartedActivity; return i }
 
-    @Test fun goes() = try { all() } catch (e: Throwable) { println("STATE HANDOVER failed: $e at " + e.stackTrace.take(14).joinToString(" < ")); throw e }
+    protected fun goes() = try { all() } catch (e: Throwable) { println("STATE HANDOVER failed: $e at " + e.stackTrace.take(14).joinToString(" < ")); throw e }
     private fun all() {
         app.hearth.skewer.SkewerLook.prefs(Robolectric.buildActivity(android.app.Activity::class.java).get()).edit().putBoolean("animations", false).commit()   // else the picture asks for a frame every moment
         // covered by the game: gone
@@ -53,7 +53,7 @@ class HandoverTest {
     }
 
     /** Roost hears it once, from the game's own screen once the card is drawn there, or when the start fails; never for a start from Hearth or from the library. */
-    @Test fun told() {
+    protected fun told() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         app.hearth.skewer.SkewerLook.prefs(ctx).edit().putBoolean("animations", false).commit()
         fun said() = shadowOf(ctx).broadcastIntents.filter { it.action == "app.hearth.roost.CARD_SHOWS" }
@@ -83,7 +83,7 @@ class HandoverTest {
     }
 
     /** Roost's card goes when Android's own change of the windows is over, and never later than the game shows. */
-    @Test fun settled() {
+    protected fun settled() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         app.hearth.skewer.SkewerLook.prefs(ctx).edit().putBoolean("animations", false).commit()
         fun said() = shadowOf(ctx).broadcastIntents.count { it.action == "app.hearth.roost.CARD_SHOWS" }
@@ -103,7 +103,7 @@ class HandoverTest {
     class GameScreen : android.app.Activity()
 
     /** Hearth starts a game for Roost: its card comes up with the pictures, the game gets them with its start, and no sound is made. */
-    @Test fun roost() {
+    protected fun roost() {
         app.hearth.skewer.SkewerLook.prefs(Robolectric.buildActivity(android.app.Activity::class.java).get()).edit().putBoolean("animations", false).commit()
         fun png(w: Int, h: Int, color: Int) = java.io.ByteArrayOutputStream().also { o -> android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }.toByteArray()
         val cover = android.net.Uri.parse("content://app.hearth.home.art/cover"); val art = android.net.Uri.parse("content://app.hearth.home.art/art"); val gone = android.net.Uri.parse("content://app.hearth.home.art/gone")
@@ -135,12 +135,12 @@ class HandoverTest {
         assertNotNull("started without a picture", i); assertNull(FromRoost.given(i)!!.cover)
     }
 
-    @Test fun sound() {
+    protected fun sound() {
         val f = app.hearth.skewer.SkewerAnswer.make()
         assertEquals(0.42f, f.maxOf { kotlin.math.abs(it) }, 0.001f); assertTrue(f.size in 39_000..41_500)
     }
 
-    @Test fun versions() {
+    protected fun versions() {
         fun v(s: String) = Class.forName("dev.peanuts.app.UpdateCheck").getDeclaredMethod("tagVersion", String::class.java).apply { isAccessible = true }.invoke(null, s) as IntArray
         fun c(a: String, b: String) = Class.forName("dev.peanuts.app.UpdateCheck").getDeclaredMethod("compare", IntArray::class.java, IntArray::class.java).apply { isAccessible = true }.invoke(null, v(a), v(b)) as Int
         for ((a, b) in listOf("v0.2.3.11" to "v0.3.0-rc1", "v0.3.0-rc1" to "v0.3.0-rc2", "v0.3.0-rc9" to "v0.3.0-rc10", "v0.3.0-rc10" to "v0.3.0", "v0.3.0" to "v0.3.1-rc1")) assertTrue("$a below $b", c(a, b) < 0)
@@ -148,3 +148,8 @@ class HandoverTest {
         assertTrue(dev.peanuts.app.BuildConfig.VERSION_NAME.startsWith("0.3.0-rc"))
     }
 }
+// One class for each start with a picture: Compose keeps the first test's main thread, and a frame that still waits as a test ends never comes, so the next one in the same class stands still
+class HandoverTest : HandoverBase() { @Test fun start() = goes(); @Test fun sounds() = sound(); @Test fun numbers() = versions() }
+class HandoverToldTest : HandoverBase() { @Test fun tells() = told() }
+class HandoverSettledTest : HandoverBase() { @Test fun settles() = settled() }
+class HandoverRoostTest : HandoverBase() { @Test fun fromRoost() = roost() }

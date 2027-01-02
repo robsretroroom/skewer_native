@@ -143,7 +143,7 @@ Nothing yet.
   (`SkewerRooms.HostPage`).
 - `BoxWithConstraints` round the row that gets the first focus loses it. Android counts a list's height before its rows have their look (`SkewerWindow.rows`).
 - A picture test of anything that moves for ever hangs for 30 minutes: switch the animations off first, as every walk does. One class for each start of the
-  setup: Compose keeps the first test's main thread. Compose lays out only when it draws.
+  setup, and for every other test that waits for a picture (`HandoverTest`): Compose keeps the first test's main thread. Compose lays out only when it draws.
 - A local name `app` in a test hides the package `app.hearth`. The page of the drivers shows live data from the internet in the walks.
 - The emulator's walk presses fixed buttons: after a change of a menu, look at its pictures too. It stops when Skewer is not in front (`here`), and starts Skewer anew
   before it counts pages in the settings (`fresh`). `wait.sh` finds no run when the newest commit has `[skip ci]`: read that run by its number.

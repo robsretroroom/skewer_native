@@ -44,7 +44,10 @@ class RoomsWalkTest : WalkBase() {
         at("Start game", "start"); key(KeyEvent.KEYCODE_DPAD_LEFT); val seen = HashSet<String?>(); repeat(8) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_UP) }; repeat(10) { seen += h.p.at; key(KeyEvent.KEYCODE_DPAD_DOWN) }
         assertTrue("every row: $seen", seen.containsAll(listOf(LocalText.ROOM_CODE, LocalText.YOUR_NAME, LocalText.PLAYERS, LocalText.SAME_NEEDED))); key(KeyEvent.KEYCODE_BUTTON_B); assertTrue(Popups.top(a) == null)
     }
+}
 
+/** The same on a square screen; a class of its own, as Compose keeps the first test's main thread. */
+class RoomsSquareWalkTest : WalkBase() {
     /** A square screen has the code below the rooms: with Y the whole field comes into sight, above the hints. */
     @Test @org.robolectric.annotation.Config(qualifiers = "w480dp-h480dp-notlong-port-hdpi") fun square() {
         ready()
