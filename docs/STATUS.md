@@ -2,15 +2,14 @@
 
 2 January 2027. How we work is in [AGENTS.md](../AGENTS.md), at its end under "Skewer".
 
-**Built, tested and waiting for Paul's word: 0.3.0-rc32**, version code 299932, kit beta (`d27003c`, 45 in the code). Not released: he said "stop before the release and report" (2 January, 07:19).
-**Newest released version: 0.3.0-rc31**, a pre-release, tag `v0.3.0-rc31`, version code 299931, kit alpha (`283e6b6`). Based on Peanuts Native 0.2.3.
+**Newest test version: 0.3.0-rc32**, a pre-release, tag `v0.3.0-rc32`, version code 299932, kit beta (`d27003c`, 45 in the code). Before it: rc31, kit alpha (`283e6b6`). Based on Peanuts Native 0.2.3.
 All Firelight apps share one number since rc31, so rc17 to rc30 never existed. The rounds stand in `rounds/` of `firelight_kit`.
 `main` holds Peanuts 0.2.3 and Paul's README; nothing of 0.3.0 is merged. The signing key's certificate has the SHA-256 `9bc86b47d3e1392d…`.
 
 ## List for the next version
 
-Nothing yet. Open with Paul (2 January), for rc32: two pages scroll now that didn't before, both on a phone held upright: "Look and sound" by one row ("See-through menus" is new), and the settings' cards with large
-letters (the kit's cards are higher, so that no line is cut). Proposed: leave both.
+- **Seen in the code on 2 January, not reported by anybody:** the game's process asks Hearth too (`Themes.start`, `askHearth`) and then writes the whole file "skewer" from what it read at its start. A setting changed in the app
+  while a game runs could be lost that way when Hearth changes something at the same time. Look at it: over a game only keep Hearth's answer, and write nothing.
 
 ## Open faults
 
@@ -30,6 +29,7 @@ letters (the kit's cards are higher, so that no line is cut). Proposed: leave bo
 
 ## Only Paul can try
 
+- The sounds of the quick menu and of the windows over a real game: one for each press, also at the very first opening; louder, softer and off as set in the app while the game runs (rc32).
 - "See-through menus" on and off, on Light and on Dark: the Start menu, the menu on X, "View", "Sort by" (rc32).
 - The quick menu with glass over a real game: its ground shows the blurred game at once, and opening it doesn't stutter (rc32).
 - "Place of the button" on "Right": the handheld in "Button mapping" lights the button that is pressed, over a game too (rc32).
@@ -58,6 +58,9 @@ letters (the kit's cards are higher, so that no line is cut). Proposed: leave bo
 
 ## Paul's decisions that stand nowhere else
 
+- **Sounds over a game (rc32, 2 January):** the quick menu and the small windows sound like the rest of Skewer, one press, one sound (`MenuSounds`). The chime and Peanuts' messages stay silent there, and nothing plays while no menu is open.
+- **A list on the rooms' pages that goes on** shows a part of its next line (`Peek` in `SkewerRooms`): lower rows or a little more air between them, never smaller letters (rc32).
+- **Two pages scroll since rc32 and stay so**, both on a phone held upright: "Look and sound" by one row, and the settings' cards with large letters.
 - **See-through menus (rc32, 2 January):** the switch is in the backup, off at first. Glass: menus and lists to choose one thing from, without buttons, and the quick menu's ground over a game.
   Solid: every window with buttons, sliders, typing, several to choose, messages, tours, the setup, everything about saves and backups, also as a list; and what fits no line of the guide's table: a text with rows
   to answer it ("Where should your saves go?", "Firmware", "Add a folder"), windows that show running work, "<user>'s saves", and the quick menu on a second screen. A list opened from a window with buttons is solid too.
@@ -142,6 +145,7 @@ letters (the kit's cards are higher, so that no line is cut). Proposed: leave bo
 - Peanuts' unseen windows can take the focus: `SkewerSheets` takes it from them again. A window's `p.at` has to be read in the composition, not only in a `SideEffect`.
 - **Never make a lambda or a function reference inside a condition of a page** (`if (x) FireHint("A", …, onClick = h::start)`): when the condition turns, Compose builds the whole page anew and the focus is stuck. Make it above
   (`SkewerRooms.HostPage`).
+- Compose's `delay` counts with the world's clock, also in a test that moves its own: what a page asks for every few milliseconds comes late there. Let the test wait in real time until it shows (`OverGamePadTest`).
 - `BoxWithConstraints` round the row that gets the first focus loses it. Android counts a list's height before its rows have their look (`SkewerWindow.rows`).
 - A picture test of anything that moves for ever hangs for 30 minutes: switch the animations off first, as every walk does. One class for each start of the
   setup, and for every other test that waits for a picture (`HandoverTest`): Compose keeps the first test's main thread. Compose lays out only when it draws.

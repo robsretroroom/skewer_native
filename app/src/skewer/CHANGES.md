@@ -5,6 +5,8 @@
 A test version of Skewer, based on Peanuts Native 0.2.3 and Firelight kit beta. Expect rough edges. It installs over 0.3.0-rc31 and keeps your games, builds, saves and settings.
 
 ## Changed
+- The quick menu and the small windows over a game now have the same sounds as the rest of Skewer. They follow "Interface sounds" and "Sound volume", and Hearth's volume while Skewer matches it.
+- On the pages of the rooms a list that goes on shows a part of its next line.
 - "Join a room": a room you can join has no check any more, and a long name takes two lines. On a narrow screen the page of the room you picked has the new look too, and so has "Play without Wi-Fi".
 - "Learn the confirm button" also asks where that button is. The new row "Place of the button" in Controls changes it later. What your buttons do stays the same.
 - Skewer closes only when you let go of B, so Hearth no longer takes that press for its own.
